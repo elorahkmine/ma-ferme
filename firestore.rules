@@ -1,0 +1,19 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // chaque joueur ne peut lire et écrire QUE sa propre ferme (users/<son id Google>)
+    match /users/{uid} {
+      allow read, delete: if request.auth != null && request.auth.uid == uid;
+      allow create, update: if request.auth != null && request.auth.uid == uid
+        && request.resource.data.keys().hasOnly(['save', 'savedAt', 'dev'])
+        && request.resource.data.save is string
+        && request.resource.data.save.size() < 900000
+        && request.resource.data.savedAt is number
+        && request.resource.data.dev is string;
+    }
+    // tout le reste est fermé
+    match /{document=**} {
+      allow read, write: if false;
+    }
+  }
+}

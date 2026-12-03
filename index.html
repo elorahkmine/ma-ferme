@@ -690,9 +690,118 @@ async function waitClaude(ms) {
     await new Promise(r => setTimeout(r, 100));
   }
 }
-async function cloudConnect() {
+// ---------- version appli : sauvegarde liée au compte Google (Firebase, gratuit) ----------
+// ces réglages sont publics par nature : la sécurité vient des règles Firestore (chacun ne voit que sa ferme)
+const FB_CONF = {
+  apiKey: 'AIzaSyB_J2pWBVRLFJO83bJOL5VoMov63Dn3JyU',
+  authDomain: location.hostname.endsWith('.web.app') || location.hostname.endsWith('.firebaseapp.com') ? location.hostname : 'ma-ferme-8b3d1.firebaseapp.com',
+  projectId: 'ma-ferme-8b3d1',
+  appId: '1:760215577453:web:04f104daaf82ba722a3064',
+};
+const FB_V = '10.14.1';
+const flag = (k, v) => { try { if (v === undefined) return localStorage.getItem(k) === '1'; if (v) localStorage.setItem(k, '1'); else localStorage.removeItem(k); } catch (e) { return false; } };
+let fb = null;
+async function fbLoad() {
+  if (fb) return fb;
+  const base = `https://www.gstatic.com/firebasejs/${FB_V}/`;
+  const [app, au, fs] = await Promise.all(['firebase-app.js', 'firebase-auth.js', 'firebase-firestore.js'].map(f => import(base + f)));
+  const a = app.initializeApp(FB_CONF);
+  const auth = au.getAuth(a); auth.languageCode = 'fr';
+  fb = { au, fs, auth, db: fs.getFirestore(a) };
+  return fb;
+}
+// même forme que le document de la page Claude, pour réutiliser toute la synchro
+function fbDocWrap(ref) {
+  const { fs } = fb;
+  const wrap = s => ({ exists: s.exists(), data: () => s.data(), metadata: s.metadata });
+  return {
+    get: async () => wrap(await fs.getDoc(ref)),
+    set: d => fs.setDoc(ref, d),
+    onSnapshot: (next, err) => fs.onSnapshot(ref, s => next(wrap(s)), err),
+  };
+}
+const LOGIN_MSG = 'Pas connecté : connecte-toi avec Google pour retrouver ta ferme sur tous tes appareils.';
+async function fbConnect() {
   try {
-    const c = await waitClaude(IN_FRAME ? 8000 : 200);
+    const f = await withTimeout(fbLoad(), 12000);
+    if (!f) { syncShow(flag('fermeSignedIn') ? 'err' : 'off', 'Sauvegarde en ligne injoignable (pas de réseau ?). Ta partie reste sur cet appareil.'); return null; }
+    const fresh = flag('fermeJustLogin'); flag('fermeJustLogin', false);
+    try { await withTimeout(f.au.getRedirectResult(f.auth), 10000); }
+    catch (e) { syncShow('err', 'Connexion Google interrompue : ' + errText(e)); }
+    const user = await new Promise(r => { const off = f.au.onAuthStateChanged(f.auth, u => { off(); r(u); }); });
+    if (!user) { flag('fermeSignedIn', false); syncShow('off', LOGIN_MSG); return null; }
+    return await fbAttach(user, fresh);
+  } catch (e) { syncShow('err', 'Erreur de connexion : ' + errText(e)); return null; }
+}
+async function fbAttach(user, fresh) {
+  cloud.user = { name: user.displayName || user.email || 'Joueur' };
+  cloud.doc = fbDocWrap(fb.fs.doc(fb.db, 'users', user.uid));
+  flag('fermeSignedIn', true);
+  syncShow('busy', 'Connexion à ta sauvegarde…');
+  const snap = await withTimeout(cloud.doc.get(), 12000);
+  if (!snap) { syncShow('err', 'Le serveur ne répond pas pour l\'instant (réseau ?). Le jeu réessaiera tout seul.'); return { none: true }; }
+  const d = snap.exists ? snap.data() : null;
+  syncShow('ok', d ? 'Connecté : ta partie est synchronisée.' : 'Connecté : première sauvegarde en ligne en cours…');
+  // première connexion sur cet appareil alors qu'une ferme existe déjà en ligne : on demande laquelle garder
+  if (fresh && d && typeof d.save === 'string' && d.save !== JSON.stringify(S)) {
+    cloud.choosing = d;
+    setTimeout(askWhichSave, 900);
+    return { none: true };
+  }
+  return d || { none: true };
+}
+function askWhichSave() {
+  const d = cloud.choosing; if (!d) return;
+  let r = null; try { r = JSON.parse(d.save); } catch (e) { /* illisible */ }
+  if (!r) { cloud.choosing = null; return; }
+  openModal('☁️ Quelle ferme garder ?', `<p>Ton compte Google a déjà une ferme en ligne. Laquelle veux-tu garder ?</p>
+    <div class="btnrow" style="flex-direction:column"><button class="btn" data-online="1">☁️ Ferme en ligne : niveau ${r.level | 0}, ${r.coins | 0} pièces</button>
+    <button class="btn grey" data-here="1">📱 Ferme de cet appareil : niveau ${S.level}, ${S.coins} pièces</button></div>
+    <p style="font-size:13px">L'autre sera remplacée.</p>`, k => {
+    if (k.online) { cloud.choosing = null; cloud.reloading = true; try { localStorage.setItem(KEY, d.save); } catch (e) { /* rien */ } location.reload(); }
+    if (k.here) { cloud.choosing = null; cloud.remoteDev = ''; cloud.lastJson = ''; save(); cloudPush(); closeModal(); toast('☁️ Ta ferme de cet appareil est maintenant en ligne.'); }
+  });
+}
+async function googleLogin() {
+  try {
+    syncShow('busy', 'Connexion à Google…');
+    const f = await withTimeout(fbLoad(), 12000);
+    if (!f) { syncShow('err', 'Impossible de joindre Google (pas de réseau ?).'); toast('📶 Pas de connexion internet ?'); return; }
+    const prov = new f.au.GoogleAuthProvider();
+    prov.setCustomParameters({ prompt: 'select_account' });
+    // sur téléphone (et dans l'appli de l'écran d'accueil), on passe par une redirection : plus fiable que les fenêtres
+    if (STANDALONE || matchMedia('(pointer: coarse)').matches) { flag('fermeJustLogin', true); save(); await f.au.signInWithRedirect(f.auth, prov); return; }
+    let res;
+    try { res = await f.au.signInWithPopup(f.auth, prov); }
+    catch (e) {
+      if (/popup-blocked|operation-not-supported/.test(e.code || '')) { flag('fermeJustLogin', true); save(); await f.au.signInWithRedirect(f.auth, prov); return; }
+      throw e;
+    }
+    const remote = await fbAttach(res.user, true);
+    if (!cloud.choosing && useRemote(remote)) { cloud.reloading = true; location.reload(); return; }
+    cloudListen();
+    closeModal();
+    toast('✅ Connecté : ta ferme est sauvegardée sur ton compte Google.');
+  } catch (e) {
+    const c = e && e.code || '';
+    if (/popup-closed|cancelled-popup/.test(c)) { syncShow('off', LOGIN_MSG); return; }
+    syncShow('err', 'Connexion Google impossible : ' + errText(e));
+    toast('⚠️ Connexion Google impossible. Réessaie, ou regarde le message dans ☁️.');
+  }
+}
+async function googleLogout() {
+  try { if (cloud.unsub) cloud.unsub(); } catch (e) { /* rien */ }
+  cloud.unsub = null; cloud.listening = false; cloud.doc = null; cloud.user = null; cloud.choosing = null;
+  cloud.remoteAt = 0; cloud.remoteDev = ''; cloud.lastJson = '';
+  flag('fermeSignedIn', false);
+  try { if (fb) await fb.au.signOut(fb.auth); } catch (e) { /* rien */ }
+  syncShow('off', LOGIN_MSG);
+  toast('🚪 Déconnecté. Ta ferme reste sur cet appareil.');
+}
+async function cloudConnect() {
+  if (!IN_FRAME) return fbConnect();
+  try {
+    const c = await waitClaude(8000);
     if (!c) return null;
     syncShow('busy', 'Connexion à ta sauvegarde en ligne…');
     const [db, user] = await Promise.all([withTimeout(c.use('db'), 15000), withTimeout(c.use('user'), 15000)]);
@@ -727,10 +836,10 @@ function cloudListen() {
   if (!cloud.doc || cloud.listening) return;
   cloud.listening = true;
   // une partie plus récente arrive d'un autre appareil pendant qu'on joue : on propose de la charger
-  cloud.doc.onSnapshot(snap => {
+  cloud.unsub = cloud.doc.onSnapshot(snap => {
     const d = snap.exists && snap.data();
     if (d) { if ((d.savedAt || 0) >= cloud.remoteAt) cloud.remoteDev = d.dev; cloud.remoteAt = Math.max(cloud.remoteAt, d.savedAt || 0); }
-    if (!d || snap.metadata.hasPendingWrites || d.dev === DEVICE || (d.savedAt || 0) <= (S.savedAt || 0) || cloud.offerShown) return;
+    if (!d || cloud.choosing || snap.metadata.hasPendingWrites || d.dev === DEVICE || (d.savedAt || 0) <= (S.savedAt || 0) || cloud.offerShown) return;
     cloud.offerShown = true;
     const bar = document.createElement('button');
     bar.className = 'btn'; bar.textContent = '☁️ Partie plus récente sur un autre appareil : toucher pour la charger';
@@ -743,21 +852,22 @@ function cloudListen() {
 {
   // au démarrage, on attend (un peu) la partie en ligne pour reprendre la plus récente
   let veil = null;
-  if (IN_FRAME) {
+  // on n'attend la partie en ligne que si le joueur a un compte (page Claude, ou appli déjà connectée à Google)
+  const waitOnline = IN_FRAME || flag('fermeSignedIn') || flag('fermeJustLogin');
+  if (waitOnline) {
     veil = document.createElement('div');
     veil.textContent = '☁️ Chargement de ta partie…';
     Object.assign(veil.style, { position: 'fixed', inset: 0, display: 'flex', alignItems: 'center', justifyContent: 'center', background: '#3b2a18', color: '#f3e4c0', font: '700 20px Alegreya, Georgia, serif', zIndex: 99 });
     document.body.appendChild(veil);
   }
   const conn = cloudConnect();
-  const remote = await withTimeout(conn, 10000);
-  useRemote(remote);
+  if (waitOnline) useRemote(await withTimeout(conn, 12000));
   if (veil) veil.remove();
   // si la connexion a été lente, elle continue en arrière-plan : la synchro démarre dès qu'elle est prête
   conn.then(() => cloudListen());
 }
 async function cloudPush() {
-  if (!cloud.doc || cloud.busy || cloud.reloading) return;
+  if (!cloud.doc || cloud.busy || cloud.reloading || cloud.choosing) return;
   // jamais écraser une partie plus récente jouée sur un autre appareil
   if (cloud.remoteDev && cloud.remoteDev !== DEVICE && cloud.remoteAt > (S.savedAt || 0)) return;
   const json = JSON.stringify(S);
@@ -815,21 +925,30 @@ async function copyText(text, ta) {
 }
 const STANDALONE = navigator.standalone === true || matchMedia('(display-mode: fullscreen), (display-mode: standalone)').matches;
 const IPHONE = /iPhone|iPod/.test(navigator.userAgent);
-const APP_URL = 'https://elorahkmine.github.io/ma-ferme/'; // version appli (plein écran), hébergée sur GitHub Pages
-if (!IN_FRAME) { $('syncBtn').firstChild.nodeValue = '💾'; $('syncBtn').title = 'Ma partie'; }
-if (!cloud.doc && cloud.state === 'off') syncShow('off', IN_FRAME ? cloud.msg : 'Ta partie est enregistrée automatiquement sur cet appareil.');
+const APP_URL = 'https://ma-ferme-8b3d1.web.app/'; // version appli (plein écran + compte Google), hébergée sur Firebase
+$('syncBtn').title = 'Ma partie';
+if (!cloud.doc && cloud.state === 'off') syncShow('off', IN_FRAME ? cloud.msg : LOGIN_MSG);
 function openSaveMenu() {
+  if (cloud.choosing) return askWhichSave();
   const online = IN_FRAME || cloud.doc;
-  openModal('💾 Ma partie', `<p>${escTxt(cloud.msg)}</p>
-    ${online ? `<p style="font-size:14px">Sur le lien Claude, ta ferme est gardée dans ton espace privé : tu la retrouves sur tous tes appareils en ouvrant le même lien.</p>
+  const account = IN_FRAME ? ''
+    : cloud.user ? `<p>👤 Connecté avec Google : <b>${escTxt(cloud.user.name)}</b></p>`
+    : `<p style="font-size:14px">Connecte-toi avec ton compte Google : ta ferme sera sauvegardée en ligne et tu la retrouveras sur ton iPhone, ton Android et ton PC.</p>
+       <div class="btnrow"><button class="btn" data-login="1">🔐 Se connecter avec Google</button></div>`;
+  openModal('☁️ Ma partie', `<p>${escTxt(cloud.msg)}</p>
+    ${account}
+    ${online ? `${IN_FRAME ? '<p style="font-size:14px">Sur le lien Claude, ta ferme est gardée dans ton espace privé : tu la retrouves sur tous tes appareils en ouvrant le même lien.</p>' : ''}
     <div class="btnrow"><button class="btn" data-push="1" ${cloud.doc ? '' : 'disabled'}>⬆️ Sauvegarder maintenant</button>
     <button class="btn grey" data-pull="1" ${cloud.doc ? '' : 'disabled'}>⬇️ Charger la partie en ligne</button></div>` : ''}
-    <h3 style="margin-top:12px">📲 Passer ta partie sur un autre appareil</h3>
+    ${!IN_FRAME && cloud.user ? '<div class="btnrow"><button class="btn grey" data-logout="1">🚪 Se déconnecter</button></div>' : ''}
+    <details style="margin-top:12px"><summary style="cursor:pointer;font-weight:800">📲 Transférer par code (sans compte)</summary>
     <p style="font-size:14px">1. Touche <b>Copier ma partie</b>.<br>2. Envoie-toi le code (Notes, message, e-mail…).<br>3. Sur l'autre appareil, ouvre ce menu, colle le code dans la case et touche <b>Charger ce code</b>.</p>
     <div class="btnrow"><button class="btn" data-export="1">📋 Copier ma partie</button></div>
     <textarea id="saveCodeTxt" rows="3" placeholder="Colle ici le code de ta partie (il commence par FERME)…" style="width:100%;margin-top:8px;font:13px monospace;padding:6px;border:2px solid var(--wood);border-radius:6px;background:#fffaf0;user-select:text;-webkit-user-select:text"></textarea>
-    <div class="btnrow"><button class="btn grey" data-import="1">📥 Charger ce code</button></div>`, async d => {
+    <div class="btnrow"><button class="btn grey" data-import="1">📥 Charger ce code</button></div></details>`, async d => {
     const ta = $('saveCodeTxt');
+    if (d.login) { await googleLogin(); return; }
+    if (d.logout) { await googleLogout(); closeModal(); return; }
     if (d.push) { cloud.lastJson = ''; cloud.remoteDev = ''; await cloudPush(); toast(cloud.state === 'ok' ? '☁️ Partie envoyée !' : '☁️ ' + cloud.msg); closeModal(); }
     if (d.pull) {
       const snap = await withTimeout(cloud.doc.get(), 10000);
@@ -860,7 +979,7 @@ function iphoneFullHelp() {
     ? `<p>Dans la page Claude, l'iPhone ne permet pas le plein écran (seulement pour les vidéos).</p>
        <p>Pour jouer en vrai plein écran, ouvre la <b>version appli</b> du jeu dans Safari, puis touche <b>Partager ⬆️</b> → <b>« Sur l'écran d'accueil »</b>. Lance ensuite le jeu depuis sa nouvelle icône 🏡.</p>
        ${APP_URL ? `<div class="btnrow"><a class="btn" href="${APP_URL}" target="_blank" rel="noopener" style="text-decoration:none">🏡 Ouvrir la version appli</a></div>` : ''}
-       <p style="font-size:14px">Pense à <b>copier ta partie</b> (bouton 💾) avant, pour la coller dans l'appli.</p>`
+       <p style="font-size:14px">Dans l'appli, connecte-toi avec <b>Google</b> (bouton ☁️) : ta ferme te suit sur tous tes appareils. Pour y amener ta ferme d'ici, utilise une fois <b>« Transférer par code »</b> dans le menu ☁️.</p>`
     : `<p>Pour jouer en plein écran sur iPhone :</p>
        <p>1. Touche <b>Partager ⬆️</b> en bas de Safari.<br>2. Choisis <b>« Sur l'écran d'accueil »</b> puis <b>Ajouter</b>.<br>3. Lance le jeu depuis sa nouvelle icône 🏡 : il s'ouvre en plein écran, sans barres.</p>`);
 }
