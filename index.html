@@ -815,7 +815,7 @@ async function copyText(text, ta) {
 }
 const STANDALONE = navigator.standalone === true || matchMedia('(display-mode: fullscreen), (display-mode: standalone)').matches;
 const IPHONE = /iPhone|iPod/.test(navigator.userAgent);
-const APP_URL = ''; // lien de la version appli (plein écran), une fois le jeu hébergé
+const APP_URL = 'https://elorahkmine.github.io/ma-ferme/'; // version appli (plein écran), hébergée sur GitHub Pages
 if (!IN_FRAME) { $('syncBtn').firstChild.nodeValue = '💾'; $('syncBtn').title = 'Ma partie'; }
 if (!cloud.doc && cloud.state === 'off') syncShow('off', IN_FRAME ? cloud.msg : 'Ta partie est enregistrée automatiquement sur cet appareil.');
 function openSaveMenu() {
