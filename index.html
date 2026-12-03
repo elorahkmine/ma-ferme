@@ -62,6 +62,12 @@
   .bar button { position: relative; flex: 1; max-width: 96px; min-width: 0; background: var(--woodBg); border: 2px solid var(--wood2); border-radius: 8px 8px 16px 16px; box-shadow: inset 0 0 0 2px #c9a24a88, 0 5px 0 var(--wood2), 0 7px 10px #0005; padding: 5px 2px 6px; font-family: var(--title); font-size: 12px; color: var(--parch); text-shadow: 0 1px 1px #000a; cursor: pointer; display: flex; flex-direction: column; align-items: center; }
   .bar button span { font-size: 26px; line-height: 1.15; text-shadow: none; }
   .bar button:active { transform: translateY(4px); box-shadow: inset 0 0 0 2px #c9a24a88, 0 1px 0 var(--wood2); }
+  .bar button:disabled { opacity: .45; cursor: default; transform: none; }
+  .bar button b { font-weight: 400; }
+  #editBar button { background: linear-gradient(180deg, #a87a3a 0%, #7d5420 60%, #6a4418 100%); }
+  #joy { position: fixed; left: max(18px, env(safe-area-inset-left)); bottom: calc(max(12px, env(safe-area-inset-bottom)) + 92px); width: 124px; height: 124px; border-radius: 50%; background: radial-gradient(circle, #f4e7c533 0 40%, #3b241266 41%); border: 3px solid #f4e7c5aa; touch-action: none; z-index: 6; }
+  #joy i { position: absolute; left: 50%; top: 50%; width: 54px; height: 54px; margin: -27px 0 0 -27px; border-radius: 50%; background: var(--woodBg); border: 2px solid var(--gold); box-shadow: 0 3px 8px #0007; pointer-events: none; }
+  #crossHelp { position: fixed; left: 50%; transform: translateX(-50%); bottom: calc(max(12px, env(safe-area-inset-bottom)) + 84px); background: #2e1c0cb0; color: var(--parch); padding: 5px 12px; border-radius: 8px; font-size: 13.5px; pointer-events: none; white-space: nowrap; }
   .badge { position: absolute; top: -8px; right: -6px; background: radial-gradient(circle at 35% 35%, #c0392b, #7d1c14); color: #fff; font-style: normal; border-radius: 50%; width: 22px; height: 22px; display: flex; align-items: center; justify-content: center; font-size: 13px; border: 1px solid #f3d77a; animation: pop 1s infinite; }
   @keyframes pop { 50% { transform: scale(1.2); } }
 
@@ -172,7 +178,19 @@
   <button data-act="garage"><span>🚜</span>Garage<i id="garageBadge" class="badge hidden">🔧</i></button>
   <button data-act="shop"><span>🛒</span>Boutique</button>
 </div>
+<!-- mode construction : on glisse les bâtiments, arbres, champ, enclos et mare ; la barre agit sur ce qui est sélectionné -->
+<div id="editBar" class="bar hidden">
+  <button data-act="edAdd"><span>➕</span>Ajouter</button>
+  <button data-act="edMove" id="edMove"><span>✋</span>Déplacer</button>
+  <button data-act="edRot" id="edRot"><span>🔄</span>Tourner</button>
+  <button data-act="edDel" id="edDel"><span>💥</span><b id="edDelTxt">Démolir</b></button>
+  <button data-act="edDone"><span>✅</span>Fini</button>
+</div>
+<!-- maison à la première personne : joystick (téléphone) ou aide clavier (ordinateur) -->
+<div id="joy" class="hidden"><i></i></div>
+<div id="crossHelp" class="hidden">⌨️ <b>Z Q S D</b> ou flèches : marcher · 🖱️ glisser : regarder · clic : un meuble</div>
 <div id="houseBar" class="bar hidden">
+  <button data-act="view" id="viewBtn"><span>🗺️</span><b id="viewTxt">Plan</b></button>
   <button data-act="furn"><span>🛋️</span>Meubles</button>
   <button data-act="colors"><span>🎨</span>Couleurs</button>
   <button data-act="exit"><span>🚪</span>Sortir</button>
@@ -494,13 +512,57 @@ const STAND_SPEED = { '1.2': 10, '1.6': 20, '2': 40 };
 const xpNeed = l => 20 * l * l + 20 * l;
 const unlockPrice = () => Math.min(800, 40 + S.bought * 30);
 
-// zones fixes (champs, enclos, mare, arrivée des ponts) où l'on ne peut rien poser
+// zones où l'on ne peut rien poser : le champ, l'enclos et la mare (que l'on peut déplacer en mode 🏗️)
+// et l'arrivée des ponts vers les mini-îles (fixe)
 const FIELD_Z = { x1: -12.6, x2: 3.3, z1: -7.7, z2: 8.2 };
 const PEN_Z = { x1: 4.2, x2: 13.8, z1: -1.3, z2: 7.3 };
 const POND_Z = { x1: -7.9, x2: -0.1, z1: 8.7, z2: 15.3 };
-const LANDINGS = ISLANDS.map(I => axisRect(I, 23.5, 31, 1.9));
+const LANDINGS = ISLANDS.map(I => axisRect(I, 26.5, 31, 1.9)); // juste la tête du pont, au bord de l'île
 const FIXED_ZONES = [FIELD_Z, PEN_Z, POND_Z, ...LANDINGS];
-const ISLAND_R = 27.5;
+const ISLAND_R = 29.4; // l'herbe s'arrête à 30 : on peut construire jusqu'au bord
+// Zones déplaçables : position d'origine + décalage enregistré dans S.layout
+const ZONES = {
+  field: { name: 'Champ', emoji: '🌾', rect: FIELD_Z, base: { ...FIELD_Z } },
+  pen:   { name: 'Enclos des animaux', emoji: '🐄', rect: PEN_Z, base: { ...PEN_Z } },
+  pond:  { name: 'Mare', emoji: '🦆', rect: POND_Z, base: { ...POND_Z } },
+};
+const PEN0 = { x: PEN.x, z: PEN.z }, FIELD0 = { x: FIELDS[0].x, z: FIELDS[0].z };
+const zoneOff = (lay, k) => (lay && lay[k]) || { dx: 0, dz: 0 };
+const shiftRect = (r, dx, dz) => ({ x1: r.x1 + dx, x2: r.x2 + dx, z1: r.z1 + dz, z2: r.z2 + dz });
+// recalcule les zones (et ce qui en dépend : parcelles du champ, enclos) à partir du plan enregistré
+function applyLayoutData(lay) {
+  for (const k in ZONES) { const o = zoneOff(lay, k); Object.assign(ZONES[k].rect, shiftRect(ZONES[k].base, o.dx, o.dz)); }
+  const f = zoneOff(lay, 'field'), p = zoneOff(lay, 'pen');
+  FIELDS[0].x = FIELD0.x + f.dx; FIELDS[0].z = FIELD0.z + f.dz;
+  PEN.x = PEN0.x + p.dx; PEN.z = PEN0.z + p.dz;
+}
+// une zone est-elle bien placée ? (sur l'île, sans toucher un objet, une autre zone ou l'arrivée d'un pont)
+function zoneFits(k, dx, dz, objects) {
+  const r = shiftRect(ZONES[k].base, dx, dz);
+  for (const [cx, cz] of [[r.x1, r.z1], [r.x1, r.z2], [r.x2, r.z1], [r.x2, r.z2]]) if (Math.hypot(cx, cz) > ISLAND_R) return false;
+  if (FIXED_ZONES.some(z => z !== ZONES[k].rect && overlap(r, z, 0.4))) return false;
+  if (!objects.every(o => !OBJ[o.type] || !overlap(r, rectOf(o.type, o.x, o.z, o.rot), 0.1))) return false;
+  if (k === 'field') return true; // les véhicules roulent sur le champ
+  // les véhicules doivent garder leurs arrêts : la mare et l'enclos ne couvrent pas la sortie du garage,
+  // et le bord de la mare / l'avant de la mangeoire restent sur l'herbe, libres
+  if (vehiclePoints().some(p => overlap(r, ptRect(p, 1.2)))) return false;
+  const stops = stopsOf(k === 'pond' ? r : POND_Z, k === 'pen' ? r : PEN_Z);
+  const s = stops[k === 'pond' ? 0 : 1], other = stops[k === 'pond' ? 1 : 0];
+  if (overlap(r, ptRect(other, STOP_R))) return false; // ne pas recouvrir l'arrêt de l'autre zone
+  if (Math.hypot(s[0], s[1]) > ISLAND_R - 1.5) return false;
+  const sr = ptRect(s, STOP_R);
+  if ([PEN_Z, POND_Z].some(z => z !== ZONES[k].rect && overlap(sr, z))) return false;
+  return objects.every(o => !OBJ[o.type] || !overlap(sr, rectOf(o.type, o.x, o.z, o.rot)));
+}
+// arrêts des véhicules pour une position de la mare et de l'enclos : [bord de la mare, devant la mangeoire]
+const stopsOf = (pond, pen) => [[(pond.x1 + pond.x2) / 2, (pond.z1 + pond.z2) / 2 - 4.1], [pen.x1 - 1, (pen.z1 + pen.z2) / 2]];
+const STOP_R = 1.1; // place gardée libre autour d'un arrêt
+const ptRect = ([x, z], m) => ({ x1: x - m, x2: x + m, z1: z - m, z2: z + m });
+// places au garage et points de sortie des véhicules (là où ils roulent tout droit)
+function vehiclePoints() {
+  if (!garageObj()) return [];
+  return VEH_ORDER.flatMap(id => [homeOf(id), exitOf(id)]);
+}
 
 // =================================================================
 // PLACEMENT DES OBJETS (géométrie pure)
@@ -514,6 +576,7 @@ function canPlaceIn(list, type, x, z, rot, ignoreId) {
   const r = rectOf(type, x, z, rot);
   for (const [cx, cz] of [[r.x1, r.z1], [r.x1, r.z2], [r.x2, r.z1], [r.x2, r.z2]]) if (Math.hypot(cx, cz) > ISLAND_R) return false;
   if (FIXED_ZONES.some(f => overlap(r, f))) return false;
+  if (stopsOf(POND_Z, PEN_Z).some(s => overlap(r, ptRect(s, STOP_R)))) return false; // arrêts des véhicules
   return list.every(o => o.id === ignoreId || !overlap(r, rectOf(o.type, o.x, o.z, o.rot), 0.1));
 }
 function local2world(o, lx, lz) {
@@ -609,6 +672,7 @@ function defaultState() {
     tplan: {}, // plan des semis du tracteur : { numéro de parcelle: graine }
     objects, nextId: Math.max(...objects.map(o => o.id)) + 1, vegInit: true,
     prod: Object.fromEntries(PROD_TYPES.map(k => [k, { jobs: [] }])),
+    layout: {}, // décalage du champ, de l'enclos et de la mare : { pen: { dx, dz }, … }
   };
 }
 function migrate(s) {
@@ -634,6 +698,13 @@ function migrate(s) {
   // ancienne version : le tracteur, la citerne et le pick-up étaient donnés au départ, on les garde
   // (la charrette à bœuf, nouvelle, est offerte à toutes les fermes)
   VEH_ORDER.forEach(id => { if (!s.vehicles[id]) s.vehicles[id] = d.vehicles[id]; });
+  // plan de la ferme (champ, enclos, mare déplacés) : des nombres, et une zone toujours sur l'île
+  if (!s.layout || typeof s.layout !== 'object') s.layout = {};
+  for (const k of Object.keys(s.layout)) {
+    const o = s.layout[k];
+    if (!ZONES[k] || !o || !Number.isFinite(o.dx) || !Number.isFinite(o.dz)) delete s.layout[k];
+  }
+  applyLayoutData(s.layout);
   // le champ a grandi et les ponts ont besoin de place : on pousse ce qui gêne
   clearFixedZones(s.objects);
   if (!hadTools) {
@@ -1382,61 +1453,78 @@ for (let k = 0; k < 9; k++) {
 }
 function updateClouds(dt) { clouds.forEach(c => { c.position.x += c.userData.v * dt; if (c.position.x > 110) c.position.x = -110; }); }
 // Herbe : des milliers de petites touffes (une seule géométrie, très léger à afficher)
+// (les touffes évitent le champ et la mare : on les recalcule quand on les déplace)
+const grassSpots = [];
+const grassTufts = new THREE.InstancedMesh(new THREE.ConeGeometry(0.05, 0.32, 3).translate(0, 0.16, 0), new THREE.MeshStandardMaterial({ roughness: 1 }), MOBILE ? 1500 : 2600);
 {
-  const N = MOBILE ? 1500 : 2600, tuft = new THREE.ConeGeometry(0.05, 0.32, 3).translate(0, 0.16, 0);
-  const grass = new THREE.InstancedMesh(tuft, new THREE.MeshStandardMaterial({ roughness: 1 }), N);
-  const m4 = new THREE.Matrix4(), col = new THREE.Color(), q = new THREE.Quaternion(), e = new THREE.Euler();
-  let n = 0;
-  for (let k = 0; k < N * 3 && n < N; k++) {
+  const N = grassTufts.count, m4 = new THREE.Matrix4(), q = new THREE.Quaternion(), e = new THREE.Euler();
+  for (let k = 0; k < N * 1.5; k++) {
     const a = Math.random() * Math.PI * 2, r = Math.sqrt(Math.random()) * 29.5;
-    const x = Math.cos(a) * r, z = Math.sin(a) * r, pt = { x1: x, x2: x, z1: z, z2: z };
-    if ([FIELD_Z, POND_Z].some(f => overlap(pt, f, 0.3))) continue;
     e.set(rand(-0.25, 0.25), Math.random() * 6, rand(-0.25, 0.25)); q.setFromEuler(e);
-    const s = rand(0.7, 1.5);
-    m4.compose(new THREE.Vector3(x, 0, z), q, new THREE.Vector3(s, s * rand(0.8, 1.4), s));
-    grass.setMatrixAt(n, m4);
-    grass.setColorAt(n, col.setHSL(rand(0.2, 0.28), rand(0.4, 0.58), rand(0.1, 0.2)));
-    n++;
+    const s = rand(0.7, 1.5), x = Math.cos(a) * r, z = Math.sin(a) * r;
+    grassSpots.push({ x, z, m: new THREE.Matrix4().compose(new THREE.Vector3(x, 0, z), q, new THREE.Vector3(s, s * rand(0.8, 1.4), s)),
+      c: new THREE.Color().setHSL(rand(0.2, 0.28), rand(0.4, 0.58), rand(0.1, 0.2)) });
   }
-  grass.count = n;
-  grass.receiveShadow = true;
-  scene.add(grass);
+  grassTufts.receiveShadow = true; grassTufts.raycast = () => {};
+  scene.add(grassTufts);
 }
-// chemins de terre battue bordés de petites pierres
-scene.add(tb('dirt', 0xffffff, [16, 0.03, 1.6], [-5, 0.015, -8.5]));
+let grassHole = null; // pendant la visite de la maison : pas d'herbe qui traverse le plancher
+function refreshGrass() {
+  const N = grassTufts.instanceMatrix.count;
+  let n = 0;
+  for (const g of grassSpots) {
+    if (n >= N) break;
+    const pt = { x1: g.x, x2: g.x, z1: g.z, z2: g.z };
+    if ([FIELD_Z, POND_Z].some(f => overlap(pt, f, 0.3))) continue;
+    if (grassHole && Math.hypot(g.x - grassHole.x, g.z - grassHole.z) < 3.8) continue;
+    grassTufts.setMatrixAt(n, g.m); grassTufts.setColorAt(n, g.c); n++;
+  }
+  grassTufts.count = n;
+  grassTufts.instanceMatrix.needsUpdate = true;
+  if (grassTufts.instanceColor) grassTufts.instanceColor.needsUpdate = true;
+}
+refreshGrass();
+const pebble = (x, z, w) => { for (let k = x; k <= z; k += rand(0.7, 1.3)) for (const s of [-1, 1]) if (Math.random() < 0.55) w(k, s); };
+// chemin de terre battue bordé de petites pierres, devant la maison
 scene.add(tb('dirt', 0xf0e6d0, [7.4, 0.03, 1.4], [7.3, 0.015, -6.5]));
-for (const [x1, x2, z, w] of [[-13, 3, -8.5, 1.6], [3.6, 11, -6.5, 1.4]])
-  for (let x = x1; x <= x2; x += rand(0.7, 1.3)) for (const s of [-1, 1])
-    if (Math.random() < 0.55) scene.add(part(DODE0, [0x9d968a, 0x8a8479, 0xb0a99b][(Math.random() * 3) | 0], [x, 0.04, z + s * (w / 2 + 0.08)], [rand(0.08, 0.16), rand(0.05, 0.09), rand(0.08, 0.14)], [0, Math.random() * 6, 0]));
+pebble(3.6, 11, (x, s) => scene.add(part(DODE0, [0x9d968a, 0x8a8479, 0xb0a99b][(Math.random() * 3) | 0], [x, 0.04, -6.5 + s * 0.78], [rand(0.08, 0.16), rand(0.05, 0.09), rand(0.08, 0.14)], [0, Math.random() * 6, 0])));
+// chemin le long du champ : il suit le champ quand on le déplace
+const fieldDeco = grp(tb('dirt', 0xffffff, [16, 0.03, 1.6], [-5 - FIELD0.x, 0.015, -8.5 - FIELD0.z]));
+pebble(-13, 3, (x, s) => fieldDeco.add(part(DODE0, [0x9d968a, 0x8a8479, 0xb0a99b][(Math.random() * 3) | 0], [x - FIELD0.x, 0.04, -8.5 - FIELD0.z + s * 0.88], [rand(0.08, 0.16), rand(0.05, 0.09), rand(0.08, 0.14)], [0, Math.random() * 6, 0])));
+scene.add(fieldDeco);
 
-// Mare : eau sombre, bord de pierres, roseaux, ponton
-scene.add(part(G.cyl, new THREE.MeshStandardMaterial({ color: 0x3b7488, roughness: 0.12, metalness: 0.2 }), [-4, 0.03, 12], [3.2, 0.06, 2.6]));
-scene.add(part(G.cyl, tmat('dirt', 0xc8b89a, [3, 3]), [-4, 0.01, 12], [3.7, 0.04, 3.1]));
+// Mare : eau sombre, bord de pierres, roseaux, ponton (tout est dans un groupe qu'on peut déplacer)
+const POND0 = { x: -4, z: 12 };
+const pondGroup = grp(
+  part(G.cyl, new THREE.MeshStandardMaterial({ color: 0x3b7488, roughness: 0.12, metalness: 0.2 }), [0, 0.03, 0], [3.2, 0.06, 2.6]),
+  part(G.cyl, tmat('dirt', 0xc8b89a, [3, 3]), [0, 0.01, 0], [3.7, 0.04, 3.1]),
+  tb('plank', 0x7a5a3a, [1.4, 0.1, 1.2], [0, 0.15, -2.7]));
 for (let k = 0; k < 34; k++) {
   const a = k / 34 * Math.PI * 2 + rand(-0.05, 0.05);
-  scene.add(part(DODE0, [0x9d968a, 0x8a8479, 0xb0a99b][k % 3], [-4 + Math.cos(a) * 3.35, 0.06, 12 + Math.sin(a) * 2.75], [rand(0.16, 0.3), rand(0.1, 0.18), rand(0.14, 0.26)], [0, Math.random() * 6, 0]));
+  pondGroup.add(part(DODE0, [0x9d968a, 0x8a8479, 0xb0a99b][k % 3], [Math.cos(a) * 3.35, 0.06, Math.sin(a) * 2.75], [rand(0.16, 0.3), rand(0.1, 0.18), rand(0.14, 0.26)], [0, Math.random() * 6, 0]));
 }
 for (let k = 0; k < 22; k++) {
-  const a = rand(0.2, 2.9), r = rand(0.86, 0.96), x = -4 + Math.cos(a) * 3.2 * r, z = 12 + Math.sin(a) * 2.6 * r;
-  scene.add(part(G.cone, 0x6b7a3a, [x, 0.45, z], [0.03, rand(0.7, 1.1), 0.03], [rand(-0.15, 0.15), 0, rand(-0.15, 0.15)]));
-  if (k % 3 === 0) scene.add(part(G.cyl, 0x5a3a20, [x, rand(0.85, 1.0), z], [0.04, 0.16, 0.04]));
+  const a = rand(0.2, 2.9), r = rand(0.86, 0.96), x = Math.cos(a) * 3.2 * r, z = Math.sin(a) * 2.6 * r;
+  pondGroup.add(part(G.cone, 0x6b7a3a, [x, 0.45, z], [0.03, rand(0.7, 1.1), 0.03], [rand(-0.15, 0.15), 0, rand(-0.15, 0.15)]));
+  if (k % 3 === 0) pondGroup.add(part(G.cyl, 0x5a3a20, [x, rand(0.85, 1.0), z], [0.04, 0.16, 0.04]));
 }
-scene.add(tb('plank', 0x7a5a3a, [1.4, 0.1, 1.2], [-4, 0.15, 9.3]));
+scene.add(clickable(pondGroup, 'zone', { zone: 'pond' }));
 
-// Enclos (herbe piétinée) + mangeoire
-scene.add(tb('grass', 0xd8c99a, [PEN.hw * 2, 0.04, PEN.hd * 2], [PEN.x, 0.02, PEN.z]));
+// Enclos (herbe piétinée) + mangeoire + abreuvoir, dans un groupe centré sur l'enclos
+const penGroup = new THREE.Group();
+penGroup.add(tb('grass', 0xd8c99a, [PEN.hw * 2, 0.04, PEN.hd * 2], [0, 0.02, 0]));
 function fenceSide(x1, z1, x2, z2) {
   const len = Math.hypot(x2 - x1, z2 - z1), n = Math.ceil(len / 1.5), ang = Math.atan2(z2 - z1, x2 - x1);
   for (let k = 0; k <= n; k++) {
     const f = k / n;
-    scene.add(part(G.cyl, 0xa0703c, [x1 + (x2 - x1) * f, 0.45, z1 + (z2 - z1) * f], [0.09, 0.9, 0.09]));
+    penGroup.add(part(G.cyl, 0xa0703c, [x1 + (x2 - x1) * f, 0.45, z1 + (z2 - z1) * f], [0.09, 0.9, 0.09]));
   }
   for (const y of [0.4, 0.75]) {
     const r = part(G.box, 0x8a6a46, [(x1 + x2) / 2, y, (z1 + z2) / 2], [len, 0.1, 0.07]);
-    r.rotation.y = -ang; scene.add(r);
+    r.rotation.y = -ang; penGroup.add(r);
   }
 }
-const [px1, px2, pz1, pz2] = [PEN.x - PEN.hw, PEN.x + PEN.hw, PEN.z - PEN.hd, PEN.z + PEN.hd];
+const [px1, px2, pz1, pz2] = [-PEN.hw, PEN.hw, -PEN.hd, PEN.hd]; // coins de l'enclos (repère de l'enclos)
 fenceSide(px1, pz1, px2, pz1); fenceSide(px2, pz1, px2, pz2); fenceSide(px2, pz2, px1, pz2); fenceSide(px1, pz2, px1, pz1);
 // mangeoire creuse en planches : le foin à l'intérieur monte et descend avec la réserve
 const troughFeed = part(G.box, tmat('thatch', 0xffe7a0), [0, 0.2, 0], [0.62, 0.2, 1.88]);
@@ -1446,8 +1534,8 @@ const trough = grp(
   tb('plank', 0x7a4e26, [0.64, 0.42, 0.1], [0, 0.36, -1]), tb('plank', 0x7a4e26, [0.64, 0.42, 0.1], [0, 0.36, 1]),
   ...[-0.85, 0.85].map(z => tb('plank', 0x4a3220, [0.7, 0.08, 0.12], [0, 0.04, z])),
   troughFeed);
-trough.position.set(px1 + 0.9, 0, PEN.z);
-scene.add(clickable(trough, 'trough'));
+trough.position.set(px1 + 0.9, 0, 0);
+penGroup.add(trough); trough.userData = { kind: 'trough' };
 // abreuvoir en pierre (bassin d'eau des animaux), dans un coin de l'enclos
 const basinWater = part(G.cyl, new THREE.MeshStandardMaterial({ color: 0x3f86a0, roughness: 0.1, metalness: 0.2 }), [0, 0.5, 0], [0.6, 0.02, 0.6]);
 const basin = grp(
@@ -1455,8 +1543,19 @@ const basin = grp(
   part(new THREE.TorusGeometry(0.66, 0.08, 6, 18), tmat('stone', 0xb5ae9f), [0, 0.48, 0], 1, [Math.PI / 2, 0, 0]),
   basinWater);
 basin.position.set(px2 - 1.1, 0, pz1 + 1.1);
-basin.traverse(o => { if (o.isMesh) { o.castShadow = true; o.receiveShadow = true; } });
-scene.add(basin);
+penGroup.add(basin);
+scene.add(clickable(penGroup, 'zone', { zone: 'pen' }));
+// arrêts des véhicules : au bord de la mare, devant la mangeoire (ils suivent la mare et l'enclos)
+const POND_STOP = [0, 0], TROUGH_STOP = [0, 0];
+// place les décors du champ, de l'enclos et de la mare selon S.layout
+function placeZoneDecor() {
+  const f = zoneOff(S.layout, 'field'), p = zoneOff(S.layout, 'pen'), w = zoneOff(S.layout, 'pond');
+  fieldDeco.position.set(FIELD0.x + f.dx, 0, FIELD0.z + f.dz);
+  penGroup.position.set(PEN0.x + p.dx, 0, PEN0.z + p.dz);
+  pondGroup.position.set(POND0.x + w.dx, 0, POND0.z + w.dz);
+  [[POND_STOP[0], POND_STOP[1]], [TROUGH_STOP[0], TROUGH_STOP[1]]] = stopsOf(POND_Z, PEN_Z);
+}
+placeZoneDecor();
 
 // =================================================================
 // MODÈLES DES OBJETS DÉPLAÇABLES
@@ -1910,13 +2009,20 @@ S.objects.forEach(o => safe('build-' + o.type, () => registerObj(o, makeObjGroup
 
 // Fleurs (décor non sauvegardé)
 const flowerColors = [0xc76a8a, 0xd9c060, 0xf0ece0, 0x8f7ab8, 0xd08a4a]; // fleurs des champs aux tons doux
+const flowers = new THREE.Group(); scene.add(flowers);
 for (let k = 0; k < 90; k++) {
   const a = Math.random() * Math.PI * 2, r = rand(3, 28);
-  const x = Math.cos(a) * r, z = Math.sin(a) * r;
-  const pt = { x1: x - 0.1, x2: x + 0.1, z1: z - 0.1, z2: z + 0.1 };
-  if (FIXED_ZONES.some(f => overlap(pt, f)) || S.objects.some(o => overlap(pt, rectOf(o.type, o.x, o.z, o.rot)))) continue;
-  scene.add(part(G.sph, flowerColors[k % 5], [x, 0.1, z], 0.12));
+  const f = part(G.sph, flowerColors[k % 5], [Math.cos(a) * r, 0.1, Math.sin(a) * r], 0.12);
+  f.castShadow = false; flowers.add(f);
 }
+// une fleur sous un bâtiment, le champ, l'enclos ou la mare ne se voit pas
+function refreshFlowers() {
+  for (const f of flowers.children) {
+    const { x, z } = f.position, pt = { x1: x - 0.1, x2: x + 0.1, z1: z - 0.1, z2: z + 0.1 };
+    f.visible = !FIXED_ZONES.some(r => overlap(pt, r)) && !S.objects.some(o => OBJ[o.type] && overlap(pt, rectOf(o.type, o.x, o.z, o.rot)));
+  }
+}
+refreshFlowers();
 
 // Grille pour que les véhicules contournent les bâtiments et les arbres (A*)
 // (la grille couvre aussi les mini-îles ; on peut rouler sur une île achetée et sur son pont)
@@ -1931,7 +2037,7 @@ function buildGrid() {
     { x1: I.x - ISLE_H + 0.5, x2: I.x + ISLE_H - 0.5, z1: I.z - ISLE_H + 0.5, z2: I.z + ISLE_H - 0.5 }, bridgeRect(I)]);
   for (let j = 0; j < GN; j++) for (let i = 0; i < GN; i++) {
     const x = G0 + i + 0.5, z = G0 + j + 0.5;
-    if (Math.hypot(x, z) > 28.5) { if (!lands.some(r => inside(x, z, r))) g[j * GN + i] = 1; continue; }
+    if (Math.hypot(x, z) > 29.6) { if (!lands.some(r => inside(x, z, r))) g[j * GN + i] = 1; continue; }
     if (fixed.some(r => inside(x, z, r)) || rects.some(r => inside(x, z, r))) g[j * GN + i] = 1;
   }
   pathGrid = g; gridDirty = false;
@@ -2132,28 +2238,88 @@ function squircle(geo, n = 6) {
     sign.position.set(I.x - dx * 8, 0, I.z - dz * 8); sign.rotation.y = Math.atan2(-dx, -dz);
     const tag = makeSprite('🏝️', 2.2); tag.position.set(I.x, 3.4, I.z);
     land.add(sign, tag);
-    // le pont en planches, avec rambardes et pieux dans l'eau
-    const B = bridgeRect(I), len = (ISLE_D - ISLE_H + 0.8) - 29, mid = 29 + len / 2, along = !!dx;
+    // Le pont : neuf (planche par planche) quand l'île est achetée, en ruine avant.
+    const B = bridgeRect(I), r0 = 29, len = (ISLE_D - ISLE_H + 0.8) - r0, r1 = r0 + len, along = !!dx;
     const at = (r, s) => along ? [dx * r, s] : [s, dz * r]; // r : distance le long du pont, s : de côté
-    const bridge = new THREE.Group();
-    { const [x, z] = at(mid, 0); bridge.add(tb('plank', 0x8a6440, along ? [len, 0.14, 3.2] : [3.2, 0.14, len], [x, -0.05, z])); }
+    const ry = along ? 0 : Math.PI / 2; // les planches en travers du pont
+    const plankAt = (g, r, s, w, y, kind = 'plank', color = 0x8a6440, size = [0.42, 0.12, w]) => {
+      const [x, z] = at(r, s), m = tb(kind, color, size, [x, y, z], [0, ry, 0]); g.add(m); return m;
+    };
+    // tête de pont sur la grande île : un bout de chemin et deux bornes de pierre
+    const head = new THREE.Group();
+    { const [x, z] = at(28.3, 0); head.add(tb('dirt', 0xf0e6d0, along ? [3.6, 0.03, 2.8] : [2.8, 0.03, 3.6], [x, 0.016, z])); }
+    for (const s of [-1.75, 1.75]) { const [x, z] = at(29.3, s); head.add(part(G.cyl, tmat('stone', 0xa49b8a, [2, 1]), [x, 0.3, z], [0.22, 0.6, 0.22])); }
+    scene.add(head);
+    // pont neuf : pieux, poutres, planches (chacune garde sa distance r pour l'animation de construction)
+    const bridge = new THREE.Group(), parts = [];
+    const keep = (m, r) => { if (!m.parent) bridge.add(m); m.userData.r = r; m.userData.y = m.position.y; parts.push(m); return m; };
     for (const s of [-1.5, 1.5]) {
-      const [x, z] = at(mid, s);
-      bridge.add(tb('plank', 0x5a4028, along ? [len, 0.1, 0.12] : [0.12, 0.1, len], [x, 0.75, z]));
-      for (let r = 29.4; r <= 29 + len; r += 2.1) { const [px, pz] = at(r, s); bridge.add(tb('plank', 0x4a3420, [0.2, 2.2, 0.2], [px, -0.3, pz])); }
+      for (let r = r0 + 0.4; r <= r1; r += 2.1) { const [px, pz] = at(r, s); keep(tb('plank', 0x4a3420, [0.2, 2.2, 0.2], [px, -0.3, pz]), r - 1); }
+      for (let r = r0; r < r1 - 0.1; r += 2.1) { // rambarde en tronçons
+        const L = Math.min(2.1, r1 - r), [x, z] = at(r + L / 2, s);
+        keep(tb('plank', 0x5a4028, along ? [L, 0.1, 0.12] : [0.12, 0.1, L], [x, 0.75, z]), r + L);
+      }
     }
+    // deux longues poutres sous les planches (posées en premier)
+    for (const s of [-1.1, 1.1]) { const [x, z] = at(r0 + len / 2, s); keep(tb('plank', 0x4a3420, along ? [len, 0.16, 0.2] : [0.2, 0.16, len], [x, -0.18, z]), r0); }
+    for (let r = r0 + 0.22, k = 0; r < r1; r += 0.46, k++) keep(plankAt(bridge, r, 0, 3.2, -0.05, 'plank', [0x8a6440, 0x7e5a3a, 0x94704a][k % 3]), r);
     scene.add(bridge);
-    isleViews[I.id] = { land, wild, sign, tag, bridge, B };
+    // pont en ruine : pieux cassés et penchés, quelques planches restées accrochées, d'autres qui flottent
+    const ruin = new THREE.Group();
+    for (const s of [-1.5, 1.5]) for (let r = r0 + 0.4, k = 0; r <= r1; r += 2.1, k++) {
+      if ((k + (s > 0 ? 1 : 0)) % 3 === 2) continue; // pieu disparu
+      const [px, pz] = at(r, s), h = 1.6, top = rand(-0.1, 0.75); // pieu cassé plus ou moins haut
+      ruin.add(tb('plank', 0x3e3226, [0.24, h, 0.24], [px, top - h / 2, pz], [rand(-0.25, 0.25), 0, rand(-0.25, 0.25)]));
+    }
+    // ce qui tient encore aux deux bouts : posé sur la plage, puis cassé au-dessus de l'eau
+    // (la plage de la grande île s'arrête vers r = 33, celle de la mini-île commence vers r = 36)
+    for (const [ra, rb, wet] of [[r0, 35.2, r => clamp((r - 32.6) / 2.4, 0, 1)], [33.8, r1, r => clamp((36.4 - r) / 2.4, 0, 1)]]) {
+      for (let r = ra + 0.22; r < rb; r += 0.46) {
+        const far = wet(r); // 0 : sur le sable, 1 : au bout, cassé
+        if (Math.random() < 0.08 + far * 0.35) continue;
+        const m = plankAt(ruin, r, rand(-0.4, 0.4) * far, 3.2 - far * rand(0.4, 1.8), 0.0 - far * 0.32, 'plank', [0x6e5238, 0x5e4630][Math.random() < 0.5 ? 0 : 1]);
+        m.rotation.set(rand(-0.06, 0.06) + rand(-0.15, 0.15) * far, ry + rand(-0.05, 0.05) + rand(-0.2, 0.2) * far, rand(-0.06, 0.06) + rand(-0.2, 0.2) * far);
+      }
+      const end = ra === r0 ? 1 : -1, rr = end > 0 ? 33.6 : 35.4; // morceau de rambarde qui pend vers l'eau
+      for (const s of [-1.5, 1.5]) {
+        if (Math.random() < 0.4) continue;
+        const [x, z] = at(rr, s), rail = tb('plank', 0x4a3a2a, along ? [2.2, 0.1, 0.12] : [0.12, 0.1, 2.2], [x, 0.25, z]);
+        if (along) rail.rotation.z = -0.4 * end * dx; else rail.rotation.x = 0.4 * end * dz;
+        ruin.add(rail);
+      }
+    }
+    for (let k = 0; k < 4; k++) { // planches à la dérive
+      const m = plankAt(ruin, r0 + rand(3, len - 3), rand(-2.5, 2.5), rand(1.2, 2.2), -0.36, 'plank', 0x6e5238);
+      m.rotation.y = rand(0, Math.PI); m.castShadow = false;
+    }
+    scene.add(ruin);
+    isleViews[I.id] = { land, wild, sign, tag, bridge, ruin, parts, B, build: 1 };
   });
 }
 function refreshIslands() {
   ISLANDS.forEach(I => {
     const v = isleViews[I.id], own = !!S.islands[I.id];
     v.wild.visible = v.sign.visible = v.tag.visible = !own;
-    v.bridge.visible = own;
+    v.bridge.visible = own; v.ruin.visible = !own;
   });
 }
 refreshIslands();
+// construction du pont après l'achat : les pieux, puis les planches, posées d'un bout à l'autre
+function updateBridges(dt) {
+  for (const id in isleViews) {
+    const v = isleViews[id];
+    if (v.build >= 1) continue;
+    v.build = Math.min(1, v.build + dt / 3);
+    v.ruin.visible = v.build < 0.15;
+    const front = 29 + (v.build * 1.15) * 11;
+    for (const m of v.parts) {
+      const k = clamp((front - m.userData.r) / 1.2, 0, 1); // 0 : pas encore posée, 1 : en place
+      m.visible = k > 0;
+      m.position.y = m.userData.y + (1 - k) * 1.6;
+    }
+    if (v.build >= 1) for (const m of v.parts) { m.visible = true; m.position.y = m.userData.y; }
+  }
+}
 function buyIsland(id) {
   const I = ISLANDS.find(x => x.id === id);
   if (!I || S.islands[id]) return false;
@@ -2164,8 +2330,9 @@ function buyIsland(id) {
   const f = FIELDS.findIndex(F => F.isle === id);
   for (const r of [3, 4]) for (const c of [3, 4]) S.plots[plotIdx(f, r, c)].unlocked = true;
   gridDirty = true; refreshIslands();
-  camFarm.target.set(I.x, 0, I.z);
-  toast(`🏝️ ${I.name} est à toi ! Un pont la relie à la ferme.`);
+  isleViews[id].build = 0; // les ouvriers reconstruisent le pont sous tes yeux
+  camFarm.target.set(I.x * 0.62, 0, I.z * 0.62);
+  toast(`🏝️ ${I.name} est à toi ! Le pont est reconstruit 🔨`);
   changed();
   return true;
 }
@@ -2411,7 +2578,6 @@ const garageObj = () => objOf('garage');
 const SLOT_X = [-3.6, -1.2, 1.2, 3.6, 7.2]; // la charrette se gare dehors, à droite du garage
 const homeOf = id => local2world(garageObj(), SLOT_X[VEH_ORDER.indexOf(id)], -0.2);
 const exitOf = id => local2world(garageObj(), SLOT_X[VEH_ORDER.indexOf(id)], 4.6);
-const POND_STOP = [-4, 7.9], TROUGH_STOP = [3.2, PEN.z];
 const DOORS = { barn: [0, 4.6], tank: [0, 2.9] };
 const doorOf = type => { const o = objOf(type); return o ? local2world(o, ...DOORS[type]) : null; };
 const vehObjs = {};
@@ -2571,7 +2737,7 @@ function tripFeed() {
     { wait: 1.5, status: '🥣', fn: () => {
       S.trough = Math.min(TROUGH_MAX, S.trough + loaded); o.cargo.visible = false;
       S.vehicles.pickup.cargo = 0;
-      floatText(trough.position, `+${loaded} 🥣`);
+      floatText(trough.getWorldPosition(new THREE.Vector3()), `+${loaded} 🥣`);
       if (loaded) questEvent('feed');
       changed();
     } },
@@ -2628,26 +2794,75 @@ function updateVehicle(id, dt) {
 // =================================================================
 // INTÉRIEUR DE LA MAISON
 // =================================================================
-const ROOM = new THREE.Vector3(300, 0, 0);
+// L'intérieur est construit DANS la vraie maison de la ferme (on cache ses murs extérieurs quand on entre) :
+// par les fenêtres et la porte ouverte, on voit la ferme, les animaux, les véhicules…
+// Repère de la pièce : 8 × 8 cases de meubles (de -4 à 4), réduit à l'échelle de la maison (RS).
+const RS = 0.6, WH = 3.3; // échelle de la pièce, hauteur des murs (en cases)
 const floorMat = new THREE.MeshStandardMaterial({ color: S.house.floor, roughness: 0.8 });
-const wallMat = new THREE.MeshStandardMaterial({ color: S.house.wall, roughness: 0.9 });
-const room = new THREE.Group(); room.position.copy(ROOM); scene.add(room);
+const wallMat = new THREE.MeshStandardMaterial({ color: S.house.wall, roughness: 0.9, map: TEX.plaster });
+const room = new THREE.Group(); room.scale.setScalar(RS); room.visible = false; scene.add(room);
 const floorMesh = part(G.box, floorMat, [0, -0.1, 0], [8, 0.2, 8]);
-room.add(floorMesh);
+room.add(floorMesh, tb('stone', 0x9d9483, [8.8, 0.85, 8.8], [0, -0.53, 0])); // plancher sur soubassement de pierre
 const lineMat = new THREE.MeshBasicMaterial({ color: 0x000000, transparent: true, opacity: 0.12 });
 for (let k = -3; k <= 3; k++) { const l = new THREE.Mesh(G.box, lineMat); l.scale.set(8, 0.01, 0.03); l.position.set(0, 0.001, k); room.add(l); }
-room.add(part(G.box, wallMat, [-4.1, 1.5, 0], [0.2, 3, 8.4]), part(G.box, wallMat, [0, 1.5, -4.1], [8.4, 3, 0.2]),
-         part(G.box, 0xffffff, [1.5, 1.7, -3.99], [1.7, 1.3, 0.04]), part(G.box, glowMat(0x9ad7ff), [1.5, 1.7, -3.97], [1.5, 1.1, 0.04]),
-         part(G.box, 0xffffff, [1.5, 1.7, -3.95], [0.06, 1.1, 0.04]),
-         part(G.box, 0x8b5a2b, [-3.99, 1.05, 1.8], [0.05, 2.1, 1.1]), part(G.sph, 0xf2c12e, [-3.95, 1.0, 2.2], 0.06),
-         part(G.box, 0xffffff, [0, 0.075, -3.98], [8, 0.15, 0.05]), part(G.box, 0xffffff, [-3.98, 0.075, 0], [0.05, 0.15, 8]),
-         part(G.box, 0xffffff, [-2.2, 2.0, -3.97], [0.9, 0.7, 0.04]), part(G.box, 0x7ec8e3, [-2.2, 2.0, -3.95], [0.75, 0.55, 0.03]));
-const roomLight = new THREE.PointLight(0xfff0d0, 25, 14); roomLight.position.set(0.5, 3.5, 0.5); room.add(roomLight);
+// mur percé de fenêtres (et de la porte) : on assemble des blocs autour des ouvertures
+// side : 'n' (fond, z-), 's' (devant, z+, la porte), 'o' (x-), 'e' (x+) ; holes : { c: centre, w: largeur, y0, y1 }
+const WIN = []; // fenêtres (pour les cadres)
+function wallWithHoles(side, holes) {
+  const T = 0.2, L = 8.4, along = side === 'n' || side === 's', p = side === 'n' || side === 'o' ? -4.1 : 4.1;
+  const block = (a0, a1, y0, y1) => {
+    if (a1 - a0 < 0.01 || y1 - y0 < 0.01) return;
+    const c = (a0 + a1) / 2, y = (y0 + y1) / 2;
+    room.add(part(G.box, wallMat, along ? [c, y, p] : [p, y, c], along ? [a1 - a0, y1 - y0, T] : [T, y1 - y0, a1 - a0]));
+  };
+  let a = -L / 2;
+  for (const h of [...holes].sort((u, v) => u.c - v.c)) {
+    block(a, h.c - h.w / 2, 0, WH); block(h.c - h.w / 2, h.c + h.w / 2, 0, h.y0); block(h.c - h.w / 2, h.c + h.w / 2, h.y1, WH);
+    a = h.c + h.w / 2;
+    WIN.push({ side, along, p, ...h });
+  }
+  block(a, L / 2, 0, WH);
+}
+wallWithHoles('n', [{ c: -2, w: 1.5, y0: 1.1, y1: 2.5 }, { c: 2, w: 1.5, y0: 1.1, y1: 2.5 }]);
+wallWithHoles('s', [{ c: 0, w: 1.5, y0: 0, y1: 2.6, door: true }, { c: -2.7, w: 1.2, y0: 1.1, y1: 2.4 }, { c: 2.7, w: 1.2, y0: 1.1, y1: 2.4 }]);
+wallWithHoles('o', [{ c: 0, w: 1.7, y0: 1.1, y1: 2.5 }]);
+wallWithHoles('e', [{ c: 0, w: 1.7, y0: 1.1, y1: 2.5 }]);
+// cadres en bois, croisillons, appuis ; la porte d'entrée reste grande ouverte
+for (const h of WIN) {
+  const at = (u, y, d = 0) => h.along ? [u, y, h.p + d] : [h.p + d, y, u];
+  const sz = (len, hh, th = 0.26) => h.along ? [len, hh, th] : [th, hh, len];
+  const wood = 0x5a3a20;
+  room.add(part(G.box, wood, at(h.c, h.y1 + 0.06), sz(h.w + 0.24, 0.14)), part(G.box, wood, at(h.c - h.w / 2 - 0.06, (h.y0 + h.y1) / 2), sz(0.14, h.y1 - h.y0 + 0.1)),
+    part(G.box, wood, at(h.c + h.w / 2 + 0.06, (h.y0 + h.y1) / 2), sz(0.14, h.y1 - h.y0 + 0.1)));
+  if (h.door) {
+    const out = h.p > 0 ? 1 : -1; // battant de la porte, ouvert contre le mur intérieur
+    const leaf = tbv('plank', 0x6b4423, h.along ? [h.w, h.y1 - h.y0, 0.1] : [0.1, h.y1 - h.y0, h.w], [0, 0, 0]);
+    const hinge = new THREE.Group(); hinge.add(leaf); leaf.position.set(h.along ? h.w / 2 : 0, (h.y1 - h.y0) / 2, 0);
+    hinge.position.set(...at(h.c - h.w / 2, 0, -out * 0.12)); hinge.rotation.y = out * (Math.PI - 0.35); // presque contre le mur
+    room.add(hinge);
+    continue;
+  }
+  room.add(part(G.box, 0x6b4a2a, at(h.c, h.y0 - 0.05, -Math.sign(h.p) * 0.1), sz(h.w + 0.3, 0.1, 0.42)), // appui
+    part(G.box, wood, at(h.c, (h.y0 + h.y1) / 2), sz(h.w, 0.07, 0.08)), part(G.box, wood, at(h.c, (h.y0 + h.y1) / 2), sz(0.07, h.y1 - h.y0, 0.08)));
+}
+// plafond à poutres apparentes (caché en vue de dessus) et plinthes
+const ceiling = grp(tb('plank', 0x8a6a48, [8.4, 0.16, 8.4], [0, WH + 0.08, 0]), ...[-2.6, 0, 2.6].map(z => tb('plank', 0x4a3220, [8.4, 0.3, 0.3], [0, WH - 0.15, z])));
+room.add(ceiling);
+room.add(part(G.box, 0xf3ead8, [8, 0.15, 0.05], [0, 0.075, -3.98]), part(G.box, 0xf3ead8, [0.05, 0.15, 8], [-3.98, 0.075, 0]), part(G.box, 0xf3ead8, [0.05, 0.15, 8], [3.98, 0.075, 0]));
+const roomLight = new THREE.PointLight(0xffe2b8, 6, 9, 1.4); roomLight.position.set(0, WH - 0.6, 0); room.add(roomLight);
 const grid = new THREE.GridHelper(8, 8, 0xffffff, 0xffffff);
 grid.material.transparent = true; grid.material.opacity = 0.5; grid.position.y = 0.02; grid.visible = false;
 room.add(grid);
-const furnGroup = new THREE.Group(); scene.add(furnGroup);
+const furnGroup = new THREE.Group(); room.add(furnGroup);
 let fires = [];
+// place la pièce dans la maison de la ferme (même position, même orientation)
+function placeRoom() {
+  const h = objOf('house');
+  if (!h) return false;
+  room.position.set(h.x, 0.5, h.z); room.rotation.y = h.rot * Math.PI / 2;
+  room.updateMatrixWorld(true);
+  return true;
+}
 
 function furnModel(type) {
   const g = new THREE.Group(), wood = 0xa0703c;
@@ -2721,6 +2936,7 @@ function fits(type, x0, z0, rot, ignore = -1) {
   const [w, d] = fsize(type, rot);
   if (x0 < 0 || z0 < 0 || x0 + w > 8 || z0 + d > 8) return false;
   if (FURN[type].floor) return true;
+  if (x0 < 5 && x0 + w > 1 && z0 + d > 7) return false; // devant la porte et son battant : on garde le passage
   return S.house.placed.every((f, k) => {
     if (k === ignore || FURN[f.type].floor) return true;
     const [w2, d2] = fsize(f.type, f.rot);
@@ -2731,7 +2947,7 @@ function rebuildRoom() {
   furnGroup.clear(); fires = [];
   S.house.placed.forEach((f, idx) => {
     const g = furnModel(f.type), [w, d] = fsize(f.type, f.rot);
-    g.position.set(ROOM.x - 4 + f.x + w / 2, 0, ROOM.z - 4 + f.z + d / 2);
+    g.position.set(-4 + f.x + w / 2, 0, -4 + f.z + d / 2); // dans le repère de la pièce
     g.rotation.y = -f.rot * Math.PI / 2;
     g.userData = { kind: 'furn', idx };
     furnGroup.add(g);
@@ -2740,6 +2956,75 @@ function rebuildRoom() {
   grid.visible = !!housePlacing;
 }
 let housePlacing = null;
+// ---------- vue à la première personne dans la maison ----------
+const EYE = 1.75, P_R = 0.32; // hauteur des yeux et « épaisseur » du joueur (en cases de la pièce)
+const fps = { x: 0, z: 3.1, yaw: 0, pitch: -0.08, view: 'fps' }; // yaw 0 : on regarde vers le fond de la pièce
+const joy = { x: 0, y: 0, id: null };
+// rectangles des meubles qui bloquent le passage (les tapis, non)
+function furnBlocks() {
+  return S.house.placed.filter(f => !FURN[f.type].floor).map(f => { const [w, d] = fsize(f.type, f.rot); return { x1: -4 + f.x, x2: -4 + f.x + w, z1: -4 + f.z, z2: -4 + f.z + d }; })
+    .concat([{ x1: -2.2, x2: -1.0, z1: 3.45, z2: 4.0 }]); // le battant de la porte ouverte
+}
+function fpsMove(dt) {
+  let f = 0, s = 0;
+  if (keys.has('arrowup') || keys.has('z') || keys.has('w')) f += 1;
+  if (keys.has('arrowdown') || keys.has('s')) f -= 1;
+  if (keys.has('arrowleft') || keys.has('q') || keys.has('a')) s -= 1;
+  if (keys.has('arrowright') || keys.has('d')) s += 1;
+  f += -joy.y; s += joy.x;
+  const n = Math.hypot(f, s);
+  if (n < 0.05) return;
+  if (n > 1) { f /= n; s /= n; }
+  const sp = 3.2 * dt, sy = Math.sin(fps.yaw), cy = Math.cos(fps.yaw);
+  let x = fps.x + (-sy * f + cy * s) * sp, z = fps.z + (-cy * f - sy * s) * sp;
+  // murs : on ne passe que par la porte ouverte (ses montants arrêtent le joueur comme un mur)
+  const IN = 3.9 - P_R, DOOR = 0.75 - P_R * 0.5;
+  const wallClamp = (x, z, wasInDoor) => {
+    x = clamp(x, -IN, IN);
+    if (z > IN && (wasInDoor || Math.abs(x) < DOOR)) x = clamp(x, -DOOR, DOOR); // dans l'embrasure
+    else z = clamp(z, -IN, IN);
+    return [x, Math.min(z, 4.6)];
+  };
+  const wasInDoor = fps.z > IN;
+  [x, z] = wallClamp(x, z, wasInDoor);
+  // les meubles : on est repoussé par le bord le plus proche… sans jamais traverser un mur
+  for (const r of furnBlocks()) {
+    const a = { x1: r.x1 - P_R, x2: r.x2 + P_R, z1: r.z1 - P_R, z2: r.z2 + P_R };
+    if (x <= a.x1 || x >= a.x2 || z <= a.z1 || z >= a.z2) continue;
+    const cands = [[a.x1, z], [a.x2, z], [x, a.z1], [x, a.z2]].sort((p, q) => Math.hypot(p[0] - x, p[1] - z) - Math.hypot(q[0] - x, q[1] - z));
+    // (un meuble ne peut pas nous pousser dans l'embrasure ni dehors)
+    const ok = cands.find(([cx, cz]) => { const [wx, wz] = wallClamp(cx, cz, wasInDoor); return wx === cx && wz === cz && (wasInDoor || cz <= IN); });
+    if (ok) [x, z] = ok; else { x = fps.x; z = fps.z; } // coincé : on ne bouge pas
+  }
+  fps.x = x; fps.z = z;
+  if (z > 4.25) exitHouse(); // on sort par la porte
+}
+function fpsCamera() {
+  const p = room.localToWorld(new THREE.Vector3(fps.x, fps.view === 'fps' ? EYE : 0, fps.z));
+  if (fps.view === 'fps') {
+    camera.position.copy(p);
+    camera.rotation.set(fps.pitch, fps.yaw + room.rotation.y, 0, 'YXZ');
+  } else {
+    // vue de dessus (pour ranger les meubles) : on tourne autour de la maison
+    const c = camHouse;
+    camera.position.set(c.target.x + Math.sin(c.theta) * Math.sin(c.phi) * c.dist, c.target.y + Math.cos(c.phi) * c.dist, c.target.z + Math.cos(c.theta) * Math.sin(c.phi) * c.dist);
+    camera.lookAt(c.target);
+  }
+}
+function toggleHouseView() {
+  fps.view = fps.view === 'fps' ? 'plan' : 'fps';
+  ceiling.visible = fps.view === 'fps';
+  camHouse.target.copy(room.position);
+  updateHouseUI();
+  toast(fps.view === 'fps' ? '👀 Vue dans la maison' : '🗺️ Vue de dessus : idéal pour ranger les meubles');
+}
+function updateHouseUI() {
+  const inFps = mode === 'house' && fps.view === 'fps';
+  $('joy').classList.toggle('hidden', !inFps || !MOBILE);
+  $('crossHelp').classList.toggle('hidden', !inFps || MOBILE);
+  $('viewBtn').querySelector('span').textContent = fps.view === 'fps' ? '🗺️' : '👀';
+  $('viewTxt').textContent = fps.view === 'fps' ? 'Plan' : 'Visite';
+}
 
 // =================================================================
 // INTERFACE
@@ -2757,16 +3042,20 @@ function updateHUD() {
   $('wood').textContent = S.inv.bois || 0;
   let chip = '', build = false;
   if (mode === 'house' && housePlacing) chip = `${FURN[housePlacing.type].emoji} Touche le sol pour placer : ${FURN[housePlacing.type].name}`;
-  else if (mode === 'farm' && moving) { chip = `✋ Touche l'endroit où poser : ${OBJ[moving.type].name}`; build = true; }
-  else if (mode === 'farm' && buildMode) { chip = '🏗️ Construction : touche un arbre ou un bâtiment'; build = true; }
+  else if (mode === 'farm' && moving) { chip = `✋ ${moving.drag ? 'Lâche à l\'endroit voulu' : 'Touche l\'endroit où poser'} : ${moving.zone ? ZONES[moving.zone].name : OBJ[moving.type].name}`; build = true; }
+  else if (mode === 'farm' && buildMode) { chip = selected ? '🏗️ Glisse-le, ou choisis une action en bas' : '🏗️ Glisse ce que tu veux déplacer'; build = true; }
   else if (mode === 'farm' && S.placing === 'arroseur') chip = '💦 Touche une parcelle vide pour l\'arroseur';
   else if (mode === 'farm' && S.seed) chip = `${CROPS[S.seed].emoji} ${CROPS[S.seed].name} en main`;
   $('chip').classList.toggle('hidden', !chip);
   $('chip').classList.toggle('build', build);
-  $('chipRot').classList.toggle('hidden', !(mode === 'farm' && moving));
+  $('chipRot').classList.toggle('hidden', !(mode === 'farm' && moving && !moving.zone));
   $('chipText').textContent = chip;
-  $('buildBtn').classList.toggle('hidden', mode !== 'farm');
+  $('buildBtn').classList.toggle('hidden', mode !== 'farm' || buildMode);
   $('buildBtn').classList.toggle('on', buildMode);
+  $('farmBar').classList.toggle('hidden', mode !== 'farm' || buildMode);
+  $('editBar').classList.toggle('hidden', mode !== 'farm' || !buildMode);
+  $('questTrack').classList.toggle('hidden', mode !== 'farm' || buildMode);
+  if (buildMode) updateEditBar();
   ensureOrders();
   $('orderBadge').classList.toggle('hidden', !S.orders.some(canDeliver));
   $('garageBadge').classList.toggle('hidden', !VEH_ORDER.some(id => S.vehicles[id].owned && S.vehicles[id].faults.length));
@@ -2835,7 +3124,7 @@ $('mBody').addEventListener('click', e => {
 $('chipClear').onclick = () => {
   if (housePlacing) { housePlacing = null; grid.visible = false; }
   else if (moving) cancelMove();
-  else if (buildMode) buildMode = false;
+  else if (buildMode) { buildMode = false; selected = null; showSel(); }
   else if (S.placing) S.placing = null;
   else S.seed = null;
   changed();
@@ -2847,7 +3136,22 @@ $('buildBtn').onclick = toggleBuild;
 const ACTIONS = {
   seeds: () => openSeeds(null), barn: openBarn, orders: openOrders, garage: openGarage, shop: () => openShop(),
   furn: openFurnShop, colors: openColors, exit: exitHouse,
+  edAdd, edMove, edRot, edDel, edDone, view: toggleHouseView,
 };
+// joystick de la maison (téléphone) : on le pousse dans la direction où l'on veut marcher
+{
+  const J = $('joy'), knob = J.querySelector('i');
+  const setJ = e => {
+    const r = J.getBoundingClientRect(), R = r.width / 2;
+    let x = (e.clientX - r.left - R) / R, y = (e.clientY - r.top - R) / R;
+    const n = Math.hypot(x, y); if (n > 1) { x /= n; y /= n; }
+    joy.x = x; joy.y = y; knob.style.transform = `translate(${x * R * 0.6}px, ${y * R * 0.6}px)`;
+  };
+  const stop = () => { joy.x = joy.y = 0; joy.id = null; knob.style.transform = ''; };
+  J.addEventListener('pointerdown', e => { joy.id = e.pointerId; try { J.setPointerCapture(e.pointerId); } catch (err) { /* rien */ } setJ(e); e.preventDefault(); });
+  J.addEventListener('pointermove', e => { if (e.pointerId === joy.id) setJ(e); });
+  J.addEventListener('pointerup', stop); J.addEventListener('pointercancel', stop);
+}
 document.querySelectorAll('.bar button').forEach(b => b.onclick = () => safe('menu', ACTIONS[b.dataset.act]));
 const meter = (pct, color = '#3fae2a') => `<div class="meter"><i style="width:${clamp(pct, 0, 100)}%;background:${color}"></i></div>`;
 
@@ -3573,17 +3877,41 @@ function openQuests() {
 }
 
 // ---------- Maison ----------
+// on entre DANS la vraie maison : ses murs extérieurs disparaissent, la pièce apparaît à sa place
+function houseMesh() { const h = objOf('house'); return h ? objMeshes.get(h.id) : null; }
 function enterHouse() {
-  mode = 'house'; housePlacing = null;
+  if (!placeRoom()) return toast('🏠 Il faut d\'abord une maison sur la ferme.');
   if (buildMode) { if (moving) cancelMove(); buildMode = false; }
+  mode = 'house'; housePlacing = null;
+  selected = null; showSel();
+  const hm = houseMesh(); if (hm) hm.visible = false;
+  room.visible = true;
+  grassHole = { x: room.position.x, z: room.position.z }; refreshGrass();
+  Object.assign(fps, { x: 0, z: 3.1, yaw: 0, pitch: -0.08, view: 'fps' });
+  ceiling.visible = true; camHouse.target.copy(room.position);
+  joy.x = joy.y = 0; keys.clear();
   $('farmBar').classList.add('hidden'); $('houseBar').classList.remove('hidden');
-  rebuildRoom(); changed();
-  toast('🏠 Bienvenue chez toi ! Achète des meubles et place-les.');
+  camera.near = 0.05; camera.fov = camera.aspect < 1 ? 75 : 68; camera.updateProjectionMatrix();
+  // anciennes parties : un meuble posé devant la porte (l'ancienne pièce n'avait pas de mur) retourne en réserve
+  const blocking = S.house.placed.filter(f => { if (FURN[f.type].floor) return false; const [w, d] = fsize(f.type, f.rot); return f.x < 5 && f.x + w > 1 && f.z + d > 7; });
+  for (const f of blocking) { S.house.placed.splice(S.house.placed.indexOf(f), 1); S.house.storage[f.type] = (S.house.storage[f.type] || 0) + 1; }
+  rebuildRoom(); updateHouseUI(); changed();
+  if (blocking.length) setTimeout(() => toast(`📦 ${blocking.length} meuble(s) devant la porte rangé(s) en réserve (bouton Meubles pour les replacer).`), 2500);
+  toast(MOBILE ? '🏠 Bienvenue chez toi ! Joystick pour marcher, glisse pour regarder. Sors par la porte.'
+    : '🏠 Bienvenue chez toi ! Z Q S D pour marcher, glisse pour regarder. Sors par la porte.');
 }
 function exitHouse() {
+  if (mode !== 'house') return;
   mode = 'farm'; housePlacing = null; grid.visible = false;
+  const hm = houseMesh(); if (hm) hm.visible = true;
+  room.visible = false;
+  grassHole = null; refreshGrass();
+  fps.view = 'fps'; joy.x = joy.y = 0; keys.clear();
   $('farmBar').classList.remove('hidden'); $('houseBar').classList.add('hidden');
-  changed();
+  camera.near = 0.5; resize();
+  const h = objOf('house'); // la caméra de la ferme se pose devant la porte
+  if (h) { const [x, z] = local2world(h, 0, 4); camFarm.target.set(x, 0, z); clampFarmTarget(camFarm.target); }
+  updateHouseUI(); changed();
 }
 function openFurnShop() {
   const h = Object.entries(FURN).map(([id, f]) => {
@@ -3645,16 +3973,107 @@ ghostPlane.rotation.x = -Math.PI / 2; ghostPlane.position.y = 0.06; ghostPlane.v
 scene.add(ghostPlane);
 const animsOut = []; // arbres qui tombent, bâtiments qui disparaissent
 
+// sélection du mode construction : { obj: id } ou { zone: 'field' | 'pen' | 'pond' }
+let selected = null;
+const selMat = new THREE.MeshBasicMaterial({ color: 0xf3d77a, transparent: true, opacity: 0.3, depthWrite: false });
+const selPlane = new THREE.Mesh(new THREE.PlaneGeometry(1, 1), selMat);
+selPlane.rotation.x = -Math.PI / 2; selPlane.position.y = 0.07; selPlane.visible = false;
+scene.add(selPlane);
+const selObj = () => selected && selected.obj != null ? objById(selected.obj) : null;
+function selRect() {
+  if (!selected) return null;
+  if (selected.zone) return ZONES[selected.zone].rect;
+  const o = selObj();
+  return o ? rectOf(o.type, o.x, o.z, o.rot) : null;
+}
+function showSel() {
+  const r = !moving && buildMode && selRect();
+  selPlane.visible = !!r;
+  if (r) { selPlane.position.set((r.x1 + r.x2) / 2, 0.07, (r.z1 + r.z2) / 2); selPlane.scale.set(r.x2 - r.x1 + 0.4, r.z2 - r.z1 + 0.4, 1); }
+}
+function select(s) {
+  selected = s;
+  if (s) {
+    const name = s.zone ? `${ZONES[s.zone].emoji} ${ZONES[s.zone].name}` : `${OBJ[selObj().type].emoji} ${OBJ[selObj().type].name}`;
+    toast(`${name} : glisse-le pour le déplacer${s.zone ? '' : ', ou utilise les boutons'}.`);
+  }
+  showSel(); changed();
+}
 function toggleBuild() {
   if (mode !== 'farm') return;
   if (moving) cancelMove();
   buildMode = !buildMode;
-  if (buildMode) { S.seed = null; S.placing = null; toast('🏗️ Touche un arbre ou un bâtiment pour le déplacer, le tourner ou le casser.'); }
+  selected = null;
+  if (buildMode) { S.seed = null; S.placing = null; toast('🏗️ Glisse un bâtiment, un arbre, le champ, l\'enclos ou la mare pour le déplacer. Touche-le pour le sélectionner.'); }
+  showSel(); changed();
+}
+// barre du mode construction
+function edMove() {
+  if (moving || !selected) return; // déjà en train de déplacer quelque chose
+  if (selected.zone) startZoneMove(selected.zone); else { const o = selObj(); if (o) startMove(o); }
+}
+function edRot() {
+  if (moving) { if (!moving.zone) rotateGhost(); return; } // pendant un déplacement : on tourne ce qu'on déplace
+  const o = selObj(); if (o) rotateObj(o); showSel();
+}
+function edDel() {
+  if (moving) return;
+  const o = selObj(); if (!o) return;
+  const d = OBJ[o.type];
+  if (!d.breakable) return toast('Ce bâtiment est indispensable : tu peux le déplacer mais pas le démolir.');
+  if (d.gather) { selected = null; gather(o); showSel(); changed(); } else confirmDemolish(o);
+}
+function edAdd() { openShop(shopTab === 'deco' ? 'deco' : 'bat'); }
+function edDone() { if (moving) cancelMove(); buildMode = false; selected = null; showSel(); changed(); }
+function updateEditBar() {
+  const o = selObj(), z = selected && selected.zone;
+  if (moving) { // pendant un déplacement : seul « Tourner » sert (pas pour le champ, l'enclos, la mare)
+    $('edMove').disabled = $('edDel').disabled = true; $('edRot').disabled = !!moving.zone;
+    return;
+  }
+  $('edMove').disabled = !o && !z;
+  $('edRot').disabled = !o || garageLocked(o.type);
+  $('edDel').disabled = !o || !OBJ[o.type].breakable;
+  $('edDelTxt').textContent = o && OBJ[o.type].gather ? OBJ[o.type].gather.verb.replace(/^\S+\s/, '') : 'Démolir';
+}
+// ---------- déplacer le champ, l'enclos ou la mare ----------
+const zoneCenter = (k, dx = 0, dz = 0) => { const b = ZONES[k].base; return { x: (b.x1 + b.x2) / 2 + dx, z: (b.z1 + b.z2) / 2 + dz }; };
+// montre la zone à un autre endroit (aperçu pendant qu'on la déplace, ou position enregistrée)
+function previewZone(k, dx, dz) {
+  if (k === 'pen') penGroup.position.set(PEN0.x + dx, 0, PEN0.z + dz);
+  else if (k === 'pond') pondGroup.position.set(POND0.x + dx, 0, POND0.z + dz);
+  else {
+    fieldDeco.position.set(FIELD0.x + dx, 0, FIELD0.z + dz);
+    for (let i = 0; i < FIELD_N; i++) plotGroups[i].position.set(FIELD0.x + dx + pcol(i) * SP, 0, FIELD0.z + dz + prow(i) * SP);
+  }
+}
+function startZoneMove(k, grab = null) {
+  if (anyVehicleBusy()) { toast('Attends que tous les véhicules soient rentrés au garage pour déplacer ' + (k === 'field' ? 'le champ' : k === 'pen' ? 'l\'enclos' : 'la mare') + '.'); return false; }
+  if (moving) cancelMove(); // jamais deux déplacements à la fois
+  const o = zoneOff(S.layout, k), c = zoneCenter(k, o.dx, o.dz);
+  moving = { zone: k, x: c.x, z: c.z, dx: o.dx, dz: o.dz, rot: 0, isNew: false, orig: { ...o }, drag: !!grab };
+  buildMode = true;
+  updateGhost();
+  if (!grab) toast(innerWidth > 700 ? 'Bouge la souris pour choisir l\'endroit, clique pour poser.' : 'Touche l\'endroit où poser.');
   changed();
+  return true;
+}
+function commitZone() {
+  const m = moving, k = m.zone;
+  S.layout[k] = { dx: m.dx, dz: m.dz };
+  if (!m.dx && !m.dz) delete S.layout[k];
+  applyLayoutData(S.layout); placeZoneDecor(); previewZone('field', zoneOff(S.layout, 'field').dx, zoneOff(S.layout, 'field').dz);
+  refreshGrass(); refreshFlowers();
+  gridDirty = true;
+  if (k === 'pen') animalObjs.forEach(a => { a.group.position.copy(randomPenPoint()); a.target = randomPenPoint(); });
+  moving = null; ghostPlane.visible = false;
+  floatText(new THREE.Vector3(m.x, 0, m.z), `${ZONES[k].emoji} Déplacé !`);
+  questEvent('moveObj');
+  showSel(); changed();
 }
 function objTap(o) {
   if (!o) return;
-  if (buildMode) return objMenu(o);
+  if (buildMode) return select({ obj: o.id });
   switch (o.type) {
     case 'house': return enterHouse();
     case 'barn': return openBarn();
@@ -3747,13 +4166,16 @@ function rotateObj(o) {
   questEvent('moveObj'); changed();
 }
 const canPlace = (type, x, z, rot, ignoreId) => canPlaceIn(S.objects, type, x, z, rot, ignoreId);
-function startMove(o) {
+function startMove(o, drag = false) {
+  if (garageLocked(o.type)) { toast('Attends que tous les véhicules soient rentrés au garage.'); return false; }
+  if (moving) cancelMove(); // jamais deux déplacements à la fois
   const g = objMeshes.get(o.id);
-  moving = { id: o.id, type: o.type, rot: o.rot, x: o.x, z: o.z, isNew: false, orig: { x: o.x, z: o.z, rot: o.rot }, group: g };
+  moving = { id: o.id, type: o.type, rot: o.rot, x: o.x, z: o.z, isNew: false, orig: { x: o.x, z: o.z, rot: o.rot }, group: g, drag };
   buildMode = true;
   updateGhost();
-  toast(innerWidth > 700 ? 'Bouge la souris pour choisir l\'endroit, clique pour poser (R = tourner).' : 'Touche l\'endroit où poser.');
+  if (!drag) toast(innerWidth > 700 ? 'Bouge la souris pour choisir l\'endroit, clique pour poser (R = tourner).' : 'Touche l\'endroit où poser.');
   changed();
+  return true;
 }
 function startNewPlacement(type) {
   const d = OBJ[type];
@@ -3772,7 +4194,20 @@ function startNewPlacement(type) {
   changed();
 }
 function updateGhost() {
+  selPlane.visible = false;
   if (!moving) { ghostPlane.visible = false; return; }
+  if (moving.zone) {
+    const k = moving.zone, c0 = zoneCenter(k);
+    moving.dx = moving.x - c0.x; moving.dz = moving.z - c0.z;
+    previewZone(k, moving.dx, moving.dz);
+    moving.valid = zoneFits(k, moving.dx, moving.dz, S.objects);
+    const r = shiftRect(ZONES[k].base, moving.dx, moving.dz);
+    ghostPlane.visible = true;
+    ghostPlane.position.set((r.x1 + r.x2) / 2, 0.08, (r.z1 + r.z2) / 2);
+    ghostPlane.scale.set(r.x2 - r.x1, r.z2 - r.z1, 1);
+    ghostPlane.material = moving.valid ? ghostMats.ok : ghostMats.bad;
+    return;
+  }
   const { type, x, z, rot, group } = moving;
   group.position.set(x, 0.15, z); group.rotation.y = rot * Math.PI / 2;
   moving.valid = canPlace(type, x, z, rot, moving.id);
@@ -3787,10 +4222,11 @@ function moveGhostTo(px, pz) {
   moving.x = Math.round(px * 2) / 2; moving.z = Math.round(pz * 2) / 2;
   updateGhost();
 }
-function rotateGhost() { if (!moving) return; moving.rot = (moving.rot + 1) % 4; updateGhost(); }
+function rotateGhost() { if (!moving || moving.zone) return; moving.rot = (moving.rot + 1) % 4; updateGhost(); }
 function commitMove() {
   if (!moving) return;
-  if (!moving.valid) return toast('🚫 Pas ici : trop près d\'un champ, d\'un bâtiment, de la mare ou de l\'eau.');
+  if (!moving.valid) return toast('🚫 Pas ici : trop près d\'un champ, d\'un bâtiment, de la mare, d\'un pont ou de l\'eau.');
+  if (moving.zone) return commitZone();
   const m = moving, d = OBJ[m.type];
   if (!m.isNew && garageLocked(m.type)) return toast('Attends que tous les véhicules soient rentrés au garage.');
   if (m.isNew) {
@@ -3823,14 +4259,18 @@ function commitMove() {
     applyObjTransform(o);
     questEvent('moveObj');
   }
+  if (m.isNew) selected = { obj: S.objects.at(-1).id }; // le nouvel objet reste sélectionné : on peut le tourner tout de suite
   moving = null; ghostPlane.visible = false;
-  changed();
+  refreshFlowers();
+  showSel(); changed();
 }
 function cancelMove() {
   if (!moving) return;
-  if (moving.isNew) scene.remove(moving.group);
-  else { const o = objById(moving.id); if (o) applyObjTransform(o); moving.group.position.y = 0; }
+  if (moving.zone) { const o = zoneOff(S.layout, moving.zone); previewZone(moving.zone, o.dx, o.dz); }
+  else if (moving.isNew) scene.remove(moving.group);
+  else { const o = objById(moving.id); if (o) applyObjTransform(o); if (moving.group) moving.group.position.y = 0; }
   moving = null; ghostPlane.visible = false;
+  showSel();
 }
 function confirmDemolish(o) {
   const d = OBJ[o.type];
@@ -3852,6 +4292,7 @@ function confirmDemolish(o) {
     }
     const g = unregisterObj(o.id);
     S.objects = S.objects.filter(x => x.id !== o.id);
+    if (selected && selected.obj === o.id) { selected = null; showSel(); }
     gridDirty = true;
     if (g) animsOut.push({ g, t: 0, kind: 'shrink' });
     if (o.type === 'hamster') { S.coins += S.hamster.cash; S.hamster.cash = 0; }
@@ -4002,10 +4443,11 @@ function sprinklerTick() {
 // CAMÉRA ET CONTRÔLES
 // =================================================================
 const camFarm = { target: new THREE.Vector3(-3, 0, -2), dist: 36, theta: 0.55, phi: 0.88 };
-const camHouse = { target: ROOM.clone(), dist: 14, theta: 0.7, phi: 0.92 };
+const camHouse = { target: new THREE.Vector3(), dist: 11, theta: 0.7, phi: 0.75 };
 const cam = () => mode === 'farm' ? camFarm : camHouse;
-const clampDist = d => mode === 'farm' ? clamp(d, 10, 60) : clamp(d, 7, 24);
+const clampDist = d => mode === 'farm' ? clamp(d, 10, 60) : clamp(d, 6, 18);
 function updateCamera() {
+  if (mode === 'house') return fpsCamera();
   const c = cam();
   camera.position.set(c.target.x + Math.sin(c.theta) * Math.sin(c.phi) * c.dist, Math.cos(c.phi) * c.dist, c.target.z + Math.cos(c.theta) * Math.sin(c.phi) * c.dist);
   camera.lookAt(c.target);
@@ -4016,7 +4458,7 @@ function pan(dx, dy) {
   const fwd = new THREE.Vector3(-Math.sin(c.theta), 0, -Math.cos(c.theta));
   c.target.addScaledVector(right, -dx * s).addScaledVector(fwd, dy * s);
   if (mode === 'farm') clampFarmTarget(c.target);
-  else { c.target.x = clamp(c.target.x, ROOM.x - 4, ROOM.x + 4); c.target.z = clamp(c.target.z, ROOM.z - 4, ROOM.z + 4); }
+  else { c.target.x = clamp(c.target.x, room.position.x - 2.4, room.position.x + 2.4); c.target.z = clamp(c.target.z, room.position.z - 2.4, room.position.z + 2.4); }
 }
 function rotateCam(dx, dy) {
   const c = cam();
@@ -4030,15 +4472,50 @@ function setRay(x, y) { ray.setFromCamera(new THREE.Vector2(x / innerWidth * 2 -
 function groundAt(x, y) { setRay(x, y); const p = new THREE.Vector3(); return ray.ray.intersectPlane(groundPlane, p) ? p : null; }
 
 const ptrs = new Map();
-let downPos = null, moved = false, pinchD = 0, dragBtn = 0;
+let downPos = null, moved = false, pinchD = 0, dragBtn = 0, dragCand = null;
 const pdist = () => { const [a, b] = [...ptrs.values()]; return Math.hypot(a.x - b.x, a.y - b.y); };
+// mode construction : qu'y a-t-il sous le doigt ? (bâtiment, arbre, ou le champ / l'enclos / la mare)
+function pickEditable(x, y) {
+  setRay(x, y);
+  const shown = o => { for (; o; o = o.parent) if (!o.visible) return false; return true; };
+  for (const h of ray.intersectObjects(farmClick, true)) {
+    if (!shown(h.object)) continue;
+    let o = h.object;
+    while (o && !o.userData.kind) o = o.parent;
+    const u = o && o.userData;
+    if (!u) continue;
+    if (u.kind === 'obj' && objById(u.id)) return { obj: u.id, point: h.point };
+    if (u.kind === 'zone') return { zone: u.zone, point: h.point };
+    if (u.kind === 'trough') return { zone: 'pen', point: h.point };
+    if (u.kind === 'plot') return fieldOf(u.i) === 0 ? { zone: 'field', point: h.point } : { isle: true, point: h.point };
+  }
+  return null;
+}
 canvas.addEventListener('contextmenu', e => e.preventDefault());
 canvas.addEventListener('pointerdown', e => {
   try { canvas.setPointerCapture(e.pointerId); } catch (err) { /* sans importance */ }
   ptrs.set(e.pointerId, { x: e.clientX, y: e.clientY });
-  if (ptrs.size === 1) { downPos = { x: e.clientX, y: e.clientY }; moved = false; dragBtn = e.button; canvas.classList.add('dragging'); }
-  else { moved = true; pinchD = pdist(); }
+  if (ptrs.size === 1) {
+    downPos = { x: e.clientX, y: e.clientY }; moved = false; dragBtn = e.button; canvas.classList.add('dragging');
+    // en construction, appuyer sur quelque chose puis glisser le déplace (sinon, glisser bouge la caméra)
+    dragCand = null;
+    if (mode === 'farm' && buildMode && !moving && e.button === 0) { const p = pickEditable(e.clientX, e.clientY); if (p && !p.isle) dragCand = p; }
+  } else {
+    moved = true; pinchD = pdist();
+    if (moving && moving.drag) { cancelMove(); changed(); } // deux doigts : on abandonne le glisser
+    dragCand = null;
+  }
 });
+// commence à glisser l'objet (ou la zone) attrapé, sans qu'il saute sous le doigt
+function beginDrag(c) {
+  dragCand = null;
+  let ok = false, cx = 0, cz = 0;
+  if (c.zone) { ok = startZoneMove(c.zone, true); if (ok) { cx = moving.x; cz = moving.z; } }
+  else { const o = objById(c.obj); if (o) { ok = startMove(o, true); cx = o.x; cz = o.z; } }
+  if (!ok) return;
+  selected = c.zone ? { zone: c.zone } : { obj: c.obj };
+  moving.grab = { x: c.point.x - cx, z: c.point.z - cz };
+}
 canvas.addEventListener('pointermove', e => {
   if (!ptrs.has(e.pointerId)) {
     // souris sans bouton appuyé : l'objet à poser suit le curseur
@@ -4050,10 +4527,23 @@ canvas.addEventListener('pointermove', e => {
   if (ptrs.size === 1) {
     if (Math.hypot(cur.x - downPos.x, cur.y - downPos.y) > 6) moved = true;
     if (!moved) return;
+    if (dragCand) safe('drag', () => beginDrag(dragCand));
+    if (moving && moving.drag) {
+      const p = groundAt(cur.x, cur.y), g = moving.grab || { x: 0, z: 0 };
+      if (p) moveGhostTo(p.x - g.x, p.z - g.z);
+      return;
+    }
+    // dans la maison (vue à la première personne) : glisser = tourner la tête
+    if (mode === 'house' && fps.view === 'fps') {
+      fps.yaw -= (cur.x - prev.x) * 0.005;
+      fps.pitch = clamp(fps.pitch - (cur.y - prev.y) * 0.004, -1.2, 1.2);
+      return;
+    }
     // clic gauche maintenu = déplacer · clic droit maintenu = tourner
     if (dragBtn === 2) rotateCam(cur.x - prev.x, cur.y - prev.y);
     else pan(cur.x - prev.x, cur.y - prev.y);
   } else if (ptrs.size === 2) {
+    if (mode === 'house' && fps.view === 'fps') return;
     const d = pdist();
     if (pinchD) cam().dist = clampDist(cam().dist * pinchD / d);
     pinchD = d;
@@ -4061,26 +4551,35 @@ canvas.addEventListener('pointermove', e => {
 });
 function endPtr(e) {
   if (!ptrs.has(e.pointerId)) return;
-  if (e.type === 'pointerup' && ptrs.size === 1 && !moved && dragBtn === 0) safe('tap', () => tap(e.clientX, e.clientY));
+  dragCand = null;
+  if (moving && moving.drag && ptrs.size === 1) {
+    // on lâche ce qu'on glissait : posé s'il y a la place, sinon il revient à sa place
+    safe('drop', () => {
+      if (e.type === 'pointerup' && moving.valid) commitMove();
+      else { cancelMove(); toast('🚫 Pas de place ici : il revient à sa place.'); changed(); }
+    });
+  } else if (e.type === 'pointerup' && ptrs.size === 1 && !moved && dragBtn === 0) safe('tap', () => tap(e.clientX, e.clientY));
   ptrs.delete(e.pointerId);
   if (ptrs.size < 2) pinchD = 0;
   if (!ptrs.size) canvas.classList.remove('dragging');
 }
 canvas.addEventListener('pointerup', endPtr);
 canvas.addEventListener('pointercancel', endPtr);
-canvas.addEventListener('wheel', e => { e.preventDefault(); cam().dist = clampDist(cam().dist * (1 + e.deltaY * 0.001)); }, { passive: false });
+canvas.addEventListener('wheel', e => { e.preventDefault(); if (mode === 'house' && fps.view === 'fps') return; cam().dist = clampDist(cam().dist * (1 + e.deltaY * 0.001)); }, { passive: false });
 
 const keys = new Set();
 addEventListener('keydown', e => {
   if (modalOpen()) return;
   const k = e.key.toLowerCase();
   if (moving && k === 'r') { rotateGhost(); return; }
-  if (k === 'escape') { if (moving) { cancelMove(); changed(); } else if (buildMode) { buildMode = false; changed(); } return; }
+  if (buildMode && !moving && k === 'r' && selObj()) { edRot(); return; }
+  if (k === 'escape') { if (moving) { cancelMove(); changed(); } else if (buildMode) { edDone(); } return; }
   keys.add(k);
 });
 addEventListener('keyup', e => keys.delete(e.key.toLowerCase()));
 addEventListener('blur', () => keys.clear());
 function keyboardCam(dt) {
+  if (mode === 'house') { if (fps.view === 'fps') fpsMove(dt); return; } // dans la maison, les touches font marcher
   const sp = 900 * dt;
   let dx = 0, dy = 0;
   if (keys.has('arrowleft') || keys.has('q') || keys.has('a')) dx += sp;
@@ -4095,7 +4594,7 @@ function tap(x, y) {
   if (mode === 'house') {
     if (housePlacing) {
       const h = ray.intersectObject(floorMesh, false)[0];
-      if (h) placeFurnAt(h.point.x - ROOM.x + 4, h.point.z - ROOM.z + 4);
+      if (h) { const p = room.worldToLocal(h.point.clone()); placeFurnAt(p.x + 4, p.z + 4); }
       return;
     }
     for (const h of ray.intersectObjects(furnGroup.children, true)) {
@@ -4109,6 +4608,14 @@ function tap(x, y) {
     const p = groundAt(x, y);
     if (p) { moveGhostTo(p.x, p.z); commitMove(); }
     return;
+  }
+  if (buildMode) {
+    // construction : toucher sélectionne (bâtiment, arbre, champ, enclos, mare) ; toucher l'herbe désélectionne
+    const p = pickEditable(x, y);
+    if (p && p.isle) return toast('🏝️ Les champs des mini-îles restent sur leur île.');
+    if (p) return p.zone ? select({ zone: p.zone }) : objTap(objById(p.obj));
+    if (selected) return select(null);
+    return toast('🏗️ Touche ou glisse un bâtiment, un arbre, le champ, l\'enclos ou la mare (✅ Fini pour sortir).');
   }
   const hits = [];
   const shown = o => { for (; o; o = o.parent) if (!o.visible) return false; return true; };
@@ -4128,7 +4635,7 @@ function tap(x, y) {
   for (const o of hits) {
     const u = o.userData;
     if (u.kind === 'obj') return objTap(objById(u.id));
-    if (buildMode) continue; // en construction, on regarde derrière (un véhicule devant un bâtiment ne bloque pas)
+    if (u.kind === 'zone') continue; // le sol de l'enclos ou la mare : on regarde ce qu'il y a derrière
     if (u.kind === 'plot') plotTap(u.i);
     else if (u.kind === 'critter') critterTap(u.which);
     else if (u.kind === 'animal') animalTap(u.obj);
@@ -4137,18 +4644,17 @@ function tap(x, y) {
     else if (u.kind === 'island') islandTap(u.isle);
     return;
   }
-  if (buildMode) toast('🏗️ Mode construction : touche un arbre ou un bâtiment (✕ pour sortir).');
 }
 
 function resize() {
   camera.aspect = innerWidth / innerHeight;
-  camera.fov = camera.aspect < 1 ? 55 : 42;
+  camera.fov = mode === 'house' ? (camera.aspect < 1 ? 75 : 68) : camera.aspect < 1 ? 55 : 42;
   camera.updateProjectionMatrix();
   renderer.setSize(innerWidth, innerHeight);
 }
 addEventListener('resize', resize);
 resize();
-if (camera.aspect < 1) { camFarm.dist = 46; camHouse.dist = 19; }
+if (camera.aspect < 1) { camFarm.dist = 46; camHouse.dist = 14; }
 
 // =================================================================
 // ANIMATIONS
@@ -4607,6 +5113,7 @@ renderer.setAnimationLoop(() => {
   safe('water', updateWater);
   safe('clouds', () => updateClouds(dt));
   safe('butterflies', () => updateButterflies(dt));
+  safe('bridges', () => updateBridges(dt));
   fires.forEach((f, k) => { f.scale.set(0.2 + Math.sin(t * 13 + k) * 0.03, 0.4 + Math.sin(t * 9 + k) * 0.08, 0.2); });
   renderer.render(scene, camera);
 });
@@ -4626,7 +5133,7 @@ setInterval(tick, 1000);
 tick();
 
 // pour déboguer dans la console
-window.ferme = {
+window.ferme = { fps, room, zoneFits, edRot, edMove, edDel, startZoneMove, getMoving: () => moving, select: s => select(s),
   get S() { return S; }, camFarm, isleViews, scene, vehObjs, objMeshes, animalObjs, findPath,
   enterHouse, exitHouse, tripTractor, openTractorPlan, tripFeed, tripHarvester, tripWater, openAtelier, animalTap,
   toggleBuild, objMenu, startMove, startNewPlacement, moveGhostTo, commitMove, cancelMove, gather, rotateObj,
