@@ -664,6 +664,7 @@ function migrate(s) {
 let S = null;
 try { S = JSON.parse(localStorage.getItem(KEY)); } catch (e) { S = null; }
 S = S && S.v === 2 ? migrate(S) : defaultState();
+const BOOT_SAVED_AT = S.savedAt || 0; // heure de la dernière sauvegarde de cet appareil avant ce lancement
 
 // =================================================================
 // SAUVEGARDE EN LIGNE (synchronisée entre téléphone, tablette et PC)
@@ -743,7 +744,7 @@ async function fbAttach(user, fresh) {
   const d = snap.exists ? snap.data() : null;
   syncShow('ok', d ? 'Connecté : ta partie est synchronisée.' : 'Connecté : première sauvegarde en ligne en cours…');
   // première connexion sur cet appareil alors qu'une ferme existe déjà en ligne : on demande laquelle garder
-  if (fresh && d && typeof d.save === 'string' && d.save !== JSON.stringify(S)) {
+  if ((fresh || getBase() === null) && d && typeof d.save === 'string' && d.dev !== DEVICE && d.save !== JSON.stringify(S)) {
     cloud.choosing = d;
     setTimeout(askWhichSave, 900);
     return { none: true };
@@ -758,8 +759,8 @@ function askWhichSave() {
     <div class="btnrow" style="flex-direction:column"><button class="btn" data-online="1">☁️ Ferme en ligne : niveau ${r.level | 0}, ${r.coins | 0} pièces</button>
     <button class="btn grey" data-here="1">📱 Ferme de cet appareil : niveau ${S.level}, ${S.coins} pièces</button></div>
     <p style="font-size:13px">L'autre sera remplacée.</p>`, k => {
-    if (k.online) { cloud.choosing = null; cloud.reloading = true; try { localStorage.setItem(KEY, d.save); } catch (e) { /* rien */ } location.reload(); }
-    if (k.here) { cloud.choosing = null; cloud.remoteDev = ''; cloud.lastJson = ''; save(); cloudPush(); closeModal(); toast('☁️ Ta ferme de cet appareil est maintenant en ligne.'); }
+    if (k.online) { cloud.choosing = null; cloud.reloading = true; try { localStorage.setItem(KEY, d.save); } catch (e) { /* rien */ } setBase(d.savedAt); location.reload(); }
+    if (k.here) { cloud.choosing = null; cloud.lastJson = ''; save(); cloudPush(true); cloudListen(); closeModal(); toast('☁️ Ta ferme de cet appareil est maintenant en ligne.'); }
   });
 }
 async function googleLogin() {
@@ -792,7 +793,8 @@ async function googleLogin() {
 async function googleLogout() {
   try { if (cloud.unsub) cloud.unsub(); } catch (e) { /* rien */ }
   cloud.unsub = null; cloud.listening = false; cloud.doc = null; cloud.user = null; cloud.choosing = null;
-  cloud.remoteAt = 0; cloud.remoteDev = ''; cloud.lastJson = '';
+  cloud.remote = null; cloud.lastJson = '';
+  try { localStorage.removeItem('fermeBase'); } catch (e) { /* rien */ }
   flag('fermeSignedIn', false);
   try { if (fb) await fb.au.signOut(fb.auth); } catch (e) { /* rien */ }
   syncShow('off', LOGIN_MSG);
@@ -815,37 +817,55 @@ async function cloudConnect() {
     return snap.exists ? snap.data() : { none: true };
   } catch (e) { syncShow('err', 'Erreur de connexion : ' + errText(e)); return null; }
 }
+// « base » = la version en ligne avec laquelle cet appareil est à jour (son savedAt).
+// Si la version en ligne vient d'un autre appareil et n'est plus la base, c'est que quelqu'un a joué ailleurs :
+// on la charge, au lieu de l'écraser. (On compare des égalités, pas des heures : insensible à l'horloge des appareils.)
+const getBase = () => { try { const v = localStorage.getItem('fermeBase'); return v === null ? null : Number(v); } catch (e) { return null; } };
+const setBase = v => { try { localStorage.setItem('fermeBase', String(v || 0)); } catch (e) { /* rien */ } };
+function otherWrote(d) {
+  if (!d || typeof d.save !== 'string' || d.dev === DEVICE) return false;
+  const base = getBase();
+  // jamais synchronisé avec ce système : on garde la plus récente des deux (heure d'avant le lancement, pas celle d'il y a 3 s)
+  return base === null ? (d.savedAt || 0) > BOOT_SAVED_AT : (d.savedAt || 0) !== base;
+}
 function useRemote(remote) {
-  if (!remote || remote.none || typeof remote.save !== 'string' || (remote.savedAt || 0) <= (S.savedAt || 0)) return false;
+  if (!remote || remote.none || !otherWrote(remote)) return false;
   try {
     const r = JSON.parse(remote.save);
     if (!r || r.v !== 2) return false;
     S = migrate(r);
     cloud.lastJson = remote.save;
     try { localStorage.setItem(KEY, remote.save); } catch (e) { /* rien */ }
+    setBase(remote.savedAt);
     setTimeout(() => toast('☁️ Partie récupérée depuis ton autre appareil !'), 1500);
     return true;
   } catch (e) { return false; }
 }
-function reloadFromCloud() {
+// charge tout de suite la partie en ligne (jouée sur un autre appareil) puis relance le jeu
+function loadOther(d) {
+  if (cloud.reloading) return;
   cloud.reloading = true;
-  try { localStorage.removeItem(KEY); } catch (e) { /* rien */ }
-  location.reload();
+  try { localStorage.setItem(KEY, d.save); } catch (e) { /* rien */ }
+  setBase(d.savedAt);
+  toast('☁️ Partie mise à jour depuis ton autre appareil…');
+  setTimeout(() => location.reload(), 700);
+}
+async function checkOnline() {
+  if (!cloud.doc || cloud.choosing || cloud.reloading) return;
+  const snap = await withTimeout(cloud.doc.get().catch(() => null), 8000);
+  if (snap && snap.exists) { cloud.remote = snap.data(); if (otherWrote(cloud.remote)) loadOther(cloud.remote); }
 }
 function cloudListen() {
   if (!cloud.doc || cloud.listening) return;
   cloud.listening = true;
-  // une partie plus récente arrive d'un autre appareil pendant qu'on joue : on propose de la charger
+  // l'autre appareil vient de sauvegarder : on prend sa partie automatiquement
   cloud.unsub = cloud.doc.onSnapshot(snap => {
     const d = snap.exists && snap.data();
-    if (d) { if ((d.savedAt || 0) >= cloud.remoteAt) cloud.remoteDev = d.dev; cloud.remoteAt = Math.max(cloud.remoteAt, d.savedAt || 0); }
-    if (!d || cloud.choosing || snap.metadata.hasPendingWrites || d.dev === DEVICE || (d.savedAt || 0) <= (S.savedAt || 0) || cloud.offerShown) return;
-    cloud.offerShown = true;
-    const bar = document.createElement('button');
-    bar.className = 'btn'; bar.textContent = '☁️ Partie plus récente sur un autre appareil : toucher pour la charger';
-    Object.assign(bar.style, { position: 'fixed', top: 'calc(max(10px, env(safe-area-inset-top)) + 104px)', left: '50%', transform: 'translateX(-50%)', zIndex: 30, maxWidth: '92vw' });
-    bar.onclick = reloadFromCloud;
-    document.body.appendChild(bar);
+    if (!d || (snap.metadata && snap.metadata.hasPendingWrites)) return;
+    cloud.remote = d;
+    if (cloud.choosing) return;
+    if (otherWrote(d)) loadOther(d);
+    else if (getBase() === null) setBase(d.savedAt); // désormais on part de cette version
   }, e => syncShow('err', 'Synchro interrompue : ' + errText(e) + '. Recharge la page pour la relancer.'));
   setTimeout(() => cloudPush(), 3000); // première copie en ligne (ou mise à jour si cet appareil était en avance)
 }
@@ -866,22 +886,36 @@ function cloudListen() {
   // si la connexion a été lente, elle continue en arrière-plan : la synchro démarre dès qu'elle est prête
   conn.then(() => cloudListen());
 }
-async function cloudPush() {
+async function cloudPush(force) {
   if (!cloud.doc || cloud.busy || cloud.reloading || cloud.choosing) return;
-  // jamais écraser une partie plus récente jouée sur un autre appareil
-  if (cloud.remoteDev && cloud.remoteDev !== DEVICE && cloud.remoteAt > (S.savedAt || 0)) return;
+  if (!force && !cloud.touched && cloud.remote) return; // personne n'a joué ici depuis la dernière synchro
   const json = JSON.stringify(S);
   if (json === cloud.lastJson) return; // rien n'a changé
   cloud.busy = true; syncShow('busy', 'Envoi de ta partie…');
   try {
-    await cloud.doc.set({ save: json, savedAt: S.savedAt || Date.now(), dev: DEVICE });
+    // jamais écraser une partie jouée entre-temps sur un autre appareil : on relit la version en ligne juste avant
+    if (!force) {
+      const cur = await withTimeout(cloud.doc.get(), 8000);
+      if (cur && cur.exists) cloud.remote = cur.data();
+      if (otherWrote(cloud.remote)) { cloud.busy = false; loadOther(cloud.remote); return; }
+    }
+    const savedAt = S.savedAt || Date.now();
+    cloud.touched = false;
+    try { await cloud.doc.set({ save: json, savedAt, dev: DEVICE }); } catch (e) { cloud.touched = true; throw e; }
+    setBase(savedAt); cloud.remote = { save: json, savedAt, dev: DEVICE };
     cloud.lastJson = json; cloud.lastOk = Date.now();
     syncShow('ok', 'Synchronisée à ' + new Date().toLocaleTimeString('fr-FR', { hour: '2-digit', minute: '2-digit' }) + '.');
   } catch (e) { syncShow('err', 'Envoi impossible : ' + errText(e) + '. Nouvel essai à la prochaine action.'); }
   cloud.busy = false;
 }
-function cloudSoon() { if (!cloud.doc) return; clearTimeout(cloud.timer); cloud.timer = setTimeout(cloudPush, 4000); }
-document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'hidden') cloudPush(); });
+// on n'envoie que si le joueur a vraiment joué sur CET appareil (un appareil resté ouvert sans personne n'écrase rien)
+['pointerdown', 'keydown', 'touchstart'].forEach(ev => document.addEventListener(ev, () => { cloud.touched = true; }, { capture: true, passive: true }));
+function cloudSoon() {
+  if (!cloud.doc || cloud.timer || !cloud.touched) return;
+  cloud.timer = setTimeout(() => { cloud.timer = null; cloudPush(); }, 6000); // au plus un envoi toutes les 6 s pendant le jeu
+}
+document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'hidden') cloudPush(); else checkOnline(); });
+window.addEventListener('pageshow', e => { if (e.persisted) checkOnline(); });
 const escTxt = s => String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 // ---------- transfert de partie par code (pour la version appli, sans compte Claude) ----------
 // le code = la partie compressée (gzip) puis écrite en lettres : on le copie, on se l'envoie, on le colle ailleurs
@@ -916,7 +950,7 @@ async function importSave(r) {
   const json = JSON.stringify(r);
   try { localStorage.setItem(KEY, json); }
   catch (e) { cloud.reloading = false; toast('Impossible d\'enregistrer la partie sur cet appareil.'); return; }
-  if (cloud.doc) { try { await withTimeout(cloud.doc.set({ save: json, savedAt: r.savedAt, dev: DEVICE }), 8000); } catch (e) { /* elle partira au prochain lancement */ } }
+  if (cloud.doc) { try { await withTimeout(cloud.doc.set({ save: json, savedAt: r.savedAt, dev: DEVICE }), 8000); setBase(r.savedAt); } catch (e) { /* elle partira au prochain lancement */ } }
   location.reload();
 }
 async function copyText(text, ta) {
@@ -949,10 +983,12 @@ function openSaveMenu() {
     const ta = $('saveCodeTxt');
     if (d.login) { await googleLogin(); return; }
     if (d.logout) { await googleLogout(); closeModal(); return; }
-    if (d.push) { cloud.lastJson = ''; cloud.remoteDev = ''; await cloudPush(); toast(cloud.state === 'ok' ? '☁️ Partie envoyée !' : '☁️ ' + cloud.msg); closeModal(); }
+    if (d.push) { cloud.lastJson = ''; await cloudPush(true); toast(cloud.state === 'ok' ? '☁️ Partie envoyée !' : '☁️ ' + cloud.msg); closeModal(); }
     if (d.pull) {
       const snap = await withTimeout(cloud.doc.get(), 10000);
-      if (snap && snap.exists) reloadFromCloud(); else toast('☁️ Aucune partie en ligne pour l\'instant.');
+      const r = snap && snap.exists && snap.data();
+      if (r && typeof r.save === 'string') { cloud.reloading = true; try { localStorage.setItem(KEY, r.save); } catch (e) { /* rien */ } setBase(r.savedAt); location.reload(); }
+      else toast('☁️ Aucune partie en ligne pour l\'instant.');
     }
     if (d.export) {
       save();
