@@ -56,6 +56,8 @@
   #ribbonWrap { position: fixed; top: var(--sT); left: calc(var(--sL) + var(--rb) + 8px); right: var(--sR); display: flex; justify-content: center; pointer-events: none; z-index: 4; }
   #ribbon { pointer-events: auto; display: flex; align-items: center; gap: clamp(6px, 1.6vw, 14px); max-width: 100%; overflow-x: auto; overflow-y: hidden; white-space: nowrap; border-radius: 999px; padding: 5px clamp(10px, 2.4vw, 16px); font-weight: 800; font-size: clamp(13.5px, 3.6vw, 17px); scrollbar-width: none; -webkit-overflow-scrolling: touch; }
   #ribbon::-webkit-scrollbar { display: none; }
+  /* téléphone : le ruban passe sur deux lignes plutôt que de cacher des ressources */
+  @media (max-width: 520px) { #ribbon { flex-wrap: wrap; justify-content: center; white-space: normal; overflow: visible; border-radius: 16px; row-gap: 3px; } #resMore { flex-wrap: wrap; } #ribbon .ri.sep { border-left: none; padding-left: 0; } }
   #ribbon .ri { display: flex; align-items: center; gap: 4px; flex-shrink: 0; }
   #resMore { gap: clamp(6px, 1.6vw, 14px) !important; }
   #ribbon .ri.sep { padding-left: clamp(6px, 1.6vw, 14px); border-left: 1px solid #6fb5a666; }
@@ -75,11 +77,11 @@
   #syncBtn i { position: absolute; right: -2px; bottom: -2px; width: 13px; height: 13px; border-radius: 50%; border: 2px solid #fff; background: #8d9e98; }
   #syncBtn.ok i { background: #3fb36a; } #syncBtn.busy i { background: #e0a82e; } #syncBtn.err i { background: #d6453a; }
 
-  #chip { position: fixed; top: calc(var(--sT) + 50px); left: 50%; transform: translateX(-50%); background: linear-gradient(#4fae8c, #2f8a6c); color: #fff; font-weight: 800; padding: 5px 6px 5px 14px; border-radius: 999px; border: 2px solid #fff; box-shadow: var(--hudSh); display: flex; align-items: center; gap: 8px; font-size: 14px; max-width: calc(100vw - 2 * (var(--sL) + 54px)); text-shadow: 0 1px 1px #0006; z-index: 4; }
+  #chip { position: fixed; top: calc(var(--ribB, calc(var(--sT) + 44px)) + 6px); left: 0; right: 0; margin: 0 auto; width: max-content; background: linear-gradient(#4fae8c, #2f8a6c); color: #fff; font-weight: 800; padding: 5px 6px 5px 14px; border-radius: 999px; border: 2px solid #fff; box-shadow: var(--hudSh); display: flex; align-items: center; gap: 8px; font-size: 14px; max-width: calc(100vw - 2 * (var(--sL) + 54px)); text-shadow: 0 1px 1px #0006; z-index: 4; }
   #chip.build { background: linear-gradient(#f0a640, #d27f1c); }
   #chip button { flex-shrink: 0; border: none; background: #ffffff33; color: #fff; font-weight: 900; border-radius: 50%; width: 32px; height: 32px; font-size: 15px; cursor: pointer; }
 
-  #questTrack { position: fixed; left: var(--sL); top: calc(var(--sT) + 100px); border-radius: 14px; padding: 7px 12px 7px 10px; font-size: 13px; font-weight: 700; line-height: 1.3; max-width: min(56vw, 300px); cursor: pointer; display: flex; gap: 8px; align-items: flex-start; z-index: 3; }
+  #questTrack { position: fixed; left: var(--sL); top: max(calc(var(--sT) + 100px), calc(var(--ribB, 0px) + 8px)); border-radius: 14px; padding: 7px 12px 7px 10px; font-size: 13px; font-weight: 700; line-height: 1.3; max-width: min(56vw, 300px); cursor: pointer; display: flex; gap: 8px; align-items: flex-start; z-index: 3; }
   #questTrack .qi { flex-shrink: 0; width: 26px; height: 26px; border-radius: 50%; background: #fff; border: 2px solid var(--teal); display: flex; align-items: center; justify-content: center; font-size: 14px; }
   #questTrack small { display: block; font-size: 10.5px; text-transform: uppercase; letter-spacing: .06em; color: var(--tealD); font-weight: 800; }
   #questTrack .badge { top: -8px; right: -8px; }
@@ -795,7 +797,7 @@ function clearFixedZones(list) {
     if (!OBJ[o.type]) continue;
     const r = rectOf(o.type, o.x, o.z, o.rot);
     if (rectOnLand(r) && !FIXED_ZONES.some(f => overlap(r, f))) continue;
-    if (OBJ[o.type].natural || o.type === 'arbre' || o.type === 'sapin') { list.splice(list.indexOf(o), 1); continue; }
+    if (OBJ[o.type].natural || ((o.type === 'arbre' || o.type === 'sapin') && !o.bought)) { list.splice(list.indexOf(o), 1); continue; }
     let spot = null;
     for (let rad = 1; rad <= 30 && !spot; rad++) for (let a = 0; a < 24 && !spot; a++) {
       const x = Math.round((o.x + Math.cos(a / 24 * Math.PI * 2) * rad) * 2) / 2, z = Math.round((o.z + Math.sin(a / 24 * Math.PI * 2) * rad) * 2) / 2;
@@ -897,6 +899,9 @@ function migrate(s) {
   let reLay = false;
   for (const k in ZONES) if (s.layout[k] && LANDINGS.some(z => overlap(ZONES[k].rect, z, 0.4))) { delete s.layout[k]; reLay = true; }
   if (reLay) applyLayoutData(s.layout);
+  // si une zone revenue à sa place en chevauche une autre : tout reprend sa place d'origine
+  const zk = Object.keys(ZONES);
+  if (reLay && zk.some((a, i) => zk.slice(i + 1).some(b => overlap(ZONES[a].rect, ZONES[b].rect, 0.2)))) { s.layout = {}; applyLayoutData(s.layout); }
   // mini-îles achetées (avant de vérifier où sont posés les objets : on peut construire dessus)
   setOwned(s.islands);
   if (!s.isleVeg || typeof s.isleVeg !== 'object') s.isleVeg = {};
@@ -2753,7 +2758,7 @@ function updateBridges(dt) {
 }
 // fait pousser de la végétation (arbres, rochers…) dans une région : 'main' ou une mini-île achetée
 function growVeg(n, types, region) {
-  const excl = moving ? [{ id: -99, type: moving.type, x: moving.x, z: moving.z, rot: moving.rot }] : [];
+  const excl = moving && moving.type ? [{ id: -99, type: moving.type, x: moving.x, z: moving.z, rot: moving.rot }] : [];
   const added = addVegetationIn([...S.objects, ...excl], n, S.nextId, types, region);
   added.forEach(o => {
     S.objects.push(o); S.nextId = o.id + 1;
@@ -2934,7 +2939,7 @@ const BLOB_GEO = new THREE.CircleGeometry(1, 20).rotateX(-Math.PI / 2);
 const BLOB_MAT = new THREE.MeshBasicMaterial({ color: 0x000000, transparent: true, opacity: 0.2, depthWrite: false });
 function addBlob(g, sx, sz) {
   const m = new THREE.Mesh(BLOB_GEO, BLOB_MAT);
-  m.scale.set(sx, 1, sz); m.position.y = 0.025; m.renderOrder = 1; m.raycast = () => {};
+  m.scale.set(sx, 1, sz); m.position.y = 0.05; // au-dessus du sol de l'enclos m.renderOrder = 1; m.raycast = () => {};
   g.add(m); return m;
 }
 // patte articulée à la hanche (hauteur y) : elle tourne autour de la hanche pour marcher
@@ -3576,6 +3581,7 @@ const RIBBON_EXTRA = ['fer', 'charbon', 'argile', 'brique', 'miel', 'champignon'
 const DAY_LEN = 600; // une journée de la ferme = 10 minutes de jeu (juste pour le décor)
 const hudSet = (id, v) => { const e = $(id); v = String(v); if (e.textContent !== v) e.textContent = v; };
 let ribbonKey = '';
+let hudRibB = -1;
 function updateHUD() {
   hudSet('coins', S.coins);
   hudSet('level', S.level);
@@ -3620,7 +3626,11 @@ function updateHUD() {
   $('buildBtn').classList.toggle('on', buildMode);
   $('farmBar').classList.toggle('hidden', mode !== 'farm' || buildMode);
   $('editBar').classList.toggle('hidden', mode !== 'farm' || !buildMode);
-  $('questTrack').classList.toggle('hidden', mode !== 'farm' || buildMode);
+  $('questTrack').classList.toggle('hidden', mode !== 'farm' || buildMode || !!chip); // le bouton Quêtes reste à droite
+  { // le ruban peut passer sur deux lignes (téléphone) : ce qui est dessous se place après lui
+    const b = Math.round($('ribbon').getBoundingClientRect().bottom);
+    if (b !== hudRibB) { hudRibB = b; document.documentElement.style.setProperty('--ribB', b + 'px'); }
+  }
   if (buildMode) updateEditBar();
   ensureOrders();
   // pastilles rouges : combien de choses attendent le joueur
@@ -5231,7 +5241,7 @@ function tap(x, y) {
   // seulement les arbres sans action (le pommier, lui, se cueille)
   const isTree = o => { const ty = o && o.userData.kind === 'obj' && objById(o.userData.id)?.type; return !!ty && OBJ[ty].tree && ty !== 'pommier'; };
   if (!buildMode && isTree(hits[0])) {
-    const small = hits.find(o => o.userData.kind === 'critter' || (o.userData.kind === 'obj' && OBJ[objById(o.userData.id)?.type]?.natural));
+    const small = hits.find(o => o.userData.kind === 'critter' || (o.userData.kind === 'obj' && (OBJ[objById(o.userData.id)?.type]?.natural || ['ruche', 'hamster'].includes(objById(o.userData.id)?.type))));
     if (small) { hits.splice(hits.indexOf(small), 1); hits.unshift(small); }
   }
   for (const o of hits) {
@@ -5663,7 +5673,7 @@ const GRAINS = ['ble', 'mais', 'farine', 'farineMais'];
 const grainCount = () => GRAINS.reduce((s, k) => s + (S.inv[k] || 0), 0);
 function spawnMouse() {
   const door = doorOf('barn');
-  if (critters.mouse || !door) return;
+  if (critters.mouse || !door || !onMain(door[0], door[1], 3)) return; // grange sur une mini-île : le chat ne traverse pas la mer
   const m = mouseModel();
   m.group.position.set(door[0], 0, door[1]);
   m.door = door; m.timer = 9; m.target = [door[0] + rand(-2.5, 2.5), door[1] + rand(0, 2.5)]; m.phase = 'run';
