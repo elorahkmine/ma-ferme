@@ -75,13 +75,19 @@
   #corner .rbtn { --rb: 42px; font-size: 19px; }
   #corner button.hidden { display: none; }
   #syncBtn i { position: absolute; right: -2px; bottom: -2px; width: 13px; height: 13px; border-radius: 50%; border: 2px solid #fff; background: #8d9e98; }
+  #langTag { position: absolute; right: -5px; bottom: -4px; font-size: 9px; line-height: 1.3; font-weight: 900; padding: 0 3px; border-radius: 6px; background: var(--navy); color: #fff; border: 1.5px solid #fff; }
+  #langMenu { position: fixed; z-index: 40; display: flex; flex-direction: column; gap: 4px; padding: 6px; background: #fff; border: 2px solid var(--teal); border-radius: 14px; box-shadow: var(--hudSh); }
+  #langMenu.hidden { display: none; }
+  #langMenu button { display: flex; align-items: center; gap: 8px; border: none; background: #eef8f4; color: var(--navy); font: 800 15px system-ui, sans-serif; padding: 8px 14px 8px 8px; border-radius: 10px; cursor: pointer; text-align: left; }
+  #langMenu button b { font-size: 11px; background: var(--navy); color: #fff; border-radius: 6px; padding: 2px 5px; }
+  #langMenu button.on { background: var(--mint); outline: 2px solid var(--teal); }
   #syncBtn.ok i { background: #3fb36a; } #syncBtn.busy i { background: #e0a82e; } #syncBtn.err i { background: #d6453a; }
 
   #chip { position: fixed; top: calc(var(--ribB, calc(var(--sT) + 44px)) + 6px); left: 0; right: 0; margin: 0 auto; width: max-content; background: linear-gradient(#4fae8c, #2f8a6c); color: #fff; font-weight: 800; padding: 5px 6px 5px 14px; border-radius: 999px; border: 2px solid #fff; box-shadow: var(--hudSh); display: flex; align-items: center; gap: 8px; font-size: 14px; max-width: calc(100vw - 2 * (var(--sL) + 54px)); text-shadow: 0 1px 1px #0006; z-index: 4; }
   #chip.build { background: linear-gradient(#f0a640, #d27f1c); }
   #chip button { flex-shrink: 0; border: none; background: #ffffff33; color: #fff; font-weight: 900; border-radius: 50%; width: 32px; height: 32px; font-size: 15px; cursor: pointer; }
 
-  #questTrack { position: fixed; left: var(--sL); top: max(calc(var(--sT) + 100px), calc(var(--ribB, 0px) + 8px)); border-radius: 14px; padding: 7px 12px 7px 10px; font-size: 13px; font-weight: 700; line-height: 1.3; max-width: min(56vw, 300px); cursor: pointer; display: flex; gap: 8px; align-items: flex-start; z-index: 3; }
+  #questTrack { position: fixed; left: var(--sL); top: max(calc(var(--sT) + 100px), calc(var(--ribB, 0px) + 8px), calc(var(--cornB, 0px) + 10px)); border-radius: 14px; padding: 7px 12px 7px 10px; font-size: 13px; font-weight: 700; line-height: 1.3; max-width: min(56vw, 300px); cursor: pointer; display: flex; gap: 8px; align-items: flex-start; z-index: 3; }
   #questTrack .qi { flex-shrink: 0; width: 26px; height: 26px; border-radius: 50%; background: #fff; border: 2px solid var(--teal); display: flex; align-items: center; justify-content: center; font-size: 14px; }
   #questTrack small { display: block; font-size: 10.5px; text-transform: uppercase; letter-spacing: .06em; color: var(--tealD); font-weight: 800; }
   #questTrack .badge { top: -8px; right: -8px; }
@@ -217,7 +223,7 @@
   <div class="ri">🪨<span id="stone"></span></div>
   <span id="resMore" class="ri hidden"></span>
 </div></div>
-<div id="corner"><button id="fullBtn" class="rbtn" title="Plein écran">⛶</button><button id="syncBtn" class="rbtn hidden" title="Sauvegarde en ligne">☁️<i></i></button></div>
+<div id="corner"><button id="fullBtn" class="rbtn" title="Plein écran">⛶</button><button id="syncBtn" class="rbtn hidden" title="Sauvegarde en ligne">☁️<i></i></button><button id="langBtn" class="rbtn" title="Langue">🌐<b id="langTag" data-notr>FR</b></button></div>
 
 <div id="chip" class="hidden"><span id="chipText"></span><button id="chipRot" class="hidden" title="Tourner (touche R)">🔄</button><button id="chipClear">✕</button></div>
 <div id="questTrack" class="hud"><span class="qi">📜</span><div><small>Quête</small><span id="questText"></span></div><i id="questBadge" class="badge hidden">!</i></div>
@@ -262,6 +268,831 @@
 </div></div>
 
 <div id="toast"></div>
+
+<!--i18n-->
+<script>
+// Traductions de Ma Petite Ferme 3D : [français, anglais, portugais (Portugal)]
+// {} = une valeur du jeu (nombre, nom…), dans le même ordre ; {1} {2}… pour changer l'ordre.
+const FERME_LANG = [
+// ---------- interface ----------
+["Ma Petite Ferme 3D", "My Little Farm 3D", "A Minha Pequena Quinta 3D"],
+["Plein écran", "Fullscreen", "Ecrã inteiro"],
+["Ma partie", "My game", "O meu jogo"],
+["☁️ Ma partie", "☁️ My game", "☁️ O meu jogo"],
+["Quête", "Quest", "Missão"],
+["Quêtes", "Quests", "Missões"],
+["quêtes", "quests", "missões"],
+["Quête terminée ! Touche pour ta récompense", "Quest complete! Tap for your reward", "Missão concluída! Toca para receberes a recompensa"],
+["Commandes", "Orders", "Encomendas"],
+["Garage", "Garage", "Garagem"],
+["Construire", "Build", "Construir"],
+["Mode construction : déplacer ou casser", "Build mode: move or demolish", "Modo construção: mover ou demolir"],
+["Graines", "Seeds", "Sementes"],
+["Grange", "Barn", "Celeiro"],
+["Boutique", "Shop", "Loja"],
+["Animaux", "Animals", "Animais"],
+["Îles", "Islands", "Ilhas"],
+["Bâtiments", "Buildings", "Edifícios"],
+["Jour", "Day", "Dia"],
+["Jour 1", "Day 1", "Dia 1"],
+["Jour {}", "Day {}", "Dia {}"],
+["Ajouter", "Add", "Adicionar"],
+["Déplacer", "Move", "Mover"],
+["Tourner", "Rotate", "Rodar"],
+["Démolir", "Demolish", "Demolir"],
+["Fini", "Done", "Feito"],
+["Plan", "Plan", "Planta"],
+["Visite", "Walk", "Visita"],
+["Meubles", "Furniture", "Móveis"],
+["Couleurs", "Colours", "Cores"],
+["Sortir", "Exit", "Sair"],
+["Annuler", "Cancel", "Cancelar"],
+["Acheter", "Buy", "Comprar"],
+["Acheter :", "Buy:", "Comprar:"],
+["Placer", "Place", "Colocar"],
+["Vendre 1", "Sell 1", "Vender 1"],
+["Tout ({}", "All ({}", "Tudo ({}"],
+["Livrer", "Deliver", "Entregar"],
+["Choisir", "Choose", "Escolher"],
+["Fabriquer", "Make", "Fabricar"],
+["Retirer", "Remove", "Retirar"],
+["Récolter", "Harvest", "Colher"],
+["Récupérer", "Collect", "Recolher"],
+["Récupérer ({})", "Collect ({})", "Recolher ({})"],
+["Réparer", "Repair", "Reparar"],
+["Améliorer", "Upgrade", "Melhorar"],
+["⬆️ Améliorer", "⬆️ Upgrade", "⬆️ Melhorar"],
+["Améliorer : niveau {} → {}", "Upgrade: level {} → {}", "Melhorar: nível {} → {}"],
+["Recettes", "Recipes", "Receitas"],
+["Touche", "Tap", "Toca"],
+["Maintiens", "Hold", "Mantém"],
+["Tout", "All", "Tudo"],
+["Niv", "Lvl", "Nív"],
+["Niv 2", "Lvl 2", "Nív 2"],
+["Niv {}", "Lvl {}", "Nív {}"],
+["niv {}", "lvl {}", "nív {}"],
+["(niv", "(lvl", "(nív"],
+["niveau {}", "level {}", "nível {}"],
+["Niveau {} :", "Level {}:", "Nível {}:"],
+["🔒 Niv", "🔒 Lvl", "🔒 Nív"],
+["🔒 Niveau", "🔒 Level", "🔒 Nível"],
+["🔒 {} : niveau {} requis", "🔒 {}: level {} required", "🔒 {}: nível {} necessário"],
+["Débloqué au niveau {}", "Unlocked at level {}", "Desbloqueado no nível {}"],
+["⭐ Niveau maximum", "⭐ Max level", "⭐ Nível máximo"],
+["{} niveau {} (max)", "{} level {} (max)", "{} nível {} (máx.)"],
+["Pièces : {}", "Coins: {}", "Moedas: {}"],
+["{} pièces", "{} coins", "{} moedas"],
+["pièce", "coin", "moeda"],
+["Bâtiments", "Buildings", "Edifícios"],
+["Déco", "Decor", "Decoração"],
+["🌳 Déco", "🌳 Decor", "🌳 Decoração"],
+["🏗️ Bâtiments", "🏗️ Buildings", "🏗️ Edifícios"],
+["🐾 Animaux", "🐾 Animals", "🐾 Animais"],
+["🐾 Compagnons", "🐾 Pets", "🐾 Companheiros"],
+["🔨 Outils", "🔨 Tools", "🔨 Ferramentas"],
+["🛠️ Outils", "🛠️ Tools", "🛠️ Ferramentas"],
+["🌱 Graines", "🌱 Seeds", "🌱 Sementes"],
+["🏚️ Grange", "🏚️ Barn", "🏚️ Celeiro"],
+["📋 Commandes", "📋 Orders", "📋 Encomendas"],
+["📜 Quêtes", "📜 Quests", "📜 Missões"],
+["🛒 Boutique", "🛒 Shop", "🛒 Loja"],
+["🚜 Garage", "🚜 Garage", "🚜 Garagem"],
+["🏡 Ferme", "🏡 Farm", "🏡 Quinta"],
+["🏝️ Mini-îles", "🏝️ Mini-islands", "🏝️ Mini-ilhas"],
+["mini-îles", "mini-islands", "mini-ilhas"],
+["🛋️ Meubles", "🛋️ Furniture", "🛋️ Móveis"],
+["🎨 Couleurs", "🎨 Colours", "🎨 Cores"],
+["📦 Stock", "📦 Stock", "📦 Armazém"],
+["📦 Ranger", "📦 Store", "📦 Guardar"],
+["Murs", "Walls", "Paredes"],
+["Sol", "Floor", "Chão"],
+["Quêtes terminées : {}/{}", "Quests completed: {}/{}", "Missões concluídas: {}/{}"],
+["Toutes les quêtes sont finies ! 🏆", "All quests are done! 🏆", "Todas as missões estão concluídas! 🏆"],
+["Tu as terminé toutes les quêtes ! 🏆", "You finished all the quests! 🏆", "Concluíste todas as missões! 🏆"],
+["📜 Quête terminée : {} ! Récupère ta récompense.", "📜 Quest complete: {}! Collect your reward.", "📜 Missão concluída: {}! Recolhe a tua recompensa."],
+["🎁 Récompense de la quête « {} » {}", "🎁 Reward for the quest “{}” {}", "🎁 Recompensa da missão «{}» {}"],
+["Nouveau :", "New:", "Novo:"],
+["Maintenant : {}", "Now: {}", "Agora: {}"],
+["Ensuite :", "Next:", "A seguir:"],
+["Super !", "Great!", "Fixe!"],
+["C'est parti !", "Let's go!", "Vamos lá!"],
+["En route", "On the way", "A caminho"],
+["En route !", "Off we go!", "A caminho!"],
+["🚦 En route…", "🚦 On the way…", "🚦 A caminho…"],
+["✅ Prêt", "✅ Ready", "✅ Pronto"],
+["✅ Prêt !", "✅ Ready!", "✅ Pronto!"],
+["⏳ Prêt dans", "⏳ Ready in", "⏳ Pronto em"],
+["🕒 En attente", "🕒 Waiting", "🕒 Em espera"],
+["En préparation ({}/{})", "In progress ({}/{})", "Em preparação ({}/{})"],
+["Encore un peu…", "Almost there…", "Só mais um bocadinho…"],
+["Ça pousse !", "It's growing!", "Está a crescer!"],
+["Déjà construit", "Already built", "Já construído"],
+["Déjà planté : {}", "Already planted: {}", "Já plantado: {}"],
+["Achetée ✅", "Bought ✅", "Comprada ✅"],
+["Adopté ❤️", "Adopted ❤️", "Adotado ❤️"],
+["Il te faut {}.", "You need {}.", "Precisas de {}."],
+["Pas assez de pièces !", "Not enough coins!", "Não tens moedas suficientes!"],
+["Pas assez de pièces ! Vends des récoltes.", "Not enough coins! Sell some crops.", "Não tens moedas suficientes! Vende colheitas."],
+["Pas assez de pièces pour les graines !", "Not enough coins for the seeds!", "Não tens moedas suficientes para as sementes!"],
+["Plus assez de pièces ou de matériaux !", "Not enough coins or materials left!", "Já não tens moedas ou materiais suficientes!"],
+["Plus assez de pièces pour payer !", "Not enough coins left to pay!", "Já não tens moedas para pagar!"],
+["Il manque des ingrédients !", "Some ingredients are missing!", "Faltam ingredientes!"],
+["Il manque des matériaux !", "Some materials are missing!", "Faltam materiais!"],
+["Il manque des matériaux ! (lingots à la forge 🔥)", "Some materials are missing! (ingots at the forge 🔥)", "Faltam materiais! (lingotes na forja 🔥)"],
+["Il manque des matériaux ! (pierre et lingots à la mine et à la forge)", "Some materials are missing! (stone and ingots from the mine and the forge)", "Faltam materiais! (pedra e lingotes da mina e da forja)"],
+["Tu en as déjà un !", "You already have one!", "Já tens um!"],
+["Tu as déjà ce compagnon !", "You already have this pet!", "Já tens este companheiro!"],
+["Pas de place ici ! 🚫", "No room here! 🚫", "Não há espaço aqui! 🚫"],
+["🚫 Pas de place ici : il revient à sa place.", "🚫 No room here: it goes back to its spot.", "🚫 Não há espaço aqui: volta ao seu lugar."],
+["🚫 Pas ici : trop près d'un champ, d'un bâtiment, de la mare, d'un pont ou de l'eau.", "🚫 Not here: too close to a field, a building, the pond, a bridge or the water.", "🚫 Aqui não: demasiado perto de um campo, de um edifício, do lago, de uma ponte ou da água."],
+["Pas assez de place pour le tourner ici !", "Not enough room to rotate it here!", "Não há espaço para o rodar aqui!"],
+["Pas assez de place pour tourner !", "Not enough room to rotate!", "Não há espaço para rodar!"],
+["Lâche à l'endroit voulu", "Drop it where you want", "Larga onde quiseres"],
+["Touche l'endroit où poser", "Tap where to put it", "Toca onde o queres pôr"],
+["Touche l'endroit où poser.", "Tap where to put it.", "Toca onde o queres pôr."],
+["Touche l'endroit où poser : {} {}", "Tap where to put it: {} {}", "Toca onde o queres pôr: {} {}"],
+["{} Touche le sol pour placer : {}", "{} Tap the floor to place: {}", "{} Toca no chão para colocar: {}"],
+["Après l'achat, touche le sol pour poser l'objet.", "After buying, tap the ground to place the item.", "Depois de comprares, toca no chão para pôr o objeto."],
+["Bouge la souris pour choisir l'endroit, clique pour poser (R = tourner).", "Move the mouse to choose the spot, click to place (R = rotate).", "Move o rato para escolher o sítio, clica para colocar (R = rodar)."],
+["Bouge la souris pour choisir l'endroit, clique pour poser.", "Move the mouse to choose the spot, click to place.", "Move o rato para escolher o sítio, clica para colocar."],
+["Tourner (touche R)", "Rotate (R key)", "Rodar (tecla R)"],
+["{} Déplacé !", "{} Moved!", "{} Movido!"],
+["{} Posé !", "{} Placed!", "{} Colocado!"],
+["✋ Déplacer", "✋ Move", "✋ Mover"],
+["🔄 Tourner", "🔄 Rotate", "🔄 Rodar"],
+["💥 Démolir", "💥 Demolish", "💥 Demolir"],
+["💥 Démolir : {} ?", "💥 Demolish: {}?", "💥 Demolir: {}?"],
+["{} {} démoli(e) : +{}", "{} {} demolished: +{}", "{} {} demolido(a): +{}"],
+["Tu récupères", "You get back", "Recuperas"],
+["Tu pourras le reconstruire dans la boutique{}.", "You can rebuild it in the shop{}.", "Podes reconstruí-lo na loja{}."],
+["(au niveau 1)", "(at level 1)", "(no nível 1)"],
+["Tes meubles sont gardés pour la prochaine maison.", "Your furniture is kept for your next house.", "Os teus móveis ficam guardados para a próxima casa."],
+["Les produits du stand et la caisse reviennent chez toi.", "The stall's goods and cash come back to you.", "Os produtos da banca e o dinheiro voltam para ti."],
+["de la dynamo te sont rendues.", "from the dynamo are given back to you.", "do dínamo são-te devolvidas."],
+["Ce bâtiment est indispensable : tu peux le déplacer mais pas le démolir.", "This building is essential: you can move it but not demolish it.", "Este edifício é indispensável: podes movê-lo mas não demoli-lo."],
+["Production en cours : attends qu'elle finisse (ou récupère-la) avant de démolir.", "Production in progress: wait until it's done (or collect it) before demolishing.", "Produção em curso: espera que termine (ou recolhe-a) antes de demolir."],
+["Production en cours : attends qu'elle finisse pour démolir.", "Production in progress: wait until it's done to demolish.", "Produção em curso: espera que termine para demolir."],
+["{} {} — appuie sur 🏗️ pour le déplacer ou le couper.", "{} {} — press 🏗️ to move or cut it.", "{} {} — carrega em 🏗️ para o mover ou cortar."],
+["{} : glisse-le pour le déplacer{}.", "{}: drag it to move it{}.", "{}: arrasta-o para o mover{}."],
+[", ou utilise les boutons", ", or use the buttons", ", ou usa os botões"],
+["🏗️ Glisse ce que tu veux déplacer", "🏗️ Drag what you want to move", "🏗️ Arrasta o que queres mover"],
+["🏗️ Glisse-le, ou choisis une action en bas", "🏗️ Drag it, or pick an action below", "🏗️ Arrasta-o, ou escolhe uma ação em baixo"],
+["🏗️ Glisse un bâtiment, un arbre, le champ, l'enclos ou la mare pour le déplacer. Touche-le pour le sélectionner.", "🏗️ Drag a building, a tree, the field, the pen or the pond to move it. Tap it to select it.", "🏗️ Arrasta um edifício, uma árvore, o campo, o cercado ou o lago para o mover. Toca nele para o selecionar."],
+["🏗️ Touche ou glisse un bâtiment, un arbre, le champ, l'enclos ou la mare (✅ Fini pour sortir).", "🏗️ Tap or drag a building, a tree, the field, the pen or the pond (✅ Done to exit).", "🏗️ Toca ou arrasta um edifício, uma árvore, o campo, o cercado ou o lago (✅ Feito para sair)."],
+["Attends que tous les véhicules soient rentrés au garage pour déplacer", "Wait until all vehicles are back in the garage to move", "Espera que todos os veículos voltem à garagem para mover"],
+["Attends que tous les véhicules soient rentrés au garage.", "Wait until all vehicles are back in the garage.", "Espera que todos os veículos voltem à garagem."],
+["Attends que tous les véhicules soient rentrés pour bouger le garage.", "Wait until all vehicles are back to move the garage.", "Espera que todos os veículos voltem para mover a garagem."],
+["Attends que le véhicule rentre au garage.", "Wait for the vehicle to come back to the garage.", "Espera que o veículo volte à garagem."],
+["le champ", "the field", "o campo"],
+["l'enclos", "the pen", "o cercado"],
+["la mare", "the pond", "o lago"],
+["la ferme", "the farm", "a quinta"],
+["Enclos des animaux", "Animal pen", "Cercado dos animais"],
+["Champ", "Field", "Campo"],
+["Mare", "Pond", "Lago"],
+["🏝️ Les champs des mini-îles restent sur leur île.", "🏝️ Mini-island fields stay on their island.", "🏝️ Os campos das mini-ilhas ficam na sua ilha."],
+["📦 {} meuble(s) devant la porte rangé(s) en réserve (bouton Meubles pour les replacer).", "📦 {} piece(s) of furniture in front of the door put in storage (Furniture button to place them again).", "📦 {} móvel(eis) em frente à porta guardado(s) no armazém (botão Móveis para os voltar a pôr)."],
+// ---------- maison ----------
+["Maison", "House", "Casa"],
+["Chez moi", "Home", "A minha casa"],
+["Ta maison, à décorer à l'intérieur.", "Your house, to decorate inside.", "A tua casa, para decorar por dentro."],
+["🏠 Bienvenue chez toi ! Joystick pour marcher, glisse pour regarder. Sors par la porte.", "🏠 Welcome home! Joystick to walk, swipe to look around. Leave through the door.", "🏠 Bem-vindo a casa! Joystick para andar, desliza para olhar. Sai pela porta."],
+["🏠 Bienvenue chez toi ! Z Q S D pour marcher, glisse pour regarder. Sors par la porte.", "🏠 Welcome home! W A S D to walk, drag to look around. Leave through the door.", "🏠 Bem-vindo a casa! W A S D para andar, arrasta para olhar. Sai pela porta."],
+["ou flèches : marcher · 🖱️ glisser : regarder · clic : un meuble", "or arrows: walk · 🖱️ drag: look · click: a piece of furniture", "ou setas: andar · 🖱️ arrastar: olhar · clique: um móvel"],
+["🏠 Il faut d'abord une maison sur la ferme.", "🏠 You need a house on the farm first.", "🏠 Primeiro precisas de uma casa na quinta."],
+["👀 Vue dans la maison", "👀 Inside view", "👀 Vista dentro de casa"],
+["🗺️ Vue de dessus : idéal pour ranger les meubles", "🗺️ Top view: great for arranging furniture", "🗺️ Vista de cima: ideal para arrumar os móveis"],
+["Maison de rêve", "Dream house", "Casa de sonho"],
+["Place une chaise 🪑 dans ta maison", "Put a chair 🪑 in your house", "Põe uma cadeira 🪑 na tua casa"],
+["Place 5 meubles dans ta maison 🛋️", "Put 5 pieces of furniture in your house 🛋️", "Põe 5 móveis na tua casa 🛋️"],
+["Place 12 meubles dans ta maison", "Put 12 pieces of furniture in your house", "Põe 12 móveis na tua casa"],
+["Chaise", "Chair", "Cadeira"], ["Table", "Table", "Mesa"], ["Fauteuil", "Armchair", "Poltrona"], ["Canapé", "Sofa", "Sofá"], ["Lit", "Bed", "Cama"], ["Lampe", "Lamp", "Candeeiro"],
+["Plante", "Plant", "Planta"], ["Tapis", "Rug", "Tapete"], ["Bibliothèque", "Bookcase", "Estante"], ["Télévision", "TV", "Televisão"], ["Frigo", "Fridge", "Frigorífico"], ["Cheminée", "Fireplace", "Lareira"],
+["Bougie", "Candle", "Vela"],
+// ---------- cultures et produits ----------
+["Blé", "Wheat", "Trigo"], ["Carotte", "Carrot", "Cenoura"], ["Maïs", "Corn", "Milho"], ["Tomate", "Tomato", "Tomate"], ["Fraise", "Strawberry", "Morango"], ["Citrouille", "Pumpkin", "Abóbora"],
+["Œuf", "Egg", "Ovo"], ["Lait", "Milk", "Leite"], ["Laine", "Wool", "Lã"], ["Aliment", "Feed", "Ração"], ["Bois", "Wood", "Madeira"], ["Pomme", "Apple", "Maçã"],
+["Farine", "Flour", "Farinha"], ["Farine de maïs", "Corn flour", "Farinha de milho"], ["Pain", "Bread", "Pão"], ["Pain de maïs", "Cornbread", "Broa de milho"], ["Pizza", "Pizza", "Piza"], ["Croissant", "Croissant", "Croissant"],
+["Tarte aux pommes", "Apple pie", "Tarte de maçã"], ["Gâteau aux fraises", "Strawberry cake", "Bolo de morango"], ["Mûres", "Blackberries", "Amoras"],
+["Pierre", "Stone", "Pedra"], ["Charbon", "Coal", "Carvão"], ["Minerai de fer", "Iron ore", "Minério de ferro"], ["Pépite d'or", "Gold nugget", "Pepita de ouro"], ["Lingot de fer", "Iron ingot", "Lingote de ferro"], ["Lingot d'or", "Gold ingot", "Lingote de ouro"],
+["Crème", "Cream", "Natas"], ["Beurre", "Butter", "Manteiga"], ["Fromage", "Cheese", "Queijo"], ["Yaourt à la fraise", "Strawberry yogurt", "Iogurte de morango"], ["Fil de laine", "Wool yarn", "Fio de lã"], ["Pull en laine", "Wool sweater", "Camisola de lã"],
+["Champignons", "Mushrooms", "Cogumelos"], ["Noisettes", "Hazelnuts", "Avelãs"], ["Argile", "Clay", "Argila"], ["Miel", "Honey", "Mel"], ["Briques", "Bricks", "Tijolos"], ["Pain d'épices", "Gingerbread", "Pão de especiarias"],
+["Eau", "Water", "Água"],
+// ---------- animaux et compagnons ----------
+["Poule", "Hen", "Galinha"], ["Vache", "Cow", "Vaca"], ["Mouton", "Sheep", "Ovelha"], ["Chien", "Dog", "Cão"], ["Chat", "Cat", "Gato"], ["Hamster", "Hamster", "Hamster"], ["Écureuil", "Squirrel", "Esquilo"],
+["Cot cot !", "Cluck cluck!", "Có-có!"], ["Meuh !", "Moo!", "Muuu!"],
+["🐮 Animaux de la ferme", "🐮 Farm animals", "🐮 Animais da quinta"],
+["Enclos : {}/{} animaux", "Pen: {}/{} animals", "Cercado: {}/{} animais"],
+["Mange 1 🥣 puis donne {} {} en {}", "Eats 1 🥣 then gives {} {} in {}", "Come 1 🥣 e depois dá {} {} em {}"],
+["{} a faim ! Apporte de l'aliment avec le pick-up 🛻", "{} is hungry! Bring feed with the pickup 🛻", "{} tem fome! Leva ração com a pick-up 🛻"],
+["{} {} est arrivé(e) ! Pense à remplir la mangeoire 🥣", "{} {} has arrived! Remember to fill the feeder 🥣", "{} {} chegou! Lembra-te de encher a manjedoura 🥣"],
+["Il surveille l'enclos.", "It guards the pen.", "Vigia o cercado."],
+["Il surveille la grange.", "It guards the barn.", "Vigia o celeiro."],
+["Chasse les renards 🦊 qui volent les produits de l'enclos, et calme le troupeau (+15 % de production).", "Chases away the foxes 🦊 that steal from the pen, and calms the herd (+15% production).", "Afugenta as raposas 🦊 que roubam os produtos do cercado e acalma o rebanho (+15% de produção)."],
+["Attrape les souris 🐭 qui grignotent les céréales de la grange, et te rapporte des pièces.", "Catches the mice 🐭 that nibble the barn's grain, and brings you coins.", "Apanha os ratos 🐭 que roem os cereais do celeiro e traz-te moedas."],
+["Cage du hamster", "Hamster cage", "Gaiola do hamster"],
+["🐹 Cage du hamster", "🐹 Hamster cage", "🐹 Gaiola do hamster"],
+["Court dans sa roue-dynamo et produit des pièces", "Runs in its dynamo wheel and makes coins", "Corre na sua roda-dínamo e produz moedas"],
+["Le hamster court dans sa roue reliée à une petite dynamo : il produit des pièces", "The hamster runs in its wheel, linked to a small dynamo: it makes coins", "O hamster corre na roda ligada a um pequeno dínamo: produz moedas"],
+["Le hamster court dans sa roue, qui fait tourner une petite dynamo. +{}", "The hamster runs in its wheel, which turns a small dynamo. +{}", "O hamster corre na roda, que faz girar um pequeno dínamo. +{}"],
+[". (Tu poses sa cage où tu veux.)", ". (Put its cage wherever you like.)", ". (Pões a gaiola onde quiseres.)"],
+["Dynamo : {}/{}", "Dynamo: {}/{}", "Dínamo: {}/{}"],
+["🐹 Le hamster court… +{}", "🐹 The hamster runs… +{}", "🐹 O hamster corre… +{}"],
+["🐹 Le hamster s'installe et commence à courir dans sa roue !", "🐹 The hamster moves in and starts running in its wheel!", "🐹 O hamster instala-se e começa a correr na roda!"],
+["🐹 Adopte des compagnons : le chien chasse les renards, le chat les souris !", "🐹 Adopt pets: the dog chases foxes, the cat catches mice!", "🐹 Adota companheiros: o cão afugenta as raposas, o gato apanha os ratos!"],
+["🐈 Attrapée ! +4", "🐈 Caught! +4", "🐈 Apanhado! +4"],
+["🐕 Ouaf ! +8", "🐕 Woof! +8", "🐕 Ão ão! +8"],
+["🐭 Attention aux souris qui grignotent les céréales ! Un chat 🐈 les attrape.", "🐭 Watch out for mice nibbling the grain! A cat 🐈 catches them.", "🐭 Cuidado com os ratos que roem os cereais! Um gato 🐈 apanha-os."],
+["🐭 Ouste ! +1 ⭐", "🐭 Shoo! +1 ⭐", "🐭 Xô! +1 ⭐"],
+["🐭 Une souris a grignoté {} {} dans la grange ! Un chat 🐈 l'aurait attrapée.", "🐭 A mouse nibbled {} {} in the barn! A cat 🐈 would have caught it.", "🐭 Um rato roeu {} {} no celeiro! Um gato 🐈 tê-lo-ia apanhado."],
+["🐭 Une souris sort de la grange ! Touche-la avant qu'elle grignote tes céréales.", "🐭 A mouse is coming out of the barn! Tap it before it nibbles your grain.", "🐭 Um rato está a sair do celeiro! Toca nele antes que roa os teus cereais."],
+["🦊 Le renard a fait peur aux animaux : ils produiront plus tard. Un chien 🐕 les protégerait !", "🦊 The fox scared the animals: they'll produce later. A dog 🐕 would protect them!", "🦊 A raposa assustou os animais: vão produzir mais tarde. Um cão 🐕 protegia-os!"],
+["🦊 Le renard a volé un {} ! Un chien 🐕 protégerait l'enclos.", "🦊 The fox stole a {}! A dog 🐕 would protect the pen.", "🦊 A raposa roubou um {}! Um cão 🐕 protegia o cercado."],
+["🦊 Ouste ! +3 ⭐", "🦊 Shoo! +3 ⭐", "🦊 Xô! +3 ⭐"],
+["🦊 Un renard approche… ton chien 🐕 fonce sur lui !", "🦊 A fox is coming… your dog 🐕 rushes at it!", "🦊 Vem aí uma raposa… o teu cão 🐕 corre para ela!"],
+["🦊 Un renard s'approche de l'enclos ! Touche-le vite pour le chasser.", "🦊 A fox is sneaking up on the pen! Tap it quickly to chase it away.", "🦊 Uma raposa aproxima-se do cercado! Toca nela depressa para a afugentar."],
+["Pas de renard ici !", "No fox here!", "Não há raposas aqui!"],
+// ---------- bâtiments et objets ----------
+["Stand de vente", "Market stall", "Banca de venda"], ["🪧 Stand de vente", "🪧 Market stall", "🪧 Banca de venda"],
+["Moulin à farine", "Flour mill", "Moinho de farinha"], ["Boulangerie", "Bakery", "Padaria"], ["Mine", "Mine", "Mina"], ["Forge", "Forge", "Forja"], ["Fromagerie", "Dairy", "Queijaria"], ["Filature", "Spinning mill", "Fiação"],
+["Briqueterie", "Brickworks", "Olaria"], ["🐝 Ruche", "🐝 Beehive", "🐝 Colmeia"], ["Ruche", "Beehive", "Colmeia"], ["Réservoir d'eau", "Water tank", "Depósito de água"], ["💧 Réservoir d'eau", "💧 Water tank", "💧 Depósito de água"], ["Château d'eau", "Water tower", "Reservatório de água"],
+["Arbre", "Tree", "Árvore"], ["Chêne", "Oak", "Carvalho"], ["Sapin", "Fir tree", "Abeto"], ["Pommier", "Apple tree", "Macieira"], ["Rocher", "Rock", "Rocha"], ["Vieille souche", "Old stump", "Cepo velho"], ["Ronces à mûres", "Blackberry bushes", "Silvas de amoras"], ["Hautes herbes", "Tall grass", "Erva alta"],
+["Buisson fleuri", "Flowering bush", "Arbusto florido"], ["Banc", "Bench", "Banco"], ["Épouvantail", "Scarecrow", "Espantalho"], ["Lampadaire", "Street lamp", "Candeeiro de rua"], ["Fontaine", "Fountain", "Fonte"], ["Mur de briques", "Brick wall", "Muro de tijolos"],
+["Glaise", "Clay pit", "Barreiro"], ["Noisetier", "Hazel tree", "Aveleira"], ["Verger", "Orchard", "Pomar"],
+["Décoration.", "Decoration.", "Decoração."],
+["Coupe-le pour avoir du bois 🪵.", "Cut it to get wood 🪵.", "Corta-a para teres madeira 🪵."],
+["Donne 3 pommes 🍎 toutes les 3 minutes.", "Gives 3 apples 🍎 every 3 minutes.", "Dá 3 maçãs 🍎 a cada 3 minutos."],
+["🍎 Pommes prêtes dans {}", "🍎 Apples ready in {}", "🍎 Maçãs prontas em {}"],
+["Arbre : {} bois · souche : {} bois", "Tree: {} wood · stump: {} wood", "Árvore: {} madeira · cepo: {} madeira"],
+["Niveau {}/{} — touche-le (hors mode 🏗️) pour l'améliorer.", "Level {}/{} — tap it (outside 🏗️ mode) to upgrade it.", "Nível {}/{} — toca nele (fora do modo 🏗️) para o melhorar."],
+["{} {} niveau {} : plus rapide et plus solide !", "{} {} level {}: faster and sturdier!", "{} {} nível {}: mais rápido e mais resistente!"],
+["{} {} niveau {} : {}", "{} {} level {}: {}", "{} {} nível {}: {}"],
+["{} {} passe au niveau {} : {}", "{} {} goes up to level {}: {}", "{} {} passa ao nível {}: {}"],
+["File de {} recettes · {} % plus rapide", "Queue of {} recipes · {}% faster", "Fila de {} receitas · {}% mais rápido"],
+["{} {} acheté(e) !", "{} {} bought!", "{} {} comprado(a)!"],
+["{} Bienvenue au {} ! {}", "{} Welcome to the {}! {}", "{} Bem-vindo ao {}! {}"],
+["Il faut de la pierre 🪨 (mine) et des lingots 🔩 (forge). Pour agrandir le réservoir, touche-le.", "You need stone 🪨 (mine) and ingots 🔩 (forge). To enlarge the tank, tap it.", "Precisas de pedra 🪨 (mina) e lingotes 🔩 (forja). Para aumentar o depósito, toca nele."],
+["Les bâtiments demandent du bois 🪵 (coupe des arbres) et parfois de la pierre 🪨 (rochers, mine).", "Buildings need wood 🪵 (cut trees) and sometimes stone 🪨 (rocks, mine).", "Os edifícios precisam de madeira 🪵 (corta árvores) e às vezes de pedra 🪨 (rochas, mina)."],
+["Capacité : {} 💧", "Capacity: {} 💧", "Capacidade: {} 💧"],
+["Eau : {}/{}", "Water: {}/{}", "Água: {}/{}"],
+["Le réservoir est déjà plein ! 💧", "The tank is already full! 💧", "O depósito já está cheio! 💧"],
+["💧 Réservoir vide ! Envoie le camion-citerne (Garage).", "💧 Tank empty! Send the tanker truck (Garage).", "💧 Depósito vazio! Envia o camião-cisterna (Garagem)."],
+["💧 Ton voisin t'apporte 10 seaux d'eau pour arroser !", "💧 Your neighbour brings you 10 buckets of water!", "💧 O teu vizinho traz-te 10 baldes de água para regar!"],
+["Ton voisin t'offre 10", "Your neighbour gives you 10", "O teu vizinho oferece-te 10"],
+// grange, broyeur, mangeoire
+["⚙️ Broyeur à aliment (pour les animaux)", "⚙️ Feed grinder (for the animals)", "⚙️ Triturador de ração (para os animais)"],
+["Broyeur : 1 blé → {} 🥣, 1 maïs → {} 🥣", "Grinder: 1 wheat → {} 🥣, 1 corn → {} 🥣", "Triturador: 1 trigo → {} 🥣, 1 milho → {} 🥣"],
+["1 Blé → {} 🥣", "1 Wheat → {} 🥣", "1 Trigo → {} 🥣"], ["1 Maïs → {} 🥣", "1 Corn → {} 🥣", "1 Milho → {} 🥣"],
+["Broyer 1", "Grind 1", "Triturar 1"],
+["Tu as {} blé", "You have {} wheat", "Tens {} de trigo"], ["Tu as {} maïs", "You have {} corn", "Tens {} de milho"],
+["+{} 🥣 aliment", "+{} 🥣 feed", "+{} 🥣 ração"],
+["Ta grange est vide. Récolte des cultures !", "Your barn is empty. Harvest some crops!", "O teu celeiro está vazio. Colhe culturas!"],
+["Rien à vendre. Récolte d'abord !", "Nothing to sell. Harvest first!", "Nada para vender. Colhe primeiro!"],
+["Le pick-up y charge l'aliment. Son broyeur fait l'aliment des animaux.", "The pickup loads feed here. Its grinder makes animal feed.", "A pick-up carrega aqui a ração. O triturador faz a ração dos animais."],
+["Il faut une grange pour charger l'aliment ! (Boutique → Bâtiments)", "You need a barn to load the feed! (Shop → Buildings)", "Precisas de um celeiro para carregar a ração! (Loja → Edifícios)"],
+["Pas d'aliment ! Fabrique-en au broyeur de la grange 🥣", "No feed! Make some with the barn's grinder 🥣", "Não há ração! Faz no triturador do celeiro 🥣"],
+["La mangeoire est déjà pleine !", "The feeder is already full!", "A manjedoura já está cheia!"],
+["🥣 Mangeoire : {}/{}. Le pick-up la remplit (Garage).", "🥣 Feeder: {}/{}. The pickup fills it (Garage).", "🥣 Manjedoura: {}/{}. A pick-up enche-a (Garagem)."],
+["Le pick-up l'apporte aux animaux (Garage)", "The pickup brings it to the animals (Garage)", "A pick-up leva-a aos animais (Garagem)"],
+["🥣 Nourrir", "🥣 Feed", "🥣 Alimentar"],
+["Apporte l'aliment de la grange à la mangeoire", "Brings feed from the barn to the feeder", "Leva a ração do celeiro para a manjedoura"],
+// stand
+["🪧 Que vendre ?", "🪧 What to sell?", "🪧 O que vender?"],
+["Étal vide", "Empty stall", "Banca vazia"],
+["Caisse : {}", "Till: {}", "Caixa: {}"],
+["Des clients achètent tes produits.", "Customers buy your goods.", "Os clientes compram os teus produtos."],
+["Les clients achètent même quand tu ne joues pas.", "Customers buy even when you're not playing.", "Os clientes compram mesmo quando não estás a jogar."],
+["Plus c'est cher, plus les clients mettent du temps à acheter. (10 max par étal)", "The pricier it is, the longer customers take to buy. (10 max per stall)", "Quanto mais caro, mais tempo os clientes demoram a comprar. (10 no máx. por banca)"],
+["pièce · prochain client dans {}", "coin · next customer in {}", "moeda · próximo cliente em {}"],
+["Clients au rythme normal", "Customers at normal pace", "Clientes ao ritmo normal"],
+["Les clients viennent {} plus vite", "Customers come {} faster", "Os clientes vêm {} mais depressa"],
+["· vaut {}", "· worth {}", "· vale {}"],
+["· en réserve : {}", "· in storage: {}", "· em armazém: {}"],
+// production
+["Rien pour l'instant. Choisis une recette ci-dessous.", "Nothing yet. Choose a recipe below.", "Nada por agora. Escolhe uma receita abaixo."],
+["La file est pleine ({} max). Récupère d'abord ce qui est prêt.", "The queue is full ({} max). Collect what's ready first.", "A fila está cheia ({} no máx.). Recolhe primeiro o que está pronto."],
+["⏱ {} · coûte {}", "⏱ {} · costs {}", "⏱ {} · custa {}"],
+["⏱ {} · vaut {}", "⏱ {} · worth {}", "⏱ {} · vale {}"],
+["Récupéré : {} !", "Collected: {}!", "Recolhido: {}!"],
+["{} {} : prêt dans {}", "{} {}: ready in {}", "{} {}: pronto em {}"],
+["{} {} prêt dans {}", "{} {} ready in {}", "{} {} pronto em {}"],
+["Un cuisinier y fait du pain, des croissants, des tartes…", "A cook makes bread, croissants, pies…", "Um cozinheiro faz pão, croissants, tartes…"],
+["👨‍🍳 Le cuisinier est arrivé ! Touche la boulangerie pour faire du pain.", "👨‍🍳 The cook has arrived! Tap the bakery to make bread.", "👨‍🍳 O cozinheiro chegou! Toca na padaria para fazer pão."],
+["👨‍🍳 Le cuisinier prépare", "👨‍🍳 The cook is making", "👨‍🍳 O cozinheiro está a preparar"],
+["👨‍🍳 Le cuisinier pétrit la pâte et la fait cuire au four à bois, avec les ingrédients de ta grange (l'eau vient du réservoir 💧).", "👨‍🍳 The cook kneads the dough and bakes it in the wood oven, with ingredients from your barn (water comes from the tank 💧).", "👨‍🍳 O cozinheiro amassa a massa e coze-a no forno a lenha, com os ingredientes do teu celeiro (a água vem do depósito 💧)."],
+["Le meunier moud le blé et le maïs en farine.", "The miller grinds wheat and corn into flour.", "O moleiro mói o trigo e o milho em farinha."],
+["🌬️ Le moulin moud", "🌬️ The mill is grinding", "🌬️ O moinho está a moer"],
+["🌬️ Le vent fait tourner les ailes et la meule écrase le grain : ça donne de la farine.", "🌬️ The wind turns the sails and the millstone crushes the grain into flour.", "🌬️ O vento faz girar as velas e a mó esmaga o grão: dá farinha."],
+["🌬️ Moulin construit ! Touche-le pour faire de la farine.", "🌬️ Mill built! Tap it to make flour.", "🌬️ Moinho construído! Toca nele para fazer farinha."],
+["Le mineur extrait pierre, charbon, fer et or : de quoi améliorer outils et véhicules.", "The miner digs out stone, coal, iron and gold: enough to upgrade tools and vehicles.", "O mineiro extrai pedra, carvão, ferro e ouro: para melhorar ferramentas e veículos."],
+["⛏️ Le mineur creuse la roche et remonte le minerai dans son wagonnet. Il a besoin d'eau 💧 pour travailler. Une meilleure pioche ⛏️ rapporte plus !", "⛏️ The miner digs the rock and brings the ore up in his cart. He needs water 💧 to work. A better pickaxe ⛏️ brings more!", "⛏️ O mineiro escava a rocha e traz o minério no vagão. Precisa de água 💧 para trabalhar. Uma picareta melhor ⛏️ rende mais!"],
+["⛏️ Le mineur descend chercher", "⛏️ The miner goes down to get", "⛏️ O mineiro desce para ir buscar"],
+["⛏️ Le mineur est arrivé ! Touche la mine pour extraire pierre, charbon et fer.", "⛏️ The miner has arrived! Tap the mine to dig out stone, coal and iron.", "⛏️ O mineiro chegou! Toca na mina para extrair pedra, carvão e ferro."],
+["Mine : +{} minerai par voyage · rocher : {} pierres", "Mine: +{} ore per trip · rock: {} stones", "Mina: +{} minério por viagem · rocha: {} pedras"],
+["Le forgeron fond le minerai en lingots et améliore tes outils.", "The blacksmith melts ore into ingots and upgrades your tools.", "O ferreiro funde o minério em lingotes e melhora as tuas ferramentas."],
+["🔥 Fonderie", "🔥 Smelting", "🔥 Fundição"],
+["🔥 Le forgeron allume son four ! Touche la forge pour faire des lingots et améliorer tes outils.", "🔥 The blacksmith lights the furnace! Tap the forge to make ingots and upgrade your tools.", "🔥 O ferreiro acende o forno! Toca na forja para fazer lingotes e melhorar as tuas ferramentas."],
+["🔥 Le forgeron chauffe le minerai avec du charbon dans le four, puis le martèle sur l'enclume pour faire des lingots.", "🔥 The blacksmith heats the ore with coal in the furnace, then hammers it on the anvil into ingots.", "🔥 O ferreiro aquece o minério com carvão no forno e depois martela-o na bigorna para fazer lingotes."],
+["🔥 Le forgeron fond", "🔥 The blacksmith is melting", "🔥 O ferreiro está a fundir"],
+["🔨 Améliorer les outils", "🔨 Upgrade tools", "🔨 Melhorar ferramentas"],
+["🔨 Le forgeron améliore tes outils avec la pierre de la mine et ses lingots.", "🔨 The blacksmith upgrades your tools with stone from the mine and his ingots.", "🔨 O ferreiro melhora as tuas ferramentas com pedra da mina e os seus lingotes."],
+["La fromagère transforme le lait en crème, beurre, fromage et yaourt.", "The cheesemaker turns milk into cream, butter, cheese and yogurt.", "A queijeira transforma o leite em natas, manteiga, queijo e iogurte."],
+["🧀 La fromagère est prête ! Apporte du lait 🥛 pour faire crème, beurre et fromage.", "🧀 The cheesemaker is ready! Bring milk 🥛 to make cream, butter and cheese.", "🧀 A queijeira está pronta! Traz leite 🥛 para fazer natas, manteiga e queijo."],
+["🧀 La fromagère prépare", "🧀 The cheesemaker is making", "🧀 A queijeira está a preparar"],
+["🧀 Le lait est écrémé pour la crème, la crème est barattée en beurre, le lait caillé devient fromage.", "🧀 The milk is skimmed for cream, the cream is churned into butter, the curdled milk becomes cheese.", "🧀 O leite é desnatado para as natas, as natas são batidas em manteiga, o leite coalhado torna-se queijo."],
+["La laine des moutons est filée puis tricotée en pulls.", "The sheep's wool is spun and knitted into sweaters.", "A lã das ovelhas é fiada e tricotada em camisolas."],
+["🧵 La fileuse est prête ! Apporte de la laine 🧶.", "🧵 The spinner is ready! Bring wool 🧶.", "🧵 A fiandeira está pronta! Traz lã 🧶."],
+["🧵 La fileuse prépare", "🧵 The spinner is making", "🧵 A fiandeira está a preparar"],
+["🧵 La laine est cardée puis filée au rouet, et le fil est tricoté en pulls bien chauds.", "🧵 The wool is carded, spun on the wheel, and the yarn is knitted into warm sweaters.", "🧵 A lã é cardada e fiada na roda, e o fio é tricotado em camisolas quentinhas."],
+["Le briquetier cuit l'argile 🏺 de la glaise avec du charbon ⚫ pour faire des briques 🧱.", "The brickmaker fires clay 🏺 from the clay pit with coal ⚫ to make bricks 🧱.", "O oleiro coze a argila 🏺 do barreiro com carvão ⚫ para fazer tijolos 🧱."],
+["🧱 L'argile 🏺 est moulée en briques, séchée, puis cuite dans le four chauffé au charbon ⚫. Creuse la glaise pour avoir de l'argile !", "🧱 The clay 🏺 is moulded into bricks, dried, then fired in the coal-heated kiln ⚫. Dig the clay pit to get clay!", "🧱 A argila 🏺 é moldada em tijolos, secada e depois cozida no forno aquecido a carvão ⚫. Escava o barreiro para teres argila!"],
+["🧱 Le briquetier cuit", "🧱 The brickmaker is firing", "🧱 O oleiro está a cozer"],
+["🧱 Le four est allumé ! Apporte de l'argile 🏺 (creuse la glaise) et du charbon ⚫.", "🧱 The kiln is lit! Bring clay 🏺 (dig the clay pit) and coal ⚫.", "🧱 O forno está aceso! Traz argila 🏺 (escava o barreiro) e carvão ⚫."],
+["Les abeilles butinent les fleurs autour de la ferme et remplissent les rayons de miel : {} 🍯 toutes les {}.", "The bees visit the flowers around the farm and fill the combs with honey: {} 🍯 every {}.", "As abelhas visitam as flores à volta da quinta e enchem os favos de mel: {} 🍯 a cada {}."],
+["Les abeilles font du miel 🍯 : touche la ruche pour le récolter (2 pots toutes les 4 minutes).", "The bees make honey 🍯: tap the hive to collect it (2 jars every 4 minutes).", "As abelhas fazem mel 🍯: toca na colmeia para o recolher (2 frascos a cada 4 minutos)."],
+["🐝 Les abeilles s'installent ! Le miel 🍯 sera prêt dans quelques minutes.", "🐝 The bees are moving in! The honey 🍯 will be ready in a few minutes.", "🐝 As abelhas estão a instalar-se! O mel 🍯 estará pronto daqui a uns minutos."],
+["Miel prêt : {} pots !", "Honey ready: {} jars!", "Mel pronto: {} frascos!"],
+["Miel prêt dans {}", "Honey ready in {}", "Mel pronto em {}"],
+["{} 🍯 toutes les {}", "{} 🍯 every {}", "{} 🍯 a cada {}"],
+["toutes les 15 s (max {})", "every 15 s (max {})", "a cada 15 s (máx. {})"],
+["toutes les 15 s.", "every 15 s.", "a cada 15 s."],
+["toutes les 15 s. Reviens plus tard !", "every 15 s. Come back later!", "a cada 15 s. Volta mais tarde!"],
+["à ramasser.", "to collect.", "para recolher."],
+["Viennoiseries", "Pastries", "Pastelaria"], ["Cueillette", "Picking", "Apanha"],
+// métiers / titres de quêtes
+["Boulanger", "Baker", "Padeiro"], ["Meunier", "Miller", "Moleiro"], ["Mineur", "Miner", "Mineiro"], ["Forgeron", "Blacksmith", "Ferreiro"], ["Fromager", "Cheesemaker", "Queijeiro"], ["Tisserand", "Weaver", "Tecelão"],
+["Briquetier", "Brickmaker", "Oleiro"], ["Apiculteur", "Beekeeper", "Apicultor"], ["Architecte", "Architect", "Arquiteto"], ["Potier", "Potter", "Oleiro"], ["Joueur", "Player", "Jogador"], ["Mécano", "Mechanic", "Mecânico"],
+["Bûcheron", "Lumberjack", "Lenhador"], ["Carrière", "Quarry", "Pedreira"], ["Pâtissier", "Pastry chef", "Pasteleiro"], ["Rénovation", "Renovation", "Renovação"],
+["Arrosage malin", "Smart watering", "Rega inteligente"], ["Bien arrosé", "Well watered", "Bem regado"], ["Bien au chaud", "Nice and warm", "Bem quentinho"], ["Bon commerçant", "Good trader", "Bom comerciante"], ["Bon fromage", "Good cheese", "Bom queijo"], ["Bon pain", "Good bread", "Bom pão"],
+["Bons outils", "Good tools", "Boas ferramentas"], ["Chasseur de souris", "Mouse hunter", "Caçador de ratos"], ["Doux comme le miel", "Sweet as honey", "Doce como o mel"], ["Farine fraîche", "Fresh flour", "Farinha fresca"], ["Fermier confirmé", "Seasoned farmer", "Agricultor experiente"],
+["Gardien du troupeau", "Herd guardian", "Guardião do rebanho"], ["Grand fermier", "Great farmer", "Grande agricultor"], ["Grand nettoyage", "Big clean-up", "Grande limpeza"], ["Grosse machine", "Big machine", "Grande máquina"], ["Lait frais", "Fresh milk", "Leite fresco"],
+["Maïs à gogo", "Corn galore", "Milho à fartura"], ["Mécanicien expert", "Expert mechanic", "Mecânico experiente"], ["Métal fondu", "Molten metal", "Metal fundido"], ["Œufs frais", "Fresh eggs", "Ovos frescos"], ["Petit compagnon", "Little friend", "Pequeno companheiro"], ["Petit vendeur", "Little seller", "Pequeno vendedor"],
+["Première récolte", "First harvest", "Primeira colheita"], ["Roi de la carotte", "Carrot king", "Rei da cenoura"], ["Super vendeur", "Super seller", "Super vendedor"], ["Au fond des bois", "Deep in the woods", "No fundo do bosque"], ["Moteur gonflé", "Souped-up engine", "Motor turbinado"],
+["Mur de briques", "Brick wall", "Muro de tijolos"],
+// clients des commandes
+["L'épicerie", "The grocery", "A mercearia"], ["La cantine", "The canteen", "A cantina"], ["La crèmerie", "The dairy shop", "A leitaria"], ["La quincaillerie", "The hardware store", "A drogaria"], ["Le boulanger du village", "The village baker", "O padeiro da aldeia"], ["Le café du village", "The village café", "O café da aldeia"],
+["Le maçon", "The builder", "O pedreiro"], ["Léo le cuisinier", "Leo the cook", "Léo, o cozinheiro"], ["Madame Lune", "Madame Moon", "Dona Lua"], ["Mamie Rose", "Granny Rose", "Avó Rosa"], ["À table !", "Dinner time!", "Para a mesa!"],
+["Commande livrée ! +{}", "Order delivered! +{}", "Encomenda entregue! +{}"],
+["Les {}", "The {}", "Os {}"],
+// ---------- quêtes ----------
+["Récolte 6 blé 🌾", "Harvest 6 wheat 🌾", "Colhe 6 trigos 🌾"],
+["Arrose 3 parcelles 💧", "Water 3 plots 💧", "Rega 3 talhões 💧"],
+["Plante avec le tracteur 🚜 (Garage)", "Plant with the tractor 🚜 (Garage)", "Planta com o trator 🚜 (Garagem)"],
+["Remplis le réservoir avec le camion-citerne 🚛", "Fill the tank with the tanker truck 🚛", "Enche o depósito com o camião-cisterna 🚛"],
+["Ramasse 3 rochers, souches, ronces ou herbes (touche-les)", "Clear 3 rocks, stumps, brambles or grass (tap them)", "Apanha 3 rochas, cepos, silvas ou ervas (toca-lhes)"],
+["Livre 2 commandes 📋", "Deliver 2 orders 📋", "Entrega 2 encomendas 📋"],
+["Coupe un arbre 🪓 (bouton 🏗️)", "Cut down a tree 🪓 (🏗️ button)", "Corta uma árvore 🪓 (botão 🏗️)"],
+["Vends 3 objets au stand de vente 🪧", "Sell 3 items at the stall 🪧", "Vende 3 artigos na banca 🪧"],
+["Vends 25 objets au stand 🪧", "Sell 25 items at the stall 🪧", "Vende 25 artigos na banca 🪧"],
+["Fais l'entretien ou répare un véhicule 🔧", "Service or repair a vehicle 🔧", "Faz a manutenção ou repara um veículo 🔧"],
+["Répare 5 fois des véhicules 🔧", "Repair vehicles 5 times 🔧", "Repara veículos 5 vezes 🔧"],
+["Adopte un chien 🐕 contre les renards", "Adopt a dog 🐕 against foxes", "Adota um cão 🐕 contra as raposas"],
+["Adopte un chat 🐈 contre les souris", "Adopt a cat 🐈 against mice", "Adota um gato 🐈 contra os ratos"],
+["Adopte un hamster 🐹 (Boutique → Animaux)", "Adopt a hamster 🐹 (Shop → Animals)", "Adota um hamster 🐹 (Loja → Animais)"],
+["Atteins le niveau 2 ⭐", "Reach level 2 ⭐", "Chega ao nível 2 ⭐"], ["Atteins le niveau 3 ⭐", "Reach level 3 ⭐", "Chega ao nível 3 ⭐"], ["Atteins le niveau 5 ⭐", "Reach level 5 ⭐", "Chega ao nível 5 ⭐"],
+["Achète une poule 🐔 (Boutique)", "Buy a hen 🐔 (Shop)", "Compra uma galinha 🐔 (Loja)"],
+["Achète une vache 🐄", "Buy a cow 🐄", "Compra uma vaca 🐄"],
+["Fabrique 6 aliments 🥣 au broyeur (Grange)", "Make 6 feed 🥣 with the grinder (Barn)", "Faz 6 rações 🥣 no triturador (Celeiro)"],
+["Livre l'aliment aux animaux avec le pick-up 🛻", "Deliver feed to the animals with the pickup 🛻", "Leva a ração aos animais com a pick-up 🛻"],
+["Construis un moulin à farine 🌬️ (Boutique)", "Build a flour mill 🌬️ (Shop)", "Constrói um moinho de farinha 🌬️ (Loja)"],
+["Construis la boulangerie 🥖 (Boutique)", "Build the bakery 🥖 (Shop)", "Constrói a padaria 🥖 (Loja)"],
+["Construis la mine ⛏️ (Boutique → Bâtiments)", "Build the mine ⛏️ (Shop → Buildings)", "Constrói a mina ⛏️ (Loja → Edifícios)"],
+["Construis la forge 🔥", "Build the forge 🔥", "Constrói a forja 🔥"],
+["Construis la fromagerie 🧀", "Build the dairy 🧀", "Constrói a queijaria 🧀"],
+["Construis la filature 🧵", "Build the spinning mill 🧵", "Constrói a fiação 🧵"],
+["Construis la briqueterie 🧱", "Build the brickworks 🧱", "Constrói a olaria 🧱"],
+["Fabrique 4 farines ☁️ au moulin", "Make 4 flour ☁️ at the mill", "Faz 4 farinhas ☁️ no moinho"],
+["Fais cuire 3 pains 🍞 par le cuisinier", "Have the cook bake 3 loaves 🍞", "Manda o cozinheiro cozer 3 pães 🍞"],
+["Fais 2 croissants 🥐 (avec du beurre 🧈)", "Make 2 croissants 🥐 (with butter 🧈)", "Faz 2 croissants 🥐 (com manteiga 🧈)"],
+["Fais un gâteau aux fraises 🍰", "Make a strawberry cake 🍰", "Faz um bolo de morango 🍰"],
+["Fais 2 fromages 🧀", "Make 2 cheeses 🧀", "Faz 2 queijos 🧀"],
+["Tricote un pull 🧥", "Knit a sweater 🧥", "Tricota uma camisola 🧥"],
+["Extrais 10 pierres 🪨 à la mine", "Dig out 10 stones 🪨 at the mine", "Extrai 10 pedras 🪨 na mina"],
+["Fonds 3 lingots de fer 🔩 à la forge", "Smelt 3 iron ingots 🔩 at the forge", "Funde 3 lingotes de ferro 🔩 na forja"],
+["Améliore un outil (Boutique → Outils)", "Upgrade a tool (Shop → Tools)", "Melhora uma ferramenta (Loja → Ferramentas)"],
+["Améliore un véhicule ⬆️ (Garage)", "Upgrade a vehicle ⬆️ (Garage)", "Melhora um veículo ⬆️ (Garagem)"],
+["Améliore un bâtiment ⬆️ (touche-le)", "Upgrade a building ⬆️ (tap it)", "Melhora um edifício ⬆️ (toca nele)"],
+["Installe un arroseur automatique 💦", "Install an automatic sprinkler 💦", "Instala um aspersor automático 💦"],
+["Déplace un arbre ou un bâtiment (🏗️)", "Move a tree or a building (🏗️)", "Move uma árvore ou um edifício (🏗️)"],
+["Ramasse 4 œufs 🥚", "Collect 4 eggs 🥚", "Apanha 4 ovos 🥚"],
+["Ramasse 5 laits 🥛", "Collect 5 milks 🥛", "Recolhe 5 leites 🥛"],
+["Récolte 20 carottes 🥕", "Harvest 20 carrots 🥕", "Colhe 20 cenouras 🥕"],
+["Récolte 20 maïs 🌽", "Harvest 20 corn 🌽", "Colhe 20 milhos 🌽"],
+["Récolte 40 cultures (n'importe lesquelles)", "Harvest 40 crops (any kind)", "Colhe 40 culturas (quaisquer)"],
+["Plante un pommier 🍎 (Boutique → Déco)", "Plant an apple tree 🍎 (Shop → Decor)", "Planta uma macieira 🍎 (Loja → Decoração)"],
+["Fais fuir 3 renards 🦊 (toi ou ton chien)", "Scare off 3 foxes 🦊 (you or your dog)", "Afugenta 3 raposas 🦊 (tu ou o teu cão)"],
+["Achète l'Île de la Forêt 🌲 (Boutique → Bâtiments)", "Buy Forest Island 🌲 (Shop → Buildings)", "Compra a Ilha da Floresta 🌲 (Loja → Edifícios)"],
+["Installe une ruche 🐝 (Boutique → Bâtiments)", "Set up a beehive 🐝 (Shop → Buildings)", "Instala uma colmeia 🐝 (Loja → Edifícios)"],
+["Récolte 6 pots de miel 🍯 à tes ruches", "Collect 6 jars of honey 🍯 from your hives", "Recolhe 6 frascos de mel 🍯 das tuas colmeias"],
+["Creuse la glaise 🏺 pour avoir 6 argiles (touche-la)", "Dig the clay pit 🏺 to get 6 clay (tap it)", "Escava o barreiro 🏺 para teres 6 argilas (toca-lhe)"],
+["Cueille 8 champignons 🍄 dans la forêt", "Pick 8 mushrooms 🍄 in the forest", "Apanha 8 cogumelos 🍄 na floresta"],
+["Ramasse 9 noisettes 🌰 aux noisetiers", "Gather 9 hazelnuts 🌰 from the hazel trees", "Apanha 9 avelãs 🌰 nas aveleiras"],
+["Cuis 4 briques 🧱 à la briqueterie", "Fire 4 bricks 🧱 at the brickworks", "Coze 4 tijolos 🧱 na olaria"],
+["Fais 2 pains d'épices 🍪 (farine + miel) à la boulangerie", "Make 2 gingerbreads 🍪 (flour + honey) at the bakery", "Faz 2 pães de especiarias 🍪 (farinha + mel) na padaria"],
+["Arrose 1 parcelle", "Water 1 plot", "Rega 1 talhão"],
+// ---------- outils ----------
+["Arrosoir", "Watering can", "Regador"], ["Faucille", "Sickle", "Foice"], ["Hache", "Axe", "Machado"], ["Pioche", "Pickaxe", "Picareta"],
+["Arrose aussi les 4 parcelles voisines", "Also waters the 4 neighbouring plots", "Rega também os 4 talhões vizinhos"],
+["Arrose aussi les 8 parcelles autour", "Also waters the 8 plots around", "Rega também os 8 talhões à volta"],
+["Récolte : {} par parcelle", "Harvest: {} per plot", "Colheita: {} por talhão"],
+["· s'use moins", "· wears out less", "· gasta-se menos"],
+// ---------- champs, arrosage ----------
+["Parcelle à acheter", "Plot for sale", "Talhão à venda"],
+["Débloquer cette parcelle pour", "Unlock this plot for", "Desbloquear este talhão por"],
+["Nouvelle parcelle !", "New plot!", "Novo talhão!"],
+["8×8 parcelles", "8×8 plots", "8×8 talhões"],
+["Aucune culture prête à récolter !", "No crops ready to harvest!", "Não há culturas prontas para colher!"],
+["Ton blé est presque prêt !", "Your wheat is almost ready!", "O teu trigo está quase pronto!"],
+["{} {} en main", "{} {} in hand", "{} {} na mão"],
+["Arroseur automatique", "Automatic sprinkler", "Aspersor automático"],
+["💦 Arroseur automatique", "💦 Automatic sprinkler", "💦 Aspersor automático"],
+["Il arrose tout seul les 8 parcelles autour de lui, avec l'eau du réservoir.", "It waters the 8 plots around it by itself, using water from the tank.", "Rega sozinho os 8 talhões à sua volta, com a água do depósito."],
+["Arrose tout seul les 8 parcelles autour de lui (eau du réservoir). En stock : {}", "Waters the 8 plots around it by itself (tank water). In stock: {}", "Rega sozinho os 8 talhões à sua volta (água do depósito). Em stock: {}"],
+["Choisis une parcelle vide pour l'arroseur.", "Choose an empty plot for the sprinkler.", "Escolhe um talhão vazio para o aspersor."],
+["Touche une parcelle vide pour y installer l'arroseur 💦", "Tap an empty plot to install the sprinkler 💦", "Toca num talhão vazio para instalar o aspersor 💦"],
+["💦 Touche une parcelle vide pour l'arroseur", "💦 Tap an empty plot for the sprinkler", "💦 Toca num talhão vazio para o aspersor"],
+["💦 Installé !", "💦 Installed!", "💦 Instalado!"],
+["📦 Ranger l'arroseur", "📦 Put the sprinkler away", "📦 Guardar o aspersor"],
+["🌾 Faucher (foin)", "🌾 Mow (hay)", "🌾 Ceifar (feno)"],
+["✂️ Récolter", "✂️ Harvest", "✂️ Colher"],
+["🧺 Récolter", "🧺 Harvest", "🧺 Colher"],
+["🧺 Cueillir", "🧺 Pick", "🧺 Apanhar"],
+["🫐 Cueillir", "🫐 Pick", "🫐 Apanhar"],
+["🪓 Couper", "🪓 Cut", "🪓 Cortar"],
+["🪓 Arracher", "🪓 Uproot", "🪓 Arrancar"],
+["⛏️ Casser", "⛏️ Break", "⛏️ Partir"],
+["⛏️ Creuser", "⛏️ Dig", "⛏️ Escavar"],
+["🧺 Agrandir la ferme", "🧺 Expand the farm", "🧺 Aumentar a quinta"],
+// plan des semis / tracteur
+["Plan des semis", "Sowing plan", "Plano de sementeira"],
+["🗺️ Plan des semis", "🗺️ Sowing plan", "🗺️ Plano de sementeira"],
+["🚜 Plan des semis", "🚜 Sowing plan", "🚜 Plano de sementeira"],
+["1. Choisis une graine. 2. Touche les parcelles (ou glisse le doigt dessus). Le tracteur sèmera", "1. Choose a seed. 2. Tap the plots (or swipe over them). The tractor will sow", "1. Escolhe uma semente. 2. Toca nos talhões (ou desliza o dedo por cima). O trator vai semear"],
+["chaque parcelle vide avec sa graine", "each empty plot with its seed", "cada talhão vazio com a sua semente"],
+["Sème chaque parcelle avec la graine choisie dans ton plan", "Sows each plot with the seed chosen in your plan", "Semeia cada talhão com a semente escolhida no teu plano"],
+["Aucune graine prévue : choisis une graine et touche des parcelles.", "No seeds planned: choose a seed and tap some plots.", "Nenhuma semente planeada: escolhe uma semente e toca nos talhões."],
+["Prépare d'abord ton plan : choisis une graine pour les parcelles.", "Make your plan first: choose a seed for the plots.", "Prepara primeiro o teu plano: escolhe uma semente para os talhões."],
+["Les parcelles prévues sont déjà plantées : récolte-les d'abord !", "The planned plots are already planted: harvest them first!", "Os talhões planeados já estão plantados: colhe-os primeiro!"],
+["Les parcelles prévues sont déjà plantées : récolte-les, puis relance le tracteur.", "The planned plots are already planted: harvest them, then send the tractor again.", "Os talhões planeados já estão plantados: colhe-os e depois volta a lançar o trator."],
+["Pas assez de pièces pour tout : le tracteur sèmera tant qu'il pourra payer.", "Not enough coins for everything: the tractor will sow as long as it can pay.", "Não há moedas para tudo: o trator semeia enquanto puder pagar."],
+[". Ton plan est gardé pour la prochaine fois.", ". Your plan is saved for next time.", ". O teu plano fica guardado para a próxima vez."],
+["🚜 Lancer le tracteur", "🚜 Send the tractor", "🚜 Lançar o trator"],
+["🚜 Le tracteur part semer {} parcelle{} : {} ! Pense ensuite à arroser 💧", "🚜 The tractor is off to sow {} plot{}: {}! Remember to water afterwards 💧", "🚜 O trator vai semear {} talhão{}: {}! Depois lembra-te de regar 💧"],
+["🧽 Tout effacer", "🧽 Clear all", "🧽 Apagar tudo"],
+["🪣 Remplir les trous", "🪣 Fill the gaps", "🪣 Preencher os vazios"],
+["🪣 Tout en {}", "🪣 All {}", "🪣 Tudo com {}"],
+["⬆️ nord", "⬆️ north", "⬆️ norte"], ["⬇️ sud", "⬇️ south", "⬇️ sul"],
+["🔧 côté hangar", "🔧 shed side", "🔧 lado do barracão"], ["💧 côté mare", "💧 pond side", "💧 lado do lago"],
+["Tracteur", "Tractor", "Trator"], ["Moissonneuse", "Harvester", "Ceifeira"], ["Camion-citerne", "Tanker truck", "Camião-cisterna"], ["Pick-up", "Pickup", "Pick-up"],
+["Charrette à bœuf", "Ox cart", "Carro de bois"], ["charrette à bœuf", "ox cart", "carro de bois"],
+["Récolte les cultures prêtes, lentement et quelques parcelles à la fois", "Harvests ready crops, slowly and a few plots at a time", "Colhe as culturas prontas, devagar e alguns talhões de cada vez"],
+["Récolte toutes les cultures prêtes", "Harvests all ready crops", "Colhe todas as culturas prontas"],
+["Va chercher l'eau à la mare et remplit le réservoir", "Fetches water from the pond and fills the tank", "Vai buscar água ao lago e enche o depósito"],
+["🐂 La charrette part récolter {} parcelle{} !", "🐂 The cart is off to harvest {} plot{}!", "🐂 O carro vai colher {} talhão{}!"],
+["🐂 La", "🐂 The", "🐂 O"],
+["🌾 La moissonneuse part récolter !", "🌾 The harvester is off to harvest!", "🌾 A ceifeira vai colher!"],
+["🚛 Le camion-citerne part chercher de l'eau à la mare !", "🚛 The tanker truck is off to get water from the pond!", "🚛 O camião-cisterna vai buscar água ao lago!"],
+["🛻 Le pick-up part chercher {} aliments à la grange !", "🛻 The pickup is off to get {} feed from the barn!", "🛻 A pick-up vai buscar {} rações ao celeiro!"],
+["💧 Chercher l'eau", "💧 Get water", "💧 Buscar água"],
+["Vitesse ×{}", "Speed ×{}", "Velocidade ×{}"],
+["· {} parcelles par voyage", "· {} plots per trip", "· {} talhões por viagem"],
+["· {} 💧 par voyage", "· {} 💧 per trip", "· {} 💧 por viagem"],
+["· {} 🥣 par voyage", "· {} 🥣 per trip", "· {} 🥣 por viagem"],
+["{} est déjà en route !", "{} is already on its way!", "{} já está a caminho!"],
+["Tu n'as pas encore ce véhicule.", "You don't have this vehicle yet.", "Ainda não tens este veículo."],
+["🎉 Nouveau véhicule : {} {} ! Il t'attend au garage.", "🎉 New vehicle: {} {}! It's waiting for you in the garage.", "🎉 Novo veículo: {} {}! Está à tua espera na garagem."],
+["La charrette à bœuf 🐂 est là dès le début ; les autres véhicules se gagnent en terminant des", "The ox cart 🐂 is there from the start; the other vehicles are earned by completing", "O carro de bois 🐂 está lá desde o início; os outros veículos ganham-se ao concluir"],
+["📜. Envoie-en plusieurs en même temps, répare-les, et améliore-les avec le métal de la forge 🔩.", "📜. Send several at once, repair them, and upgrade them with metal from the forge 🔩.", "📜. Envia vários ao mesmo tempo, repara-os e melhora-os com o metal da forja 🔩."],
+["📜 Les", "📜 The", "📜 As"],
+["🚜 : la première te donne le tracteur !", "🚜: the first one gives you the tractor!", "🚜: a primeira dá-te o trator!"],
+["Le camion-citerne 🚛 va chercher l'eau au lac et remplit le réservoir. L'eau sert à arroser, à la mine et à la boulangerie.", "The tanker truck 🚛 fetches water from the lake and fills the tank. Water is used for watering, the mine and the bakery.", "O camião-cisterna 🚛 vai buscar água ao lago e enche o depósito. A água serve para regar, para a mina e para a padaria."],
+// garage / réparations
+["🔧 Atelier : {}", "🔧 Workshop: {}", "🔧 Oficina: {}"],
+["🔧 En panne :", "🔧 Broken down:", "🔧 Avariado:"],
+["🔧 Entretien", "🔧 Service", "🔧 Manutenção"],
+["🔧 Réparer", "🔧 Repair", "🔧 Reparar"],
+["{} est en panne ! Répare-le au garage 🔧", "{} has broken down! Repair it at the garage 🔧", "{} avariou! Repara-o na garagem 🔧"],
+["🔧 {} en panne : {} {} ! Va au garage.", "🔧 {} broken down: {} {}! Go to the garage.", "🔧 {} avariado: {} {}! Vai à garagem."],
+["État :", "Condition:", "Estado:"],
+["État : {}% · {}", "Condition: {}% · {}", "Estado: {}% · {}"],
+["est comme neuf ! État : 100%", "is as good as new! Condition: 100%", "está como novo! Estado: 100%"],
+["— révision : on change l'huile pour remettre à neuf.", "— service: change the oil to make it like new.", "— revisão: muda-se o óleo para ficar como novo."],
+["Vidange / révision", "Oil change / service", "Mudança de óleo / revisão"],
+["Huile à changer", "Oil needs changing", "Óleo para mudar"],
+["Batterie à plat", "Flat battery", "Bateria descarregada"],
+["Pneu crevé", "Flat tyre", "Pneu furado"],
+["Moteur qui tousse", "Coughing engine", "Motor a engasgar"],
+["Courroie", "Belt", "Correia"], ["Durite", "Hose", "Tubo"], ["Filtre", "Filter", "Filtro"], ["Gomme", "Tread", "Piso"],
+["Maintenir pour verser", "Hold to pour", "Mantém para deitar"],
+["le bouton pour verser l'huile. Lâche quand c'est dans la", "the button to pour the oil. Let go when it's in the", "o botão para deitar o óleo. Larga quando estiver na"],
+["zone verte", "green zone", "zona verde"],
+["pour repartir !", "to get going again!", "para voltar a andar!"],
+["Niveau d'huile parfait ! ✅", "Perfect oil level! ✅", "Nível de óleo perfeito! ✅"],
+["😬 Trop d'huile ! On vidange et on recommence.", "😬 Too much oil! Drain it and start again.", "😬 Óleo a mais! Esvazia e recomeça."],
+["Le moteur tourne comme une horloge ! ✅", "The engine runs like clockwork! ✅", "O motor trabalha como um relógio! ✅"],
+["⚙️ Regarde bien l'ordre des pièces à vérifier…", "⚙️ Watch the order of the parts to check…", "⚙️ Vê bem a ordem das peças a verificar…"],
+["🔧 À toi ! Touche les pièces dans le même ordre.", "🔧 Your turn! Tap the parts in the same order.", "🔧 É a tua vez! Toca nas peças pela mesma ordem."],
+["❌ Pas dans le bon ordre ! Regarde encore.", "❌ Wrong order! Watch again.", "❌ Ordem errada! Vê outra vez."],
+["👀 Revoir", "👀 Watch again", "👀 Ver outra vez"],
+["💥 La roue est crevée !", "💥 The tyre is flat!", "💥 O pneu está furado!"],
+["🛞 Changer la roue", "🛞 Change the wheel", "🛞 Mudar a roda"],
+["Dévisse les 5 écrous", "Unscrew the 5 nuts", "Desaperta as 5 porcas"],
+["Bravo ! Maintenant, change la roue.", "Well done! Now change the wheel.", "Boa! Agora muda a roda."],
+["Roue neuve posée !", "New wheel on!", "Roda nova posta!"],
+["Revisse en étoile", "Tighten them in a star pattern", "Aperta em estrela"],
+["❌ Mauvais ordre ! On serre toujours en étoile.", "❌ Wrong order! Always tighten in a star pattern.", "❌ Ordem errada! Aperta-se sempre em estrela."],
+["Roue changée et bien serrée ! ✅", "Wheel changed and nice and tight! ✅", "Roda mudada e bem apertada! ✅"],
+["🔋 Pour recharger la batterie :", "🔋 To recharge the battery:", "🔋 Para carregar a bateria:"],
+["Étape 1 : prends le câble", "Step 1: take the cable", "Passo 1: pega no cabo"],
+["Étape 2 : branche-le sur la borne", "Step 2: plug it into the terminal", "Passo 2: liga-o ao terminal"],
+["Étape 3 : prends le câble", "Step 3: take the cable", "Passo 3: pega no cabo"],
+["Étape 4 : branche-le sur la borne", "Step 4: plug it into the terminal", "Passo 4: liga-o ao terminal"],
+["🔌 Câble rouge", "🔌 Red cable", "🔌 Cabo vermelho"], ["🔌 Câble noir", "🔌 Black cable", "🔌 Cabo preto"],
+["rouge sur +", "red on +", "vermelho no +"], ["noir sur −", "black on −", "preto no −"],
+["d'abord, puis", "first, then", "primeiro, depois"],
+[": suis les numéros 1 → 5.", ": follow the numbers 1 → 5.", ": segue os números 1 → 5."],
+["⚡ Court-circuit ! Recommence dans le bon ordre.", "⚡ Short circuit! Start again in the right order.", "⚡ Curto-circuito! Recomeça pela ordem certa."],
+["La batterie se recharge… ⚡ ✅", "The battery is charging… ⚡ ✅", "A bateria está a carregar… ⚡ ✅"],
+// ---------- îles ----------
+["Île de l'Est", "East Island", "Ilha do Leste"], ["Île du Nord", "North Island", "Ilha do Norte"], ["Île de l'Ouest", "West Island", "Ilha do Oeste"],
+["Île de la Forêt", "Forest Island", "Ilha da Floresta"], ["Île du Bourg", "Town Island", "Ilha da Vila"], ["Île des Collines", "Hills Island", "Ilha das Colinas"],
+["forêt", "forest", "floresta"],
+["Un champ de 8×8 parcelles, relié par un pont", "An 8×8 field, linked by a bridge", "Um campo de 8×8 talhões, ligado por uma ponte"],
+["Une forêt : des arbres à couper qui repoussent", "A forest: trees to cut that grow back", "Uma floresta: árvores para cortar que voltam a crescer"],
+["Une grande île libre pour construire", "A big empty island to build on", "Uma grande ilha livre para construir"],
+["Une grande île libre pour", "A big empty island for", "Uma grande ilha livre para"],
+["Une île couverte de", "An island covered with", "Uma ilha coberta de"],
+["Une île sauvage avec la place pour un champ de", "A wild island with room for a field of", "Uma ilha selvagem com espaço para um campo de"],
+[": plein d'arbres à couper pour avoir du bois 🪵, et ils", ": full of trees to cut for wood 🪵, and they", ": cheia de árvores para cortar e ter madeira 🪵, e elas"],
+["repoussent tout seuls", "grow back by themselves", "voltam a crescer sozinhas"],
+["tes bâtiments et ta déco. Un", "your buildings and decor. A", "os teus edifícios e decoração. Uma"],
+[". En l'achetant, un", ". When you buy it, a", ". Ao comprá-la, uma"],
+[". Un", ". A", ". Uma"],
+["la relie à {} et 4 parcelles sont déjà prêtes.", "links it to {} and 4 plots are already ready.", "liga-a a {} e 4 talhões já estão prontos."],
+["la relie à {}.", "links it to {}.", "liga-a a {}."],
+["Tu peux aussi y construire des bâtiments.", "You can also build there.", "Também podes construir lá edifícios."],
+["Le tracteur, la charrette et la moissonneuse y vont par le pont. Dans le plan des semis, choisis l'île en haut. Tu peux aussi construire autour du champ.", "The tractor, cart and harvester get there over the bridge. In the sowing plan, choose the island at the top. You can also build around the field.", "O trator, o carro e a ceifeira vão lá pela ponte. No plano de sementeira, escolhe a ilha em cima. Também podes construir à volta do campo."],
+["🔒 Achète d'abord l'{}", "🔒 Buy {} first", "🔒 Compra primeiro a {}"],
+["{} {} est à toi ! Le pont est reconstruit 🔨", "{} {} is yours! The bridge is rebuilt 🔨", "{} {} é tua! A ponte foi reconstruída 🔨"],
+["🌲 {} : les arbres repoussent tout seuls. Coupe-les pour le bois 🪵 !", "🌲 {}: the trees grow back by themselves. Cut them for wood 🪵!", "🌲 {}: as árvores voltam a crescer sozinhas. Corta-as para teres madeira 🪵!"],
+["🏗️ {} : construis ce que tu veux ici (Boutique → Bâtiments ou Déco).", "🏗️ {}: build whatever you like here (Shop → Buildings or Decor).", "🏗️ {}: constrói o que quiseres aqui (Loja → Edifícios ou Decoração)."],
+["🏝️ {} : touche une parcelle pour la cultiver.", "🏝️ {}: tap a plot to farm it.", "🏝️ {}: toca num talhão para o cultivar."],
+["(Boutique → Bâtiments, ou touche-les) pour d'autres champs 8×8.", "(Shop → Buildings, or tap them) for more 8×8 fields.", "(Loja → Edifícios, ou toca nelas) para mais campos 8×8."],
+// ---------- niveaux ----------
+["🎉 Niveau {} !", "🎉 Level {}!", "🎉 Nível {}!"],
+["🎉 Niveau {} ! +{}", "🎉 Level {}! +{}", "🎉 Nível {}! +{}"],
+["⬆️ Niveau {} !", "⬆️ Level {}!", "⬆️ Nível {}!"],
+["⬆️ Niveau {} : {}", "⬆️ Level {}: {}", "⬆️ Nível {}: {}"],
+["Bravo ! Tu gagnes", "Well done! You win", "Boa! Ganhas"],
+["⛏️ Plus tard :", "⛏️ Later:", "⛏️ Mais tarde:"],
+// ---------- tutoriel ----------
+["🌻 Bienvenue à la ferme !", "🌻 Welcome to the farm!", "🌻 Bem-vindo à quinta!"],
+["une parcelle pour planter,", "a plot to plant,", "um talhão para plantar,"],
+["arroser 💧", "water 💧", "regar 💧"],
+["ou récolter.", "or harvest.", "ou colher."],
+["Clic gauche maintenu", "Hold left click", "Clique esquerdo premido"],
+[": déplacer la caméra ·", ": move the camera ·", ": mover a câmara ·"],
+["clic droit", "right click", "clique direito"],
+[": la tourner ·", ": rotate it ·", ": rodá-la ·"],
+["molette", "mouse wheel", "roda do rato"],
+[": zoomer.", ": zoom.", ": fazer zoom."],
+["📱 Sur téléphone : glisse et pince.", "📱 On a phone: swipe and pinch.", "📱 No telemóvel: desliza e belisca."],
+["(en bas à gauche) te font gagner tes", "(bottom left) earn you your", "(em baixo à esquerda) fazem-te ganhar os teus"],
+["véhicules", "vehicles", "veículos"],
+["récolte pour toi dès le début · 🏝️ Achète des", "harvests for you from the start · 🏝️ Buy", "colhe por ti desde o início · 🏝️ Compra"],
+["Plan des semis", "Sowing plan", "Plano de sementeira"],
+["(Garage → Tracteur) : colorie tes parcelles, le tracteur sème la bonne graine dans chacune.", "(Garage → Tractor): colour in your plots, the tractor sows the right seed in each one.", "(Garagem → Trator): pinta os teus talhões, o trator semeia a semente certa em cada um."],
+["Construire", "Build", "Construir"],
+[": déplacer ou couper arbres et bâtiments.", ": move or cut trees and buildings.", ": mover ou cortar árvores e edifícios."],
+["mine", "mine", "mina"],
+["forge", "forge", "forja"],
+["pour améliorer tes outils et véhicules, puis moulin, boulangerie, fromagerie…", "to upgrade your tools and vehicles, then mill, bakery, dairy…", "para melhorar ferramentas e veículos, depois moinho, padaria, queijaria…"],
+["🪨 Touche les rochers, souches, ronces et herbes pour les ramasser. 🏗️", "🪨 Tap rocks, stumps, brambles and grass to clear them. 🏗️", "🪨 Toca nas rochas, cepos, silvas e ervas para as apanhar. 🏗️"],
+["(touche-les).", "(tap them).", "(toca-lhes)."],
+["Ensuite :", "Next:", "A seguir:"],
+// ---------- sauvegarde / compte ----------
+["Sauvegarde en ligne", "Online save", "Gravação online"],
+["Connecte-toi avec ton compte Google : ta ferme sera sauvegardée en ligne et tu la retrouveras sur ton iPhone, ton Android et ton PC.", "Sign in with your Google account: your farm will be saved online and you'll find it on your iPhone, your Android and your PC.", "Inicia sessão com a tua conta Google: a tua quinta fica gravada online e encontra-la no iPhone, no Android e no PC."],
+["🔐 Se connecter avec Google", "🔐 Sign in with Google", "🔐 Iniciar sessão com o Google"],
+["🚪 Se déconnecter", "🚪 Sign out", "🚪 Terminar sessão"],
+["👤 Connecté avec Google :", "👤 Signed in with Google:", "👤 Sessão iniciada com o Google:"],
+["✅ Connecté : ta ferme est sauvegardée sur ton compte Google.", "✅ Signed in: your farm is saved to your Google account.", "✅ Sessão iniciada: a tua quinta está gravada na tua conta Google."],
+["Connecté : première sauvegarde en ligne en cours…", "Signed in: first online save in progress…", "Sessão iniciada: primeira gravação online em curso…"],
+["Connecté : ta partie est synchronisée.", "Signed in: your game is synced.", "Sessão iniciada: o teu jogo está sincronizado."],
+["Pas connecté : connecte-toi avec Google pour retrouver ta ferme sur tous tes appareils.", "Not signed in: sign in with Google to find your farm on all your devices.", "Sem sessão: inicia sessão com o Google para encontrares a tua quinta em todos os teus aparelhos."],
+["Connexion à Google…", "Connecting to Google…", "A ligar ao Google…"],
+["Connexion à ta sauvegarde en ligne…", "Connecting to your online save…", "A ligar à tua gravação online…"],
+["Connexion à ta sauvegarde…", "Connecting to your save…", "A ligar à tua gravação…"],
+["Connexion Google impossible :", "Google sign-in failed:", "Não foi possível iniciar sessão no Google:"],
+["Connexion Google interrompue :", "Google sign-in interrupted:", "Início de sessão no Google interrompido:"],
+["⚠️ Connexion Google impossible. Réessaie, ou regarde le message dans ☁️.", "⚠️ Google sign-in failed. Try again, or check the message in ☁️.", "⚠️ Não foi possível iniciar sessão no Google. Tenta outra vez, ou vê a mensagem em ☁️."],
+["Impossible de joindre Google (pas de réseau ?).", "Can't reach Google (no network?).", "Não é possível contactar o Google (sem rede?)."],
+["Erreur de connexion :", "Connection error:", "Erro de ligação:"],
+["🚪 Déconnecté. Ta ferme reste sur cet appareil.", "🚪 Signed out. Your farm stays on this device.", "🚪 Sessão terminada. A tua quinta fica neste aparelho."],
+["Synchronisée à", "Synced at", "Sincronizada às"],
+["Synchro interrompue :", "Sync interrupted:", "Sincronização interrompida:"],
+["Envoi de ta partie…", "Uploading your game…", "A enviar o teu jogo…"],
+["Envoi impossible :", "Upload failed:", "Não foi possível enviar:"],
+["Le serveur ne répond pas pour l'instant (réseau ?). Le jeu réessaiera tout seul.", "The server isn't answering right now (network?). The game will retry by itself.", "O servidor não responde por agora (rede?). O jogo volta a tentar sozinho."],
+["Sauvegarde en ligne injoignable (pas de réseau ?). Ta partie reste sur cet appareil.", "Online save unreachable (no network?). Your game stays on this device.", "Gravação online inacessível (sem rede?). O teu jogo fica neste aparelho."],
+["Sauvegarde en ligne : seulement sur le lien Claude.", "Online save: only on the Claude link.", "Gravação online: só no link do Claude."],
+["Sur le lien Claude, ta ferme est gardée dans ton espace privé : tu la retrouves sur tous tes appareils en ouvrant le même lien.", "On the Claude link, your farm is kept in your private space: open the same link on all your devices to find it.", "No link do Claude, a tua quinta fica guardada no teu espaço privado: encontra-la em todos os aparelhos ao abrires o mesmo link."],
+["La sauvegarde en ligne n'est pas disponible ici. Vérifie que tu es connecté à ton compte Claude.", "Online save isn't available here. Check that you're signed in to your Claude account.", "A gravação online não está disponível aqui. Verifica se tens sessão iniciada na tua conta Claude."],
+["Impossible de reconnaître ton compte Claude : reconnecte-toi puis recharge la page.", "Can't recognise your Claude account: sign in again then reload the page.", "Não foi possível reconhecer a tua conta Claude: inicia sessão outra vez e recarrega a página."],
+["Impossible d'enregistrer la partie sur cet appareil.", "Can't save the game on this device.", "Não é possível gravar o jogo neste aparelho."],
+["⚠️ Ici, la partie ne peut pas être sauvegardée. Pour garder ta progression, ouvre le jeu dans Chrome ou Edge (double-clic sur index.html).", "⚠️ The game can't be saved here. To keep your progress, open the game in Chrome or Edge (double-click index.html).", "⚠️ Aqui o jogo não pode ser gravado. Para guardares o progresso, abre o jogo no Chrome ou no Edge (duplo clique em index.html)."],
+["☁️ Aucune partie en ligne pour l'instant.", "☁️ No online game yet.", "☁️ Ainda não há jogo online."],
+["☁️ Chargement de ta partie…", "☁️ Loading your game…", "☁️ A carregar o teu jogo…"],
+["☁️ Ferme en ligne : niveau {}, {} pièces", "☁️ Online farm: level {}, {} coins", "☁️ Quinta online: nível {}, {} moedas"],
+["📱 Ferme de cet appareil : niveau {}, {} pièces", "📱 Farm on this device: level {}, {} coins", "📱 Quinta deste aparelho: nível {}, {} moedas"],
+["☁️ Partie envoyée !", "☁️ Game uploaded!", "☁️ Jogo enviado!"],
+["☁️ Partie mise à jour depuis ton autre appareil…", "☁️ Game updated from your other device…", "☁️ Jogo atualizado a partir do teu outro aparelho…"],
+["☁️ Partie récupérée depuis ton autre appareil !", "☁️ Game loaded from your other device!", "☁️ Jogo recuperado do teu outro aparelho!"],
+["☁️ Quelle ferme garder ?", "☁️ Which farm do you keep?", "☁️ Que quinta queres manter?"],
+["☁️ Ta ferme de cet appareil est maintenant en ligne.", "☁️ This device's farm is now online.", "☁️ A quinta deste aparelho está agora online."],
+["Ton compte Google a déjà une ferme en ligne. Laquelle veux-tu garder ?", "Your Google account already has an online farm. Which one do you want to keep?", "A tua conta Google já tem uma quinta online. Qual queres manter?"],
+["L'autre sera remplacée.", "The other one will be replaced.", "A outra será substituída."],
+["⬆️ Sauvegarder maintenant", "⬆️ Save now", "⬆️ Gravar agora"],
+["⬇️ Charger la partie en ligne", "⬇️ Load the online game", "⬇️ Carregar o jogo online"],
+["📲 Transférer par code (sans compte)", "📲 Transfer by code (no account)", "📲 Transferir por código (sem conta)"],
+["« Transférer par code »", "“Transfer by code”", "«Transferir por código»"],
+["Copier ma partie", "Copy my game", "Copiar o meu jogo"],
+["📋 Copier ma partie", "📋 Copy my game", "📋 Copiar o meu jogo"],
+["📋 Code copié ! Colle-le sur ton autre appareil.", "📋 Code copied! Paste it on your other device.", "📋 Código copiado! Cola-o no teu outro aparelho."],
+["📋 Le code est dans la case : sélectionne-le et copie-le.", "📋 The code is in the box: select it and copy it.", "📋 O código está na caixa: seleciona-o e copia-o."],
+["Colle ici le code de ta partie (il commence par FERME)…", "Paste your game code here (it starts with FERME)…", "Cola aqui o código do teu jogo (começa por FERME)…"],
+["Charger ce code", "Load this code", "Carregar este código"],
+["📥 Charger ce code", "📥 Load this code", "📥 Carregar este código"],
+["📥 Remplacer ta partie ?", "📥 Replace your game?", "📥 Substituir o teu jogo?"],
+["Ta partie actuelle (niveau {}, {} pièces) sera", "Your current game (level {}, {} coins) will be", "O teu jogo atual (nível {}, {} moedas) será"],
+["remplacée", "replaced", "substituído"],
+["✅ Remplacer", "✅ Replace", "✅ Substituir"],
+["Ce n'est pas un code de partie (il commence par FERME).", "This isn't a game code (it starts with FERME).", "Isto não é um código de jogo (começa por FERME)."],
+["Code abîmé ou incomplet : recopie-le en entier.", "Code damaged or incomplete: copy the whole thing again.", "Código danificado ou incompleto: copia-o outra vez por inteiro."],
+["Code illisible.", "Unreadable code.", "Código ilegível."],
+["Cet appareil est trop ancien pour lire ce code : mets à jour ton navigateur.", "This device is too old to read this code: update your browser.", "Este aparelho é demasiado antigo para ler este código: atualiza o teu navegador."],
+["Partie du code :", "Part of the code:", "Parte do código:"],
+["2. Envoie-toi le code (Notes, message, e-mail…).", "2. Send yourself the code (Notes, message, e-mail…).", "2. Envia-te o código (Notas, mensagem, e-mail…)."],
+["3. Sur l'autre appareil, ouvre ce menu, colle le code dans la case et touche", "3. On the other device, open this menu, paste the code in the box and tap", "3. No outro aparelho, abre este menu, cola o código na caixa e toca em"],
+["1. Touche", "1. Tap", "1. Toca em"],
+["sur cet appareil{}.", "on this device{}.", "neste aparelho{}."],
+["et en ligne", "and online", "e online"],
+["(bouton ☁️) : ta ferme te suit sur tous tes appareils. Pour y amener ta ferme d'ici, utilise une fois", "(☁️ button): your farm follows you on all your devices. To bring this farm there, use", "(botão ☁️): a tua quinta acompanha-te em todos os aparelhos. Para levares esta quinta, usa uma vez"],
+["dans le menu ☁️.", "in the ☁️ menu.", "no menu ☁️."],
+["Dans l'appli, connecte-toi avec", "In the app, sign in with", "Na app, inicia sessão com"],
+["version appli", "app version", "versão app"],
+["🏡 Ouvrir la version appli", "🏡 Open the app version", "🏡 Abrir a versão app"],
+["Pour jouer en vrai plein écran, ouvre la", "To play in true fullscreen, open the", "Para jogar em ecrã inteiro a sério, abre a"],
+["📶 Pas de connexion internet ?", "📶 No internet connection?", "📶 Sem ligação à internet?"],
+[". Nouvel essai à la prochaine action.", ". New try at the next action.", ". Nova tentativa na próxima ação."],
+[". Recharge la page pour la relancer.", ". Reload the page to restart it.", ". Recarrega a página para a reiniciar."],
+["non pris en charge", "not supported", "não suportado"],
+["Le plein écran est refusé ici.", "Fullscreen isn't allowed here.", "O ecrã inteiro não é permitido aqui."],
+["📱 Plein écran sur iPhone", "📱 Fullscreen on iPhone", "📱 Ecrã inteiro no iPhone"],
+["Pour jouer en plein écran sur iPhone :", "To play fullscreen on iPhone:", "Para jogar em ecrã inteiro no iPhone:"],
+["Dans la page Claude, l'iPhone ne permet pas le plein écran (seulement pour les vidéos).", "In the Claude page, the iPhone doesn't allow fullscreen (only for videos).", "Na página do Claude, o iPhone não permite ecrã inteiro (só para vídeos)."],
+["du jeu dans Safari, puis touche", "of the game in Safari, then tap", "do jogo no Safari e depois toca em"],
+["Partager ⬆️", "Share ⬆️", "Partilhar ⬆️"],
+["en bas de Safari.", "at the bottom of Safari.", "no fundo do Safari."],
+["2. Choisis", "2. Choose", "2. Escolhe"],
+["« Sur l'écran d'accueil »", "“Add to Home Screen”", "«Adicionar ao ecrã principal»"],
+["3. Lance le jeu depuis sa nouvelle icône 🏡 : il s'ouvre en plein écran, sans barres.", "3. Launch the game from its new 🏡 icon: it opens fullscreen, with no bars.", "3. Abre o jogo pelo novo ícone 🏡: abre em ecrã inteiro, sem barras."],
+[". Lance ensuite le jeu depuis sa nouvelle icône 🏡.", ". Then launch the game from its new 🏡 icon.", ". Depois abre o jogo pelo novo ícone 🏡."],
+// ---------- langue ----------
+["Langue", "Language", "Idioma"],
+["({})", "({})", "({})"],
+["🌐 Langue", "🌐 Language", "🌐 Idioma"],
+];
+
+// Langue du jeu (français, anglais, portugais du Portugal).
+// Le jeu écrit toujours en français ; ici on traduit à la volée chaque texte qui apparaît à l'écran.
+(function () {
+  const CODES = ['fr', 'en', 'pt'];
+  const NAMES = { fr: 'Français', en: 'English', pt: 'Português' };
+  let lang = '';
+  try { lang = localStorage.getItem('fermeLang') || ''; } catch (e) {}
+  if (!CODES.includes(lang)) { const n = (navigator.language || 'fr').slice(0, 2).toLowerCase(); lang = n === 'en' || n === 'pt' ? n : 'fr'; }
+
+  const esc = s => s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+  let exact = new Map(), temps = [], cache = new Map();
+  function compile() {
+    exact = new Map(); temps = []; cache = new Map();
+    const k = CODES.indexOf(lang);
+    if (!k) return;
+    for (const row of FERME_LANG) {
+      const fr = row[0], tr = row[k];
+      if (!fr.includes('{}')) { exact.set(fr, tr); continue; }
+      temps.push([new RegExp('^' + fr.split('{}').map(esc).join('([\\s\\S]+?)') + '$'), tr, fr.replace(/\{\}/g, '').length]);
+    }
+    temps.sort((a, b) => b[2] - a[2]); // les gabarits les plus précis d'abord
+  }
+  const LETTER = /[A-Za-zÀ-ÖØ-öø-ÿŒœ]/;
+  function core(s, depth) {
+    const r = exact.get(s);
+    if (r !== undefined) return r;
+    if (depth > 3 || !LETTER.test(s)) return null;
+    for (const [re, tr] of temps) {
+      const m = re.exec(s);
+      if (m) { let i = 1; return tr.replace(/\{(\d*)\}/g, (_, n) => sub(m[n ? +n : i++] || '', depth + 1)); }
+    }
+    // emoji, nombre ou ponctuation collés devant / derrière un texte connu
+    let m = /^([^A-Za-zÀ-ÖØ-öø-ÿŒœ«“]+)([\s\S]+)$/.exec(s);
+    if (m) { const t = core(m[2], depth + 1); if (t != null) return m[1] + t; }
+    m = /^([\s\S]+?)(\s*[^A-Za-zÀ-ÖØ-öø-ÿŒœ»”]+)$/.exec(s);
+    if (m) { const t = core(m[1], depth + 1); if (t != null) return t + m[2]; }
+    return null;
+  }
+  // morceau variable d'un gabarit (nom, nombre…) : traduit s'il est connu, sinon gardé
+  function sub(s, depth) { const m = /^(\s*)([\s\S]*?)(\s*)$/.exec(s); const t = core(m[2], depth); return t == null ? s : m[1] + t + m[3]; }
+  function tr(text) {
+    if (lang === 'fr' || !LETTER.test(text)) return text;
+    let out = cache.get(text);
+    if (out !== undefined) return out;
+    const m = /^(\s*)([\s\S]*?)(\s*)$/.exec(text);
+    const t = core(m[2].replace(/\s+/g, ' '), 0);
+    out = t == null ? text : m[1] + t + m[3];
+    if (cache.size > 4000) cache.clear();
+    cache.set(text, out);
+    return out;
+  }
+
+  // ---- application au DOM ----
+  const SKIP = new Set(['SCRIPT', 'STYLE', 'TEXTAREA', 'INPUT']);
+  const ATTRS = ['title', 'placeholder', 'aria-label', 'data-l'];
+  const src = new WeakMap(), wrote = new WeakMap();      // nœud de texte → texte français / texte écrit par nous
+  const asrc = new WeakMap(), awrote = new WeakMap();    // élément → {attribut: …}
+  function doText(n) {
+    const p = n.parentNode;
+    if (!p || SKIP.has(p.nodeName) || (p.closest && p.closest('[data-notr]'))) return;
+    let fr = n.data;
+    if (wrote.has(n) && wrote.get(n) === fr) fr = src.get(n); else src.set(n, fr);
+    const out = tr(fr);
+    wrote.set(n, out);
+    if (n.data !== out) n.data = out;
+  }
+  function doAttr(el, a) {
+    if (!el.hasAttribute(a)) return;
+    const v = el.getAttribute(a);
+    const s = asrc.get(el) || {}, w = awrote.get(el) || {};
+    asrc.set(el, s); awrote.set(el, w);
+    if (w[a] !== v) s[a] = v;
+    const out = tr(s[a]);
+    w[a] = out;
+    if (v !== out) el.setAttribute(a, out);
+  }
+  function walk(root) {
+    if (root.nodeType === 3) { doText(root); return; }
+    if (root.nodeType !== 1 || SKIP.has(root.nodeName)) return;
+    const it = document.createTreeWalker(root, NodeFilter.SHOW_TEXT);
+    for (let n = it.nextNode(); n; n = it.nextNode()) doText(n);
+    const sel = ATTRS.map(a => '[' + a + ']').join(',');
+    for (const a of ATTRS) if (root.hasAttribute(a)) doAttr(root, a);
+    root.querySelectorAll(sel).forEach(el => { for (const a of ATTRS) doAttr(el, a); });
+  }
+  const TITLE = document.title;
+  function all() { document.documentElement.lang = lang; document.title = tr(TITLE); walk(document.body); }
+  compile(); all();
+  new MutationObserver(list => {
+    for (const r of list) {
+      if (r.type === 'characterData') doText(r.target);
+      else if (r.type === 'attributes') doAttr(r.target, r.attributeName);
+      else r.addedNodes.forEach(walk);
+    }
+  }).observe(document.body, { subtree: true, childList: true, characterData: true, attributes: true, attributeFilter: ATTRS });
+
+  // ---- bouton 🌐 et menu ----
+  const btn = document.getElementById('langBtn'), tag = document.getElementById('langTag');
+  const menu = document.createElement('div');
+  menu.id = 'langMenu'; menu.className = 'hidden'; menu.setAttribute('data-notr', '');
+  for (const c of CODES) {
+    const b = document.createElement('button');
+    b.dataset.lang = c;
+    b.innerHTML = '<b>' + c.toUpperCase() + '</b>' + NAMES[c];
+    b.onclick = e => { e.stopPropagation(); setLang(c); menu.classList.add('hidden'); };
+    menu.appendChild(b);
+  }
+  document.body.appendChild(menu);
+  function mark() {
+    tag.textContent = lang.toUpperCase();
+    menu.querySelectorAll('button').forEach(b => b.classList.toggle('on', b.dataset.lang === lang));
+  }
+  function setLang(c) {
+    if (c === lang) return;
+    lang = c;
+    try { localStorage.setItem('fermeLang', c); } catch (e) {}
+    compile(); all(); mark();
+  }
+  btn.onclick = e => {
+    e.stopPropagation();
+    const r = btn.getBoundingClientRect();
+    menu.style.top = r.top + 'px'; menu.style.left = (r.right + 8) + 'px';
+    menu.classList.toggle('hidden');
+  };
+  addEventListener('pointerdown', e => { if (!menu.contains(e.target) && e.target !== btn && !btn.contains(e.target)) menu.classList.add('hidden'); }, true);
+  mark();
+})();
+</script>
+<!--/i18n-->
 
 <script type="importmap">
 { "imports": { "three": "https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js" } }
@@ -3579,9 +4410,10 @@ let buildMode = false, moving = null;
 // ressources montrées dans le ruban (en plus des fixes) dès qu'on en possède
 const RIBBON_EXTRA = ['fer', 'charbon', 'argile', 'brique', 'miel', 'champignon', 'noisette', 'pomme', 'baie', 'oeuf', 'lait', 'laine', 'pepite'];
 const DAY_LEN = 600; // une journée de la ferme = 10 minutes de jeu (juste pour le décor)
-const hudSet = (id, v) => { const e = $(id); v = String(v); if (e.textContent !== v) e.textContent = v; };
+// compare avec le dernier texte demandé (pas l'écran, qui peut être traduit)
+const hudSet = (id, v) => { const e = $(id); v = String(v); if (e._src !== v) { e._src = v; e.textContent = v; } };
 let ribbonKey = '';
-let hudRibB = -1;
+let hudRibB = -1, hudCornB = -1;
 function updateHUD() {
   hudSet('coins', S.coins);
   hudSet('level', S.level);
@@ -3630,6 +4462,8 @@ function updateHUD() {
   { // le ruban peut passer sur deux lignes (téléphone) : ce qui est dessous se place après lui
     const b = Math.round($('ribbon').getBoundingClientRect().bottom);
     if (b !== hudRibB) { hudRibB = b; document.documentElement.style.setProperty('--ribB', b + 'px'); }
+    const c = Math.round($('corner').getBoundingClientRect().bottom); // boutons en haut à gauche
+    if (c !== hudCornB) { hudCornB = c; document.documentElement.style.setProperty('--cornB', c + 'px'); }
   }
   if (buildMode) updateEditBar();
   ensureOrders();
