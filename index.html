@@ -34,64 +34,113 @@
   #saveWarn { position: fixed; top: 0; left: 0; right: 0; z-index: 30; background: #8e2a22; color: #fbf1d8; font-weight: 800; font-size: 12.5px; padding: 5px 34px 5px 10px; text-align: center; border-bottom: 2px solid var(--gold); }
   #saveWarn button { position: absolute; right: 6px; top: 3px; border: none; background: #ffffff33; color: #fff; border-radius: 50%; width: 22px; height: 22px; cursor: pointer; font-weight: 900; }
 
-  #top { position: fixed; top: max(10px, env(safe-area-inset-top)); left: max(10px, env(safe-area-inset-left)); right: max(10px, env(safe-area-inset-right)); display: flex; gap: 10px; justify-content: space-between; pointer-events: none; }
-  .pill { background: var(--parchBg); border: 3px solid var(--wood); border-radius: 10px; padding: 5px 14px; font-weight: 800; font-size: 18px; box-shadow: inset 0 0 0 2px #c9a24a88, 0 4px 0 var(--wood2), 0 6px 10px #0004; display: flex; align-items: center; gap: 8px; }
-  .pill.sm { font-size: 14px; padding: 2px 10px; border-width: 2px; box-shadow: inset 0 0 0 1px #c9a24a88, 0 3px 0 var(--wood2); }
-  .lvl { flex: 1; max-width: 260px; }
-  .xpbar { flex: 1; height: 12px; background: #3a2410; border-radius: 3px; overflow: hidden; border: 1px solid #c9a24a; }
-  #xpfill { height: 100%; width: 0; background: linear-gradient(180deg, #f3d77a, #c9a24a 60%, #a07a28); transition: width .3s; }
-  #xptext { font-size: 12px; opacity: .85; }
-  #res { position: fixed; top: calc(max(10px, env(safe-area-inset-top)) + 54px); left: max(10px, env(safe-area-inset-left)); display: flex; gap: 8px; pointer-events: none; }
-  #corner { position: fixed; top: calc(max(10px, env(safe-area-inset-top)) + 54px); right: max(10px, env(safe-area-inset-right)); display: flex; gap: 8px; z-index: 5; }
-  #corner button { width: 40px; height: 40px; border-radius: 50%; background: var(--woodBg); border: 2px solid var(--wood2); box-shadow: inset 0 0 0 2px #c9a24a88, 0 3px 0 var(--wood2); font-size: 19px; color: var(--parch); cursor: pointer; padding: 0; position: relative; }
+  /* ===== Interface (HUD) : panneaux clairs menthe / turquoise, boutons ronds ===== */
+  :root {
+    --sT: max(8px, env(safe-area-inset-top)); --sB: max(10px, env(safe-area-inset-bottom));
+    --sL: max(8px, env(safe-area-inset-left)); --sR: max(8px, env(safe-area-inset-right));
+    --mint: rgba(225, 247, 240, .92); --mintS: #f2fcf8; --teal: #6fb5a6; --tealD: #3f8f80; --navy: #23404a;
+    --hudSh: 0 3px 10px rgba(20, 60, 60, .25);
+    --rb: clamp(44px, 11vw, 56px); /* taille des boutons ronds */
+  }
+  .hud { background: var(--mint); border: 2px solid var(--teal); color: var(--navy); box-shadow: var(--hudSh); -webkit-backdrop-filter: blur(4px); backdrop-filter: blur(4px); }
+  .rbtn { position: relative; width: var(--rb); height: var(--rb); border-radius: 50%; padding: 0; background: radial-gradient(circle at 50% 30%, #ffffff, #e1f7f0 70%); border: 2px solid var(--teal); box-shadow: 0 3px 0 var(--tealD), var(--hudSh); font-size: calc(var(--rb) * .48); line-height: 1; color: var(--navy); cursor: pointer; display: flex; align-items: center; justify-content: center; }
+  .rbtn:active { transform: translateY(2px); box-shadow: 0 1px 0 var(--tealD); }
+
+  /* pièce d'or dessinée (la même sur iPhone, Samsung et PC) */
+  i.coin { display: inline-block; position: relative; width: 1em; height: 1em; border-radius: 50%; vertical-align: -0.15em; flex-shrink: 0; font-style: normal;
+    background: radial-gradient(circle at 34% 30%, #fffbe0 0 7%, #ffe36a 20%, #f5be2b 52%, #d8961a 76%, #b0700c 100%);
+    box-shadow: inset 0 0 0 .07em #a8680a, inset 0 0 0 .12em #ffd75e, 0 .04em .08em rgba(0,0,0,.35); }
+  i.coin::after { content: ''; position: absolute; left: 30%; top: 30%; width: 40%; height: 40%; border-radius: 50%; box-shadow: inset .035em .045em 0 rgba(255,250,210,.85), inset -.035em -.045em 0 rgba(150,92,8,.75); }
+
+  /* ruban des ressources (en haut au centre) */
+  #ribbonWrap { position: fixed; top: var(--sT); left: calc(var(--sL) + var(--rb) + 8px); right: var(--sR); display: flex; justify-content: center; pointer-events: none; z-index: 4; }
+  #ribbon { pointer-events: auto; display: flex; align-items: center; gap: clamp(6px, 1.6vw, 14px); max-width: 100%; overflow-x: auto; overflow-y: hidden; white-space: nowrap; border-radius: 999px; padding: 5px clamp(10px, 2.4vw, 16px); font-weight: 800; font-size: clamp(13.5px, 3.6vw, 17px); scrollbar-width: none; -webkit-overflow-scrolling: touch; }
+  #ribbon::-webkit-scrollbar { display: none; }
+  #ribbon .ri { display: flex; align-items: center; gap: 4px; flex-shrink: 0; }
+  #resMore { gap: clamp(6px, 1.6vw, 14px) !important; }
+  #ribbon .ri.sep { padding-left: clamp(6px, 1.6vw, 14px); border-left: 1px solid #6fb5a666; }
+  #ribbon .lvl { gap: 5px; }
+  #ribbon .lvl .star { position: relative; display: inline-flex; align-items: center; justify-content: center; width: 1.7em; height: 1.7em; font-size: 1em; }
+  #ribbon .lvl .star::before { content: '⭐'; position: absolute; font-size: 1.6em; line-height: 1; }
+  #ribbon .lvl .star b { position: relative; font-size: .72em; color: #5a3a00; text-shadow: 0 0 2px #fff8c0; }
+  .xpbar { width: clamp(42px, 12vw, 110px); height: 10px; background: #c7e6dd; border-radius: 6px; overflow: hidden; border: 1px solid var(--teal); }
+  #xpfill { height: 100%; width: 0; background: linear-gradient(180deg, #ffe58a, #f0b52c); transition: width .3s; }
+  #xptext { font-size: 11.5px; opacity: .75; }
+  @media (max-width: 520px) { #xptext { display: none; } }
+
+  /* en haut à gauche : plein écran, sauvegarde, quête en cours */
+  #corner { position: fixed; top: var(--sT); left: var(--sL); display: flex; flex-direction: column; gap: 6px; z-index: 5; }
+  #corner .rbtn { --rb: 42px; font-size: 19px; }
   #corner button.hidden { display: none; }
-  #syncBtn i { position: absolute; right: -2px; bottom: -2px; width: 12px; height: 12px; border-radius: 50%; border: 2px solid var(--wood2); background: #8d7e66; }
-  #syncBtn.ok i { background: #5fb33a; } #syncBtn.busy i { background: #e0a82e; } #syncBtn.err i { background: #c0392b; }
+  #syncBtn i { position: absolute; right: -2px; bottom: -2px; width: 13px; height: 13px; border-radius: 50%; border: 2px solid #fff; background: #8d9e98; }
+  #syncBtn.ok i { background: #3fb36a; } #syncBtn.busy i { background: #e0a82e; } #syncBtn.err i { background: #d6453a; }
 
-  #chip { position: fixed; top: calc(max(10px, env(safe-area-inset-top)) + 92px); left: 50%; transform: translateX(-50%); background: linear-gradient(#5f7f32, #46601f); color: #fbf1d8; font-weight: 800; padding: 6px 8px 6px 14px; border-radius: 8px; border: 2px solid #2c3d12; box-shadow: inset 0 0 0 1px #c9a24a99, 0 4px 0 #2c3d12; display: flex; align-items: center; gap: 8px; font-size: 14px; max-width: 94vw; text-shadow: 0 1px 1px #0008; }
-  #chip.build { background: linear-gradient(#c08a3a, #9a6420); border-color: #5e3a0e; box-shadow: inset 0 0 0 1px #f3d77a99, 0 4px 0 #5e3a0e; }
-  #chip button { flex-shrink: 0; border: none; background: #ffffff2a; color: #fff; font-weight: 900; border-radius: 50%; width: 30px; height: 30px; font-size: 15px; cursor: pointer; }
+  #chip { position: fixed; top: calc(var(--sT) + 50px); left: 50%; transform: translateX(-50%); background: linear-gradient(#4fae8c, #2f8a6c); color: #fff; font-weight: 800; padding: 5px 6px 5px 14px; border-radius: 999px; border: 2px solid #fff; box-shadow: var(--hudSh); display: flex; align-items: center; gap: 8px; font-size: 14px; max-width: calc(100vw - 2 * (var(--sL) + 54px)); text-shadow: 0 1px 1px #0006; z-index: 4; }
+  #chip.build { background: linear-gradient(#f0a640, #d27f1c); }
+  #chip button { flex-shrink: 0; border: none; background: #ffffff33; color: #fff; font-weight: 900; border-radius: 50%; width: 32px; height: 32px; font-size: 15px; cursor: pointer; }
 
-  #questTrack { position: fixed; left: max(10px, env(safe-area-inset-left)); bottom: calc(max(12px, env(safe-area-inset-bottom)) + 84px); background: var(--parchBg); border: 3px solid var(--wood); border-radius: 4px 14px 4px 14px; box-shadow: inset 0 0 0 2px #c9a24a77, 0 4px 0 var(--wood2); padding: 6px 12px; font-size: 13.5px; font-weight: 700; max-width: min(66vw, 340px); cursor: pointer; }
-  #questTrack .badge { top: -10px; right: -10px; }
-  #buildBtn { position: fixed; right: max(10px, env(safe-area-inset-right)); bottom: calc(max(12px, env(safe-area-inset-bottom)) + 82px); width: 58px; height: 58px; border-radius: 50%; background: var(--woodBg); border: 3px solid var(--wood2); box-shadow: inset 0 0 0 2px #c9a24a99, 0 4px 0 var(--wood2); font-size: 27px; cursor: pointer; }
-  #buildBtn.on { background: linear-gradient(#c08a3a, #9a6420); }
-  #buildBtn:active { transform: translateY(3px); }
+  #questTrack { position: fixed; left: var(--sL); top: calc(var(--sT) + 100px); border-radius: 14px; padding: 7px 12px 7px 10px; font-size: 13px; font-weight: 700; line-height: 1.3; max-width: min(56vw, 300px); cursor: pointer; display: flex; gap: 8px; align-items: flex-start; z-index: 3; }
+  #questTrack .qi { flex-shrink: 0; width: 26px; height: 26px; border-radius: 50%; background: #fff; border: 2px solid var(--teal); display: flex; align-items: center; justify-content: center; font-size: 14px; }
+  #questTrack small { display: block; font-size: 10.5px; text-transform: uppercase; letter-spacing: .06em; color: var(--tealD); font-weight: 800; }
+  #questTrack .badge { top: -8px; right: -8px; }
 
-  .bar { position: fixed; bottom: max(12px, env(safe-area-inset-bottom)); left: 0; right: 0; display: flex; justify-content: center; gap: 8px; padding: 0 8px; }
-  .bar button { position: relative; flex: 1; max-width: 96px; min-width: 0; background: var(--woodBg); border: 2px solid var(--wood2); border-radius: 8px 8px 16px 16px; box-shadow: inset 0 0 0 2px #c9a24a88, 0 5px 0 var(--wood2), 0 7px 10px #0005; padding: 5px 2px 6px; font-family: var(--title); font-size: 12px; color: var(--parch); text-shadow: 0 1px 1px #000a; cursor: pointer; display: flex; flex-direction: column; align-items: center; }
-  .bar button span { font-size: 26px; line-height: 1.15; text-shadow: none; }
-  .bar button:active { transform: translateY(4px); box-shadow: inset 0 0 0 2px #c9a24a88, 0 1px 0 var(--wood2); }
-  .bar button:disabled { opacity: .45; cursor: default; transform: none; }
-  .bar button b { font-weight: 400; }
-  #editBar button { background: linear-gradient(180deg, #a87a3a 0%, #7d5420 60%, #6a4418 100%); }
-  #joy { position: fixed; left: max(18px, env(safe-area-inset-left)); bottom: calc(max(12px, env(safe-area-inset-bottom)) + 92px); width: 124px; height: 124px; border-radius: 50%; background: radial-gradient(circle, #f4e7c533 0 40%, #3b241266 41%); border: 3px solid #f4e7c5aa; touch-action: none; z-index: 6; }
-  #joy i { position: absolute; left: 50%; top: 50%; width: 54px; height: 54px; margin: -27px 0 0 -27px; border-radius: 50%; background: var(--woodBg); border: 2px solid var(--gold); box-shadow: 0 3px 8px #0007; pointer-events: none; }
-  #crossHelp { position: fixed; left: 50%; transform: translateX(-50%); bottom: calc(max(12px, env(safe-area-inset-bottom)) + 84px); background: #2e1c0cb0; color: var(--parch); padding: 5px 12px; border-radius: 8px; font-size: 13.5px; pointer-events: none; white-space: nowrap; }
-  .badge { position: absolute; top: -8px; right: -6px; background: radial-gradient(circle at 35% 35%, #c0392b, #7d1c14); color: #fff; font-style: normal; border-radius: 50%; width: 22px; height: 22px; display: flex; align-items: center; justify-content: center; font-size: 13px; border: 1px solid #f3d77a; animation: pop 1s infinite; }
+  /* à droite : colonne de boutons ronds avec pastilles rouges */
+  #side { position: fixed; right: var(--sR); top: 50%; transform: translateY(-50%); display: flex; flex-direction: column; gap: clamp(12px, 1.8vh, 16px); z-index: 4; }
+  #side .rbtn span { pointer-events: none; }
+  #side .rbtn.lbl::after { content: attr(data-l); position: absolute; bottom: -4px; left: 50%; transform: translateX(-50%); font-size: 9.5px; font-weight: 800; background: #fff; color: var(--navy); border: 1px solid var(--teal); border-radius: 6px; padding: 0 4px; white-space: nowrap; line-height: 1.35; }
+  #buildBtn.on { background: radial-gradient(circle at 50% 30%, #ffe0a8, #f0a640 75%); border-color: #c77a1a; }
+  #side .badge { top: -5px; right: -5px; }
+
+  /* en bas au centre : barre de boutons ronds avec leur nom en dessous */
+  .bar { position: fixed; bottom: var(--sB); left: 50%; transform: translateX(-50%); display: flex; justify-content: center; gap: clamp(6px, 2vw, 16px); padding: 0; z-index: 4; }
+  .bar button { position: relative; flex: none; width: calc(var(--rb) + 16px); min-width: 0; background: none; border: none; padding: 0; font-family: inherit; font-weight: 800; font-size: 11.5px; color: var(--navy); cursor: pointer; display: flex; flex-direction: column; align-items: center; gap: 2px; text-shadow: 0 0 3px #fff, 0 0 6px #fff; }
+  .bar button span { width: var(--rb); height: var(--rb); border-radius: 50%; display: flex; align-items: center; justify-content: center; font-size: calc(var(--rb) * .5); line-height: 1; text-shadow: none; background: radial-gradient(circle at 50% 30%, #ffffff, #e1f7f0 70%); border: 2px solid var(--teal); box-shadow: 0 3px 0 var(--tealD), var(--hudSh); }
+  .bar button:active span { transform: translateY(2px); box-shadow: 0 1px 0 var(--tealD); }
+  .bar button:disabled { opacity: .45; cursor: default; }
+  .bar button:disabled span { transform: none; box-shadow: none; }
+  .bar button b { font-weight: 800; }
+  .bar .badge { top: -4px; right: 2px; }
+  #editBar button span { background: radial-gradient(circle at 50% 30%, #fff7e6, #ffe2b0 70%); border-color: #d99a3c; box-shadow: 0 3px 0 #a86e1e, var(--hudSh); }
+
+  /* en bas à gauche : le cadran du jour ; en bas à droite : petites stats */
+  #dayW { position: fixed; left: var(--sL); bottom: var(--sB); display: flex; flex-direction: column; align-items: center; gap: 2px; pointer-events: none; z-index: 3; }
+  #dial { position: relative; width: calc(var(--rb) + 4px); height: calc(var(--rb) + 4px); border-radius: 50%; border: 2px solid var(--teal); box-shadow: var(--hudSh); background: conic-gradient(from -90deg, #ffe7a3 0 25%, #bfe9ff 25% 50%, #ffcf9e 50% 75%, #6d7fb8 75% 100%); }
+  #dial::before { content: ''; position: absolute; inset: 18%; border-radius: 50%; background: var(--mintS); box-shadow: inset 0 1px 3px #0002; }
+  #dayHand { position: absolute; left: 50%; top: 50%; width: 3px; height: 40%; margin-left: -1.5px; background: var(--navy); border-radius: 2px; transform-origin: 50% 0; transform: rotate(180deg); }
+  #dial::after { content: ''; position: absolute; left: 50%; top: 50%; width: 8px; height: 8px; margin: -4px; border-radius: 50%; background: var(--navy); }
+  #dayTxt { border-radius: 999px; padding: 1px 8px; font-size: 12px; font-weight: 800; }
+  #stats { position: fixed; right: var(--sR); bottom: var(--sB); display: flex; flex-direction: column; align-items: flex-end; gap: 4px; pointer-events: none; z-index: 3; }
+  #stats div { border-radius: 999px; padding: 1px 9px; font-size: 12.5px; font-weight: 800; white-space: nowrap; }
+  /* téléphone étroit : les stats montent au-dessus de la barre */
+  @media (max-width: 400px) { :root { --rb: 46px; } #stats { bottom: calc(var(--sB) + 80px); } }
+  @media (max-height: 460px) { :root { --rb: 42px; } #side { gap: 12px; top: calc(var(--sT) + 52px); transform: none; } #stats { flex-direction: row; } #questTrack { top: calc(var(--sT) + 54px); left: calc(var(--sL) + 52px); } }
+  #joy { position: fixed; left: max(18px, env(safe-area-inset-left)); bottom: calc(max(12px, env(safe-area-inset-bottom)) + 92px); width: 124px; height: 124px; border-radius: 50%; background: radial-gradient(circle, #ffffff33 0 40%, #23404a55 41%); border: 3px solid #ffffffaa; touch-action: none; z-index: 6; }
+  #joy i { position: absolute; left: 50%; top: 50%; width: 54px; height: 54px; margin: -27px 0 0 -27px; border-radius: 50%; background: radial-gradient(circle at 50% 30%, #ffffff, #bfe9dc 75%); border: 2px solid var(--teal); box-shadow: 0 3px 8px #0005; pointer-events: none; }
+  #crossHelp { position: fixed; left: 50%; transform: translateX(-50%); bottom: calc(var(--sB) + var(--rb) + 30px); background: #23404acc; color: #fff; padding: 5px 12px; border-radius: 999px; font-size: 13.5px; pointer-events: none; white-space: nowrap; }
+  .badge { position: absolute; top: -8px; right: -6px; background: radial-gradient(circle at 35% 35%, #ff5a4a, #d4281c); color: #fff; font-style: normal; font-weight: 800; border-radius: 999px; min-width: 21px; height: 21px; padding: 0 4px; display: flex; align-items: center; justify-content: center; font-size: 12px; border: 2px solid #fff; box-shadow: 0 1px 3px #0004; animation: pop 1s infinite; }
   @keyframes pop { 50% { transform: scale(1.2); } }
 
-  #modal { position: fixed; inset: 0; background: rgba(25, 15, 5, .55); display: flex; align-items: center; justify-content: center; padding: 12px; z-index: 10; }
-  .card { width: 100%; max-width: 480px; max-height: 88vh; display: flex; flex-direction: column; background: var(--parchBg); border: 6px solid var(--wood); border-radius: 10px; box-shadow: 0 0 0 2px var(--gold), 0 10px 0 var(--wood2), 0 18px 40px #000a; animation: cardIn .2s ease-out; }
+  #modal { position: fixed; inset: 0; background: rgba(15, 40, 45, .45); display: flex; align-items: center; justify-content: center; padding: max(12px, env(safe-area-inset-top)) 12px max(12px, env(safe-area-inset-bottom)); z-index: 10; }
+  .card { width: 100%; max-width: 480px; max-height: 88vh; display: flex; flex-direction: column; overflow: hidden; background: linear-gradient(180deg, #f6fdfa, #e3f6ef); border: 3px solid var(--teal); border-radius: 18px; box-shadow: 0 6px 0 var(--tealD), 0 18px 40px #0007; color: var(--navy); animation: cardIn .2s ease-out; }
   @keyframes cardIn { from { transform: scale(.85); opacity: 0; } }
-  .head { display: flex; align-items: center; justify-content: space-between; gap: 8px; padding: 8px 12px; background: var(--woodBg); border-bottom: 3px solid var(--gold); }
-  .head h2 { font-family: var(--title); font-weight: 400; font-size: 22px; color: var(--parch); text-shadow: 0 2px 2px #000a; }
-  #mClose { flex-shrink: 0; border: 2px solid #f3d77a; background: radial-gradient(circle at 35% 35%, #c0392b, #7d1c14); color: #fbf1d8; font-weight: 900; font-size: 17px; width: 36px; height: 36px; border-radius: 50%; cursor: pointer; box-shadow: 0 3px 0 #4a0f0a; }
+  .head { display: flex; align-items: center; justify-content: space-between; gap: 8px; padding: 8px 10px 8px 16px; background: linear-gradient(180deg, #7cc7b6, #4f9f8e); border-bottom: 2px solid var(--tealD); }
+  .head h2 { font-family: var(--title); font-weight: 400; font-size: 22px; color: #fff; text-shadow: 0 2px 2px #0005; }
+  #mClose { flex-shrink: 0; border: 2px solid #fff; background: radial-gradient(circle at 35% 35%, #ff6a5a, #d4281c); color: #fff; font-weight: 900; font-size: 17px; width: 38px; height: 38px; border-radius: 50%; cursor: pointer; box-shadow: 0 2px 0 #8e1a12; }
   #mBody { padding: 12px; overflow-y: auto; display: flex; flex-direction: column; gap: 10px; }
   #mBody p { font-size: 16px; line-height: 1.45; text-align: center; }
-  #mBody h3 { font-family: var(--title); font-weight: 400; font-size: 18px; margin-top: 4px; color: #5b3a1e; border-bottom: 1px solid #c9a24a; padding-bottom: 2px; }
+  #mBody h3 { font-family: var(--title); font-weight: 400; font-size: 18px; margin-top: 4px; color: var(--tealD); border-bottom: 1px solid #9fd3c5; padding-bottom: 2px; }
 
   .tabs { display: flex; gap: 6px; flex-wrap: wrap; }
-  .tab { flex: 1; min-width: 0; border: 2px solid var(--wood); background: #f8edd2; border-radius: 6px 6px 2px 2px; padding: 7px 4px; font-family: var(--title); font-size: 13.5px; color: var(--ink); cursor: pointer; }
-  .tab.on { background: var(--woodBg); color: var(--parch); box-shadow: inset 0 0 0 1px var(--gold); }
+  .tab { flex: 1; min-width: 0; border: 2px solid var(--teal); background: #fff; border-radius: 999px; padding: 7px 4px; font-family: var(--title); font-size: 13.5px; color: var(--navy); cursor: pointer; }
+  .tab.on { background: linear-gradient(180deg, #7cc7b6, #4f9f8e); color: #fff; }
 
-  .row { display: flex; align-items: center; gap: 10px; background: #fbf3dd; border: 2px solid #c9a76a; border-radius: 8px; padding: 9px 10px; box-shadow: inset 0 0 14px #c9a24a33; }
+  .row { display: flex; align-items: center; gap: 10px; background: #fff; border: 2px solid #b6e0d5; border-radius: 12px; padding: 9px 10px; box-shadow: 0 2px 0 #b6e0d5; }
   .row .ico { font-size: 34px; width: 42px; text-align: center; flex-shrink: 0; }
   .row .info { flex: 1; min-width: 0; }
   .row .name { font-weight: 800; font-size: 16.5px; }
   .row .sub { font-size: 13px; opacity: .85; margin-top: 2px; }
   .row.locked { opacity: .5; }
-  .meter { height: 9px; background: #3a2410; border-radius: 3px; overflow: hidden; margin-top: 4px; border: 1px solid #8a6a3a; }
+  .meter { height: 9px; background: #cfe9e1; border-radius: 6px; overflow: hidden; margin-top: 4px; border: 1px solid var(--teal); }
   .meter i { display: block; height: 100%; background: #5f7f32; }
   .btn { border: 2px solid #2c3d12; background: linear-gradient(#6c8d38, #46601f); color: #fbf1d8; font-family: inherit; font-weight: 800; font-size: 14.5px; padding: 7px 12px; border-radius: 8px; box-shadow: inset 0 1px 0 #ffffff40, 0 4px 0 #2c3d12; cursor: pointer; white-space: nowrap; text-shadow: 0 1px 1px #0009; }
   .btn:active { transform: translateY(3px); box-shadow: 0 1px 0 #2c3d12; }
@@ -106,7 +155,7 @@
   .btnrow { display: flex; gap: 6px; flex-wrap: wrap; justify-content: center; }
 
   .oitems { display: flex; gap: 6px; flex-wrap: wrap; }
-  .oitems span { background: #efdcae; border: 1px solid #c9a76a; border-radius: 6px; padding: 2px 8px; font-weight: 800; font-size: 15px; }
+  .oitems span { background: #eef8f4; border: 1px solid #9fd3c5; border-radius: 8px; padding: 2px 8px; font-weight: 800; font-size: 15px; }
   .oitems span.ok { background: #d9e6b8; border-color: #6c8d38; color: #2c3d12; }
 
   .swatches { display: flex; gap: 8px; flex-wrap: wrap; justify-content: center; }
@@ -145,7 +194,7 @@
   .sbtn span { font-size: 34px; }
   .sbtn.lit { background: #f3d77a; transform: scale(1.06); }
 
-  #toast { position: fixed; left: 50%; bottom: calc(max(12px, env(safe-area-inset-bottom)) + 150px); transform: translateX(-50%) translateY(20px); background: var(--woodBg); color: var(--parch); border: 2px solid var(--gold); padding: 9px 18px; border-radius: 6px; font-weight: 700; font-size: 15.5px; box-shadow: 0 6px 14px #0007; opacity: 0; transition: all .25s; pointer-events: none; text-align: center; max-width: 90vw; z-index: 20; text-shadow: 0 1px 1px #000a; }
+  #toast { position: fixed; left: 50%; bottom: calc(var(--sB) + var(--rb) + 40px); transform: translateX(-50%) translateY(20px); background: rgba(35, 64, 74, .92); color: #fff; border: 2px solid var(--teal); padding: 9px 18px; border-radius: 22px; font-weight: 700; font-size: 15.5px; box-shadow: 0 6px 14px #0005; opacity: 0; transition: all .25s; pointer-events: none; text-align: center; max-width: 90vw; z-index: 20; }
   #toast.show { opacity: 1; transform: translateX(-50%) translateY(0); }
 
   .float { position: fixed; transform: translate(-50%, -50%); font-weight: 900; font-size: 19px; color: #fbf1d8; text-shadow: 0 2px 0 #3a2410, 0 0 6px #3a2410; pointer-events: none; animation: rise 1.3s ease-out forwards; white-space: nowrap; }
@@ -156,26 +205,35 @@
 
 <div id="saveWarn" class="hidden">⚠️ Ici, la partie ne peut pas être sauvegardée. Pour garder ta progression, ouvre le jeu dans Chrome ou Edge (double-clic sur index.html).<button id="saveWarnClose">✕</button></div>
 
-<div id="top">
-  <div class="pill">🪙 <span id="coins">0</span></div>
-  <div class="pill lvl">⭐ <span id="level">1</span><div class="xpbar"><div id="xpfill"></div></div><span id="xptext"></span></div>
-</div>
-<div id="corner"><button id="fullBtn" title="Plein écran">⛶</button><button id="syncBtn" class="hidden" title="Sauvegarde en ligne">☁️<i></i></button></div>
-<div id="res">
-  <div class="pill sm">💧 <span id="water"></span></div>
-  <div class="pill sm">🥣 <span id="feed"></span></div>
-  <div class="pill sm">🪵 <span id="wood"></span></div>
-</div>
+<!-- ruban des ressources : pièces, niveau, eau, aliment, bois, pierre + ce que tu possèdes -->
+<div id="ribbonWrap"><div id="ribbon" class="hud">
+  <div class="ri"><i class="coin"></i><span id="coins">0</span></div>
+  <div class="ri lvl sep"><span class="star"><b id="level">1</b></span><div class="xpbar"><div id="xpfill"></div></div><span id="xptext"></span></div>
+  <div class="ri sep">💧<span id="water"></span></div>
+  <div class="ri">🥣<span id="feed"></span></div>
+  <div class="ri">🪵<span id="wood"></span></div>
+  <div class="ri">🪨<span id="stone"></span></div>
+  <span id="resMore" class="ri hidden"></span>
+</div></div>
+<div id="corner"><button id="fullBtn" class="rbtn" title="Plein écran">⛶</button><button id="syncBtn" class="rbtn hidden" title="Sauvegarde en ligne">☁️<i></i></button></div>
 
 <div id="chip" class="hidden"><span id="chipText"></span><button id="chipRot" class="hidden" title="Tourner (touche R)">🔄</button><button id="chipClear">✕</button></div>
-<div id="questTrack">📜 <span id="questText"></span><i id="questBadge" class="badge hidden">!</i></div>
-<button id="buildBtn" title="Mode construction : déplacer ou casser">🏗️</button>
+<div id="questTrack" class="hud"><span class="qi">📜</span><div><small>Quête</small><span id="questText"></span></div><i id="questBadge" class="badge hidden">!</i></div>
+
+<!-- colonne de droite : quêtes, commandes, garage, construction -->
+<div id="side">
+  <button id="questBtn" class="rbtn lbl" data-act="quests" data-l="Quêtes" title="Quêtes"><span>📜</span><i id="questCount" class="badge hidden">1</i></button>
+  <button class="rbtn lbl" data-act="orders" data-l="Commandes" title="Commandes"><span>📋</span><i id="orderBadge" class="badge hidden">!</i></button>
+  <button class="rbtn lbl" data-act="garage" data-l="Garage" title="Garage"><span>🚜</span><i id="garageBadge" class="badge hidden">🔧</i></button>
+  <button id="buildBtn" class="rbtn lbl" data-l="Construire" title="Mode construction : déplacer ou casser"><span>🏗️</span></button>
+</div>
+<!-- en bas à gauche : le jour qui passe ; en bas à droite : tes animaux, îles et bâtiments -->
+<div id="dayW"><div id="dial"><i id="dayHand"></i></div><div id="dayTxt" class="hud">Jour 1</div></div>
+<div id="stats"><div class="hud" title="Animaux">🐔 <span id="stAnim">0</span></div><div class="hud" title="Îles">🏝️ <span id="stIsle">0</span></div><div class="hud" title="Bâtiments">🏠 <span id="stBat">0</span></div></div>
 
 <div id="farmBar" class="bar">
   <button data-act="seeds"><span>🌱</span>Graines</button>
   <button data-act="barn"><span>🏚️</span>Grange</button>
-  <button data-act="orders"><span>📋</span>Commandes<i id="orderBadge" class="badge hidden">!</i></button>
-  <button data-act="garage"><span>🚜</span>Garage<i id="garageBadge" class="badge hidden">🔧</i></button>
   <button data-act="shop"><span>🛒</span>Boutique</button>
 </div>
 <!-- mode construction : on glisse les bâtiments, arbres, champ, enclos et mare ; la barre agit sur ce qui est sélectionné -->
@@ -215,6 +273,23 @@ const now = () => Date.now();
 const rand = (a, b) => a + Math.random() * (b - a);
 const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
 const fmt = s => { s = Math.max(0, Math.ceil(s)); const m = Math.floor(s / 60); return m + ':' + String(s % 60).padStart(2, '0'); };
+// La pièce 🪙 : sur iPhone elle est grise (« comme une lune »). Partout à l'écran, on la remplace
+// par une pièce d'or dessinée en CSS (<i class="coin">), identique sur tous les appareils.
+const COIN = '🪙', COIN_HTML = '<i class="coin"></i>';
+// seulement pour du HTML fabriqué par le jeu (jamais pour du texte venu d'ailleurs)
+const coinify = h => String(h).split(COIN).join(COIN_HTML);
+// texte quelconque → nœuds de texte + pièces, sans innerHTML (donc sans risque)
+function setCoinText(el, text) {
+  text = String(text);
+  if (el._ct === text) return; // déjà affiché (le HUD repasse chaque seconde)
+  el._ct = text;
+  if (!text.includes(COIN)) { el.textContent = text; return; }
+  el.textContent = '';
+  text.split(COIN).forEach((part, k) => {
+    if (k) { const c = document.createElement('i'); c.className = 'coin'; el.appendChild(c); }
+    if (part) el.appendChild(document.createTextNode(part));
+  });
+}
 
 // Une erreur dans une partie du jeu ne doit jamais bloquer tout le reste.
 const errSeen = new Set();
@@ -784,6 +859,7 @@ function defaultState() {
     objects, nextId: Math.max(...objects.map(o => o.id)) + 1, vegInit: true,
     prod: Object.fromEntries(PROD_TYPES.map(k => [k, { jobs: [] }])),
     layout: {}, // décalage du champ, de l'enclos et de la mare : { pen: { dx, dz }, … }
+    playTime: 0, // secondes de jeu (pour le cadran « Jour N »)
   };
 }
 function migrate(s) {
@@ -793,6 +869,7 @@ function migrate(s) {
   for (const k of Object.keys(d.prod)) if (!s.prod[k]) s.prod[k] = { jobs: [] };
   if (!s.tplan || typeof s.tplan !== 'object') s.tplan = {};
   if (!s.islands || typeof s.islands !== 'object') s.islands = {};
+  if (typeof s.playTime !== 'number' || !isFinite(s.playTime) || s.playTime < 0) s.playTime = 0;
   const empty = () => ({ unlocked: false, crop: null, plantedAt: 0, watered: false, sprinkler: false });
   if (s.plots.length === 36) {
     // ancien champ 6×6 : il garde ses parcelles au centre du nouveau champ 8×8
@@ -1534,6 +1611,27 @@ function barrel(x, z, s = 1, y = 0) {
 }
 
 const texCache = {};
+// pièce d'or : disque doré, tranche foncée, anneau en relief et petite étoile frappée
+function drawCoin(g, x, y, r) {
+  g.save();
+  g.fillStyle = 'rgba(60,35,0,0.35)'; g.beginPath(); g.arc(x + r * 0.06, y + r * 0.1, r, 0, Math.PI * 2); g.fill();
+  const d = g.createRadialGradient(x - r * 0.35, y - r * 0.4, r * 0.08, x, y, r);
+  d.addColorStop(0, '#fffbe0'); d.addColorStop(0.2, '#ffe36a'); d.addColorStop(0.6, '#f5be2b'); d.addColorStop(1, '#c98410');
+  g.fillStyle = d; g.beginPath(); g.arc(x, y, r, 0, Math.PI * 2); g.fill();
+  g.lineWidth = r * 0.11; g.strokeStyle = '#a8680a'; g.beginPath(); g.arc(x, y, r - g.lineWidth / 2, 0, Math.PI * 2); g.stroke();
+  g.lineWidth = r * 0.06; g.strokeStyle = '#ffdc6a'; g.beginPath(); g.arc(x, y, r * 0.76, 0, Math.PI * 2); g.stroke();
+  g.strokeStyle = '#b5770e'; g.beginPath(); g.arc(x, y, r * 0.7, 0, Math.PI * 2); g.stroke();
+  // étoile frappée au centre (ombre puis relief)
+  const star = (ox, oy, col) => {
+    g.fillStyle = col; g.beginPath();
+    for (let k = 0; k < 10; k++) { const a = -Math.PI / 2 + k * Math.PI / 5, rr = k % 2 ? r * 0.17 : r * 0.4; g.lineTo(x + ox + Math.cos(a) * rr, y + oy + Math.sin(a) * rr); }
+    g.closePath(); g.fill();
+  };
+  star(r * 0.04, r * 0.05, '#a8680a'); star(0, 0, '#ffe680');
+  // reflet
+  g.fillStyle = 'rgba(255,255,255,0.45)'; g.beginPath(); g.ellipse(x - r * 0.4, y - r * 0.45, r * 0.22, r * 0.11, -0.7, 0, Math.PI * 2); g.fill();
+  g.restore();
+}
 function emojiTex(e) {
   if (texCache[e]) return texCache[e];
   const c = document.createElement('canvas'); c.width = c.height = 128;
@@ -1543,8 +1641,11 @@ function emojiTex(e) {
   g.fillStyle = bg; g.beginPath(); g.arc(64, 64, 58, 0, Math.PI * 2); g.fill();
   g.strokeStyle = '#5b3a1e'; g.lineWidth = 7; g.stroke();
   g.strokeStyle = '#c9a24a'; g.lineWidth = 2.5; g.beginPath(); g.arc(64, 64, 52, 0, Math.PI * 2); g.stroke();
-  g.font = '72px "Segoe UI Emoji","Apple Color Emoji","Noto Color Emoji",sans-serif';
-  g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText(e, 64, 70);
+  if (e === COIN) drawCoin(g, 64, 64, 36); // la pièce d'or dessinée (l'émoji est gris sur iPhone)
+  else {
+    g.font = '72px "Segoe UI Emoji","Apple Color Emoji","Noto Color Emoji",sans-serif';
+    g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText(e, 64, 70);
+  }
   const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace;
   return (texCache[e] = t);
 }
@@ -3470,15 +3571,41 @@ function updateHouseUI() {
 // =================================================================
 let mode = 'farm';
 let buildMode = false, moving = null;
+// ressources montrées dans le ruban (en plus des fixes) dès qu'on en possède
+const RIBBON_EXTRA = ['fer', 'charbon', 'argile', 'brique', 'miel', 'champignon', 'noisette', 'pomme', 'baie', 'oeuf', 'lait', 'laine', 'pepite'];
+const DAY_LEN = 600; // une journée de la ferme = 10 minutes de jeu (juste pour le décor)
+const hudSet = (id, v) => { const e = $(id); v = String(v); if (e.textContent !== v) e.textContent = v; };
+let ribbonKey = '';
 function updateHUD() {
-  $('coins').textContent = S.coins;
-  $('level').textContent = S.level;
+  hudSet('coins', S.coins);
+  hudSet('level', S.level);
   const need = xpNeed(S.level);
   $('xpfill').style.width = (S.xp / need * 100) + '%';
-  $('xptext').textContent = `${S.xp}/${need}`;
-  $('water').textContent = `${S.water}/${S.tankMax}`;
-  $('feed').textContent = `${S.trough}/${TROUGH_MAX}`;
-  $('wood').textContent = S.inv.bois || 0;
+  hudSet('xptext', `${S.xp}/${need}`);
+  hudSet('water', `${S.water}/${S.tankMax}`);
+  hudSet('feed', `${S.trough}/${TROUGH_MAX}`);
+  hudSet('wood', S.inv.bois || 0);
+  hudSet('stone', S.inv.pierre || 0);
+  const extra = RIBBON_EXTRA.filter(k => (S.inv[k] || 0) > 0);
+  const key = extra.map(k => k + S.inv[k]).join(',');
+  if (key !== ribbonKey) {
+    ribbonKey = key;
+    // uniquement des émojis et des nombres du jeu
+    $('resMore').innerHTML = extra.map(k => `<span class="ri" title="${PRODUCTS[k].name}">${PRODUCTS[k].emoji}<span>${S.inv[k] | 0}</span></span>`).join('');
+    $('resMore').classList.toggle('hidden', !extra.length);
+  }
+  // cadran du jour
+  const pt = S.playTime || 0;
+  $('dayHand').style.transform = `rotate(${90 + (pt % DAY_LEN) / DAY_LEN * 360}deg)`;
+  hudSet('dayTxt', 'Jour ' + (Math.floor(pt / DAY_LEN) + 1));
+  // petites stats
+  hudSet('stAnim', S.animals.length);
+  hudSet('stIsle', `${ISLANDS.filter(I => S.islands[I.id]).length}/${ISLANDS.length}`);
+  hudSet('stBat', S.objects.reduce((n, o) => n + (OBJ[o.type] && OBJ[o.type].shop === 'bat' ? 1 : 0), 0));
+  const farmUI = mode === 'farm' && !buildMode;
+  $('side').classList.toggle('hidden', !farmUI);
+  $('dayW').classList.toggle('hidden', !farmUI);
+  $('stats').classList.toggle('hidden', !farmUI);
   let chip = '', build = false;
   if (mode === 'house' && housePlacing) chip = `${FURN[housePlacing.type].emoji} Touche le sol pour placer : ${FURN[housePlacing.type].name}`;
   else if (mode === 'farm' && moving) { chip = `✋ ${moving.drag ? 'Lâche à l\'endroit voulu' : 'Touche l\'endroit où poser'} : ${moving.zone ? ZONES[moving.zone].name : OBJ[moving.type].name}`; build = true; }
@@ -3488,7 +3615,7 @@ function updateHUD() {
   $('chip').classList.toggle('hidden', !chip);
   $('chip').classList.toggle('build', build);
   $('chipRot').classList.toggle('hidden', !(mode === 'farm' && moving && !moving.zone));
-  $('chipText').textContent = chip;
+  setCoinText($('chipText'), chip);
   $('buildBtn').classList.toggle('hidden', mode !== 'farm' || buildMode);
   $('buildBtn').classList.toggle('on', buildMode);
   $('farmBar').classList.toggle('hidden', mode !== 'farm' || buildMode);
@@ -3496,14 +3623,18 @@ function updateHUD() {
   $('questTrack').classList.toggle('hidden', mode !== 'farm' || buildMode);
   if (buildMode) updateEditBar();
   ensureOrders();
-  $('orderBadge').classList.toggle('hidden', !S.orders.some(canDeliver));
-  $('garageBadge').classList.toggle('hidden', !VEH_ORDER.some(id => S.vehicles[id].owned && S.vehicles[id].faults.length));
+  // pastilles rouges : combien de choses attendent le joueur
+  const nOrd = S.orders.filter(canDeliver).length;
+  $('orderBadge').classList.toggle('hidden', !nOrd); hudSet('orderBadge', nOrd);
+  const nGar = VEH_ORDER.filter(id => S.vehicles[id].owned && S.vehicles[id].faults.length).length;
+  $('garageBadge').classList.toggle('hidden', !nGar); hudSet('garageBadge', nGar);
   syncQuests();
-  const a = S.q.active[0], anyDone = S.q.active.some(x => x.p >= QBYID[x.id].n);
+  const a = S.q.active[0], nDone = S.q.active.filter(x => x.p >= QBYID[x.id].n).length, anyDone = nDone > 0;
   $('questBadge').classList.toggle('hidden', !anyDone);
-  $('questText').textContent = !a ? 'Toutes les quêtes sont finies ! 🏆'
+  $('questCount').classList.toggle('hidden', !anyDone); hudSet('questCount', nDone);
+  setCoinText($('questText'), !a ? 'Toutes les quêtes sont finies ! 🏆'
     : anyDone ? 'Quête terminée ! Touche pour ta récompense'
-    : `${QBYID[a.id].d} (${a.p}/${QBYID[a.id].n})`;
+    : `${QBYID[a.id].d} (${a.p}/${QBYID[a.id].n})`);
   const fill = S.trough / TROUGH_MAX;
   troughFeed.visible = fill > 0; troughFeed.scale.y = 0.03 + 0.3 * fill; troughFeed.position.y = 0.15 + troughFeed.scale.y / 2;
   const tw = refOf('tank', 'water');
@@ -3529,14 +3660,14 @@ function changed() {
 
 let toastTimer;
 function toast(text) {
-  const t = $('toast'); t.textContent = text; t.classList.add('show');
+  const t = $('toast'); setCoinText(t, text); t.classList.add('show');
   clearTimeout(toastTimer); toastTimer = setTimeout(() => t.classList.remove('show'), 2600);
 }
 function floatText(worldPos, text) {
   if (mode !== 'farm' || !worldPos) return;
   const v = worldPos.clone(); v.y += 1.5; v.project(camera);
   const d = document.createElement('div');
-  d.className = 'float'; d.textContent = text;
+  d.className = 'float'; setCoinText(d, text);
   d.style.left = ((v.x + 1) / 2 * innerWidth) + 'px';
   d.style.top = ((1 - v.y) / 2 * innerHeight) + 'px';
   document.body.appendChild(d);
@@ -3546,8 +3677,8 @@ function floatText(worldPos, text) {
 let modalClick = null, modalKind = null;
 function openModal(title, html, onClick) {
   modalKind = null;
-  $('mTitle').textContent = title;
-  $('mBody').innerHTML = html;
+  setCoinText($('mTitle'), title);
+  $('mBody').innerHTML = coinify(html);
   $('mBody').scrollTop = 0;
   modalClick = onClick || null;
   $('modal').classList.remove('hidden');
@@ -3574,7 +3705,7 @@ $('buildBtn').onclick = toggleBuild;
 
 const ACTIONS = {
   seeds: () => openSeeds(null), barn: openBarn, orders: openOrders, garage: openGarage, shop: () => openShop(),
-  furn: openFurnShop, colors: openColors, exit: exitHouse,
+  quests: openQuests, furn: openFurnShop, colors: openColors, exit: exitHouse,
   edAdd, edMove, edRot, edDel, edDone, view: toggleHouseView,
 };
 // joystick de la maison (téléphone) : on le pousse dans la direction où l'on veut marcher
@@ -3591,7 +3722,7 @@ const ACTIONS = {
   J.addEventListener('pointermove', e => { if (e.pointerId === joy.id) setJ(e); });
   J.addEventListener('pointerup', stop); J.addEventListener('pointercancel', stop);
 }
-document.querySelectorAll('.bar button').forEach(b => b.onclick = () => safe('menu', ACTIONS[b.dataset.act]));
+document.querySelectorAll('.bar button, #side button[data-act]').forEach(b => b.onclick = () => safe('menu', ACTIONS[b.dataset.act]));
 const meter = (pct, color = '#3fae2a') => `<div class="meter"><i style="width:${clamp(pct, 0, 100)}%;background:${color}"></i></div>`;
 
 // ---------- Coûts (pièces + matériaux) ----------
@@ -3716,10 +3847,10 @@ function updatePlanSum() {
   const tg = plannedTargets(), counts = {};
   tg.forEach(i => { counts[S.tplan[i]] = (counts[S.tplan[i]] || 0) + 1; });
   const cost = tg.reduce((s, i) => s + CROPS[S.tplan[i]].cost, 0);
-  el.innerHTML = tg.length
+  el.innerHTML = coinify(tg.length
     ? `<div class="oitems" style="justify-content:center">${Object.entries(counts).map(([c, n]) => `<span style="border-left:6px solid ${CROP_COLORS[c]}">${CROPS[c].emoji} × ${n}</span>`).join('')}<span class="${S.coins >= cost ? 'ok' : ''}">🪙 ${cost}</span></div>` +
       (S.coins < cost ? '<p style="font-size:13px">Pas assez de pièces pour tout : le tracteur sèmera tant qu\'il pourra payer.</p>' : '')
-    : `<p style="font-size:13px">${Object.keys(S.tplan).length ? 'Les parcelles prévues sont déjà plantées : récolte-les, puis relance le tracteur.' : 'Aucune graine prévue : choisis une graine et touche des parcelles.'}</p>`;
+    : `<p style="font-size:13px">${Object.keys(S.tplan).length ? 'Les parcelles prévues sont déjà plantées : récolte-les, puis relance le tracteur.' : 'Aucune graine prévue : choisis une graine et touche des parcelles.'}</p>`);
   const go = $('planGo'), v = S.vehicles.tracteur, o = vehObjs.tracteur;
   if (go) go.disabled = !tg.length || !o || o.busy || v.faults.length > 0;
 }
@@ -5710,6 +5841,7 @@ function tick() {
   safe('hamster', hamsterTick);
   safe('regrow', regrowTick);
   safe('pests', pestTick);
+  S.playTime = (S.playTime || 0) + 1;
   safe('hud', updateHUD);
   if (++tickN % 3 === 0) save();
 }
@@ -5725,6 +5857,7 @@ window.ferme = { fps, room, zoneFits, edRot, edMove, edDel, startZoneMove, getMo
   upgradeObj, upgradeTool, upgradeVehicle, buyPet, spawnFox, spawnMouse, regrowTick, critters, grantVehicle,
   buyIsland, islandTap, ISLANDS, ISLE, OWNED, onMain, mainDist, canPlace, growVeg, clampFarmTarget,
   animalModel, ANIM_RIG, sun, water, camera,
+  toast, floatText, coinify, updateHUD,
   get moving() { return moving; }, get buildMode() { return buildMode; },
   screenOf(x, y, z) { const v = new THREE.Vector3(x, y, z).project(camera); return [(v.x + 1) / 2 * innerWidth, (1 - v.y) / 2 * innerHeight]; },
 };
