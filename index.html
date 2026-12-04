@@ -57,7 +57,7 @@
   #ribbon { pointer-events: auto; display: flex; align-items: center; gap: clamp(6px, 1.6vw, 14px); max-width: 100%; overflow-x: auto; overflow-y: hidden; white-space: nowrap; border-radius: 999px; padding: 5px clamp(10px, 2.4vw, 16px); font-weight: 800; font-size: clamp(13.5px, 3.6vw, 17px); scrollbar-width: none; -webkit-overflow-scrolling: touch; }
   #ribbon::-webkit-scrollbar { display: none; }
   /* téléphone : le ruban passe sur deux lignes plutôt que de cacher des ressources */
-  @media (max-width: 520px) { #ribbon { flex-wrap: wrap; justify-content: center; white-space: normal; overflow: visible; border-radius: 16px; row-gap: 3px; } #resMore { flex-wrap: wrap; } #ribbon .ri.sep { border-left: none; padding-left: 0; } }
+  @media (max-width: 520px) { #ribbon { flex-wrap: wrap; justify-content: center; white-space: normal; overflow: visible; border-radius: 16px; row-gap: 3px; } #ribbon #resMore { flex-wrap: wrap; flex-shrink: 1; min-width: 0; max-width: 100%; justify-content: center; row-gap: 3px; } #ribbon .ri.sep { border-left: none; padding-left: 0; } }
   #ribbon .ri { display: flex; align-items: center; gap: 4px; flex-shrink: 0; }
   #resMore { gap: clamp(6px, 1.6vw, 14px) !important; }
   #ribbon .ri.sep { padding-left: clamp(6px, 1.6vw, 14px); border-left: 1px solid #6fb5a666; }
@@ -94,8 +94,14 @@
 
   /* à droite : colonne de boutons ronds avec pastilles rouges */
   #side { position: fixed; right: var(--sR); top: 50%; transform: translateY(-50%); display: flex; flex-direction: column; gap: clamp(12px, 1.8vh, 16px); z-index: 4; }
-  #side .rbtn span { pointer-events: none; }
-  #side .rbtn.lbl::after { content: attr(data-l); position: absolute; bottom: -4px; left: 50%; transform: translateX(-50%); font-size: 9.5px; font-weight: 800; background: #fff; color: var(--navy); border: 1px solid var(--teal); border-radius: 6px; padding: 0 4px; white-space: nowrap; line-height: 1.35; }
+  #side .rbtn span, #quick .rbtn span { pointer-events: none; }
+  /* à gauche : raccourcis (envoyer un véhicule récolter, cueillir les pommes, aller sur une île) */
+  #quick { position: fixed; left: var(--sL); top: 56%; transform: translateY(-50%); display: flex; flex-direction: column; gap: clamp(12px, 1.8vh, 16px); z-index: 4; }
+  #quick .rbtn { --rb: clamp(40px, 10vw, 48px); }
+  #quick .rbtn.off { filter: grayscale(.7); opacity: .6; }
+  #quick .badge { top: -5px; right: -5px; }
+  @media (max-height: 460px) { #quick { top: auto; transform: none; bottom: var(--sB); left: calc(var(--sL) + var(--rb) + 22px); flex-direction: row; gap: 8px; } }
+  #side .rbtn.lbl::after, #quick .rbtn.lbl::after { content: attr(data-l); position: absolute; bottom: -4px; left: 50%; transform: translateX(-50%); font-size: 9.5px; font-weight: 800; background: #fff; color: var(--navy); border: 1px solid var(--teal); border-radius: 6px; padding: 0 4px; white-space: nowrap; line-height: 1.35; }
   #buildBtn.on { background: radial-gradient(circle at 50% 30%, #ffe0a8, #f0a640 75%); border-color: #c77a1a; }
   #side .badge { top: -5px; right: -5px; }
 
@@ -178,7 +184,7 @@
   .seedb:disabled { opacity: .45; cursor: default; }
   .planwrap { align-self: center; width: 100%; max-width: 400px; box-sizing: border-box; display: flex; flex-direction: column; align-items: center; gap: 4px; background: var(--woodBg); padding: 6px 8px 8px; border-radius: 8px; border: 3px solid var(--wood2); box-shadow: inset 0 0 0 1px var(--gold); }
   .plantag { font-size: 12px; color: var(--parch); font-family: var(--title); }
-  .plangrid { display: grid; grid-template-columns: repeat(8, 1fr); gap: 3px; width: min(100%, 380px); box-sizing: border-box; touch-action: none; }
+  .plangrid { display: grid; grid-template-columns: repeat(9, 1fr); gap: 3px; width: min(100%, 380px); box-sizing: border-box; touch-action: none; }
   .pcell { position: relative; aspect-ratio: 1; border-radius: 5px; background: repeating-linear-gradient(0deg, #6b4423 0 5px, #573618 5px 9px); border: 3px solid #3f2610; display: flex; align-items: center; justify-content: center; font-size: 18px; cursor: pointer; }
   .pcell.set { border-color: var(--c); background: var(--c); background: linear-gradient(color-mix(in srgb, var(--c) 55%, transparent), color-mix(in srgb, var(--c) 55%, transparent)), repeating-linear-gradient(0deg, #6b4423 0 5px, #573618 5px 9px); }
   .pcell.off { background: #6f8a4a; border-color: #4a6030; cursor: default; font-size: 15px; opacity: .85; }
@@ -234,6 +240,12 @@
   <button class="rbtn lbl" data-act="orders" data-l="Commandes" title="Commandes"><span>📋</span><i id="orderBadge" class="badge hidden">!</i></button>
   <button class="rbtn lbl" data-act="garage" data-l="Garage" title="Garage"><span>🚜</span><i id="garageBadge" class="badge hidden">🔧</i></button>
   <button id="buildBtn" class="rbtn lbl" data-l="Construire" title="Mode construction : déplacer ou casser"><span>🏗️</span></button>
+</div>
+<!-- colonne de gauche : raccourcis (un véhicule part récolter / cueillir les pommes, aller voir une île) -->
+<div id="quick">
+  <button id="qHarv" class="rbtn lbl" data-act="qHarvest" data-l="Récolte" title="Envoyer un véhicule récolter les cultures prêtes"><span>🧺</span><i id="qHarvN" class="badge hidden">0</i></button>
+  <button id="qApple" class="rbtn lbl hidden" data-act="qApples" data-l="Pommes" title="Envoyer un véhicule cueillir les pommes"><span>🍎</span><i id="qAppleN" class="badge hidden">0</i></button>
+  <button id="qIsles" class="rbtn lbl" data-act="isles" data-l="Îles" title="Aller sur une île"><span>🧭</span></button>
 </div>
 <!-- en bas à gauche : le jour qui passe ; en bas à droite : tes animaux, îles et bâtiments -->
 <div id="dayW"><div id="dial"><i id="dayHand"></i></div><div id="dayTxt" class="hud">Jour 1</div></div>
@@ -604,10 +616,26 @@ const FERME_LANG = [
 ["🧵 La fileuse est prête ! Apporte de la laine 🧶.", "🧵 The spinner is ready! Bring wool 🧶.", "🧵 A fiandeira está pronta! Traz lã 🧶."],
 ["🧵 La fileuse prépare", "🧵 The spinner is making", "🧵 A fiandeira está a preparar"],
 ["🧵 La laine est cardée puis filée au rouet, et le fil est tricoté en pulls bien chauds.", "🧵 The wool is carded, spun on the wheel, and the yarn is knitted into warm sweaters.", "🧵 A lã é cardada e fiada na roda, e o fio é tricotado em camisolas quentinhas."],
-["Le briquetier cuit l'argile 🏺 de la glaise avec du charbon ⚫ pour faire des briques 🧱.", "The brickmaker fires clay 🏺 from the clay pit with coal ⚫ to make bricks 🧱.", "O oleiro coze a argila 🏺 do barreiro com carvão ⚫ para fazer tijolos 🧱."],
-["🧱 L'argile 🏺 est moulée en briques, séchée, puis cuite dans le four chauffé au charbon ⚫. Creuse la glaise pour avoir de l'argile !", "🧱 The clay 🏺 is moulded into bricks, dried, then fired in the coal-heated kiln ⚫. Dig the clay pit to get clay!", "🧱 A argila 🏺 é moldada em tijolos, secada e depois cozida no forno aquecido a carvão ⚫. Escava o barreiro para teres argila!"],
-["🧱 Le briquetier cuit", "🧱 The brickmaker is firing", "🧱 O oleiro está a cozer"],
-["🧱 Le four est allumé ! Apporte de l'argile 🏺 (creuse la glaise) et du charbon ⚫.", "🧱 The kiln is lit! Bring clay 🏺 (dig the clay pit) and coal ⚫.", "🧱 O forno está aceso! Traz argila 🏺 (escava o barreiro) e carvão ⚫."],
+["Le briquetier va chercher de l'argile 🏺, puis la cuit avec du charbon ⚫ pour faire des briques 🧱 et des pots 🪴.", "The brickmaker fetches clay 🏺, then fires it with coal ⚫ to make bricks 🧱 and pots 🪴.", "O oleiro vai buscar argila 🏺 e depois coze-a com carvão ⚫ para fazer tijolos 🧱 e vasos 🪴."],
+["🧱 Le briquetier va chercher l'argile 🏺 à la carrière (il lui faut de l'eau 💧), puis la moule en briques et en pots, cuits dans le four chauffé au charbon ⚫. Tu trouves aussi de l'argile en creusant la glaise.", "🧱 The brickmaker fetches clay 🏺 from the quarry (he needs water 💧), then moulds it into bricks and pots, fired in the coal-heated kiln ⚫. You can also find clay by digging the clay pit.", "🧱 O oleiro vai buscar argila 🏺 à pedreira (precisa de água 💧) e depois molda-a em tijolos e vasos, cozidos no forno aquecido a carvão ⚫. Também encontras argila ao escavar o barreiro."],
+["🧱 Le briquetier prépare", "🧱 The brickmaker is making", "🧱 O oleiro está a preparar"],
+["🧱 Le four est allumé ! Le briquetier va chercher l'argile 🏺 lui-même ; apporte du charbon ⚫ pour cuire.", "🧱 The kiln is lit! The brickmaker fetches the clay 🏺 himself; bring coal ⚫ for firing.", "🧱 O forno está aceso! O oleiro vai buscar a argila 🏺 sozinho; traz carvão ⚫ para cozer."],
+// nouvelles recettes
+["Jus de pomme", "Apple juice", "Sumo de maçã"], ["Salade du jardin", "Garden salad", "Salada da horta"], ["Crêpes au miel", "Honey pancakes", "Crepes de mel"], ["Omelette aux champignons", "Mushroom omelette", "Omelete de cogumelos"],
+["Soupe de citrouille", "Pumpkin soup", "Sopa de abóbora"], ["Pâte à tartiner", "Hazelnut spread", "Creme de avelã"], ["Glace à la fraise", "Strawberry ice cream", "Gelado de morango"], ["Écharpe", "Scarf", "Cachecol"],
+["Bijou en or", "Gold jewel", "Joia de ouro"], ["Pot de fleurs", "Flower pot", "Vaso de flores"],
+// raccourcis et îles
+["Récolte", "Harvest", "Colheita"], ["Pommes", "Apples", "Maçãs"], ["🍎 Pommes", "🍎 Apples", "🍎 Maçãs"],
+["Envoyer un véhicule récolter les cultures prêtes", "Send a vehicle to harvest the ready crops", "Enviar um veículo colher as culturas prontas"],
+["Envoyer un véhicule cueillir les pommes", "Send a vehicle to pick the apples", "Enviar um veículo apanhar as maçãs"],
+["Aller sur une île", "Go to an island", "Ir a uma ilha"], ["🧭 Aller sur une île", "🧭 Go to an island", "🧭 Ir a uma ilha"],
+["Plante d'abord un pommier 🍎 (Boutique → Déco).", "Plant an apple tree 🍎 first (Shop → Decor).", "Planta primeiro uma macieira 🍎 (Loja → Decoração)."],
+["{} {} : en route pour cueillir les pommes de {} pommier{} !", "{} {}: off to pick the apples from {} apple tree{}!", "{} {}: a caminho para apanhar as maçãs de {} macieira{}!"],
+["Choisis où aller : la caméra t'y emmène directement. Tu peux aussi glisser librement au-dessus de l'eau, sans suivre les ponts.", "Choose where to go: the camera takes you straight there. You can also drag freely over the water, without following the bridges.", "Escolhe para onde ir: a câmara leva-te lá diretamente. Também podes deslizar livremente por cima da água, sem seguir as pontes."],
+["Ma ferme", "My farm", "A minha quinta"], ["La grande île", "The main island", "A ilha grande"], ["Y aller", "Go", "Ir"], ["Voir", "Look", "Ver"],
+["À vendre : {}", "For sale: {}", "À venda: {}"],
+["🧭 À gauche de l'écran : 🧺 envoie un véhicule récolter, 🍎 cueillir les pommes, 🧭 va voir une île.", "🧭 On the left of the screen: 🧺 send a vehicle to harvest, 🍎 to pick apples, 🧭 go and see an island.", "🧭 À esquerda do ecrã: 🧺 envia um veículo colher, 🍎 apanhar as maçãs, 🧭 vai ver uma ilha."],
+["Astuce : pose-le sur la 2e parcelle, puis toutes les 3 parcelles (les 💦 te montrent où). 9 arroseurs couvrent tout un champ.", "Tip: put it on the 2nd plot, then every 3 plots (the 💦 show you where). 9 sprinklers cover a whole field.", "Dica: põe-no no 2.º talhão e depois de 3 em 3 talhões (os 💦 mostram-te onde). 9 aspersores cobrem um campo inteiro."],
 ["Les abeilles butinent les fleurs autour de la ferme et remplissent les rayons de miel : {} 🍯 toutes les {}.", "The bees visit the flowers around the farm and fill the combs with honey: {} 🍯 every {}.", "As abelhas visitam as flores à volta da quinta e enchem os favos de mel: {} 🍯 a cada {}."],
 ["Les abeilles font du miel 🍯 : touche la ruche pour le récolter (2 pots toutes les 4 minutes).", "The bees make honey 🍯: tap the hive to collect it (2 jars every 4 minutes).", "As abelhas fazem mel 🍯: toca na colmeia para o recolher (2 frascos a cada 4 minutos)."],
 ["🐝 Les abeilles s'installent ! Le miel 🍯 sera prêt dans quelques minutes.", "🐝 The bees are moving in! The honey 🍯 will be ready in a few minutes.", "🐝 As abelhas estão a instalar-se! O mel 🍯 estará pronto daqui a uns minutos."],
@@ -700,7 +728,7 @@ const FERME_LANG = [
 ["Parcelle à acheter", "Plot for sale", "Talhão à venda"],
 ["Débloquer cette parcelle pour", "Unlock this plot for", "Desbloquear este talhão por"],
 ["Nouvelle parcelle !", "New plot!", "Novo talhão!"],
-["8×8 parcelles", "8×8 plots", "8×8 talhões"],
+["9×9 parcelles", "9×9 plots", "9×9 talhões"],
 ["Aucune culture prête à récolter !", "No crops ready to harvest!", "Não há culturas prontas para colher!"],
 ["Ton blé est presque prêt !", "Your wheat is almost ready!", "O teu trigo está quase pronto!"],
 ["{} {} en main", "{} {} in hand", "{} {} na mão"],
@@ -817,7 +845,7 @@ const FERME_LANG = [
 ["Île de l'Est", "East Island", "Ilha do Leste"], ["Île du Nord", "North Island", "Ilha do Norte"], ["Île de l'Ouest", "West Island", "Ilha do Oeste"],
 ["Île de la Forêt", "Forest Island", "Ilha da Floresta"], ["Île du Bourg", "Town Island", "Ilha da Vila"], ["Île des Collines", "Hills Island", "Ilha das Colinas"],
 ["forêt", "forest", "floresta"],
-["Un champ de 8×8 parcelles, relié par un pont", "An 8×8 field, linked by a bridge", "Um campo de 8×8 talhões, ligado por uma ponte"],
+["Un champ de 9×9 parcelles, relié par un pont", "A 9×9 field, linked by a bridge", "Um campo de 9×9 talhões, ligado por uma ponte"],
 ["Une forêt : des arbres à couper qui repoussent", "A forest: trees to cut that grow back", "Uma floresta: árvores para cortar que voltam a crescer"],
 ["Une grande île libre pour construire", "A big empty island to build on", "Uma grande ilha livre para construir"],
 ["Une grande île libre pour", "A big empty island for", "Uma grande ilha livre para"],
@@ -837,7 +865,7 @@ const FERME_LANG = [
 ["🌲 {} : les arbres repoussent tout seuls. Coupe-les pour le bois 🪵 !", "🌲 {}: the trees grow back by themselves. Cut them for wood 🪵!", "🌲 {}: as árvores voltam a crescer sozinhas. Corta-as para teres madeira 🪵!"],
 ["🏗️ {} : construis ce que tu veux ici (Boutique → Bâtiments ou Déco).", "🏗️ {}: build whatever you like here (Shop → Buildings or Decor).", "🏗️ {}: constrói o que quiseres aqui (Loja → Edifícios ou Decoração)."],
 ["🏝️ {} : touche une parcelle pour la cultiver.", "🏝️ {}: tap a plot to farm it.", "🏝️ {}: toca num talhão para o cultivar."],
-["(Boutique → Bâtiments, ou touche-les) pour d'autres champs 8×8.", "(Shop → Buildings, or tap them) for more 8×8 fields.", "(Loja → Edifícios, ou toca nelas) para mais campos 8×8."],
+["(Boutique → Bâtiments, ou touche-les) pour d'autres champs 9×9.", "(Shop → Buildings, or tap them) for more 9×9 fields.", "(Loja → Edifícios, ou toca nelas) para mais campos 9×9."],
 // ---------- niveaux ----------
 ["🎉 Niveau {} !", "🎉 Level {}!", "🎉 Nível {}!"],
 ["🎉 Niveau {} ! +{}", "🎉 Level {}! +{}", "🎉 Nível {}! +{}"],
@@ -961,6 +989,8 @@ const FERME_LANG = [
 // ---------- langue ----------
 ["Langue", "Language", "Idioma"],
 ["({})", "({})", "({})"],
+["{} ({}/{})", "{} ({}/{})", "{} ({}/{})"],
+["{} : {} {}", "{}: {} {}", "{}: {} {}"],
 ["🌐 Langue", "🌐 Language", "🌐 Idioma"],
 ];
 
@@ -982,7 +1012,7 @@ const FERME_LANG = [
     for (const row of FERME_LANG) {
       const fr = row[0], tr = row[k];
       if (!fr.includes('{}')) { exact.set(fr, tr); continue; }
-      temps.push([new RegExp('^' + fr.split('{}').map(esc).join('([\\s\\S]+?)') + '$'), tr, fr.replace(/\{\}/g, '').length]);
+      temps.push([new RegExp('^' + fr.split('{}').map(esc).join('([\\s\\S]*?)') + '$'), tr, fr.replace(/\{\}/g, '').length]);
     }
     temps.sort((a, b) => b[2] - a[2]); // les gabarits les plus précis d'abord
   }
@@ -1188,6 +1218,17 @@ const PRODUCTS = {
   miel:       { name: 'Miel',             emoji: '🍯', value: 12,  xp: 2 },
   brique:     { name: 'Briques',          emoji: '🧱', value: 16,  xp: 2 },
   painEpice:  { name: 'Pain d\'épices',   emoji: '🍪', value: 45,  xp: 4 },
+  // nouvelles recettes : cuisine, glaces, tricot, bijoux, poterie
+  jusPomme:   { name: 'Jus de pomme',     emoji: '🧃', value: 70,  xp: 5 },
+  salade:     { name: 'Salade du jardin', emoji: '🥗', value: 100, xp: 8 },
+  crepe:      { name: 'Crêpes au miel',   emoji: '🥞', value: 95,  xp: 8 },
+  omelette:   { name: 'Omelette aux champignons', emoji: '🍳', value: 65, xp: 6 },
+  soupe:      { name: 'Soupe de citrouille', emoji: '🍲', value: 190, xp: 14 },
+  tartinade:  { name: 'Pâte à tartiner',  emoji: '🍫', value: 100, xp: 9 },
+  glace:      { name: 'Glace à la fraise', emoji: '🍦', value: 210, xp: 14 },
+  echarpe:    { name: 'Écharpe',          emoji: '🧣', value: 290, xp: 18 },
+  bijou:      { name: 'Bijou en or',      emoji: '💍', value: 230, xp: 16 },
+  pot:        { name: 'Pot de fleurs',    emoji: '🪴', value: 30,  xp: 3 },
 };
 const item = id => CROPS[id] || PRODUCTS[id];
 
@@ -1200,11 +1241,18 @@ const RECIPES = {
   boulangerie: [
     { id: 'pain',      in: { farine: 2, eau: 1 },                       time: 90,  level: 3 },
     { id: 'painMais',  in: { farineMais: 2, eau: 1 },                   time: 120, level: 3 },
-    { id: 'pizza',     in: { farine: 2, eau: 1, tomate: 2, fromage: 1 }, time: 180, level: 3 },
-    { id: 'croissant', in: { farine: 2, oeuf: 1, beurre: 1 },           time: 150, level: 3 },
+    { id: 'pizza',     in: { farine: 2, eau: 1, tomate: 2, fromage: 1 }, time: 180, level: 3, need: ['laiterie'] },
+    { id: 'croissant', in: { farine: 2, oeuf: 1, beurre: 1 },           time: 150, level: 3, need: ['laiterie'] },
     { id: 'tarte',     in: { farine: 2, oeuf: 1, pomme: 3 },            time: 180, level: 4 },
-    { id: 'gateau',    in: { farine: 2, oeuf: 2, creme: 1, fraise: 3 }, time: 240, level: 5 },
-    { id: 'painEpice', in: { farine: 1, miel: 1 },                      time: 90,  level: 5 },
+    { id: 'gateau',    in: { farine: 2, oeuf: 2, creme: 1, fraise: 3 }, time: 240, level: 5, need: ['laiterie'] },
+    { id: 'painEpice', in: { farine: 1, miel: 1 },                      time: 90,  level: 5, need: ['ruche'] },
+    // le cuisinier fait aussi des plats avec les produits de la ferme et de la forêt
+    { id: 'jusPomme',  in: { pomme: 4 },                                time: 60,  level: 3 },
+    { id: 'salade',    in: { tomate: 2, carotte: 2, oeuf: 1 },          time: 90,  level: 3 },
+    { id: 'crepe',     in: { farine: 1, oeuf: 1, lait: 1, miel: 1 },    time: 120, level: 4, need: ['ruche'] },
+    { id: 'omelette',  in: { oeuf: 2, champignon: 3 },                  time: 90,  level: 5, need: ['foret'] },
+    { id: 'tartinade', in: { noisette: 6, lait: 1, miel: 1 },           time: 120, level: 5, need: ['foret', 'ruche'] },
+    { id: 'soupe',     in: { citrouille: 2, creme: 1, eau: 1 },         time: 150, level: 5, need: ['laiterie'] },
   ],
   // Les mineurs ont besoin d'eau pour travailler ; une meilleure pioche donne plus de minerai.
   mine: [
@@ -1217,6 +1265,7 @@ const RECIPES = {
   forge: [
     { id: 'lingotFer', in: { fer: 2, charbon: 1 },    time: 60,  level: 2 },
     { id: 'lingotOr',  in: { pepite: 2, charbon: 1 }, time: 120, level: 4 },
+    { id: 'bijou',     in: { lingotOr: 2 },           time: 150, level: 5 },
   ],
   // Le lait devient crème, beurre, fromage, yaourt.
   laiterie: [
@@ -1224,17 +1273,24 @@ const RECIPES = {
     { id: 'beurre',  in: { creme: 2 },           time: 90,  level: 3 },
     { id: 'fromage', in: { lait: 3 },            time: 150, level: 3 },
     { id: 'yaourt',  in: { lait: 2, fraise: 2 }, time: 120, level: 4 },
+    { id: 'glace',   in: { creme: 1, lait: 1, fraise: 2 }, time: 150, level: 4 },
   ],
   // La laine des moutons est filée puis tricotée.
   filature: [
     { id: 'fil',  in: { laine: 2 }, time: 90,  level: 5 },
     { id: 'pull', in: { fil: 3 },   time: 180, level: 5 },
+    { id: 'echarpe', in: { fil: 2 }, time: 120, level: 5 },
   ],
-  // L'argile de la glaise est moulée puis cuite au four avec du charbon.
+  // Le briquetier va chercher l'argile à la carrière (il lui faut de l'eau pour la détremper),
+  // puis elle est moulée et cuite au four avec du charbon. (On en trouve aussi en creusant la glaise.)
   briqueterie: [
+    { id: 'argile', in: { eau: 2 }, qty: 3, time: 45, level: 5 },
     { id: 'brique', in: { argile: 2, charbon: 1 }, qty: 2, time: 60, level: 5 },
+    { id: 'pot',    in: { argile: 3, charbon: 1 }, time: 75, level: 5 },
   ],
 };
+// une recette n'est commandée par les clients que si tu peux en avoir les ingrédients (need : bâtiment ou île qu'il faut)
+const recipeReady = r => !r.need || r.need.every(k => ISLE[k] ? !!S.islands[k] : !!objOf(k));
 const PROD_TYPES = Object.keys(RECIPES);
 const CRAFTED = new Set(Object.values(RECIPES).flat().map(r => r.id));
 
@@ -1301,7 +1357,7 @@ const OBJ = {
   boulangerie: { name: 'Boulangerie',     emoji: '🥖', size: [6.4, 7.6], unique: true, breakable: true, price: 350, mat: { bois: 10 }, level: 3, shop: 'bat', lvlMax: 3, desc: 'Un cuisinier y fait du pain, des croissants, des tartes…' },
   laiterie:    { name: 'Fromagerie',      emoji: '🧀', size: [5, 5],     unique: true, breakable: true, price: 300, mat: { bois: 8, pierre: 10 }, level: 3, shop: 'bat', lvlMax: 3, desc: 'La fromagère transforme le lait en crème, beurre, fromage et yaourt.' },
   filature:    { name: 'Filature',        emoji: '🧵', size: [5, 5],     unique: true, breakable: true, price: 400, mat: { bois: 12, pierre: 8 }, level: 5, shop: 'bat', lvlMax: 3, desc: 'La laine des moutons est filée puis tricotée en pulls.' },
-  briqueterie: { name: 'Briqueterie',     emoji: '🧱', size: [4.6, 4.6], unique: true, breakable: true, price: 350, mat: { bois: 8, pierre: 8 }, level: 5, shop: 'bat', lvlMax: 3, desc: 'Le briquetier cuit l\'argile 🏺 de la glaise avec du charbon ⚫ pour faire des briques 🧱.' },
+  briqueterie: { name: 'Briqueterie',     emoji: '🧱', size: [4.6, 4.6], unique: true, breakable: true, price: 350, mat: { bois: 8, pierre: 8 }, level: 5, shop: 'bat', lvlMax: 3, desc: 'Le briquetier va chercher de l\'argile 🏺, puis la cuit avec du charbon ⚫ pour faire des briques 🧱 et des pots 🪴.' },
   ruche:       { name: 'Ruche',           emoji: '🐝', size: [1.4, 1.4], breakable: true, price: 180, mat: { bois: 6 }, level: 4, shop: 'bat', lvlMax: 3, desc: 'Les abeilles font du miel 🍯 : touche la ruche pour le récolter (2 pots toutes les 4 minutes).' },
   garage:      { name: 'Garage',         emoji: '🔧', size: [10.6, 5.6], unique: true, breakable: false },
   tank:        { name: 'Réservoir d\'eau', emoji: '💧', size: [3.4, 3.4], unique: true, breakable: false, price: 150, lvlMax: 4 },
@@ -1422,8 +1478,12 @@ const QBYID = Object.fromEntries(QUESTS.map(q => [q.id, q]));
 // ordre des quêtes de l'ancienne version (pour convertir une ancienne sauvegarde)
 const LEGACY_QUESTS = ['h_ble6', 'water3', 'tractor', 'fillTank', 'order2', 'chaise', 'sell3', 'repair1', 'lvl2', 'poule', 'feed6', 'feedTrip', 'oeuf4', 'sprinkler', 'deco5', 'carotte20', 'lvl3', 'moiss', 'vache', 'lait5', 'mais20', 'sell25', 'repair5', 'lvl5', 'deco12'];
 
-// Champs de 8×8 parcelles : celui de la ferme, puis un sur chaque mini-île « champ » achetée
-const GRID = 8, SP = 1.9, PLOT_S = 0.86, FIELD_N = GRID * GRID;
+// Champs de 9×9 parcelles : celui de la ferme, puis un sur chaque mini-île « champ » achetée.
+// 9 = 3 × 3 : un arroseur (qui arrose les 8 parcelles autour de lui) sur la 2e parcelle, puis toutes les 3, couvre tout.
+// (avant : 8×8, plus espacées ; le champ garde la même place au sol, donc rien de ce qui est posé autour ne bouge)
+const GRID = 9, SP = 1.75, PLOT_S = 0.8, FIELD_N = GRID * GRID;
+const OLD_GRID = 8; // sauvegardes d'avant les champs 9×9
+const SPR_SPOT = k => k % 3 === 1; // rangs / colonnes où un arroseur tombe pile
 // La grande île : un rectangle aux coins arrondis (demi-largeur en x, demi-profondeur en z, rayon des coins ; bord de l'herbe)
 // (il contient l'ancienne île ronde de rayon 30 : rien de ce qui était posé ne tombe à l'eau)
 const MAIN_HX = 36, MAIN_HZ = 30, MAIN_CR = 7;
@@ -1471,7 +1531,8 @@ ISLANDS.forEach(I => {
 // point du pont : r le long de l'axe, s de côté
 const bridgeAt = (I, r, s = 0) => I.along ? [I.pc + I.dir[0] * r, I.lat + s] : [I.lat + s, I.pc + I.dir[1] * r];
 const isleName = id => id === 'main' ? 'la ferme' : ISLE[id].name;
-const FIELDS = [{ x: -11.3, z: -6.4 }, ...ISLANDS.filter(I => I.kind === 'field').map(I => ({ x: I.x - 3.5 * SP, z: I.z - 3.5 * SP, isle: I.id }))];
+const FIELD_HALF = (GRID - 1) / 2 * SP; // du centre du champ au centre de la première parcelle
+const FIELDS = [{ x: -4.65 - FIELD_HALF, z: 0.25 - FIELD_HALF }, ...ISLANDS.filter(I => I.kind === 'field').map(I => ({ x: I.x - FIELD_HALF, z: I.z - FIELD_HALF, isle: I.id }))];
 const N_PLOTS = FIELD_N * FIELDS.length;
 const fieldOf = i => Math.floor(i / FIELD_N);
 const pcol = i => i % GRID, prow = i => Math.floor((i % FIELD_N) / GRID);
@@ -1503,7 +1564,7 @@ const FIELD_Z = { x1: -12.6, x2: 3.3, z1: -7.7, z2: 8.2 };
 const PEN_Z = { x1: 4.2, x2: 13.8, z1: -1.3, z2: 7.3 };
 const POND_Z = { x1: -7.9, x2: -0.1, z1: 8.7, z2: 15.3 };
 const LANDINGS = ISLANDS.flatMap(I => [axisRect(I, I.r0 - 2.5, I.r0 + 2, 1.9), axisRect(I, I.e1 - 1, I.e1 + 3, 1.9)]); // têtes de pont
-const ISLE_FIELD_Z = ISLANDS.filter(I => I.kind === 'field').map(I => isleRect(I, I.H - 8)); // champ 8×8 (+ 0,5)
+const ISLE_FIELD_Z = ISLANDS.filter(I => I.kind === 'field').map(I => isleRect(I, I.H - 8)); // le champ de l'île (± 7,8) et un petit bord
 const FIXED_ZONES = [FIELD_Z, PEN_Z, POND_Z, ...LANDINGS, ...ISLE_FIELD_Z];
 // un rectangle est-il sur une terre où l'on peut construire ? (la grande île, ou une mini-île achetée)
 const rectCorners = r => [[r.x1, r.z1], [r.x1, r.z2], [r.x2, r.z1], [r.x2, r.z2]];
@@ -1669,12 +1730,12 @@ function defaultState() {
   const t = now();
   const plots = [...Array(N_PLOTS)].map((_, i) => {
     const c = pcol(i), r = prow(i);
-    return { unlocked: fieldOf(i) === 0 && c >= 2 && c <= 4 && r >= 2 && r <= 4, crop: null, plantedAt: 0, watered: false, sprinkler: false };
+    return { unlocked: fieldOf(i) === 0 && c >= 3 && c <= 5 && r >= 3 && r <= 5, crop: null, plantedAt: 0, watered: false, sprinkler: false };
   });
-  [18, 19, 20].forEach(i => Object.assign(plots[i], { crop: 'ble', plantedAt: t - 27000, watered: true }));
+  [3, 4, 5].forEach(c => Object.assign(plots[plotIdx(0, 3, c)], { crop: 'ble', plantedAt: t - 27000, watered: true }));
   const objects = defaultObjects();
   return {
-    v: 2, coins: 80, xp: 0, level: 1, plots, animals: [], inv: {}, orders: [], seed: null, bought: 0, tut: false,
+    v: 2, grid: GRID, coins: 80, xp: 0, level: 1, plots, animals: [], inv: {}, orders: [], seed: null, bought: 0, tut: false,
     water: 20, tankMax: 60, trough: 10,
     // au début, seulement la charrette à bœuf : les autres véhicules se gagnent avec les quêtes
     vehicles: Object.fromEntries(VEH_ORDER.map(id => [id, { owned: id === 'charrette', cond: 100, faults: [], lvl: 1 }])),
@@ -1698,6 +1759,7 @@ function defaultState() {
 function migrate(s) {
   const d = defaultState();
   const hadTools = !!s.tools, hadVeg = !!s.vegInit;
+  const grid0 = s.grid; // taille des champs de cette sauvegarde (absente : avant les champs 9×9)
   for (const k of Object.keys(d)) if (s[k] === undefined) s[k] = d[k];
   for (const k of Object.keys(d.prod)) if (!s.prod[k]) s.prod[k] = { jobs: [] };
   if (!s.tplan || typeof s.tplan !== 'object') s.tplan = {};
@@ -1705,14 +1767,33 @@ function migrate(s) {
   if (typeof s.playTime !== 'number' || !isFinite(s.playTime) || s.playTime < 0) s.playTime = 0;
   const empty = () => ({ unlocked: false, crop: null, plantedAt: 0, watered: false, sprinkler: false });
   if (s.plots.length === 36) {
-    // ancien champ 6×6 : il garde ses parcelles au centre du nouveau champ 8×8
+    // très ancien champ 6×6 : il garde ses parcelles au milieu du champ d'aujourd'hui
     const to8 = k => (Math.floor(k / 6) + 1) * GRID + (k % 6) + 1;
     const plots = [...Array(N_PLOTS)].map(empty);
     s.plots.forEach((p, k) => { plots[to8(k)] = p; });
     const tp = {};
     for (const k of Object.keys(s.tplan)) { const n = Number(k); if (n >= 0 && n < 36) tp[to8(n)] = s.tplan[k]; }
     s.plots = plots; s.tplan = tp;
+  } else if (grid0 !== GRID) {
+    // champs 8×8 → 9×9 : chaque parcelle garde son rang et sa colonne (cultures, arroseurs, plan des semis) ;
+    // le rang et la colonne en plus arrivent au bout (côté mare et côté enclos sur la ferme)
+    const O = OLD_GRID, ON = O * O, old = s.plots, oldPlan = s.tplan;
+    const to9 = k => plotIdx(Math.floor(k / ON), Math.floor((k % ON) / O), k % O);
+    const plots = [...Array(N_PLOTS)].map(empty);
+    old.forEach((p, k) => { if (p && Math.floor(k / ON) < FIELDS.length) plots[to9(k)] = p; });
+    // cadeau : une parcelle du nouveau bord est déjà à toi si sa voisine de l'ancien bord l'était
+    for (let f = 0; f < FIELDS.length; f++) {
+      for (let k = 0; k < O; k++) {
+        if (plots[plotIdx(f, k, O - 1)].unlocked) plots[plotIdx(f, k, O)].unlocked = true;
+        if (plots[plotIdx(f, O - 1, k)].unlocked) plots[plotIdx(f, O, k)].unlocked = true;
+      }
+      if (plots[plotIdx(f, O - 1, O - 1)].unlocked) plots[plotIdx(f, O, O)].unlocked = true;
+    }
+    const tp = {};
+    for (const k of Object.keys(oldPlan)) { const n = Number(k); if (Number.isInteger(n) && n >= 0 && Math.floor(n / ON) < FIELDS.length) tp[to9(n)] = oldPlan[k]; }
+    s.plots = plots; s.tplan = tp;
   }
+  s.grid = GRID;
   while (s.plots.length < N_PLOTS) s.plots.push(empty());
   s.plots.length = N_PLOTS;
   for (const k of Object.keys(s.tplan)) if (!CROPS[s.tplan[k]] || !(Number(k) >= 0 && Number(k) < N_PLOTS)) delete s.tplan[k];
@@ -3602,7 +3683,7 @@ function growVeg(n, types, region) {
 // il faut d'abord posséder l'île d'où part le pont
 const parentMissing = I => I.from !== 'main' && !S.islands[I.from];
 const ISLE_TXT = {
-  field: 'Un champ de 8×8 parcelles, relié par un pont',
+  field: 'Un champ de 9×9 parcelles, relié par un pont',
   forest: 'Une forêt : des arbres à couper qui repoussent',
   build: 'Une grande île libre pour construire',
 };
@@ -3627,7 +3708,7 @@ function buyIsland(id) {
   gridDirty = true; refreshIslands(); refreshFlowers();
   isleViews[id].build = 0; // les ouvriers reconstruisent le pont sous tes yeux
   const [cx, cz] = bridgeAt(I, (I.r0 + I.r1) / 2);
-  camFarm.target.set(cx, 0, cz);
+  camFly = null; camFarm.target.set(cx, 0, cz);
   toast(`${isleIcon(I)} ${I.name} est à toi ! Le pont est reconstruit 🔨`);
   questEvent('isle', id);
   changed();
@@ -3640,7 +3721,7 @@ function islandTap(id) {
     : `🏗️ ${I.name} : construis ce que tu veux ici (Boutique → Bâtiments ou Déco).`);
   const lock = S.level < I.level, miss = parentMissing(I);
   const txt = I.kind === 'field'
-    ? `<p>Une île sauvage avec la place pour un champ de <b>8×8 parcelles</b>. En l'achetant, un <b>pont</b> la relie à ${isleName(I.from)} et 4 parcelles sont déjà prêtes.</p>
+    ? `<p>Une île sauvage avec la place pour un champ de <b>9×9 parcelles</b>. En l'achetant, un <b>pont</b> la relie à ${isleName(I.from)} et 4 parcelles sont déjà prêtes.</p>
     <p style="font-size:14px">Le tracteur, la charrette et la moissonneuse y vont par le pont. Dans le plan des semis, choisis l'île en haut. Tu peux aussi construire autour du champ.</p>`
     : I.kind === 'forest'
     ? `<p>Une île couverte de <b>forêt</b> : plein d'arbres à couper pour avoir du bois 🪵, et ils <b>repoussent tout seuls</b>. Un <b>pont</b> la relie à ${isleName(I.from)}.</p>
@@ -3655,18 +3736,41 @@ const islandRows = () => '<h3>🏝️ Mini-îles</h3>' + ISLANDS.map(I => {
   return `<div class="row ${(lock || miss) && !own ? 'locked' : ''}"><div class="ico">${isleIcon(I)}</div><div class="info"><div class="name">${I.name}</div><div class="sub">${miss ? `🔒 Achète d'abord l'${ISLE[I.from].name}` : ISLE_TXT[I.kind]}</div></div>
     <button class="btn" data-isle="${I.id}" ${own || lock || miss || S.coins < I.price ? 'disabled' : ''}>${own ? 'Achetée ✅' : miss ? '🔒' : lock ? 'Niv ' + I.level : I.price + ' 🪙'}</button></div>`;
 }).join('');
-// la caméra peut aller voir les îles (et les ponts), mais pas se perdre en mer
+// La caméra se promène librement au-dessus de la ferme, des îles et de l'eau qui les sépare :
+// plus besoin de suivre un pont pour aller d'une île à l'autre. Elle ne se perd pas au large pour autant.
+const CAM_BOX = {
+  x1: Math.min(-MAIN_HX, ...ISLANDS.map(I => I.x - I.H)) + 4, x2: Math.max(MAIN_HX, ...ISLANDS.map(I => I.x + I.H)) - 4,
+  z1: Math.min(-MAIN_HZ, ...ISLANDS.map(I => I.z - I.H)) + 4, z2: Math.max(MAIN_HZ, ...ISLANDS.map(I => I.z + I.H)) - 4,
+};
 function clampFarmTarget(v) {
-  const hx = MAIN_HX - 6, hz = MAIN_HZ - 6;
-  if (Math.abs(v.x) <= hx && Math.abs(v.z) <= hz) return;
-  let best = [clamp(v.x, -hx, hx), clamp(v.z, -hz, hz)];
-  const near = (x, z) => { if (Math.hypot(x - v.x, z - v.z) < Math.hypot(best[0] - v.x, best[1] - v.z)) best = [x, z]; };
-  for (const I of ISLANDS) {
-    near(clamp(v.x, I.x - I.H + 2, I.x + I.H - 2), clamp(v.z, I.z - I.H + 2, I.z + I.H - 2));
-    const C = axisRect(I, I.r0 - 9, I.e1 + I.H, 3);
-    near(clamp(v.x, C.x1, C.x2), clamp(v.z, C.z1, C.z2));
-  }
-  v.x = best[0]; v.z = best[1];
+  v.x = clamp(v.x, CAM_BOX.x1, CAM_BOX.x2); v.z = clamp(v.z, CAM_BOX.z1, CAM_BOX.z2);
+}
+// « Aller sur une île » : la caméra glisse toute seule jusqu'à l'endroit choisi (un geste du joueur l'arrête)
+let camFly = null;
+function flyTo(x, z) { camFly = { x, z }; }
+function flyCam(dt) {
+  if (!camFly) return;
+  if (mode !== 'farm') { camFly = null; return; }
+  const tg = camFarm.target, dx = camFly.x - tg.x, dz = camFly.z - tg.z;
+  if (Math.hypot(dx, dz) < 0.15) { camFly = null; return; }
+  const k = Math.min(1, dt * 3.5);
+  tg.x += dx * k; tg.z += dz * k;
+}
+function openIsles() {
+  const row = (ico, name, sub, id, own) => `<div class="row"><div class="ico">${ico}</div><div class="info"><div class="name">${name}</div><div class="sub">${sub}</div></div>
+    <button class="btn ${own ? '' : 'grey'}" data-fly="${id}">${own ? 'Y aller' : 'Voir'}</button></div>`;
+  const h = '<p style="font-size:14px">Choisis où aller : la caméra t\'y emmène directement. Tu peux aussi glisser librement au-dessus de l\'eau, sans suivre les ponts.</p>' +
+    row('🏡', 'Ma ferme', 'La grande île', 'main', true) +
+    ISLANDS.map(I => {
+      const own = !!S.islands[I.id], lock = S.level < I.level, miss = !own && parentMissing(I);
+      return row(isleIcon(I), I.name, own ? ISLE_TXT[I.kind] : miss ? `🔒 Achète d'abord l'${ISLE[I.from].name}` : lock ? '🔒 Niveau ' + I.level : 'À vendre : ' + I.price + ' 🪙', I.id, own);
+    }).join('');
+  openModal('🧭 Aller sur une île', h, d => {
+    if (!d.fly) return;
+    const I = ISLE[d.fly];
+    closeModal();
+    if (I) flyTo(I.x, I.z); else flyTo(-3, -2);
+  });
 }
 
 function plotStatus(p) {
@@ -3722,7 +3826,9 @@ function cropModel(id) {
 }
 
 // clé d'affichage : on redessine la parcelle quand elle change (ou quand son plan de semis change)
-const plotKey = (i, st) => st + (S.plots[i].crop || '') + (st === 'empty' && CROPS[S.tplan[i]] ? '@' + S.tplan[i] : '');
+// (pendant qu'on pose un arroseur, une goutte montre les meilleures places : la 2e parcelle, puis toutes les 3)
+const sprHint = (i, st) => st === 'empty' && S.placing === 'arroseur' && SPR_SPOT(prow(i)) && SPR_SPOT(pcol(i));
+const plotKey = (i, st) => st + (S.plots[i].crop || '') + (st === 'empty' && CROPS[S.tplan[i]] ? '@' + S.tplan[i] : '') + (sprHint(i, st) ? '!' : '');
 function buildPlot(i, st) {
   const g = plotGroups[i], u = g.userData, p = S.plots[i];
   u.key = plotKey(i, st);
@@ -3733,6 +3839,8 @@ function buildPlot(i, st) {
   u.marker.visible = false;
   if (st === 'locked') {
     setSprite(u.marker, '🔒'); u.marker.visible = true; u.marker.position.y = 0.7; u.marker.scale.set(0.6, 0.6, 1);
+  } else if (sprHint(i, st)) {
+    setSprite(u.marker, '💦'); u.marker.visible = true; u.marker.position.y = 1.1; u.marker.scale.set(0.9, 0.9, 1);
   } else if (st === 'empty' && CROPS[S.tplan[i]]) {
     // petit piquet avec un fanion de la couleur de la graine prévue par le plan du tracteur
     const col = new THREE.Color(CROP_COLORS[S.tplan[i]]).getHex();
@@ -4002,7 +4110,7 @@ function endTrip(id) {
   const o = vehObjs[id], v = S.vehicles[id];
   o.busy = false; o.status = null; o.steps = [];
   const [hx, hz] = homeOf(id); o.group.position.set(hx, 0, hz);
-  if (id === 'charrette' && o.cargo) o.cargo.visible = false; // la récolte est rangée
+  if (o.cargo) o.cargo.visible = false; // la récolte (ou les pommes) est rangée
   // la charrette n'a pas de moteur : elle ne tombe pas en panne
   if (!VEHICLES[id].noFaults) v.cond = Math.max(0, Math.round(v.cond - rand(8, 15) * (1 - 0.25 * (vehLvl(id) - 1)))); // un véhicule amélioré s'use moins
   const chance = 0.12 + (100 - v.cond) / 180;
@@ -4119,6 +4227,56 @@ function tripFeed() {
     } },
   ]);
   toast(`🛻 Le pick-up part chercher ${load} aliments à la grange !`);
+  return true;
+}
+// ---------- Raccourcis : un véhicule part tout de suite, sans passer par le garage ----------
+const vehFree = id => S.vehicles[id].owned && !!vehObjs[id] && !vehObjs[id].busy && !S.vehicles[id].faults.length;
+// le premier véhicule libre de la liste ; sinon le premier qu'on possède (son message dira pourquoi il ne part pas)
+const pickVehicle = ids => ids.find(vehFree) || ids.find(id => S.vehicles[id].owned) || ids[0];
+const readyPlots = () => S.plots.reduce((n, p) => n + (plotStatus(p) === 'ready' ? 1 : 0), 0);
+// Récolte : la moissonneuse si elle est libre (elle prend tout), sinon la charrette à bœuf
+function quickHarvest() {
+  if (!readyPlots()) { toast('Aucune culture prête à récolter !'); return false; }
+  return pickVehicle(['moissonneuse', 'charrette']) === 'moissonneuse' ? tripHarvester() : tripCart();
+}
+// Pommes : le pick-up (ou la charrette) fait le tour des pommiers dont les pommes sont mûres
+const pommiers = () => S.objects.filter(o => o.type === 'pommier');
+const applesReady = () => pommiers().filter(o => now() >= (o.readyAt || 0));
+// où s'arrêter à côté d'un arbre : une case libre autour du tronc, la plus proche du véhicule
+function standNear(o, from) {
+  if (gridDirty || !pathGrid) buildGrid();
+  const blocked = (x, z) => { const i = Math.floor(x - G0), j = Math.floor(z - G0); return i < 0 || j < 0 || i >= GN || j >= GN || !!pathGrid[j * GN + i]; };
+  let best = null, bd = Infinity;
+  for (let a = 0; a < 8; a++) {
+    const x = o.x + Math.cos(a * Math.PI / 4) * 2.1, z = o.z + Math.sin(a * Math.PI / 4) * 2.1;
+    if (blocked(x, z)) continue;
+    const d = Math.hypot(x - from[0], z - from[1]);
+    if (d < bd) { bd = d; best = [x, z]; }
+  }
+  return best || [o.x, o.z];
+}
+function tripApples(pref) {
+  const all = pommiers();
+  if (!all.length) { toast('Plante d\'abord un pommier 🍎 (Boutique → Déco).'); return false; }
+  const trees = applesReady();
+  if (!trees.length) { toast(`🍎 Pommes prêtes dans ${fmt((Math.min(...all.map(o => o.readyAt || 0)) - now()) / 1000)}`); return false; }
+  const id = VEHICLES[pref] ? pref : pickVehicle(['pickup', 'charrette']);
+  if (!canUse(id)) return false;
+  // tournée : toujours le pommier le plus proche du précédent
+  const order = [], left = [...trees];
+  let cur = exitOf(id);
+  while (left.length) {
+    left.sort((a, b) => Math.hypot(a.x - cur[0], a.z - cur[1]) - Math.hypot(b.x - cur[0], b.z - cur[1]));
+    const o = left.shift(); order.push(o.id); cur = [o.x, o.z];
+  }
+  const vo = vehObjs[id], steps = [];
+  for (const oid of order) {
+    const tree = () => { const o = objById(oid); return o && o.type === 'pommier' ? o : null; }; // (il a pu être coupé entre-temps)
+    steps.push({ go: () => { const o = tree(); return o ? standNear(o, [vo.group.position.x, vo.group.position.z]) : null; } },
+      { wait: 0.8, status: '🍎', fn: () => { const o = tree(); if (o && collectApples(o) && vo.cargo) vo.cargo.visible = true; } });
+  }
+  startTrip(id, steps);
+  toast(`${VEHICLES[id].emoji} ${VEHICLES[id].name} : en route pour cueillir les pommes de ${order.length} pommier${order.length > 1 ? 's' : ''} !`);
   return true;
 }
 
@@ -4444,6 +4602,16 @@ function updateHUD() {
   $('side').classList.toggle('hidden', !farmUI);
   $('dayW').classList.toggle('hidden', !farmUI);
   $('stats').classList.toggle('hidden', !farmUI);
+  // raccourcis : combien de cultures et de pommiers attendent un véhicule
+  $('quick').classList.toggle('hidden', !farmUI);
+  if (farmUI) {
+    const nCrop = readyPlots(), nTree = pommiers().length, nApple = nTree ? applesReady().length : 0;
+    $('qHarv').classList.toggle('off', !nCrop);
+    $('qHarvN').classList.toggle('hidden', !nCrop); hudSet('qHarvN', nCrop);
+    $('qApple').classList.toggle('hidden', !nTree);
+    $('qApple').classList.toggle('off', !nApple);
+    $('qAppleN').classList.toggle('hidden', !nApple); hudSet('qAppleN', nApple);
+  }
   let chip = '', build = false;
   if (mode === 'house' && housePlacing) chip = `${FURN[housePlacing.type].emoji} Touche le sol pour placer : ${FURN[housePlacing.type].name}`;
   else if (mode === 'farm' && moving) { chip = `✋ ${moving.drag ? 'Lâche à l\'endroit voulu' : 'Touche l\'endroit où poser'} : ${moving.zone ? ZONES[moving.zone].name : OBJ[moving.type].name}`; build = true; }
@@ -4550,6 +4718,7 @@ $('buildBtn').onclick = toggleBuild;
 const ACTIONS = {
   seeds: () => openSeeds(null), barn: openBarn, orders: openOrders, garage: openGarage, shop: () => openShop(),
   quests: openQuests, furn: openFurnShop, colors: openColors, exit: exitHouse,
+  qHarvest: () => quickHarvest(), qApples: () => tripApples(), isles: openIsles,
   edAdd, edMove, edRot, edDel, edDone, view: toggleHouseView,
 };
 // joystick de la maison (téléphone) : on le pousse dans la direction où l'on veut marcher
@@ -4566,7 +4735,7 @@ const ACTIONS = {
   J.addEventListener('pointermove', e => { if (e.pointerId === joy.id) setJ(e); });
   J.addEventListener('pointerup', stop); J.addEventListener('pointercancel', stop);
 }
-document.querySelectorAll('.bar button, #side button[data-act]').forEach(b => b.onclick = () => safe('menu', ACTIONS[b.dataset.act]));
+document.querySelectorAll('.bar button, #side button[data-act], #quick button[data-act]').forEach(b => b.onclick = () => safe('menu', ACTIONS[b.dataset.act]));
 const meter = (pct, color = '#3fae2a') => `<div class="meter"><i style="width:${clamp(pct, 0, 100)}%;background:${color}"></i></div>`;
 
 // ---------- Coûts (pièces + matériaux) ----------
@@ -4810,12 +4979,13 @@ function genOrder() {
   if (S.level >= 3) pool.push('argile');
   if (objOf('ruche')) pool.push('miel');
   // les clients commandent aussi ce que tes ateliers savent fabriquer
-  PROD_TYPES.forEach(type => { if (objOf(type)) RECIPES[type].filter(r => r.level <= S.level && (r.id !== 'painEpice' || objOf('ruche'))).forEach(r => pool.push(r.id)); });
+  PROD_TYPES.forEach(type => { if (objOf(type)) RECIPES[type].filter(r => r.level <= S.level && recipeReady(r)).forEach(r => pool.push(r.id)); });
   let n = 1;
   if (S.level >= 2 && Math.random() < 0.5) n++;
   if (S.level >= 5 && Math.random() < 0.4) n++;
-  n = Math.min(n, pool.length);
-  const picks = [...pool].sort(() => Math.random() - 0.5).slice(0, n);
+  const uniq = [...new Set(pool)]; // (l'argile peut venir de la glaise et de la briqueterie : une seule fois par commande)
+  n = Math.min(n, uniq.length);
+  const picks = uniq.sort(() => Math.random() - 0.5).slice(0, n);
   const items = picks.map(id => [id, CRAFTED.has(id) ? 1 + Math.floor(Math.random() * 2) : PRODUCTS[id] ? 1 + Math.floor(Math.random() * 3) : Math.min(12, 2 + Math.floor(Math.random() * (2 + S.level)))]);
   const value = items.reduce((s, [id, q]) => s + item(id).value * q, 0);
   const xp = items.reduce((s, [id, q]) => s + item(id).xp * q, 0);
@@ -4863,7 +5033,9 @@ function openGarage() {
     let btns;
     if (o.busy) btns = '<button class="btn" disabled>En route</button>';
     else if (v.faults.length) btns = `<button class="btn orange" data-fix="${id}">🔧 Réparer</button>`;
-    else btns = `<button class="btn" data-go="${id}">${d.action}</button>` + (v.cond < 100 ? `<button class="btn grey" data-fix="${id}">🔧 Entretien</button>` : '');
+    else btns = `<button class="btn" data-go="${id}">${d.action}</button>` +
+      ((id === 'pickup' || id === 'charrette') && pommiers().length ? `<button class="btn" data-go="pommes" data-veh="${id}">🍎 Pommes</button>` : '') +
+      (v.cond < 100 ? `<button class="btn grey" data-fix="${id}">🔧 Entretien</button>` : '');
     const up = l < VEH_MAX ? `<div class="sub">⬆️ Niveau ${l + 1} : ${vehEffect(id, l + 1)}</div><div class="oitems">${costHtml(VEH_UPG[l + 1])}</div>
       <button class="btn blue" data-vup="${id}" ${hasCost(VEH_UPG[l + 1]) && !o.busy ? '' : 'disabled'} style="margin-top:4px">⬆️ Améliorer</button>` : '<div class="sub">⭐ Niveau maximum</div>';
     return `<div class="row" style="flex-wrap:wrap"><div class="ico">${d.emoji}</div><div class="info"><div class="name">${d.name} <span style="font-size:13px">niv ${l}</span></div><div class="sub">${d.role}</div>
@@ -4877,6 +5049,7 @@ function openGarage() {
     } else if (d.fix) openAtelier(d.fix);
     else if (d.go) {
       if (d.go === 'tracteur') { if (canUse('tracteur')) openTractorPlan(); return; }
+      if (d.go === 'pommes') { tripApples(d.veh); openGarage(); return; }
       ({ citerne: tripWater, pickup: tripFeed, moissonneuse: tripHarvester, charrette: tripCart })[d.go]();
       openGarage(); // le garage reste ouvert : on peut envoyer un autre véhicule tout de suite
     }
@@ -5047,7 +5220,8 @@ function openShop(tab = shopTab) {
   } else if (tab === 'equip') {
     const sprLocked = S.level < 2;
     h += `<div class="row ${sprLocked ? 'locked' : ''}"><div class="ico">💦</div><div class="info"><div class="name">Arroseur automatique</div>
-        <div class="sub">Arrose tout seul les 8 parcelles autour de lui (eau du réservoir). En stock : ${S.items.arroseur}</div></div>
+        <div class="sub">Arrose tout seul les 8 parcelles autour de lui (eau du réservoir). En stock : ${S.items.arroseur}</div>
+        <div class="sub">Astuce : pose-le sur la 2e parcelle, puis toutes les 3 parcelles (les 💦 te montrent où). 9 arroseurs couvrent tout un champ.</div></div>
         <div class="btns">${sprLocked ? '<button class="btn" disabled>Niv 2</button>' : `<button class="btn" data-spr="buy" ${S.coins < 120 ? 'disabled' : ''}>120 🪙</button>`}
         ${S.items.arroseur ? '<button class="btn blue" data-spr="place">Placer</button>' : ''}</div></div>
       <h3>🔨 Améliorer les outils</h3><p style="font-size:13px">Il faut de la pierre 🪨 (mine) et des lingots 🔩 (forge). Pour agrandir le réservoir, touche-le.</p>` + toolRows();
@@ -5102,7 +5276,7 @@ const PROD_TEXT = {
   forge: ['🔥 Le forgeron fond', '🔥 Le forgeron chauffe le minerai avec du charbon dans le four, puis le martèle sur l\'enclume pour faire des lingots.'],
   laiterie: ['🧀 La fromagère prépare', '🧀 Le lait est écrémé pour la crème, la crème est barattée en beurre, le lait caillé devient fromage.'],
   filature: ['🧵 La fileuse prépare', '🧵 La laine est cardée puis filée au rouet, et le fil est tricoté en pulls bien chauds.'],
-  briqueterie: ['🧱 Le briquetier cuit', '🧱 L\'argile 🏺 est moulée en briques, séchée, puis cuite dans le four chauffé au charbon ⚫. Creuse la glaise pour avoir de l\'argile !'],
+  briqueterie: ['🧱 Le briquetier prépare', '🧱 Le briquetier va chercher l\'argile 🏺 à la carrière (il lui faut de l\'eau 💧), puis la moule en briques et en pots, cuits dans le four chauffé au charbon ⚫. Tu trouves aussi de l\'argile en creusant la glaise.'],
 };
 const jobQty = (type, r) => (r.qty || 1) + (type === 'mine' ? toolLvl('pioche') - 1 : 0);
 function startJob(type, rid) {
@@ -5564,15 +5738,19 @@ function collectHoney(o) {
   questEvent('collect', 'miel', q);
   return addXp(q);
 }
-function pickApples(o) {
+// cueille les pommes d'un pommier si elles sont mûres (à la main, ou par un véhicule en tournée)
+function collectApples(o) {
+  if (now() < (o.readyAt || 0)) return false;
   const g = objMeshes.get(o.id);
-  if (now() >= (o.readyAt || 0)) {
-    S.inv.pomme = (S.inv.pomme || 0) + 3;
-    o.readyAt = now() + APPLE_TIME * 1000;
-    if (g) floatText(g.position, '+3 🍎  +2 ⭐');
-    questEvent('collect', 'pomme', 3);
-    addXp(2);
-  } else toast(`🍎 Pommes prêtes dans ${fmt((o.readyAt - now()) / 1000)}`);
+  S.inv.pomme = (S.inv.pomme || 0) + 3;
+  o.readyAt = now() + APPLE_TIME * 1000;
+  if (g) floatText(g.position, '+3 🍎  +2 ⭐');
+  questEvent('collect', 'pomme', 3);
+  addXp(2);
+  return true;
+}
+function pickApples(o) {
+  if (!collectApples(o)) toast(`🍎 Pommes prêtes dans ${fmt((o.readyAt - now()) / 1000)}`);
 }
 function objMenu(o) {
   const d = OBJ[o.type];
@@ -5693,7 +5871,7 @@ function commitMove() {
       forge: '🔥 Le forgeron allume son four ! Touche la forge pour faire des lingots et améliorer tes outils.',
       laiterie: '🧀 La fromagère est prête ! Apporte du lait 🥛 pour faire crème, beurre et fromage.',
       filature: '🧵 La fileuse est prête ! Apporte de la laine 🧶.',
-      briqueterie: '🧱 Le four est allumé ! Apporte de l\'argile 🏺 (creuse la glaise) et du charbon ⚫.',
+      briqueterie: '🧱 Le four est allumé ! Le briquetier va chercher l\'argile 🏺 lui-même ; apporte du charbon ⚫ pour cuire.',
       ruche: '🐝 Les abeilles s\'installent ! Le miel 🍯 sera prêt dans quelques minutes.',
       hamster: '🐹 Le hamster s\'installe et commence à courir dans sa roue !',
     };
@@ -5903,6 +6081,7 @@ function pan(dx, dy) {
   const right = new THREE.Vector3(Math.cos(c.theta), 0, -Math.sin(c.theta));
   const fwd = new THREE.Vector3(-Math.sin(c.theta), 0, -Math.cos(c.theta));
   c.target.addScaledVector(right, -dx * s).addScaledVector(fwd, dy * s);
+  camFly = null; // le joueur reprend la main
   if (mode === 'farm') clampFarmTarget(c.target);
   else { c.target.x = clamp(c.target.x, room.position.x - 2.4, room.position.x + 2.4); c.target.z = clamp(c.target.z, room.position.z - 2.4, room.position.z + 2.4); }
 }
@@ -6662,6 +6841,7 @@ renderer.setAnimationLoop(() => {
   t += dt;
   // chaque partie est protégée : une erreur ne fige plus le jeu
   safe('keys', () => keyboardCam(dt));
+  safe('fly', () => flyCam(dt));
   safe('camera', updateCamera);
   safe('sun', () => updateSunShadow(cam().target));
   safe('plots', () => updatePlots(dt));
@@ -6702,6 +6882,7 @@ window.ferme = { fps, room, zoneFits, edRot, edMove, edDel, startZoneMove, getMo
   buyIsland, islandTap, ISLANDS, ISLE, OWNED, onMain, mainDist, canPlace, growVeg, clampFarmTarget,
   animalModel, ANIM_RIG, sun, water, camera,
   toast, floatText, coinify, updateHUD,
+  quickHarvest, tripApples, tripCart, standNear, openIsles, flyTo, migrate, plotIdx, GRID, RECIPES, genOrder,
   get moving() { return moving; }, get buildMode() { return buildMode; },
   screenOf(x, y, z) { const v = new THREE.Vector3(x, y, z).project(camera); return [(v.x + 1) / 2 * innerWidth, (1 - v.y) / 2 * innerHeight]; },
 };
@@ -6715,7 +6896,8 @@ if (!S.tut) {
      📱 Sur téléphone : glisse et pince.<br>
      📜 Les <b>quêtes</b> (en bas à gauche) te font gagner tes <b>véhicules</b> 🚜 : la première te donne le tracteur !<br>
      🗺️ <b>Plan des semis</b> (Garage → Tracteur) : colorie tes parcelles, le tracteur sème la bonne graine dans chacune.<br>
-     🐂 La <b>charrette à bœuf</b> récolte pour toi dès le début · 🏝️ Achète des <b>mini-îles</b> (Boutique → Bâtiments, ou touche-les) pour d'autres champs 8×8.<br>
+     🐂 La <b>charrette à bœuf</b> récolte pour toi dès le début · 🏝️ Achète des <b>mini-îles</b> (Boutique → Bâtiments, ou touche-les) pour d'autres champs 9×9.<br>
+     🧭 À gauche de l'écran : 🧺 envoie un véhicule récolter, 🍎 cueillir les pommes, 🧭 va voir une île.<br>
      🪨 Touche les rochers, souches, ronces et herbes pour les ramasser. 🏗️ <b>Construire</b> : déplacer ou couper arbres et bâtiments.<br>
      ⛏️ Plus tard : <b>mine</b> et <b>forge</b> pour améliorer tes outils et véhicules, puis moulin, boulangerie, fromagerie…<br>
      🐹 Adopte des compagnons : le chien chasse les renards, le chat les souris !</p>
