@@ -1031,6 +1031,10 @@ async function copyText(text, ta) {
 const STANDALONE = navigator.standalone === true || matchMedia('(display-mode: fullscreen), (display-mode: standalone)').matches;
 const IPHONE = /iPhone|iPod/.test(navigator.userAgent);
 const APP_URL = 'https://ma-ferme-8b3d1.web.app/'; // version appli (plein écran + compte Google), hébergée sur Firebase
+// garde le jeu sur le téléphone : il se lance même avec une connexion faible ou coupée (en voyage…)
+if ('serviceWorker' in navigator && /(\.web\.app|\.firebaseapp\.com|\.github\.io|^localhost)$/.test(location.hostname)) {
+  addEventListener('load', () => navigator.serviceWorker.register('sw.js').catch(() => { /* pas grave : le jeu marche sans */ }));
+}
 $('syncBtn').title = 'Ma partie';
 if (!cloud.doc && cloud.state === 'off') syncShow('off', IN_FRAME ? cloud.msg : LOGIN_MSG);
 function openSaveMenu() {
