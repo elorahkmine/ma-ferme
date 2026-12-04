@@ -1264,15 +1264,17 @@ const canvas = renderer.domElement;
 
 const scene = new THREE.Scene();
 const HORIZON = 0xd9e2df; // horizon un peu brumeux, comme une campagne d'autrefois
-scene.fog = new THREE.Fog(HORIZON, 70, 200);
+scene.fog = new THREE.Fog(HORIZON, 78, 230); // brume douce : les îles lointaines restent lisibles
 const camera = new THREE.PerspectiveCamera(42, 1, 0.5, 400);
 
 // Ciel en dégradé (bleu en haut, clair à l'horizon)
 const sky = new THREE.Mesh(new THREE.SphereGeometry(300, 32, 16), new THREE.ShaderMaterial({
   side: THREE.BackSide, depthWrite: false, fog: false,
-  uniforms: { top: { value: new THREE.Color(0x5e93c8) }, bottom: { value: new THREE.Color(HORIZON) } },
+  uniforms: { top: { value: new THREE.Color(0x4f8ccc) }, mid: { value: new THREE.Color(0x9cc3dd) }, bottom: { value: new THREE.Color(HORIZON) },
+    sunDir: { value: new THREE.Vector3(22, 24, 14).normalize() }, sunCol: { value: new THREE.Color(0xfff0d0) } },
   vertexShader: 'varying vec3 vP; void main(){ vP = (modelMatrix * vec4(position,1.0)).xyz; gl_Position = projectionMatrix * viewMatrix * vec4(vP,1.0); }',
-  fragmentShader: 'uniform vec3 top; uniform vec3 bottom; varying vec3 vP; void main(){ float h = clamp(normalize(vP - cameraPosition).y * 1.6 + 0.1, 0.0, 1.0); gl_FragColor = vec4(mix(bottom, top, h), 1.0); }',
+  // dégradé à trois teintes + halo doré autour du soleil
+  fragmentShader: 'uniform vec3 top; uniform vec3 mid; uniform vec3 bottom; uniform vec3 sunDir; uniform vec3 sunCol; varying vec3 vP; void main(){ vec3 d = normalize(vP - cameraPosition); float h = clamp(d.y * 1.6 + 0.1, 0.0, 1.0); vec3 c = h < 0.35 ? mix(bottom, mid, h / 0.35) : mix(mid, top, (h - 0.35) / 0.65); float s = max(dot(d, sunDir), 0.0); c += sunCol * (pow(s, 6.0) * 0.22 + pow(s, 64.0) * 0.5); gl_FragColor = vec4(c, 1.0); }',
 }));
 scene.add(sky);
 
@@ -1284,7 +1286,24 @@ sun.shadow.mapSize.set(MOBILE ? 1024 : 2048, MOBILE ? 1024 : 2048);
 Object.assign(sun.shadow.camera, { left: -40, right: 40, top: 40, bottom: -40, near: 1, far: 100 }); // toute la grande île
 sun.shadow.camera.updateProjectionMatrix();
 sun.shadow.bias = -0.0005;
-scene.add(sun);
+scene.add(sun, sun.target);
+// La zone d'ombres suit la caméra (îles lointaines comprises). On l'aligne sur les pixels de la carte d'ombres
+// pour que les ombres ne « grésillent » pas quand on fait glisser la vue.
+const SUN_OFF = sun.position.clone();
+const sunBasis = (() => {
+  const m = new THREE.Matrix4().lookAt(SUN_OFF, new THREE.Vector3(), new THREE.Vector3(0, 1, 0));
+  const x = new THREE.Vector3(), y = new THREE.Vector3(), z = new THREE.Vector3();
+  m.extractBasis(x, y, z);
+  return { x, y, z, texel: (sun.shadow.camera.right - sun.shadow.camera.left) / sun.shadow.mapSize.x };
+})();
+const sunTmp = new THREE.Vector3();
+function updateSunShadow(target) {
+  const B = sunBasis, a = Math.round(target.dot(B.x) / B.texel) * B.texel, b = Math.round(target.dot(B.y) / B.texel) * B.texel, c = target.dot(B.z);
+  sunTmp.copy(B.x).multiplyScalar(a).addScaledVector(B.y, b).addScaledVector(B.z, c);
+  if (sunTmp.equals(sun.target.position)) return;
+  sun.target.position.copy(sunTmp);
+  sun.position.copy(sunTmp).add(SUN_OFF);
+}
 
 const G = {
   box: new THREE.BoxGeometry(1, 1, 1),
@@ -1543,20 +1562,41 @@ function setSprite(sp, e) { if (sp.userData.emoji === e) return; sp.userData.emo
 const farmClick = [];
 function clickable(obj, kind, extra = {}) { obj.userData = { kind, ...extra }; farmClick.push(obj); return obj; }
 
-// Mer avec des vagues qui bougent (les sommets de la surface sont animés)
+// Mer avec des vagues qui bougent : les vagues sont calculées par la carte graphique (rien à recalculer côté JS)
+// Près des îles, l'eau devient turquoise (lagon peu profond), puis bleu profond au large.
+const TIME_U = { value: 0 }; // horloge partagée par les shaders (vagues, vent dans l'herbe)
 const waterGeo = new THREE.PlaneGeometry(260, 260, 70, 70);
-const water = new THREE.Mesh(waterGeo, new THREE.MeshStandardMaterial({ color: 0x2d6c88, roughness: 0.28, metalness: 0.15, flatShading: true }));
+const waterMat = new THREE.MeshStandardMaterial({ color: 0x2d6c88, roughness: 0.28, metalness: 0.15, flatShading: true });
+waterMat.onBeforeCompile = sh => {
+  sh.uniforms.uTime = TIME_U;
+  sh.uniforms.uMain = { value: new THREE.Vector3(MAIN_HX, MAIN_HZ, MAIN_CR) };
+  sh.uniforms.uIsles = { value: ISLANDS.map(I => new THREE.Vector3(I.x, I.z, I.H)) };
+  sh.uniforms.uDeep = { value: new THREE.Color(0x24607e) };
+  sh.uniforms.uLagoon = { value: new THREE.Color(0x2fa8a8) };
+  sh.uniforms.uShore = { value: new THREE.Color(0x7fd8c8) };
+  sh.vertexShader = 'uniform float uTime;\nvarying vec2 vWXZ;\n' + sh.vertexShader.replace('#include <begin_vertex>',
+    `#include <begin_vertex>
+    transformed.z += sin(position.x * 0.18 + uTime * 1.3) * 0.18 + cos(position.y * 0.22 + uTime * 1.1) * 0.16;
+    vWXZ = (modelMatrix * vec4(transformed, 1.0)).xz;`);
+  sh.fragmentShader = `uniform float uTime; uniform vec3 uMain; uniform vec3 uIsles[${ISLANDS.length}];
+    uniform vec3 uDeep; uniform vec3 uLagoon; uniform vec3 uShore; varying vec2 vWXZ;
+    float mainSD(vec2 p) { vec2 q = abs(p) - (uMain.xy - uMain.z); return length(max(q, 0.0)) + min(max(q.x, q.y), 0.0) - uMain.z; }
+    float isleSD(vec2 p, vec3 I) { vec2 a = abs(p - I.xy) / I.z; a = a * a * a; return pow(max(dot(a, a), 1e-6), 1.0 / 6.0) * I.z - I.z; }
+    ` + sh.fragmentShader.replace('#include <color_fragment>',
+    `#include <color_fragment>
+    float dSh = mainSD(vWXZ);
+    for (int i = 0; i < ${ISLANDS.length}; i++) dSh = min(dSh, isleSD(vWXZ, uIsles[i]));
+    float lag = 1.0 - smoothstep(3.0, 14.0, dSh), near = 1.0 - smoothstep(3.0, 6.5, dSh);
+    vec3 wc = mix(uDeep, uLagoon, lag);
+    wc = mix(wc, uShore, near * 0.45);
+    wc += lag * 0.05 * (0.5 + 0.5 * sin(dSh * 1.3 - uTime * 1.6)); // petites vagues qui arrivent vers la plage
+    diffuseColor.rgb = wc;`);
+};
+const water = new THREE.Mesh(waterGeo, waterMat);
 water.rotation.x = -Math.PI / 2; water.position.y = -0.45; water.receiveShadow = true;
 scene.add(water);
-const waterBase = Float32Array.from(waterGeo.attributes.position.array);
 function updateWater() {
-  const p = waterGeo.attributes.position.array;
-  for (let i = 0; i < p.length; i += 3) {
-    const x = waterBase[i], y = waterBase[i + 1];
-    p[i + 2] = Math.sin(x * 0.18 + t * 1.3) * 0.18 + Math.cos(y * 0.22 + t * 1.1) * 0.16;
-  }
-  waterGeo.attributes.position.needsUpdate = true;
-  waterGeo.computeVertexNormals();
+  TIME_U.value = t;
   foam.scale.setScalar(1 + Math.sin(t * 1.6) * 0.012);
   for (const f of isleFoams) f.scale.setScalar(1 + Math.sin(t * 1.6) * 0.025);
   foam.material.opacity = 0.55 + Math.sin(t * 1.6) * 0.2;
@@ -1609,7 +1649,23 @@ function updateClouds(dt) { clouds.forEach(c => { c.position.x += c.userData.v *
 // Herbe : des milliers de petites touffes (une seule géométrie, très léger à afficher)
 // (les touffes évitent le champ et la mare : on les recalcule quand on les déplace)
 const grassSpots = [];
-const grassTufts = new THREE.InstancedMesh(new THREE.ConeGeometry(0.05, 0.32, 3).translate(0, 0.16, 0), new THREE.MeshStandardMaterial({ roughness: 1 }), MOBILE ? 2600 : 4600);
+// le vent couche doucement la pointe des touffes (calculé par la carte graphique, une vague qui traverse l'île)
+const grassMat = new THREE.MeshStandardMaterial({ roughness: 1 });
+grassMat.onBeforeCompile = sh => {
+  sh.uniforms.uTime = TIME_U;
+  sh.vertexShader = 'uniform float uTime;\n' + sh.vertexShader.replace('#include <project_vertex>',
+    `vec4 mvPosition = vec4(transformed, 1.0);
+    #ifdef USE_INSTANCING
+      mvPosition = instanceMatrix * mvPosition;
+    #endif
+    float wH = max(transformed.y, 0.0) * 0.3, wP = mvPosition.x * 0.3 + mvPosition.z * 0.22;
+    float wG = 0.6 + 0.4 * sin(uTime * 0.7 + mvPosition.x * 0.05);
+    mvPosition.x += sin(uTime * 2.0 + wP) * wH * wG;
+    mvPosition.z += cos(uTime * 1.6 + wP * 0.8) * wH * 0.5 * wG;
+    mvPosition = modelViewMatrix * mvPosition;
+    gl_Position = projectionMatrix * mvPosition;`);
+};
+const grassTufts = new THREE.InstancedMesh(new THREE.ConeGeometry(0.05, 0.32, 3).translate(0, 0.16, 0), grassMat, MOBILE ? 2600 : 4600);
 {
   const N = grassTufts.count, m4 = new THREE.Matrix4(), q = new THREE.Quaternion(), e = new THREE.Euler();
   for (let k = 0; grassSpots.length < N * 1.5 && k < N * 6; k++) { // partout sur la grande île (rectangle aux coins arrondis)
@@ -2450,7 +2506,7 @@ function squircle(geo, n = 6) {
     }
     // touffes d'herbe (pas sur le champ)
     {
-      const N = Math.round((MOBILE ? 160 : 300) * (H / 11) ** 2), inst = new THREE.InstancedMesh(tuft, new THREE.MeshStandardMaterial({ roughness: 1 }), N);
+      const N = Math.round((MOBILE ? 160 : 300) * (H / 11) ** 2), inst = new THREE.InstancedMesh(tuft, grassMat, N);
       const m4 = new THREE.Matrix4(), col = new THREE.Color(), q = new THREE.Quaternion(), e = new THREE.Euler();
       let n = 0;
       for (let k = 0; k < N * 4 && n < N; k++) {
@@ -2767,39 +2823,108 @@ function buildPlot(i, st) {
 // =================================================================
 // ANIMAUX
 // =================================================================
-function animalModel(type) {
-  const g = new THREE.Group(), b = new THREE.Group();
-  g.add(b);
+// formes arrondies partagées (une seule géométrie par taille, pour tous les animaux)
+const capCache = {};
+const capGeo = (r, l) => capCache[r + ',' + l] || (capCache[r + ',' + l] = new THREE.CapsuleGeometry(r, l, 3, 10));
+const WOOL_GEO = new THREE.IcosahedronGeometry(1, 1);
+const woolMat = new THREE.MeshStandardMaterial({ color: 0xf3efe4, roughness: 1, flatShading: true });
+// petite ombre douce posée au sol sous un animal (l'ancre visuellement)
+const BLOB_GEO = new THREE.CircleGeometry(1, 20).rotateX(-Math.PI / 2);
+const BLOB_MAT = new THREE.MeshBasicMaterial({ color: 0x000000, transparent: true, opacity: 0.2, depthWrite: false });
+function addBlob(g, sx, sz) {
+  const m = new THREE.Mesh(BLOB_GEO, BLOB_MAT);
+  m.scale.set(sx, 1, sz); m.position.y = 0.025; m.renderOrder = 1; m.raycast = () => {};
+  g.add(m); return m;
+}
+// patte articulée à la hanche (hauteur y) : elle tourne autour de la hanche pour marcher
+function animalLeg(legs, x, y, z, color, r, hoof) {
+  const l = grp(part(capGeo(r, Math.max(0.01, y - 2 * r)), color, [0, -y / 2, 0]));
+  if (hoof) l.add(part(G.cyl, hoof, [0, -y + 0.04, 0], [r * 1.1, 0.08, r * 1.1]));
+  l.position.set(x, y, z); legs.push(l); return l;
+}
+// Les animaux sont « articulés » : pattes (hanches), tête (cou), queue et ailes tournent chacune autour de leur point d'attache.
+// variant : petite différence de couleur d'un animal à l'autre (poule rousse, vache brune)
+function animalModel(type, variant = 0) {
+  const g = new THREE.Group(), b = new THREE.Group(), head = new THREE.Group(), tail = new THREE.Group(), legs = [], wings = [];
+  g.add(b); b.add(head, tail);
+  const P2 = Math.PI / 2;
   if (type === 'poule') {
-    b.add(part(G.sph, 0xffffff, [0, 0.4, 0], [0.3, 0.28, 0.35]), part(G.sph, 0xffffff, [0, 0.55, -0.3], [0.12, 0.18, 0.08]),
-          part(G.sph, 0xffffff, [0, 0.75, 0.25], 0.17), part(G.box, 0xe53935, [0, 0.95, 0.25], [0.04, 0.12, 0.14]),
-          part(G.cone, 0xffa000, [0, 0.73, 0.44], [0.05, 0.12, 0.05], [Math.PI / 2, 0, 0]),
-          part(G.sph, 0x222222, [0.09, 0.8, 0.38], 0.03), part(G.sph, 0x222222, [-0.09, 0.8, 0.38], 0.03),
-          part(G.cyl, 0xffa000, [0.1, 0.1, 0], [0.025, 0.2, 0.025]), part(G.cyl, 0xffa000, [-0.1, 0.1, 0], [0.025, 0.2, 0.025]));
+    const W = variant ? 0xc8743a : 0xfbfaf6, Wd = variant ? 0xa65a2c : 0xe9e6de, red = 0xe0392f, yel = 0xf2a024;
+    b.add(part(G.sph, W, [0, 0.42, -0.02], [0.27, 0.25, 0.33]), part(G.sph, W, [0, 0.47, 0.13], [0.22, 0.22, 0.2]));
+    tail.position.set(0, 0.5, -0.26);
+    tail.add(part(G.sph, Wd, [0, 0.12, -0.04], [0.07, 0.17, 0.11], [-0.45, 0, 0]),
+             part(G.sph, Wd, [0.07, 0.08, -0.02], [0.05, 0.13, 0.09], [-0.6, 0, 0.35]), part(G.sph, Wd, [-0.07, 0.08, -0.02], [0.05, 0.13, 0.09], [-0.6, 0, -0.35]));
+    for (const s of [-1, 1]) {
+      const w = grp(part(G.sph, Wd, [s * 0.02, -0.08, -0.05], [0.055, 0.14, 0.21], [0.2, 0, 0]));
+      w.position.set(s * 0.24, 0.5, 0.02); w.userData.s = s; wings.push(w); b.add(w);
+    }
+    head.position.set(0, 0.56, 0.2);
+    head.add(part(G.sph, W, [0, 0.16, 0.06], 0.145),
+             part(G.sph, red, [0, 0.31, 0.0], 0.05), part(G.sph, red, [0, 0.33, 0.07], 0.055), part(G.sph, red, [0, 0.3, 0.13], 0.045),
+             part(G.cone, yel, [0, 0.14, 0.23], [0.045, 0.1, 0.045], [P2, 0, 0]), part(G.sph, red, [0, 0.05, 0.17], [0.03, 0.06, 0.03]),
+             part(G.sph, 0x1a1a1a, [0.1, 0.19, 0.13], 0.025), part(G.sph, 0x1a1a1a, [-0.1, 0.19, 0.13], 0.025));
+    for (const s of [-1, 1]) {
+      const l = animalLeg(legs, s * 0.09, 0.25, 0, yel, 0.022);
+      l.add(part(G.box, yel, [0, -0.24, 0.05], [0.1, 0.02, 0.13]));
+      g.add(l);
+    }
+    addBlob(g, 0.3, 0.36);
   } else if (type === 'vache') {
-    b.add(part(G.box, 0xffffff, [0, 0.95, 0], [0.8, 0.7, 1.4]), part(G.box, 0x222222, [0, 1.05, 0.2], [0.82, 0.3, 0.4]),
-          part(G.box, 0x222222, [0, 0.85, -0.4], [0.82, 0.25, 0.3]), part(G.box, 0xffffff, [0, 1.35, 0.85], [0.5, 0.5, 0.55]),
-          part(G.box, 0xf4a6b5, [0, 1.2, 1.13], [0.46, 0.25, 0.12]),
-          part(G.cone, 0xeeeeee, [0.18, 1.67, 0.8], [0.05, 0.16, 0.05]), part(G.cone, 0xeeeeee, [-0.18, 1.67, 0.8], [0.05, 0.16, 0.05]),
-          part(G.box, 0x222222, [0.32, 1.45, 0.78], [0.2, 0.08, 0.1]), part(G.box, 0x222222, [-0.32, 1.45, 0.78], [0.2, 0.08, 0.1]),
-          part(G.sph, 0x111111, [0.14, 1.45, 1.12], 0.04), part(G.sph, 0x111111, [-0.14, 1.45, 1.12], 0.04),
-          part(G.sph, 0xf4a6b5, [0, 0.58, -0.3], [0.15, 0.1, 0.15]));
-    for (const x of [-0.28, 0.28]) for (const z of [-0.5, 0.5]) b.add(part(G.cyl, 0xeeeeee, [x, 0.3, z], [0.1, 0.6, 0.1]));
+    const cw = 0xf7f5ef, spot = variant ? 0x7a4a2a : 0x2a2a2a, pink = 0xf2a7b5, hoof = 0x3a2a20;
+    b.add(part(capGeo(0.4, 0.75), cw, [0, 1.0, 0], [0.95, 1, 1], [P2, 0, 0]),
+          part(G.sph, spot, [0.3, 1.1, 0.15], [0.1, 0.22, 0.3]), part(G.sph, spot, [-0.3, 0.95, -0.3], [0.1, 0.24, 0.25]),
+          part(G.sph, spot, [0, 1.36, -0.2], [0.22, 0.07, 0.25]), part(G.sph, spot, [-0.28, 1.12, 0.38], [0.1, 0.16, 0.14]),
+          part(G.sph, pink, [0, 0.66, -0.35], [0.17, 0.12, 0.17]));
+    head.position.set(0, 1.1, 0.45);
+    head.add(part(capGeo(0.22, 0.3), cw, [0, 0.08, 0.22], [0.85, 1, 1], [P2 - 0.5, 0, 0]),
+             part(capGeo(0.21, 0.24), cw, [0, 0.22, 0.6], 1, [P2 + 0.45, 0, 0]),
+             part(G.sph, pink, [0, 0.07, 0.86], [0.19, 0.15, 0.14]),
+             part(G.sph, 0x3a2626, [0.07, 0.06, 0.99], 0.025), part(G.sph, 0x3a2626, [-0.07, 0.06, 0.99], 0.025),
+             part(G.sph, spot, [0.08, 0.4, 0.55], [0.12, 0.08, 0.14]));
+    for (const s of [-1, 1]) head.add(
+      part(G.sph, 0xffffff, [s * 0.16, 0.3, 0.62], 0.05), part(G.sph, 0x111111, [s * 0.185, 0.3, 0.65], 0.028),
+      part(G.cone, 0xeee6cc, [s * 0.14, 0.5, 0.45], [0.045, 0.16, 0.045], [0, 0, -0.5 * s]),
+      part(G.sph, cw, [s * 0.27, 0.37, 0.47], [0.13, 0.05, 0.08], [0, 0, -0.3 * s]));
+    tail.position.set(0, 1.25, -0.77); tail.rotation.x = 0.15;
+    tail.add(part(G.cyl, cw, [0, -0.3, 0], [0.025, 0.6, 0.025]), part(G.sph, spot, [0, -0.62, 0], [0.06, 0.1, 0.06]));
+    for (const [x, z] of [[0.24, 0.45], [-0.24, 0.45], [0.24, -0.45], [-0.24, -0.45]]) g.add(animalLeg(legs, x, 0.75, z, cw, 0.1, hoof));
+    addBlob(g, 0.62, 1.05);
   } else {
-    b.add(part(G.sph, 0xf5f5f0, [0, 0.8, 0], [0.5, 0.4, 0.6]));
-    for (const x of [-0.25, 0.25]) for (const z of [-0.3, 0.3]) b.add(part(G.sph, 0xf5f5f0, [x, 0.95, z], 0.3));
-    b.add(part(G.sph, 0x2b2b2b, [0, 1.0, 0.62], [0.2, 0.22, 0.25]),
-          part(G.box, 0x2b2b2b, [0.22, 1.08, 0.55], [0.18, 0.06, 0.08]), part(G.box, 0x2b2b2b, [-0.22, 1.08, 0.55], [0.18, 0.06, 0.08]),
-          part(G.sph, 0xffffff, [0.08, 1.06, 0.82], 0.035), part(G.sph, 0xffffff, [-0.08, 1.06, 0.82], 0.035));
-    for (const x of [-0.2, 0.2]) for (const z of [-0.3, 0.3]) b.add(part(G.cyl, 0x2b2b2b, [x, 0.22, z], [0.06, 0.45, 0.06]));
+    const face = 0x2f2a28;
+    b.add(part(G.sph, woolMat, [0, 0.82, 0], [0.46, 0.4, 0.58]));
+    for (const [x, y, z, s] of [[0.24, 1.0, 0.28, 0.27], [-0.24, 1.0, 0.28, 0.27], [0.26, 1.0, -0.25, 0.28], [-0.26, 1.0, -0.25, 0.28], [0, 1.12, 0.02, 0.3],
+      [0.33, 0.8, 0.05, 0.26], [-0.33, 0.8, 0.05, 0.26], [0, 0.88, -0.45, 0.26], [0, 0.9, 0.38, 0.25]]) b.add(part(WOOL_GEO, woolMat, [x, y, z], s));
+    head.position.set(0, 0.85, 0.42);
+    head.add(part(capGeo(0.14, 0.18), face, [0, 0.03, 0.3], 1, [P2 + 0.5, 0, 0]), part(WOOL_GEO, woolMat, [0, 0.18, 0.2], 0.16));
+    for (const s of [-1, 1]) head.add(
+      part(G.sph, face, [s * 0.19, 0.1, 0.2], [0.12, 0.04, 0.06], [0, 0, -0.4 * s]),
+      part(G.sph, 0xffffff, [s * 0.085, 0.1, 0.38], 0.035), part(G.sph, 0x111111, [s * 0.09, 0.1, 0.405], 0.02));
+    tail.position.set(0, 0.9, -0.56);
+    tail.add(part(WOOL_GEO, woolMat, [0, -0.04, -0.04], 0.11));
+    for (const [x, z] of [[0.19, 0.28], [-0.19, 0.28], [0.19, -0.28], [-0.19, -0.28]]) g.add(animalLeg(legs, x, 0.55, z, face, 0.055, 0x1a1a1a));
+    addBlob(g, 0.5, 0.7);
   }
   const marker = makeSprite(PRODUCTS[ANIMALS[type].product].emoji, 0.9);
   marker.position.y = type === 'poule' ? 1.4 : type === 'vache' ? 2.3 : 1.8;
   marker.visible = false;
   g.add(marker);
-  return { group: g, body: b, marker, markerY: marker.position.y };
+  return { group: g, body: b, head, legs, tail, wings, marker, markerY: marker.position.y, type,
+    headY: head.position.y, headZ: head.position.z, tailX: tail.rotation.x };
 }
 const animalObjs = [];
+// vitesse de marche, fréquence des pas, amplitude des pattes, rayon (pour ne pas se marcher dessus)
+const ANIM_RIG = {
+  poule:  { speed: 1.2,  stride: 13,  swing: 0.8,  r: 0.32 },
+  vache:  { speed: 0.75, stride: 5.5, swing: 0.45, r: 0.8 },
+  mouton: { speed: 0.85, stride: 7.5, swing: 0.5,  r: 0.52 },
+};
+// que faire en attendant : brouter, regarder autour, picorer, battre des ailes, se reposer
+function pickIdle(o) {
+  const r = Math.random();
+  if (o.type === 'poule') o.act = r < 0.5 ? 'peck' : r < 0.82 ? 'look' : 'flap';
+  else o.act = r < 0.55 ? 'graze' : r < 0.88 ? 'look' : 'rest';
+  o.actT = 0; o.lookT = 0;
+}
 // point au hasard dans l'enclos, pas sur la mangeoire ni dans l'abreuvoir (coin x+, z-)
 function randomPenPoint() {
   for (let k = 0; k < 12; k++) {
@@ -2810,11 +2935,13 @@ function randomPenPoint() {
 }
 function spawnAnimalObj(idx) {
   const a = S.animals[idx];
-  const o = animalModel(a.type);
+  const o = animalModel(a.type, a.type === 'poule' ? +(idx % 3 === 1) : a.type === 'vache' ? +(idx % 2 === 1) : 0);
   o.group.position.copy(randomPenPoint());
   o.group.rotation.y = Math.random() * 6;
   o.target = randomPenPoint(); o.wait = rand(0, 2);
-  o.speed = a.type === 'poule' ? 1.3 : 0.7;
+  o.rig = ANIM_RIG[a.type]; o.speed = o.rig.speed;
+  o.v = 0; o.ph = rand(0, 6); o.seed = rand(0, 100); o.walkT = 0; o.lookY = 0; o.lookT = 0;
+  pickIdle(o);
   scene.add(clickable(o.group, 'animal', { obj: o }));
   animalObjs.push(o);
 }
@@ -5024,20 +5151,61 @@ function updatePlots(dt) {
     }
   });
 }
+const easeTo = (v, to, k) => v + (to - v) * k;
 function updateAnimals(dt) {
   animalObjs.forEach((o, k) => {
-    const a = S.animals[k], g = o.group;
+    const a = S.animals[k], g = o.group, R = o.rig;
     if (!a) return;
-    if (o.wait > 0) { o.wait -= dt; o.body.position.y = 0; }
-    else {
-      const dir = o.target.clone().sub(g.position); dir.y = 0;
-      const dist = dir.length();
-      if (dist < 0.1) { o.wait = rand(1, 4); o.target = randomPenPoint(); }
-      else {
-        g.position.addScaledVector(dir.normalize(), Math.min(dist, o.speed * dt));
-        g.rotation.y = Math.atan2(dir.x, dir.z);
-        o.body.position.y = Math.abs(Math.sin(t * 10 + k)) * 0.06;
+    const hen = o.type === 'poule';
+    let hp = hen ? 0.05 : 0, hy = 0, hz = 0, bodyP = 0, vt = 0; // tête : penchée (x), tournée (y), inclinée (z) ; corps penché ; vitesse voulue
+    if (o.wait > 0) {
+      o.wait -= dt; o.actT += dt;
+      if (o.act === 'graze') { hp = 1.15; hz = Math.sin(t * 7 + o.seed) * 0.06; bodyP = 0.08; } // broute et mâche
+      else if (o.act === 'peck') { const p = (t * 1.7 + o.seed) % 1; hp = p < 0.35 ? 0.2 + Math.sin(p / 0.35 * Math.PI) * 1.2 : 0.15; bodyP = 0.35; }
+      else if (o.act !== 'rest') { // regarde autour de lui
+        if ((o.lookT -= dt) <= 0) { o.lookY = rand(-0.9, 0.9); o.lookT = rand(0.6, 1.8); }
+        hy = o.lookY; hp = -0.12;
       }
+      if (o.wait <= 0) { o.target = randomPenPoint(); o.walkT = 0; }
+    } else {
+      const dx = o.target.x - g.position.x, dz = o.target.z - g.position.z, dist = Math.hypot(dx, dz);
+      o.walkT += dt;
+      if (dist < 0.25 || o.walkT > 12) { o.wait = rand(1.5, 5); pickIdle(o); }
+      else {
+        // tourne doucement vers le but ; avance surtout quand il lui fait face, ralentit en arrivant
+        const dA = lerpAngle(g.rotation.y, Math.atan2(dx, dz), 1) - g.rotation.y;
+        g.rotation.y += dA * Math.min(1, dt * 2.6);
+        vt = R.speed * Math.max(0, Math.cos(dA)) ** 2 * Math.min(1, dist / 0.7);
+        hy = clamp(dA, -0.5, 0.5); // la tête regarde déjà vers où il va
+      }
+    }
+    o.v = easeTo(o.v, vt, Math.min(1, dt * (vt > o.v ? 2.5 : 4)));
+    if (o.v > 0.001) { g.position.x += Math.sin(g.rotation.y) * o.v * dt; g.position.z += Math.cos(g.rotation.y) * o.v * dt; }
+    // pattes : balancement proportionnel à la vitesse (en diagonale pour les quadrupèdes, une sur deux pour la poule)
+    const m = Math.min(1, o.v / R.speed);
+    o.ph += o.v * dt * R.stride;
+    const s = Math.sin(o.ph) * R.swing * m, step = Math.abs(Math.cos(o.ph));
+    if (hen) { o.legs[0].rotation.x = s; o.legs[1].rotation.x = -s; }
+    else o.legs.forEach((l, i) => { l.rotation.x = (i === 0 || i === 3) ? s : -s; });
+    // le corps se soulève à chaque pas et se dandine un peu ; il « respire » à l'arrêt
+    o.body.position.y = (hen ? 0.05 : 0.03) * m * step + Math.sin(t * 2 + o.seed) * 0.006;
+    o.body.rotation.z = Math.sin(o.ph) * (hen ? 0.12 : 0.035) * m;
+    o.body.rotation.x = easeTo(o.body.rotation.x, bodyP, Math.min(1, dt * 5));
+    // tête
+    const kh = Math.min(1, dt * (o.act === 'peck' && o.wait > 0 ? 16 : 4));
+    o.head.rotation.x = easeTo(o.head.rotation.x, hp, kh);
+    o.head.rotation.y = easeTo(o.head.rotation.y, hy, Math.min(1, dt * 4));
+    o.head.rotation.z = easeTo(o.head.rotation.z, hz, Math.min(1, dt * 6));
+    if (hen) o.head.position.z = o.headZ + Math.sin(o.ph * 2) * 0.04 * m; // la poule avance la tête à chaque pas
+    else o.head.position.y = o.headY + Math.sin(o.ph * 2) * 0.02 * m;
+    // queue : la vache chasse les mouches, le mouton frétille, la poule suit ses pas
+    if (o.type === 'vache') o.tail.rotation.z = Math.sin(t * 1.7 + o.seed) * 0.18 + ((t * 0.25 + o.seed) % 1 < 0.12 ? Math.sin(t * 11) * 0.35 : 0);
+    else if (o.type === 'mouton') o.tail.rotation.z = ((t * 0.3 + o.seed) % 1 < 0.15 || m > 0.3) ? Math.sin(t * 16) * 0.45 : 0;
+    else o.tail.rotation.x = o.tailX + step * 0.12 * m;
+    // ailes : battement de temps en temps, un peu écartées en marchant
+    for (const w of o.wings) {
+      const flap = o.act === 'flap' && o.wait > 0 && o.actT < 0.9 ? 0.25 + Math.abs(Math.sin(t * 26)) * 1.0 : 0.08 * m;
+      w.rotation.z = easeTo(w.rotation.z, flap * w.userData.s, Math.min(1, dt * 20));
     }
     const ready = a.readyAt && now() >= a.readyAt, hungry = !a.readyAt && S.trough <= 0;
     o.marker.visible = ready || hungry;
@@ -5045,6 +5213,22 @@ function updateAnimals(dt) {
     else if (hungry) setSprite(o.marker, '🍽️');
     if (o.marker.visible) o.marker.position.y = o.markerY + Math.sin(t * 3 + k) * 0.12;
   });
+  // les animaux s'écartent doucement les uns des autres, et restent dans l'enclos
+  const n = animalObjs.length, push = Math.min(1, dt * 5);
+  for (let i = 0; i < n; i++) {
+    const A = animalObjs[i], pa = A.group.position;
+    for (let j = i + 1; j < n; j++) {
+      const B = animalObjs[j], pb = B.group.position, dx = pb.x - pa.x, dz = pb.z - pa.z, d2 = dx * dx + dz * dz, rr = A.rig.r + B.rig.r;
+      if (d2 >= rr * rr) continue;
+      const d = Math.sqrt(d2) || 0.01, f = (rr - d) * push * 0.5 / d, fx = d2 > 1e-6 ? dx : 0.01, fz = d2 > 1e-6 ? dz : 0;
+      pa.x -= fx * f; pa.z -= fz * f; pb.x += fx * f; pb.z += fz * f;
+    }
+    // l'abreuvoir (coin x+, z-) les repousse aussi
+    const bx = pa.x - (PEN.x + PEN.hw - 1.1), bz = pa.z - (PEN.z - PEN.hd + 1.1), bd = Math.hypot(bx, bz), br = 0.8 + A.rig.r;
+    if (bd < br && bd > 1e-4) { const f = (br - bd) * push / bd; pa.x += bx * f; pa.z += bz * f; }
+    pa.x = clamp(pa.x, PEN.x - PEN.hw + 1.35, PEN.x + PEN.hw - 0.6);
+    pa.z = clamp(pa.z, PEN.z - PEN.hd + 0.6, PEN.z + PEN.hd - 0.6);
+  }
 }
 // L'ouvrier va et vient entre deux postes de travail (a et b) tant que la production tourne
 function animateWorker(r, working, dt) {
@@ -5199,6 +5383,7 @@ function dogModel() {
   const tail = grp(part(G.cyl, c, [0, 0.16, 0], [0.05, 0.32, 0.05])); tail.position.set(0, 0.66, -0.42); tail.rotation.x = -0.7;
   [[0.14, 0.3], [-0.14, 0.3], [0.14, -0.3], [-0.14, -0.3]].forEach(([x, z]) => legPair(legs, x, z, dark));
   const g = grp(part(G.box, c, [0, 0.56, 0], [0.42, 0.36, 0.85]), part(G.box, 0xe53935, [0, 0.72, 0.33], [0.4, 0.06, 0.1]), head, tail, ...legs);
+  addBlob(g, 0.4, 0.62);
   return { group: g, legs, tail, head };
 }
 function catModel() {
@@ -5209,6 +5394,7 @@ function catModel() {
   const tail = grp(part(G.cyl, c, [0, 0.2, 0], [0.035, 0.4, 0.035])); tail.position.set(0, 0.42, -0.28); tail.rotation.x = -0.35;
   [[0.08, 0.18], [-0.08, 0.18], [0.08, -0.18], [-0.08, -0.18]].forEach(([x, z]) => legPair(legs, x, z, c, 0.24, 0.07));
   const g = grp(part(G.box, c, [0, 0.38, 0], [0.26, 0.24, 0.55]), part(G.box, 0xd9822b, [0, 0.5, 0], [0.27, 0.03, 0.4]), head, tail, ...legs);
+  addBlob(g, 0.26, 0.4);
   return { group: g, legs, tail, head };
 }
 function foxModel() {
@@ -5221,6 +5407,7 @@ function foxModel() {
   tail.position.set(0, 0.5, -0.38); tail.rotation.x = -1.9;
   [[0.11, 0.25], [-0.11, 0.25], [0.11, -0.25], [-0.11, -0.25]].forEach(([x, z]) => legPair(legs, x, z, 0x222222, 0.32, 0.08));
   const g = grp(part(G.box, c, [0, 0.48, 0], [0.32, 0.28, 0.72]), part(G.box, 0xffffff, [0, 0.42, 0.25], [0.24, 0.16, 0.2]), head, tail, ...legs);
+  addBlob(g, 0.3, 0.55);
   return { group: g, legs, tail, head };
 }
 function mouseModel() {
@@ -5230,15 +5417,41 @@ function mouseModel() {
 }
 const critters = { dog: null, cat: null, fox: null, mouse: null };
 // avance un animal vers (tx, tz) ; renvoie la distance restante
+// (accélère et freine en douceur ; les pattes et la tête suivent la vitesse réelle)
 function stepTo(m, tx, tz, speed, dt) {
   const p = m.group.position, dx = tx - p.x, dz = tz - p.z, d = Math.hypot(dx, dz);
-  if (d < 0.05) { m.legs.forEach(l => { l.rotation.x = 0; }); return 0; }
-  const s = Math.min(d, speed * dt);
+  if (m.v === undefined) { m.v = 0; m.ph = 0; if (m.head) m.headY = m.head.position.y; }
+  if (d < 0.05 || speed <= 0) {
+    m.v = 0;
+    const k = Math.max(0, 1 - dt * 10);
+    m.legs.forEach(l => { l.rotation.x *= k; });
+    if (m.head) m.head.position.y = easeTo(m.head.position.y, m.headY, Math.min(1, dt * 8));
+    return d < 0.05 ? 0 : d;
+  }
+  m.v = easeTo(m.v, speed, Math.min(1, dt * 5));
+  const s = Math.min(d, m.v * dt);
   p.x += dx / d * s; p.z += dz / d * s;
-  m.group.rotation.y = lerpAngle(m.group.rotation.y, Math.atan2(dx, dz), Math.min(1, dt * 10));
-  const sw = Math.sin(t * (6 + speed * 2)) * 0.7;
+  m.group.rotation.y = lerpAngle(m.group.rotation.y, Math.atan2(dx, dz), Math.min(1, dt * 8));
+  m.ph += dt * (5 + m.v * 2.2);
+  const amp = Math.min(0.75, 0.2 + m.v * 0.15), sw = Math.sin(m.ph) * amp;
   m.legs.forEach((l, k) => { l.rotation.x = (k === 0 || k === 3) ? sw : -sw; });
+  if (m.head) {
+    // la tête dodeline à chaque pas et regarde droit devant
+    m.head.position.y = m.headY + Math.abs(Math.cos(m.ph)) * 0.035;
+    m.head.rotation.y = easeTo(m.head.rotation.y, 0, Math.min(1, dt * 6));
+    m.head.rotation.x = easeTo(m.head.rotation.x, 0, Math.min(1, dt * 6));
+  }
   return d - s;
+}
+// à l'arrêt : le compagnon regarde autour de lui, renifle le sol de temps en temps
+function petIdle(m, dt) {
+  if (!m.head) return;
+  if ((m.lookT = (m.lookT || 0) - dt) <= 0) {
+    const sniff = Math.random() < 0.3;
+    m.lookY = sniff ? rand(-0.2, 0.2) : rand(-0.9, 0.9); m.lookX = sniff ? 0.55 : rand(-0.25, 0.1); m.lookT = rand(0.8, 2.4);
+  }
+  m.head.rotation.y = easeTo(m.head.rotation.y, m.lookY, Math.min(1, dt * 4));
+  m.head.rotation.x = easeTo(m.head.rotation.x, m.lookX + (m.lookX > 0.3 ? Math.sin(t * 14) * 0.05 : 0), Math.min(1, dt * 4));
 }
 const insideRect = (x, z, r, m = 0) => x > r.x1 - m && x < r.x2 + m && z > r.z1 - m && z < r.z2 + m;
 function petWanderPoint(kind) {
@@ -5372,7 +5585,7 @@ function updateCritters(dt) {
       const p = f.group.position;
       stepTo(dog, p.x, p.z, 6.5, dt);
       if (dog.group.position.distanceTo(p) < 1.1) foxChased(true);
-    } else if (dog.wait > 0) { dog.wait -= dt; stepTo(dog, dog.group.position.x, dog.group.position.z, 0, dt); }
+    } else if (dog.wait > 0) { dog.wait -= dt; stepTo(dog, dog.group.position.x, dog.group.position.z, 0, dt); petIdle(dog, dt); }
     else if (stepTo(dog, dog.target[0], dog.target[1], 1.6, dt) <= 0) { dog.target = petWanderPoint('dog'); dog.wait = rand(1.5, 4); }
     dog.tail.rotation.z = Math.sin(t * 14) * 0.5;
   }
@@ -5392,7 +5605,7 @@ function updateCritters(dt) {
         S.coins += 4; floatText(p, '🐈 Attrapée ! +4 🪙');
         removeCritter('mouse'); addXp(1, true);
       }
-    } else if (cat.wait > 0) { cat.wait -= dt; stepTo(cat, cat.group.position.x, cat.group.position.z, 0, dt); }
+    } else if (cat.wait > 0) { cat.wait -= dt; stepTo(cat, cat.group.position.x, cat.group.position.z, 0, dt); petIdle(cat, dt); }
     else if (stepTo(cat, cat.target[0], cat.target[1], 1.2, dt) <= 0) { cat.target = petWanderPoint('cat'); cat.wait = rand(2, 6); }
     cat.tail.rotation.z = Math.sin(t * 3) * 0.3;
   }
@@ -5475,6 +5688,7 @@ renderer.setAnimationLoop(() => {
   // chaque partie est protégée : une erreur ne fige plus le jeu
   safe('keys', () => keyboardCam(dt));
   safe('camera', updateCamera);
+  safe('sun', () => updateSunShadow(cam().target));
   safe('plots', () => updatePlots(dt));
   safe('animals', () => updateAnimals(dt));
   for (const id in vehObjs) safe('veh-' + id, () => updateVehicle(id, dt));
@@ -5510,6 +5724,7 @@ window.ferme = { fps, room, zoneFits, edRot, edMove, edDel, startZoneMove, getMo
   openProd, startJob, collectProd, pickApples, openRuche, collectHoney, objTap, openShop, openGarage, openQuests, tap,
   upgradeObj, upgradeTool, upgradeVehicle, buyPet, spawnFox, spawnMouse, regrowTick, critters, grantVehicle,
   buyIsland, islandTap, ISLANDS, ISLE, OWNED, onMain, mainDist, canPlace, growVeg, clampFarmTarget,
+  animalModel, ANIM_RIG, sun, water, camera,
   get moving() { return moving; }, get buildMode() { return buildMode; },
   screenOf(x, y, z) { const v = new THREE.Vector3(x, y, z).project(camera); return [(v.x + 1) / 2 * innerWidth, (1 - v.y) / 2 * innerHeight]; },
 };
