@@ -484,42 +484,94 @@ const QBYID = Object.fromEntries(QUESTS.map(q => [q.id, q]));
 // ordre des quêtes de l'ancienne version (pour convertir une ancienne sauvegarde)
 const LEGACY_QUESTS = ['h_ble6', 'water3', 'tractor', 'fillTank', 'order2', 'chaise', 'sell3', 'repair1', 'lvl2', 'poule', 'feed6', 'feedTrip', 'oeuf4', 'sprinkler', 'deco5', 'carotte20', 'lvl3', 'moiss', 'vache', 'lait5', 'mais20', 'sell25', 'repair5', 'lvl5', 'deco12'];
 
-// Champs de 8×8 parcelles : celui de la ferme, puis un sur chaque mini-île achetée
+// Champs de 8×8 parcelles : celui de la ferme, puis un sur chaque mini-île « champ » achetée
 const GRID = 8, SP = 1.9, PLOT_S = 0.86, FIELD_N = GRID * GRID;
+// La grande île : un rectangle aux coins arrondis (demi-largeur en x, demi-profondeur en z, rayon des coins ; bord de l'herbe)
+// (il contient l'ancienne île ronde de rayon 30 : rien de ce qui était posé ne tombe à l'eau)
+const MAIN_HX = 36, MAIN_HZ = 30, MAIN_CR = 7;
+// distance au bord de l'herbe de la grande île (négative à l'intérieur)
+function mainDist(x, z) {
+  const qx = Math.abs(x) - (MAIN_HX - MAIN_CR), qz = Math.abs(z) - (MAIN_HZ - MAIN_CR);
+  return Math.hypot(Math.max(qx, 0), Math.max(qz, 0)) + Math.min(Math.max(qx, qz), 0) - MAIN_CR;
+}
+// sur la grande île, à au moins m du bord constructible (qui est à 0,6 du bord de l'herbe)
+const onMain = (x, z, m = 0) => mainDist(x, z) <= -0.6 - m;
+// point du bord de la grande île (agrandi de o, ou rétréci si o < 0) dans la direction a
+function mainEdge(a, o = 0) {
+  const c = Math.cos(a), s = Math.sin(a), hx = MAIN_HX + o, hz = MAIN_HZ + o, cr = Math.max(0.01, MAIN_CR + o);
+  let t = Math.min(Math.abs(c) > 1e-9 ? hx / Math.abs(c) : Infinity, Math.abs(s) > 1e-9 ? hz / Math.abs(s) : Infinity);
+  const ox = hx - cr, oz = hz - cr;
+  if (Math.abs(c * t) > ox && Math.abs(s * t) > oz) { // dans un coin arrondi : on coupe le cercle du coin
+    const cx = Math.sign(c) * ox, cz = Math.sign(s) * oz, b = c * cx + s * cz, q = cx * cx + cz * cz - cr * cr;
+    t = b + Math.sqrt(Math.max(0, b * b - q));
+  }
+  return [c * t, s * t];
+}
+// Mini-îles : centre (x, z), H = demi-côté de l'herbe, from = d'où part le pont ('main' = la ferme, sinon une autre île),
+// dir = sens du pont ; kind : 'field' (un champ 8×8), 'build' (de la place pour construire), 'forest' (une forêt qui repousse)
+// (les trois premières gardent leur ordre : les numéros des parcelles de leurs champs en dépendent)
 const ISLANDS = [
-  { id: 'est',   name: 'Île de l\'Est',   dir: [1, 0],  price: 1500, level: 4 },
-  { id: 'nord',  name: 'Île du Nord',     dir: [0, -1], price: 4000, level: 6 },
-  { id: 'ouest', name: 'Île de l\'Ouest', dir: [-1, 0], price: 8000, level: 8 },
+  { id: 'est',     name: 'Île de l\'Est',     x: 57,  z: 0,   H: 11, from: 'main',  dir: [1, 0],  kind: 'field',  price: 1500, level: 4 },
+  { id: 'nord',    name: 'Île du Nord',       x: 0,   z: -51, H: 11, from: 'main',  dir: [0, -1], kind: 'field',  price: 4000, level: 6 },
+  { id: 'ouest',   name: 'Île de l\'Ouest',   x: -57, z: 0,   H: 11, from: 'main',  dir: [-1, 0], kind: 'field',  price: 8000, level: 8 },
+  { id: 'foret',   name: 'Île de la Forêt',   x: 0,   z: 53,  H: 13, from: 'main',  dir: [0, 1],  kind: 'forest', price: 2500, level: 5 },
+  { id: 'bourg',   name: 'Île du Bourg',      x: 57,  z: -34, H: 14, from: 'est',   dir: [0, -1], kind: 'build',  price: 3000, level: 5 },
+  { id: 'colline', name: 'Île des Collines',  x: -57, z: -34, H: 14, from: 'ouest', dir: [0, -1], kind: 'build',  price: 6000, level: 7 },
 ];
-const ISLE_D = 50, ISLE_H = 11; // distance du centre de la ferme, demi-côté de l'herbe
-ISLANDS.forEach(I => { I.x = I.dir[0] * ISLE_D; I.z = I.dir[1] * ISLE_D; });
-const FIELDS = [{ x: -11.3, z: -6.4 }, ...ISLANDS.map(I => ({ x: I.x - 3.5 * SP, z: I.z - 3.5 * SP, isle: I.id }))];
+const ISLE = Object.fromEntries(ISLANDS.map(I => [I.id, I]));
+// Le pont : r = distance le long de l'axe depuis le centre de l'île de départ.
+// Il va de r0 (un peu avant le bord de départ e0) à r1 (un peu après le bord e1 de la mini-île), au milieu de la mini-île.
+ISLANDS.forEach(I => {
+  const P = I.from === 'main' ? null : ISLE[I.from], along = !!I.dir[0];
+  I.along = along;
+  I.pc = P ? (along ? P.x : P.z) : 0;
+  I.lat = along ? I.z : I.x;
+  I.e0 = P ? P.H : (along ? MAIN_HX : MAIN_HZ);
+  I.e1 = Math.abs((along ? I.x : I.z) - I.pc) - I.H;
+  I.r0 = I.e0 - 1; I.r1 = I.e1 + 0.8;
+});
+// point du pont : r le long de l'axe, s de côté
+const bridgeAt = (I, r, s = 0) => I.along ? [I.pc + I.dir[0] * r, I.lat + s] : [I.lat + s, I.pc + I.dir[1] * r];
+const isleName = id => id === 'main' ? 'la ferme' : ISLE[id].name;
+const FIELDS = [{ x: -11.3, z: -6.4 }, ...ISLANDS.filter(I => I.kind === 'field').map(I => ({ x: I.x - 3.5 * SP, z: I.z - 3.5 * SP, isle: I.id }))];
 const N_PLOTS = FIELD_N * FIELDS.length;
 const fieldOf = i => Math.floor(i / FIELD_N);
 const pcol = i => i % GRID, prow = i => Math.floor((i % FIELD_N) / GRID);
 const plotIdx = (f, r, c) => f * FIELD_N + r * GRID + c;
 const plotPos = i => { const F = FIELDS[fieldOf(i)]; return { x: F.x + pcol(i) * SP, z: F.z + prow(i) * SP }; };
 const fieldOpen = f => f === 0 || !!(S && S.islands && S.islands[FIELDS[f].isle]);
-// rectangle aligné sur les axes, le long de l'axe d'une île (du centre de la ferme vers l'île)
+// rectangle aligné sur les axes, le long du pont d'une île (de r = from à r = to)
 function axisRect(I, from, to, half) {
-  const [dx, dz] = I.dir, a = Math.min(from, to), b = Math.max(from, to);
-  return dx ? { x1: dx > 0 ? a : -b, x2: dx > 0 ? b : -a, z1: -half, z2: half } : { x1: -half, x2: half, z1: dz > 0 ? a : -b, z2: dz > 0 ? b : -a };
+  const [ax, az] = bridgeAt(I, from), [bx, bz] = bridgeAt(I, to);
+  return I.along ? { x1: Math.min(ax, bx), x2: Math.max(ax, bx), z1: I.lat - half, z2: I.lat + half }
+                 : { x1: I.lat - half, x2: I.lat + half, z1: Math.min(az, bz), z2: Math.max(az, bz) };
 }
-const bridgeRect = I => axisRect(I, 27, ISLE_D - ISLE_H + 1.2, 1.25);
+const bridgeRect = I => axisRect(I, I.r0 - 2, I.r1 + 0.4, 1.25);
+const isleRect = (I, m = 0) => ({ x1: I.x - I.H + m, x2: I.x + I.H - m, z1: I.z - I.H + m, z2: I.z + I.H - m });
+// sur l'herbe d'une mini-île (carré aux coins arrondis : |x|⁶ + |z|⁶ ≤ H⁶), à au moins m du bord
+const onIsle = (I, x, z, m = 0) => Math.abs(x - I.x) ** 6 + Math.abs(z - I.z) ** 6 <= Math.max(0, I.H - m) ** 6;
+// îles achetées (tenu à jour par migrate, buyIsland… : sert aussi pendant le chargement, quand S n'existe pas encore)
+const OWNED = new Set();
+const setOwned = isl => { OWNED.clear(); for (const k in isl || {}) if (isl[k] && ISLE[k]) OWNED.add(k); };
 const PEN = { x: 9, z: 3, hw: 4.5, hd: 4 };
 const MAX_ANIMALS = 12, TROUGH_MAX = 40;
 const STAND_SPEED = { '1.2': 10, '1.6': 20, '2': 40 };
 const xpNeed = l => 20 * l * l + 20 * l;
 const unlockPrice = () => Math.min(800, 40 + S.bought * 30);
 
-// zones où l'on ne peut rien poser : le champ, l'enclos et la mare (que l'on peut déplacer en mode 🏗️)
-// et l'arrivée des ponts vers les mini-îles (fixe)
+// zones où l'on ne peut rien poser : le champ, l'enclos et la mare (que l'on peut déplacer en mode 🏗️),
+// les deux bouts de chaque pont et les champs des mini-îles (fixes)
 const FIELD_Z = { x1: -12.6, x2: 3.3, z1: -7.7, z2: 8.2 };
 const PEN_Z = { x1: 4.2, x2: 13.8, z1: -1.3, z2: 7.3 };
 const POND_Z = { x1: -7.9, x2: -0.1, z1: 8.7, z2: 15.3 };
-const LANDINGS = ISLANDS.map(I => axisRect(I, 26.5, 31, 1.9)); // juste la tête du pont, au bord de l'île
-const FIXED_ZONES = [FIELD_Z, PEN_Z, POND_Z, ...LANDINGS];
-const ISLAND_R = 29.4; // l'herbe s'arrête à 30 : on peut construire jusqu'au bord
+const LANDINGS = ISLANDS.flatMap(I => [axisRect(I, I.r0 - 2.5, I.r0 + 2, 1.9), axisRect(I, I.e1 - 1, I.e1 + 3, 1.9)]); // têtes de pont
+const ISLE_FIELD_Z = ISLANDS.filter(I => I.kind === 'field').map(I => isleRect(I, I.H - 8)); // champ 8×8 (+ 0,5)
+const FIXED_ZONES = [FIELD_Z, PEN_Z, POND_Z, ...LANDINGS, ...ISLE_FIELD_Z];
+// un rectangle est-il sur une terre où l'on peut construire ? (la grande île, ou une mini-île achetée)
+const rectCorners = r => [[r.x1, r.z1], [r.x1, r.z2], [r.x2, r.z1], [r.x2, r.z2]];
+const rectOnMain = (r, m = 0) => rectCorners(r).every(([x, z]) => onMain(x, z, m));
+const rectIsle = r => ISLANDS.find(I => OWNED.has(I.id) && rectCorners(r).every(([x, z]) => onIsle(I, x, z, 0.8)));
+const rectOnLand = r => rectOnMain(r) || !!rectIsle(r);
 // Zones déplaçables : position d'origine + décalage enregistré dans S.layout
 const ZONES = {
   field: { name: 'Champ', emoji: '🌾', rect: FIELD_Z, base: { ...FIELD_Z } },
@@ -539,7 +591,7 @@ function applyLayoutData(lay) {
 // une zone est-elle bien placée ? (sur l'île, sans toucher un objet, une autre zone ou l'arrivée d'un pont)
 function zoneFits(k, dx, dz, objects) {
   const r = shiftRect(ZONES[k].base, dx, dz);
-  for (const [cx, cz] of [[r.x1, r.z1], [r.x1, r.z2], [r.x2, r.z1], [r.x2, r.z2]]) if (Math.hypot(cx, cz) > ISLAND_R) return false;
+  if (!rectOnMain(r)) return false; // le champ, l'enclos et la mare restent sur la grande île
   if (FIXED_ZONES.some(z => z !== ZONES[k].rect && overlap(r, z, 0.4))) return false;
   if (!objects.every(o => !OBJ[o.type] || !overlap(r, rectOf(o.type, o.x, o.z, o.rot), 0.1))) return false;
   if (k === 'field') return true; // les véhicules roulent sur le champ
@@ -549,7 +601,7 @@ function zoneFits(k, dx, dz, objects) {
   const stops = stopsOf(k === 'pond' ? r : POND_Z, k === 'pen' ? r : PEN_Z);
   const s = stops[k === 'pond' ? 0 : 1], other = stops[k === 'pond' ? 1 : 0];
   if (overlap(r, ptRect(other, STOP_R))) return false; // ne pas recouvrir l'arrêt de l'autre zone
-  if (Math.hypot(s[0], s[1]) > ISLAND_R - 1.5) return false;
+  if (!onMain(s[0], s[1], 1.5)) return false;
   const sr = ptRect(s, STOP_R);
   if ([PEN_Z, POND_Z].some(z => z !== ZONES[k].rect && overlap(sr, z))) return false;
   return objects.every(o => !OBJ[o.type] || !overlap(sr, rectOf(o.type, o.x, o.z, o.rot)));
@@ -574,7 +626,7 @@ function rectOf(type, x, z, rot) {
 const overlap = (a, b, m = 0) => a.x1 < b.x2 + m && b.x1 < a.x2 + m && a.z1 < b.z2 + m && b.z1 < a.z2 + m;
 function canPlaceIn(list, type, x, z, rot, ignoreId) {
   const r = rectOf(type, x, z, rot);
-  for (const [cx, cz] of [[r.x1, r.z1], [r.x1, r.z2], [r.x2, r.z1], [r.x2, r.z2]]) if (Math.hypot(cx, cz) > ISLAND_R) return false;
+  if (!rectOnLand(r)) return false; // sur la grande île ou sur une mini-île achetée
   if (FIXED_ZONES.some(f => overlap(r, f))) return false;
   if (stopsOf(POND_Z, PEN_Z).some(s => overlap(r, ptRect(s, STOP_R)))) return false; // arrêts des véhicules
   return list.every(o => o.id === ignoreId || !overlap(r, rectOf(o.type, o.x, o.z, o.rot), 0.1));
@@ -593,6 +645,22 @@ const oldTreeZone = (x, z) =>
   (x > 6.5 && x < 15.5 && z > -12.5 && z < -5.5) || (x > -21 && x < -13 && z > -5.5 && z < 5.5) ||
   (x > -10 && x < 4 && z > -17 && z < -7.5) || (x > 4.5 && x < 9.5 && z > -5.5 && z < -2) ||
   Math.hypot(x + 4, z - 12) < 4.5 || Math.hypot(x + 15, z - 8) < 3.5 || (x > -14 && x < 12 && z > -9.5 && z < -5.4);
+// un point au hasard (arrondi au demi-mètre) dans une région : 'main' (la grande île, à m du bord) ou une mini-île
+function regionSpot(region, m) {
+  const I = ISLE[region], half = v => Math.round(v * 2) / 2;
+  for (let k = 0; k < 20; k++) {
+    if (!I) {
+      const x = half(rand(-MAIN_HX, MAIN_HX)), z = half(rand(-MAIN_HZ, MAIN_HZ));
+      if (onMain(x, z, m)) return [x, z];
+    } else {
+      const x = half(I.x + rand(-I.H, I.H)), z = half(I.z + rand(-I.H, I.H));
+      if (onIsle(I, x, z, m)) return [x, z];
+    }
+  }
+  return null;
+}
+// pas sur les chemins de la grande île, ni entre les champs et la mare, ni devant la caméra
+const mainAvoid = (x, z) => oldTreeZone(x, z) || x * 0.52 + z * 0.85 > 8 || (x > -18 && x < 6 && z > 6 && z < 22);
 function defaultObjects() {
   const list = [
     { id: 1, type: 'house', x: 11, z: -9, rot: 0 },
@@ -603,42 +671,47 @@ function defaultObjects() {
     { id: 6, type: 'pommier', x: 17, z: -3, rot: 0, readyAt: now() + 60000 },
   ];
   let id = 7, placed = 0;
-  for (let k = 0; k < 800 && placed < 40; k++) {
-    const a = Math.random() * Math.PI * 2, r = rand(6, 27);
-    const x = Math.round(Math.cos(a) * r * 2) / 2, z = Math.round(Math.sin(a) * r * 2) / 2;
-    if (oldTreeZone(x, z) || x * 0.52 + z * 0.85 > 8 || (x > -18 && x < 6 && z > 6 && z < 22)) continue;
+  for (let k = 0; k < 1000 && placed < 50; k++) {
+    const p = regionSpot('main', 2.4); if (!p) continue;
+    const [x, z] = p;
+    if (Math.hypot(x, z) < 6 || mainAvoid(x, z)) continue;
     const type = Math.random() < 0.6 ? 'arbre' : 'sapin';
     if (!canPlaceIn(list, type, x, z, 0, -1)) continue;
     list.push({ id: id++, type, x, z, rot: 0, s: +rand(0.8, 1.3).toFixed(2), ry: +rand(0, 6).toFixed(2) });
     placed++;
   }
-  addVegetation(list, 12, id);
+  addVegetation(list, 14, id);
   return list;
 }
-// Ce qui est posé sur une zone fixe (champ agrandi, arrivée d'un pont) : la végétation sauvage disparaît,
-// le reste est déplacé à la place libre la plus proche
+// Ce qui est posé sur une zone fixe (champ agrandi, arrivée d'un pont) ou plus sur la terre ferme :
+// la végétation sauvage disparaît, le reste est déplacé à la place libre la plus proche
 function clearFixedZones(list) {
   for (const o of [...list]) {
-    if (!OBJ[o.type] || !FIXED_ZONES.some(f => overlap(rectOf(o.type, o.x, o.z, o.rot), f))) continue;
+    if (!OBJ[o.type]) continue;
+    const r = rectOf(o.type, o.x, o.z, o.rot);
+    if (rectOnLand(r) && !FIXED_ZONES.some(f => overlap(r, f))) continue;
     if (OBJ[o.type].natural || o.type === 'arbre' || o.type === 'sapin') { list.splice(list.indexOf(o), 1); continue; }
     let spot = null;
     for (let rad = 1; rad <= 30 && !spot; rad++) for (let a = 0; a < 24 && !spot; a++) {
       const x = Math.round((o.x + Math.cos(a / 24 * Math.PI * 2) * rad) * 2) / 2, z = Math.round((o.z + Math.sin(a / 24 * Math.PI * 2) * rad) * 2) / 2;
       if (canPlaceIn(list, o.type, x, z, o.rot, o.id)) spot = [x, z];
     }
+    // vraiment plus de place autour : on cherche n'importe où sur la grande île
+    for (let k = 0; k < 600 && !spot; k++) { const p = regionSpot('main', 1); if (p && canPlaceIn(list, o.type, p[0], p[1], o.rot, o.id)) spot = p; }
     if (spot) [o.x, o.z] = spot;
   }
 }
 // Pose n éléments de végétation sauvage à des endroits libres (renvoie les objets ajoutés)
-function addVegetation(list, n, firstId, types = VEG_TYPES) {
-  const added = [];
+const addVegetation = (list, n, firstId, types = VEG_TYPES) => addVegetationIn(list, n, firstId, types, 'main');
+// … dans une région : 'main' (la grande île) ou l'id d'une mini-île achetée (hors de son champ et des têtes de pont)
+function addVegetationIn(list, n, firstId, types, region) {
+  const added = [], main = !ISLE[region];
   let id = firstId;
   for (let k = 0; k < 400 && added.length < n; k++) {
-    const a = Math.random() * Math.PI * 2, r = rand(5, 26.5);
-    const x = Math.round(Math.cos(a) * r * 2) / 2, z = Math.round(Math.sin(a) * r * 2) / 2;
+    const p = regionSpot(region, main ? 2.9 : 1.6); if (!p) continue;
+    const [x, z] = p;
     const type = types[Math.floor(Math.random() * types.length)];
-    // pas sur les chemins, ni entre les champs et la mare, ni devant la caméra
-    if (oldTreeZone(x, z) || x * 0.52 + z * 0.85 > 8 || (x > -18 && x < 6 && z > 6 && z < 22)) continue;
+    if (main && (Math.hypot(x, z) < 5 || mainAvoid(x, z))) continue;
     if (!canPlaceIn(list, type, x, z, 0, -1)) continue;
     // laisse un peu de place devant les portes des bâtiments
     if (list.some(o => !OBJ[o.type].tree && !OBJ[o.type].natural && Math.hypot(o.x - x, o.z - z) < 6)) continue;
@@ -647,6 +720,11 @@ function addVegetation(list, n, firstId, types = VEG_TYPES) {
   }
   return added;
 }
+// ce qui pousse sur une mini-île le jour où on l'achète
+const isleVegTypes = I => I.kind === 'forest' ? ['arbre', 'sapin'] : ['arbre', 'sapin', 'rocher', 'herbes', 'souche'];
+const isleVegN = I => I.kind === 'forest' ? 22 : 5;
+// une mini-île contient-elle ce point ? (pour compter les arbres de la forêt)
+const inIsle = (I, x, z) => Math.abs(x - I.x) <= I.H && Math.abs(z - I.z) <= I.H;
 function defaultState() {
   const t = now();
   const plots = [...Array(N_PLOTS)].map((_, i) => {
@@ -661,11 +739,12 @@ function defaultState() {
     // au début, seulement la charrette à bœuf : les autres véhicules se gagnent avec les quêtes
     vehicles: Object.fromEntries(VEH_ORDER.map(id => [id, { owned: id === 'charrette', cond: 100, faults: [], lvl: 1 }])),
     islands: {}, // mini-îles achetées : { est: true, … }
+    isleVeg: {}, // mini-îles où la végétation a déjà poussé : { foret: true, … }
     items: { arroseur: 0 },
     tools: { faucille: 1, arrosoir: 1, hache: 1, pioche: 1 },
     pets: { chien: false, chat: false },
     hamster: { cash: 0, last: t },
-    nextFox: t + 240000, nextMouse: t + 200000, nextVeg: t + 120000,
+    nextFox: t + 240000, nextMouse: t + 200000, nextVeg: t + 120000, nextForest: t + 30000,
     stand: { slots: [null, null, null, null], cash: 0 },
     house: { wall: WALL_COLORS[0], floor: FLOOR_COLORS[0], placed: [], storage: { chaise: 1 } },
     q: { active: [], done: [] },
@@ -705,8 +784,23 @@ function migrate(s) {
     if (!ZONES[k] || !o || !Number.isFinite(o.dx) || !Number.isFinite(o.dz)) delete s.layout[k];
   }
   applyLayoutData(s.layout);
+  // une zone déplacée qui toucherait une tête de pont (les ponts ont bougé) revient à sa place d'origine
+  let reLay = false;
+  for (const k in ZONES) if (s.layout[k] && LANDINGS.some(z => overlap(ZONES[k].rect, z, 0.4))) { delete s.layout[k]; reLay = true; }
+  if (reLay) applyLayoutData(s.layout);
+  // mini-îles achetées (avant de vérifier où sont posés les objets : on peut construire dessus)
+  setOwned(s.islands);
+  if (!s.isleVeg || typeof s.isleVeg !== 'object') s.isleVeg = {};
+  if (!Number.isFinite(s.nextForest)) s.nextForest = d.nextForest;
   // le champ a grandi et les ponts ont besoin de place : on pousse ce qui gêne
   clearFixedZones(s.objects);
+  // une île achetée avant cette version reçoit sa végétation (arbres, rochers…), comme une île achetée maintenant
+  for (const I of ISLANDS) {
+    if (!OWNED.has(I.id) || s.isleVeg[I.id]) continue;
+    addVegetationIn(s.objects, isleVegN(I), Math.max(0, ...s.objects.map(o => o.id)) + 1, isleVegTypes(I), I.id);
+    s.isleVeg[I.id] = true;
+    s.nextId = Math.max(s.nextId || 0, Math.max(0, ...s.objects.map(o => o.id)) + 1);
+  }
   if (!hadTools) {
     const tank = s.objects.find(o => o.type === 'tank');
     if (tank) tank.lvl = clamp(1 + Math.round(((s.tankMax || 60) - 60) / 30), 1, 4);
@@ -1154,7 +1248,7 @@ const sun = new THREE.DirectionalLight(0xffe2b8, 2.7); // soleil doré de fin d'
 sun.position.set(22, 24, 14);
 sun.castShadow = true;
 sun.shadow.mapSize.set(MOBILE ? 1024 : 2048, MOBILE ? 1024 : 2048);
-Object.assign(sun.shadow.camera, { left: -32, right: 32, top: 32, bottom: -32, near: 1, far: 90 });
+Object.assign(sun.shadow.camera, { left: -40, right: 40, top: 40, bottom: -40, near: 1, far: 100 }); // toute la grande île
 sun.shadow.camera.updateProjectionMatrix();
 sun.shadow.bias = -0.0005;
 scene.add(sun);
@@ -1434,18 +1528,41 @@ function updateWater() {
   for (const f of isleFoams) f.scale.setScalar(1 + Math.sin(t * 1.6) * 0.025);
   foam.material.opacity = 0.55 + Math.sin(t * 1.6) * 0.2;
 }
+// La grande île est un rectangle aux coins arrondis : on part d'un cylindre (ou d'un anneau) de rayon « base »
+// et on pousse chaque point sur le bord du rectangle, agrandi de ce qui dépasse « base » (talus, plage, écume)
+function roundRectGeo(geo, base) {
+  const p = geo.attributes.position, ring = geo.type === 'RingGeometry';
+  for (let i = 0; i < p.count; i++) {
+    const x = p.getX(i), z = ring ? p.getY(i) : p.getZ(i), r = Math.hypot(x, z);
+    if (r < 1e-6) continue;
+    const [nx, nz] = mainEdge(Math.atan2(z, x), r - base);
+    p.setX(i, nx); if (ring) p.setY(i, nz); else p.setZ(i, nz);
+  }
+  if (!ring) {
+    // textures : le dessus est repeint « à plat » (même échelle partout), le tour suit la longueur du bord
+    const uv = geo.attributes.uv, { radialSegments: n, heightSegments: h } = geo.parameters, torso = (n + 1) * (h + 1);
+    for (let row = 0; row <= h; row++) {
+      let L = 0; const acc = [0];
+      for (let k = 1; k <= n; k++) { const a = row * (n + 1) + k - 1, b = a + 1; L += Math.hypot(p.getX(b) - p.getX(a), p.getZ(b) - p.getZ(a)); acc.push(L); }
+      for (let k = 0; k <= n; k++) uv.setX(row * (n + 1) + k, acc[k] / L);
+    }
+    for (let i = torso; i < p.count; i++) uv.setXY(i, p.getX(i) / (2 * base) + 0.5, p.getZ(i) / (2 * base) + 0.5);
+  }
+  geo.computeVertexNormals();
+  return geo;
+}
 // écume collée au bord de la plage (au-dessus des vagues pour ne pas clignoter)
-const foam = new THREE.Mesh(new THREE.RingGeometry(32.1, 33.4, 64), new THREE.MeshBasicMaterial({ color: 0xffffff, transparent: true, opacity: 0.6, depthWrite: false }));
+const foam = new THREE.Mesh(roundRectGeo(new THREE.RingGeometry(32.1, 33.4, 160), 30), new THREE.MeshBasicMaterial({ color: 0xffffff, transparent: true, opacity: 0.6, depthWrite: false }));
 foam.rotation.x = -Math.PI / 2; foam.position.y = -0.06;
 scene.add(foam);
 const foam0 = foam; // les mini-îles réutilisent ce matériau (même scintillement)
-// plage de sable et prairie (textures dessinées, répétées sur tout le disque)
-scene.add(part(new THREE.CylinderGeometry(32, 33.5, 1.6, 64), [tmat('sand', 0xffffff, [40, 1]), tmat('sand', 0xffffff, [22, 22]), tmat('sand', 0xffffff)], [0, -0.88, 0])); // le haut du sable (-0.08) reste au-dessus des plus hautes vagues (-0.11)
-scene.add(part(new THREE.CylinderGeometry(30, 31.5, 2, 64), [tmat('dirt', 0xb8a88c, [36, 1]), tmat('grass', 0xffffff, [24, 24]), tmat('dirt', 0xffffff)], [0, -1, 0]));
+// plage de sable et prairie (textures dessinées, répétées sur toute l'île)
+scene.add(part(roundRectGeo(new THREE.CylinderGeometry(32, 33.5, 1.6, 160), 30), [tmat('sand', 0xffffff, [52, 1]), tmat('sand', 0xffffff, [21, 21]), tmat('sand', 0xffffff)], [0, -0.88, 0])); // le haut du sable (-0.08) reste au-dessus des plus hautes vagues (-0.11)
+scene.add(part(roundRectGeo(new THREE.CylinderGeometry(30, 31.5, 2, 160), 30), [tmat('dirt', 0xb8a88c, [46, 1]), tmat('grass', 0xffffff, [24, 24]), tmat('dirt', 0xffffff)], [0, -1, 0]));
 // galets sur la plage
-for (let k = 0; k < 26; k++) {
-  const a = Math.random() * Math.PI * 2, r = rand(30.6, 32.6);
-  scene.add(part(new THREE.DodecahedronGeometry(1, 0), [0xbdb6a6, 0xa8a293, 0xd6cfbf][k % 3], [Math.cos(a) * r, -0.12, Math.sin(a) * r], [rand(0.2, 0.5), rand(0.15, 0.3), rand(0.2, 0.45)], [0, Math.random() * 6, 0]));
+for (let k = 0; k < 34; k++) {
+  const [x, z] = mainEdge(Math.random() * Math.PI * 2, rand(0.6, 2.6));
+  scene.add(part(DODE0, [0xbdb6a6, 0xa8a293, 0xd6cfbf][k % 3], [x, -0.12, z], [rand(0.2, 0.5), rand(0.15, 0.3), rand(0.2, 0.45)], [0, Math.random() * 6, 0]));
 }
 // Nuages qui dérivent lentement
 const clouds = [];
@@ -1459,13 +1576,14 @@ function updateClouds(dt) { clouds.forEach(c => { c.position.x += c.userData.v *
 // Herbe : des milliers de petites touffes (une seule géométrie, très léger à afficher)
 // (les touffes évitent le champ et la mare : on les recalcule quand on les déplace)
 const grassSpots = [];
-const grassTufts = new THREE.InstancedMesh(new THREE.ConeGeometry(0.05, 0.32, 3).translate(0, 0.16, 0), new THREE.MeshStandardMaterial({ roughness: 1 }), MOBILE ? 1500 : 2600);
+const grassTufts = new THREE.InstancedMesh(new THREE.ConeGeometry(0.05, 0.32, 3).translate(0, 0.16, 0), new THREE.MeshStandardMaterial({ roughness: 1 }), MOBILE ? 2600 : 4600);
 {
   const N = grassTufts.count, m4 = new THREE.Matrix4(), q = new THREE.Quaternion(), e = new THREE.Euler();
-  for (let k = 0; k < N * 1.5; k++) {
-    const a = Math.random() * Math.PI * 2, r = Math.sqrt(Math.random()) * 29.5;
+  for (let k = 0; grassSpots.length < N * 1.5 && k < N * 6; k++) { // partout sur la grande île (rectangle aux coins arrondis)
+    const x = rand(-MAIN_HX, MAIN_HX), z = rand(-MAIN_HZ, MAIN_HZ);
+    if (!onMain(x, z, -0.1)) continue;
     e.set(rand(-0.25, 0.25), Math.random() * 6, rand(-0.25, 0.25)); q.setFromEuler(e);
-    const s = rand(0.7, 1.5), x = Math.cos(a) * r, z = Math.sin(a) * r;
+    const s = rand(0.7, 1.5);
     grassSpots.push({ x, z, m: new THREE.Matrix4().compose(new THREE.Vector3(x, 0, z), q, new THREE.Vector3(s, s * rand(0.8, 1.4), s)),
       c: new THREE.Color().setHSL(rand(0.2, 0.28), rand(0.4, 0.58), rand(0.1, 0.2)) });
   }
@@ -2014,9 +2132,10 @@ S.objects.forEach(o => safe('build-' + o.type, () => registerObj(o, makeObjGroup
 // Fleurs (décor non sauvegardé)
 const flowerColors = [0xc76a8a, 0xd9c060, 0xf0ece0, 0x8f7ab8, 0xd08a4a]; // fleurs des champs aux tons doux
 const flowers = new THREE.Group(); scene.add(flowers);
-for (let k = 0; k < 90; k++) {
-  const a = Math.random() * Math.PI * 2, r = rand(3, 28);
-  const f = part(G.sph, flowerColors[k % 5], [Math.cos(a) * r, 0.1, Math.sin(a) * r], 0.12);
+for (let k = 0, n = 0; n < 100 && k < 1000; k++) {
+  const x = rand(-MAIN_HX, MAIN_HX), z = rand(-MAIN_HZ, MAIN_HZ);
+  if (!onMain(x, z, 1.4) || Math.hypot(x, z) < 3) continue;
+  const f = part(G.sph, flowerColors[n++ % 5], [x, 0.1, z], 0.12);
   f.castShadow = false; flowers.add(f);
 }
 // une fleur sous un bâtiment, le champ, l'enclos ou la mare ne se voit pas
@@ -2035,14 +2154,19 @@ let pathGrid = null, gridDirty = true;
 function buildGrid() {
   const g = new Uint8Array(GN * GN);
   const rects = S.objects.map(o => { const r = rectOf(o.type, o.x, o.z, o.rot), m = OBJ[o.type].tree ? 0.3 : 0.6; return { x1: r.x1 - m, x2: r.x2 + m, z1: r.z1 - m, z2: r.z2 + m }; });
-  const fixed = [PEN_Z, POND_Z];
   const inside = (x, z, r) => x > r.x1 && x < r.x2 && z > r.z1 && z < r.z2;
-  const lands = ISLANDS.filter(I => S.islands[I.id]).flatMap(I => [
-    { x1: I.x - ISLE_H + 0.5, x2: I.x + ISLE_H - 0.5, z1: I.z - ISLE_H + 0.5, z2: I.z + ISLE_H - 0.5 }, bridgeRect(I)]);
+  // on roule sur la grande île, sur une mini-île achetée et sur son pont
+  const owned = ISLANDS.filter(I => S.islands[I.id]);
+  const lands = owned.flatMap(I => [isleRect(I, 0.5), bridgeRect(I)]);
   for (let j = 0; j < GN; j++) for (let i = 0; i < GN; i++) {
     const x = G0 + i + 0.5, z = G0 + j + 0.5;
-    if (Math.hypot(x, z) > 29.6) { if (!lands.some(r => inside(x, z, r))) g[j * GN + i] = 1; continue; }
-    if (fixed.some(r => inside(x, z, r)) || rects.some(r => inside(x, z, r))) g[j * GN + i] = 1;
+    if (mainDist(x, z) > -0.4 && !lands.some(r => inside(x, z, r))) g[j * GN + i] = 1;
+  }
+  // l'enclos, la mare et tous les objets (sur la grande île comme sur les mini-îles) bloquent le passage
+  for (const r of [PEN_Z, POND_Z, ...rects]) {
+    const i0 = Math.max(0, Math.floor(r.x1 - G0 - 0.5)), i1 = Math.min(GN - 1, Math.ceil(r.x2 - G0 - 0.5));
+    const j0 = Math.max(0, Math.floor(r.z1 - G0 - 0.5)), j1 = Math.min(GN - 1, Math.ceil(r.z2 - G0 - 0.5));
+    for (let j = j0; j <= j1; j++) for (let i = i0; i <= i1; i++) if (inside(G0 + i + 0.5, G0 + j + 0.5, r)) g[j * GN + i] = 1;
   }
   pathGrid = g; gridDirty = false;
 }
@@ -2161,7 +2285,7 @@ for (let i = 0; i < N_PLOTS; i++) {
 }
 
 // =================================================================
-// MINI-ÎLES : carrées, sauvages tant qu'on ne les a pas achetées, puis un champ 8×8 et un pont
+// MINI-ÎLES : carrées, sauvages tant qu'on ne les a pas achetées ; un pont les relie à la ferme (ou à une autre île)
 // =================================================================
 const isleViews = {}, isleFoams = [];
 // carré aux coins arrondis (« squircle ») : on part d'un cylindre et on pousse ses points vers les coins
@@ -2177,36 +2301,40 @@ function squircle(geo, n = 6) {
   return geo;
 }
 {
-  const H = ISLE_H;
-  const sandGeo = squircle(new THREE.CylinderGeometry(H + 1.9, H + 3.2, 1.6, 96));
-  const grassGeo = squircle(new THREE.CylinderGeometry(H, H + 1.2, 2, 96));
-  const foamGeo = squircle(new THREE.RingGeometry(H + 2, H + 3.3, 96));
-  const sandMats = [tmat('sand', 0xffffff, [24, 1]), tmat('sand', 0xffffff, [9, 9]), tmat('sand', 0xffffff)];
-  const grassMats = [tmat('dirt', 0xb8a88c, [22, 1]), tmat('grass', 0xffffff, [9, 9]), tmat('dirt', 0xffffff)];
+  const geoCache = {};
+  const geosOf = H => geoCache[H] || (geoCache[H] = {
+    sand: squircle(new THREE.CylinderGeometry(H + 1.9, H + 3.2, 1.6, 96)),
+    grass: squircle(new THREE.CylinderGeometry(H, H + 1.2, 2, 96)),
+    foam: squircle(new THREE.RingGeometry(H + 2, H + 3.3, 96)),
+    sandMats: [tmat('sand', 0xffffff, [Math.round(24 * H / 11), 1]), tmat('sand', 0xffffff, [Math.round(9 * H / 11), Math.round(9 * H / 11)]), tmat('sand', 0xffffff)],
+    grassMats: [tmat('dirt', 0xb8a88c, [Math.round(22 * H / 11), 1]), tmat('grass', 0xffffff, [Math.round(9 * H / 11), Math.round(9 * H / 11)]), tmat('dirt', 0xffffff)],
+  });
   const tuft = new THREE.ConeGeometry(0.05, 0.32, 3).translate(0, 0.16, 0);
+  const rockC = [0x9d968a, 0x8a8479, 0xb0a99b], bushC = [0x4f6b2a, 0x5d7a32, 0x445f24];
   ISLANDS.forEach(I => {
+    const H = I.H, Gm = geosOf(H), field = I.kind === 'field';
     const land = new THREE.Group();
-    const sand = part(sandGeo, sandMats, [I.x, -0.88, I.z]);
-    const grass = part(grassGeo, grassMats, [I.x, -1, I.z]);
+    const sand = part(Gm.sand, Gm.sandMats, [I.x, -0.88, I.z]);
+    const grass = part(Gm.grass, Gm.grassMats, [I.x, -1, I.z]);
     sand.receiveShadow = grass.receiveShadow = true;
     land.add(sand, grass);
     // écume autour de la plage, comme sur l'île principale
-    const foam = new THREE.Mesh(foamGeo, foam0.material);
+    const foam = new THREE.Mesh(Gm.foam, foam0.material);
     foam.rotation.x = -Math.PI / 2; foam.position.set(I.x, -0.06, I.z);
     scene.add(foam); isleFoams.push(foam);
     // galets sur la plage
-    for (let k = 0; k < 14; k++) {
+    for (let k = 0; k < Math.round(14 * H / 11); k++) {
       const a = Math.random() * Math.PI * 2, r = rand(H + 0.7, H + 2.4), c = Math.cos(a), s = Math.sin(a);
       land.add(part(DODE0, [0xbdb6a6, 0xa8a293, 0xd6cfbf][k % 3], [I.x + r * Math.sign(c) * Math.abs(c) ** (1 / 3), -0.12, I.z + r * Math.sign(s) * Math.abs(s) ** (1 / 3)], [rand(0.2, 0.45), rand(0.15, 0.28), rand(0.2, 0.4)], [0, Math.random() * 6, 0]));
     }
-    // touffes d'herbe autour du champ (pas dessus)
+    // touffes d'herbe (pas sur le champ)
     {
-      const N = MOBILE ? 160 : 300, inst = new THREE.InstancedMesh(tuft, new THREE.MeshStandardMaterial({ roughness: 1 }), N);
+      const N = Math.round((MOBILE ? 160 : 300) * (H / 11) ** 2), inst = new THREE.InstancedMesh(tuft, new THREE.MeshStandardMaterial({ roughness: 1 }), N);
       const m4 = new THREE.Matrix4(), col = new THREE.Color(), q = new THREE.Quaternion(), e = new THREE.Euler();
       let n = 0;
       for (let k = 0; k < N * 4 && n < N; k++) {
         const x = rand(-H + 0.4, H - 0.4), z = rand(-H + 0.4, H - 0.4);
-        if ((Math.abs(x) < 8.3 && Math.abs(z) < 8.3) || Math.abs(x) ** 6 + Math.abs(z) ** 6 > (H - 0.4) ** 6) continue;
+        if ((field && Math.abs(x) < 8.3 && Math.abs(z) < 8.3) || Math.abs(x) ** 6 + Math.abs(z) ** 6 > (H - 0.4) ** 6) continue;
         e.set(rand(-0.25, 0.25), Math.random() * 6, rand(-0.25, 0.25)); q.setFromEuler(e);
         const s = rand(0.7, 1.5);
         m4.compose(new THREE.Vector3(I.x + x, 0, I.z + z), q, new THREE.Vector3(s, s * rand(0.8, 1.4), s));
@@ -2215,44 +2343,65 @@ function squircle(geo, n = 6) {
       inst.count = n; inst.receiveShadow = true; inst.raycast = () => {};
       land.add(inst);
     }
-    // quelques arbres et rochers sur le pourtour (jamais côté pont)
-    const [dx, dz] = I.dir;
-    for (const [a, b] of [[-8.6, -8.6], [8.6, -8.6], [-8.6, 8.6], [8.6, 8.6], [0, 9.3], [9.3, 0], [0, -9.3], [-9.3, 0]]) {
-      if (a * dx + b * dz < -8) continue; // côté ferme : c'est là qu'arrive le pont
+    // côtés où arrivent des ponts (celui de l'île, et ceux des îles qui partent d'ici) : on n'y met rien
+    const sides = [[-I.dir[0], -I.dir[1]], ...ISLANDS.filter(J => J.from === I.id).map(J => J.dir)];
+    const free = (a, b, lim) => sides.every(([sx, sz]) => a * sx + b * sz < lim || Math.abs(a * sz - b * sx) > 3.2);
+    // végétation sauvage tant que l'île n'est pas achetée (ensuite, de vrais arbres et rochers y poussent)
+    const wild = new THREE.Group();
+    const p1 = H - 2.4, p2 = H - 1.7; // arbres et rochers sur le pourtour
+    for (const [a, b] of [[-p1, -p1], [p1, -p1], [-p1, p1], [p1, p1], [0, p2], [p2, 0], [0, -p2], [-p2, 0]]) {
+      if (!free(a, b, H - 4)) continue;
       const t = treeModel(Math.random() < 0.5 ? 'sapin' : 'arbre');
       t.position.set(I.x + a + rand(-0.6, 0.6), 0, I.z + b + rand(-0.6, 0.6)); t.rotation.y = rand(0, 6); t.scale.setScalar(rand(0.8, 1.15));
-      land.add(t);
+      wild.add(t);
     }
     for (let k = 0; k < 7; k++) {
-      const a = rand(0, Math.PI * 2), r = rand(8.4, 10.3);
-      if (Math.cos(a) * dx + Math.sin(a) * dz < -0.8) continue; // pas devant l'arrivée du pont
-      land.add(part(DODE0, [0x9d968a, 0x8a8479, 0xb0a99b][k % 3], [I.x + Math.cos(a) * r, 0.1, I.z + Math.sin(a) * r], [rand(0.3, 0.6), rand(0.25, 0.45), rand(0.3, 0.55)], [0, rand(0, 6), 0]));
+      const a = rand(0, Math.PI * 2), r = rand(H - 2.6, H - 0.7), x = Math.cos(a) * r, z = Math.sin(a) * r;
+      if (!free(x, z, H - 5)) continue;
+      wild.add(part(DODE0, rockC[k % 3], [I.x + x, 0.1, I.z + z], [rand(0.3, 0.6), rand(0.25, 0.45), rand(0.3, 0.55)], [0, rand(0, 6), 0]));
     }
-    scene.add(clickable(land, 'island', { isle: I.id }));
-    // végétation sauvage là où sera le champ
-    const wild = new THREE.Group();
-    for (let k = 0; k < 26; k++) {
-      const x = I.x + rand(-7, 7), z = I.z + rand(-7, 7);
-      wild.add(k % 3 ? part(G.sph, [0x4f6b2a, 0x5d7a32, 0x445f24][k % 3], [x, 0.25, z], [rand(0.5, 0.9), rand(0.35, 0.6), rand(0.5, 0.9)])
-                     : part(G.cone, 0x8a9a4a, [x, 0.45, z], [0.12, 0.9, 0.12]));
+    if (I.kind === 'forest') {
+      // une vraie forêt : des arbres partout (décor : les vrais arbres poussent à l'achat)
+      const spots = [];
+      for (let k = 0; k < 200 && spots.length < (MOBILE ? 12 : 18); k++) {
+        const x = rand(-H + 2, H - 2), z = rand(-H + 2, H - 2);
+        if (!free(x, z, H - 5) || spots.some(([u, v]) => Math.hypot(u - x, v - z) < 3)) continue;
+        spots.push([x, z]);
+        const t = treeModel(Math.random() < 0.55 ? 'sapin' : 'arbre');
+        t.position.set(I.x + x, 0, I.z + z); t.rotation.y = rand(0, 6); t.scale.setScalar(rand(0.85, 1.25));
+        wild.add(t);
+      }
+    } else {
+      // buissons (là où sera le champ, ou un peu partout sur une île à construire)
+      const n = field ? 26 : 12, w = field ? 7 : H - 3;
+      for (let k = 0; k < n; k++) {
+        const x = rand(-w, w), z = rand(-w, w);
+        if (!field && !free(x, z, H - 5)) continue;
+        wild.add(k % 3 ? part(G.sph, bushC[k % 3], [I.x + x, 0.25, I.z + z], [rand(0.5, 0.9), rand(0.35, 0.6), rand(0.5, 0.9)])
+                       : field ? part(G.cone, 0x8a9a4a, [I.x + x, 0.45, I.z + z], [0.12, 0.9, 0.12])
+                               : part(DODE0, rockC[k % 3], [I.x + x, 0.1, I.z + z], [rand(0.4, 0.8), rand(0.3, 0.55), rand(0.4, 0.7)], [0, rand(0, 6), 0]));
+      }
     }
     land.add(wild);
-    // panneau « à vendre »
+    // panneau « à vendre », du côté d'où l'on arrive
+    const [dx, dz] = I.dir;
     const sign = grp(tb('plank', 0x5a4028, [0.16, 2.2, 0.16], [0, 1.1, 0]), tb('plank', 0x8a6440, [1.6, 0.9, 0.1], [0, 1.9, 0.1]));
-    sign.position.set(I.x - dx * 8, 0, I.z - dz * 8); sign.rotation.y = Math.atan2(-dx, -dz);
-    const tag = makeSprite('🏝️', 2.2); tag.position.set(I.x, 3.4, I.z);
+    sign.position.set(I.x - dx * (H - 3) + (dx ? 0 : 2.4), 0, I.z - dz * (H - 3) + (dz ? 0 : 2.4)); sign.rotation.y = Math.atan2(-dx, -dz);
+    const tag = makeSprite(I.kind === 'forest' ? '🌲' : I.kind === 'build' ? '🏗️' : '🏝️', 2.2); tag.position.set(I.x, 3.4, I.z);
     land.add(sign, tag);
+    scene.add(clickable(land, 'island', { isle: I.id }));
     // Le pont : neuf (planche par planche) quand l'île est achetée, en ruine avant.
-    const B = bridgeRect(I), r0 = 29, len = (ISLE_D - ISLE_H + 0.8) - r0, r1 = r0 + len, along = !!dx;
-    const at = (r, s) => along ? [dx * r, s] : [s, dz * r]; // r : distance le long du pont, s : de côté
+    // r = distance le long du pont depuis le centre de l'île de départ (de r0, sur sa plage, à r1, sur celle de la mini-île)
+    const r0 = I.r0, r1 = I.r1, len = r1 - r0, along = I.along;
+    const at = (r, s) => bridgeAt(I, r, s); // r : le long du pont, s : de côté
     const ry = along ? 0 : Math.PI / 2; // les planches en travers du pont
     const plankAt = (g, r, s, w, y, kind = 'plank', color = 0x8a6440, size = [0.42, 0.12, w]) => {
       const [x, z] = at(r, s), m = tb(kind, color, size, [x, y, z], [0, ry, 0]); g.add(m); return m;
     };
-    // tête de pont sur la grande île : un bout de chemin et deux bornes de pierre
+    // tête de pont sur l'île de départ : un bout de chemin et deux bornes de pierre
     const head = new THREE.Group();
-    { const [x, z] = at(28.3, 0); head.add(tb('dirt', 0xf0e6d0, along ? [3.6, 0.03, 2.8] : [2.8, 0.03, 3.6], [x, 0.016, z])); }
-    for (const s of [-1.75, 1.75]) { const [x, z] = at(29.3, s); head.add(part(G.cyl, tmat('stone', 0xa49b8a, [2, 1]), [x, 0.3, z], [0.22, 0.6, 0.22])); }
+    { const [x, z] = at(r0 - 0.7, 0); head.add(tb('dirt', 0xf0e6d0, along ? [3.6, 0.03, 2.8] : [2.8, 0.03, 3.6], [x, 0.016, z])); }
+    for (const s of [-1.75, 1.75]) { const [x, z] = at(r0 + 0.3, s); head.add(part(G.cyl, tmat('stone', 0xa49b8a, [2, 1]), [x, 0.3, z], [0.22, 0.6, 0.22])); }
     scene.add(head);
     // pont neuf : pieux, poutres, planches (chacune garde sa distance r pour l'animation de construction)
     const bridge = new THREE.Group(), parts = [];
@@ -2276,15 +2425,15 @@ function squircle(geo, n = 6) {
       ruin.add(tb('plank', 0x3e3226, [0.24, h, 0.24], [px, top - h / 2, pz], [rand(-0.25, 0.25), 0, rand(-0.25, 0.25)]));
     }
     // ce qui tient encore aux deux bouts : posé sur la plage, puis cassé au-dessus de l'eau
-    // (la plage de la grande île s'arrête vers r = 33, celle de la mini-île commence vers r = 36)
-    for (const [ra, rb, wet] of [[r0, 35.2, r => clamp((r - 32.6) / 2.4, 0, 1)], [33.8, r1, r => clamp((36.4 - r) / 2.4, 0, 1)]]) {
+    // (la plage de départ s'arrête vers r0 + 3,6, celle de la mini-île commence vers r1 - 3,4)
+    for (const [ra, rb, wet] of [[r0, r1 - 4.6, r => clamp((r - (r0 + 3.6)) / 2.4, 0, 1)], [r0 + 4.8, r1, r => clamp((r1 - 3.4 - r) / 2.4, 0, 1)]]) {
       for (let r = ra + 0.22; r < rb; r += 0.46) {
         const far = wet(r); // 0 : sur le sable, 1 : au bout, cassé
         if (Math.random() < 0.08 + far * 0.35) continue;
         const m = plankAt(ruin, r, rand(-0.4, 0.4) * far, 3.2 - far * rand(0.4, 1.8), 0.0 - far * 0.32, 'plank', [0x6e5238, 0x5e4630][Math.random() < 0.5 ? 0 : 1]);
         m.rotation.set(rand(-0.06, 0.06) + rand(-0.15, 0.15) * far, ry + rand(-0.05, 0.05) + rand(-0.2, 0.2) * far, rand(-0.06, 0.06) + rand(-0.2, 0.2) * far);
       }
-      const end = ra === r0 ? 1 : -1, rr = end > 0 ? 33.6 : 35.4; // morceau de rambarde qui pend vers l'eau
+      const end = ra === r0 ? 1 : -1, rr = end > 0 ? r0 + 4.6 : r1 - 4.4; // morceau de rambarde qui pend vers l'eau
       for (const s of [-1.5, 1.5]) {
         if (Math.random() < 0.4) continue;
         const [x, z] = at(rr, s), rail = tb('plank', 0x4a3a2a, along ? [2.2, 0.1, 0.12] : [0.12, 0.1, 2.2], [x, 0.25, z]);
@@ -2297,7 +2446,7 @@ function squircle(geo, n = 6) {
       m.rotation.y = rand(0, Math.PI); m.castShadow = false;
     }
     scene.add(ruin);
-    isleViews[I.id] = { land, wild, sign, tag, bridge, ruin, parts, B, build: 1 };
+    isleViews[I.id] = { land, wild, sign, tag, bridge, ruin, parts, B: bridgeRect(I), build: 1, r0, len };
   });
 }
 function refreshIslands() {
@@ -2308,14 +2457,14 @@ function refreshIslands() {
   });
 }
 refreshIslands();
-// construction du pont après l'achat : les pieux, puis les planches, posées d'un bout à l'autre
+// construction du pont après l'achat : les pieux, puis les planches, posées d'un bout à l'autre (depuis l'île de départ)
 function updateBridges(dt) {
   for (const id in isleViews) {
     const v = isleViews[id];
     if (v.build >= 1) continue;
     v.build = Math.min(1, v.build + dt / 3);
     v.ruin.visible = v.build < 0.15;
-    const front = 29 + (v.build * 1.15) * 11;
+    const front = v.r0 + v.build * 1.15 * v.len;
     for (const m of v.parts) {
       const k = clamp((front - m.userData.r) / 1.2, 0, 1); // 0 : pas encore posée, 1 : en place
       m.visible = k > 0;
@@ -2324,45 +2473,78 @@ function updateBridges(dt) {
     if (v.build >= 1) for (const m of v.parts) { m.visible = true; m.position.y = m.userData.y; }
   }
 }
+// fait pousser de la végétation (arbres, rochers…) dans une région : 'main' ou une mini-île achetée
+function growVeg(n, types, region) {
+  const excl = moving ? [{ id: -99, type: moving.type, x: moving.x, z: moving.z, rot: moving.rot }] : [];
+  const added = addVegetationIn([...S.objects, ...excl], n, S.nextId, types, region);
+  added.forEach(o => {
+    S.objects.push(o); S.nextId = o.id + 1;
+    const g = makeObjGroup(o); registerObj(o, g);
+    g.userData.grow = 0; g.scale.setScalar(0.01);
+  });
+  if (added.length) gridDirty = true;
+  return added;
+}
+// il faut d'abord posséder l'île d'où part le pont
+const parentMissing = I => I.from !== 'main' && !S.islands[I.from];
+const ISLE_TXT = {
+  field: 'Un champ de 8×8 parcelles, relié par un pont',
+  forest: 'Une forêt : des arbres à couper qui repoussent',
+  build: 'Une grande île libre pour construire',
+};
+const isleIcon = I => I.kind === 'forest' ? '🌲' : I.kind === 'build' ? '🏗️' : '🏝️';
 function buyIsland(id) {
-  const I = ISLANDS.find(x => x.id === id);
+  const I = ISLE[id];
   if (!I || S.islands[id]) return false;
+  if (parentMissing(I)) { toast(`🔒 Achète d'abord l'${ISLE[I.from].name}`); return false; }
   if (S.level < I.level) { toast(`🔒 ${I.name} : niveau ${I.level} requis`); return false; }
   if (S.coins < I.price) { toast('Pas assez de pièces !'); return false; }
-  S.coins -= I.price; S.islands[id] = true;
+  S.coins -= I.price; S.islands[id] = true; OWNED.add(id);
   // 4 parcelles déjà labourées au centre ; les autres s'achètent comme sur la ferme
   const f = FIELDS.findIndex(F => F.isle === id);
-  for (const r of [3, 4]) for (const c of [3, 4]) S.plots[plotIdx(f, r, c)].unlocked = true;
-  gridDirty = true; refreshIslands();
+  if (f > 0) for (const r of [3, 4]) for (const c of [3, 4]) S.plots[plotIdx(f, r, c)].unlocked = true;
+  // de vrais arbres et rochers remplacent le décor sauvage (toute une forêt sur l'Île de la Forêt)
+  if (!S.isleVeg[id]) { growVeg(isleVegN(I), isleVegTypes(I), id); S.isleVeg[id] = true; }
+  if (I.kind === 'forest') S.nextForest = now() + 30000;
+  gridDirty = true; refreshIslands(); refreshFlowers();
   isleViews[id].build = 0; // les ouvriers reconstruisent le pont sous tes yeux
-  camFarm.target.set(I.x * 0.62, 0, I.z * 0.62);
-  toast(`🏝️ ${I.name} est à toi ! Le pont est reconstruit 🔨`);
+  const [cx, cz] = bridgeAt(I, (I.r0 + I.r1) / 2);
+  camFarm.target.set(cx, 0, cz);
+  toast(`${isleIcon(I)} ${I.name} est à toi ! Le pont est reconstruit 🔨`);
   changed();
   return true;
 }
 function islandTap(id) {
-  const I = ISLANDS.find(x => x.id === id);
-  if (S.islands[id]) return toast(`🏝️ ${I.name} : touche une parcelle pour la cultiver.`);
-  const lock = S.level < I.level;
-  openModal(`🏝️ ${I.name}`, `<p>Une île sauvage avec la place pour un champ de <b>8×8 parcelles</b>. En l'achetant, un <b>pont</b> la relie à ta ferme et 4 parcelles sont déjà prêtes.</p>
-    <p style="font-size:14px">Le tracteur, la charrette et la moissonneuse y vont par le pont. Dans le plan des semis, choisis l'île en haut.</p>
-    <button class="btn big" data-isle="${id}" ${lock || S.coins < I.price ? 'disabled' : ''}>${lock ? '🔒 Niveau ' + I.level : 'Acheter : ' + I.price + ' 🪙'}</button>`,
+  const I = ISLE[id];
+  if (S.islands[id]) return toast(I.kind === 'field' ? `🏝️ ${I.name} : touche une parcelle pour la cultiver.`
+    : I.kind === 'forest' ? `🌲 ${I.name} : les arbres repoussent tout seuls. Coupe-les pour le bois 🪵 !`
+    : `🏗️ ${I.name} : construis ce que tu veux ici (Boutique → Bâtiments ou Déco).`);
+  const lock = S.level < I.level, miss = parentMissing(I);
+  const txt = I.kind === 'field'
+    ? `<p>Une île sauvage avec la place pour un champ de <b>8×8 parcelles</b>. En l'achetant, un <b>pont</b> la relie à ${isleName(I.from)} et 4 parcelles sont déjà prêtes.</p>
+    <p style="font-size:14px">Le tracteur, la charrette et la moissonneuse y vont par le pont. Dans le plan des semis, choisis l'île en haut. Tu peux aussi construire autour du champ.</p>`
+    : I.kind === 'forest'
+    ? `<p>Une île couverte de <b>forêt</b> : plein d'arbres à couper pour avoir du bois 🪵, et ils <b>repoussent tout seuls</b>. Un <b>pont</b> la relie à ${isleName(I.from)}.</p>
+    <p style="font-size:14px">Tu peux aussi y construire des bâtiments.</p>`
+    : `<p>Une grande île libre pour <b>construire</b> tes bâtiments et ta déco. Un <b>pont</b> la relie à ${isleName(I.from)}.</p>`;
+  openModal(`${isleIcon(I)} ${I.name}`, txt + `
+    <button class="btn big" data-isle="${id}" ${miss || lock || S.coins < I.price ? 'disabled' : ''}>${miss ? `🔒 Achète d'abord l'${ISLE[I.from].name}` : lock ? '🔒 Niveau ' + I.level : 'Acheter : ' + I.price + ' 🪙'}</button>`,
     d => { if (d.isle && buyIsland(d.isle)) closeModal(); });
 }
 const islandRows = () => '<h3>🏝️ Mini-îles</h3>' + ISLANDS.map(I => {
-  const own = !!S.islands[I.id], lock = S.level < I.level;
-  return `<div class="row ${lock && !own ? 'locked' : ''}"><div class="ico">🏝️</div><div class="info"><div class="name">${I.name}</div><div class="sub">Un champ de 8×8 parcelles, relié par un pont</div></div>
-    <button class="btn" data-isle="${I.id}" ${own || lock || S.coins < I.price ? 'disabled' : ''}>${own ? 'Achetée ✅' : lock ? 'Niv ' + I.level : I.price + ' 🪙'}</button></div>`;
+  const own = !!S.islands[I.id], lock = S.level < I.level, miss = !own && parentMissing(I);
+  return `<div class="row ${(lock || miss) && !own ? 'locked' : ''}"><div class="ico">${isleIcon(I)}</div><div class="info"><div class="name">${I.name}</div><div class="sub">${miss ? `🔒 Achète d'abord l'${ISLE[I.from].name}` : ISLE_TXT[I.kind]}</div></div>
+    <button class="btn" data-isle="${I.id}" ${own || lock || miss || S.coins < I.price ? 'disabled' : ''}>${own ? 'Achetée ✅' : miss ? '🔒' : lock ? 'Niv ' + I.level : I.price + ' 🪙'}</button></div>`;
 }).join('');
 // la caméra peut aller voir les îles (et les ponts), mais pas se perdre en mer
 function clampFarmTarget(v) {
-  const d = Math.hypot(v.x, v.z);
-  if (d <= 24) return;
-  let best = [v.x * 24 / d, v.z * 24 / d];
+  const hx = MAIN_HX - 6, hz = MAIN_HZ - 6;
+  if (Math.abs(v.x) <= hx && Math.abs(v.z) <= hz) return;
+  let best = [clamp(v.x, -hx, hx), clamp(v.z, -hz, hz)];
   const near = (x, z) => { if (Math.hypot(x - v.x, z - v.z) < Math.hypot(best[0] - v.x, best[1] - v.z)) best = [x, z]; };
   for (const I of ISLANDS) {
-    near(clamp(v.x, I.x - 9, I.x + 9), clamp(v.z, I.z - 9, I.z + 9));
-    const C = axisRect(I, 20, ISLE_D, 3);
+    near(clamp(v.x, I.x - I.H + 2, I.x + I.H - 2), clamp(v.z, I.z - I.H + 2, I.z + I.H - 2));
+    const C = axisRect(I, I.r0 - 9, I.e1 + I.H, 3);
     near(clamp(v.x, C.x1, C.x2), clamp(v.z, C.z1, C.z2));
   }
   v.x = best[0]; v.z = best[1];
@@ -4888,7 +5070,7 @@ function petWanderPoint(kind) {
     let x, z;
     if (kind === 'dog') { x = PEN.x + rand(-7.5, 7.5); z = PEN.z + rand(-6.5, 6.5); }
     else { const d = doorOf('barn') || (objOf('house') ? [objOf('house').x, objOf('house').z + 4] : [0, 8]); x = d[0] + rand(-3, 3); z = d[1] + rand(-1, 3); }
-    if (Math.hypot(x, z) < 26 && !insideRect(x, z, PEN_Z, 0.5) && !insideRect(x, z, FIELD_Z) && !insideRect(x, z, POND_Z)) return [x, z];
+    if (onMain(x, z, 3.4) && !insideRect(x, z, PEN_Z, 0.5) && !insideRect(x, z, FIELD_Z) && !insideRect(x, z, POND_Z)) return [x, z];
   }
   return [PEN.x - 6, PEN.z];
 }
@@ -4925,7 +5107,7 @@ function buyPet(kind) {
 // --- Renard ---
 function spawnFox() {
   if (critters.fox || !S.animals.length) return;
-  const a = Math.random() * Math.PI * 2, start = [Math.cos(a) * 26.5, Math.sin(a) * 26.5];
+  const a = Math.random() * Math.PI * 2, start = mainEdge(a, -3.5); // arrive du bord de la grande île
   const target = [clamp(start[0], PEN_Z.x1 - 0.5, PEN_Z.x2 + 0.5), clamp(start[1], PEN_Z.z1 - 0.5, PEN_Z.z2 + 0.5)];
   const m = foxModel();
   m.group.position.set(start[0], 0, start[1]);
@@ -5056,24 +5238,24 @@ function collectHamster(o) {
   changed();
 }
 // --- La nature repousse toute seule ---
+const isWoodTree = o => o.type === 'arbre' || o.type === 'sapin';
 function regrowTick() {
+  // la forêt de l'Île de la Forêt : un arbre de plus toutes les 30 s, jusqu'à 28
+  const F = ISLE.foret;
+  if (F && S.islands.foret && now() >= S.nextForest) {
+    S.nextForest = now() + 30000;
+    if (S.objects.filter(o => isWoodTree(o) && inIsle(F, o.x, o.z)).length < 28) growVeg(1, ['arbre', 'sapin'], 'foret');
+  }
   if (now() < S.nextVeg) return;
   S.nextVeg = now() + 90000;
-  const wild = S.objects.filter(o => OBJ[o.type].natural).length;
-  const trees = S.objects.filter(o => (o.type === 'arbre' || o.type === 'sapin') && !o.bought).length;
+  // (sur la grande île seulement)
+  const mine = S.objects.filter(o => OBJ[o.type] && mainDist(o.x, o.z) < 0);
+  const wild = mine.filter(o => OBJ[o.type].natural).length;
+  const trees = mine.filter(o => isWoodTree(o) && !o.bought).length;
   let types = null;
   if (wild < VEG_MAX) types = VEG_TYPES;
   if (trees < 20 && Math.random() < 0.35) types = ['arbre', 'sapin'];
-  if (!types) return;
-  const excl = moving ? [{ id: -99, type: moving.type, x: moving.x, z: moving.z, rot: moving.rot }] : [];
-  const list = [...S.objects, ...excl];
-  const added = addVegetation(list, 1, S.nextId, types);
-  added.forEach(o => {
-    S.objects.push(o); S.nextId = o.id + 1;
-    const g = makeObjGroup(o); registerObj(o, g);
-    g.userData.grow = 0; g.scale.setScalar(0.01);
-  });
-  if (added.length) gridDirty = true;
+  if (types) growVeg(1, types, 'main');
 }
 // --- Papillons ---
 const butterflies = [];
@@ -5143,6 +5325,7 @@ window.ferme = { fps, room, zoneFits, edRot, edMove, edDel, startZoneMove, getMo
   toggleBuild, objMenu, startMove, startNewPlacement, moveGhostTo, commitMove, cancelMove, gather, rotateObj,
   openProd, startJob, collectProd, pickApples, openShop, openGarage, openQuests, tap,
   upgradeObj, upgradeTool, upgradeVehicle, buyPet, spawnFox, spawnMouse, regrowTick, critters, grantVehicle,
+  buyIsland, islandTap, ISLANDS, ISLE, OWNED, onMain, mainDist, canPlace, growVeg, clampFarmTarget,
   get moving() { return moving; }, get buildMode() { return buildMode; },
   screenOf(x, y, z) { const v = new THREE.Vector3(x, y, z).project(camera); return [(v.x + 1) / 2 * innerWidth, (1 - v.y) / 2 * innerHeight]; },
 };
