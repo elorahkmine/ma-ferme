@@ -51,6 +51,21 @@
     background: radial-gradient(circle at 34% 30%, #fffbe0 0 7%, #ffe36a 20%, #f5be2b 52%, #d8961a 76%, #b0700c 100%);
     box-shadow: inset 0 0 0 .07em #a8680a, inset 0 0 0 .12em #ffd75e, 0 .04em .08em rgba(0,0,0,.35); }
   i.coin::after { content: ''; position: absolute; left: 30%; top: 30%; width: 40%; height: 40%; border-radius: 50%; box-shadow: inset .035em .045em 0 rgba(255,250,210,.85), inset -.035em -.045em 0 rgba(150,92,8,.75); }
+  /* le compteur de pièces réagit à chaque gain ou dépense */
+  #coinRi { transform-origin: 50% 55%; }
+  #coinRi.up { animation: coinUp .6s ease-out; }
+  #coinRi.down { animation: coinDown .5s ease-out; }
+  #coinRi.up i.coin { animation: coinSpin .6s ease-out; }
+  @keyframes coinUp { 0% { transform: scale(1); } 35% { transform: scale(1.14); color: #1f7a2c; } 100% { transform: scale(1); } }
+  @keyframes coinDown { 0% { transform: translateX(0); } 20% { transform: translateX(-3px); color: #b3261e; } 40% { transform: translateX(3px); color: #b3261e; } 60% { transform: translateX(-2px); } 100% { transform: translateX(0); } }
+  @keyframes coinSpin { from { transform: rotateY(0); } to { transform: rotateY(360deg); } }
+  .cdelta { position: fixed; z-index: 21; pointer-events: none; font-weight: 900; font-size: 16px; padding: 1px 8px; border-radius: 10px; white-space: nowrap; transform: translate(-50%, 0); animation: cdelta 1.4s ease-out forwards; box-shadow: 0 2px 6px #0004; }
+  .cdelta.up { background: #e3f6d8; color: #1f6b28; border: 2px solid #5aa548; }
+  .cdelta.down { background: #fbe1dc; color: #a3241b; border: 2px solid #d0675c; }
+  @keyframes cdelta { 0% { opacity: 0; transform: translate(-50%, -6px) scale(.7); } 15% { opacity: 1; transform: translate(-50%, 4px) scale(1.1); } 30% { transform: translate(-50%, 4px) scale(1); } 75% { opacity: 1; } 100% { opacity: 0; transform: translate(-50%, 22px); } }
+  i.coin.flyc { position: fixed; z-index: 22; pointer-events: none; font-size: 22px; margin: -11px 0 0 -11px; left: 0; top: 0; will-change: transform, opacity; }
+  /* léger assombrissement des bords de l'écran (comme un objectif photo) */
+  #vignette { position: fixed; inset: 0; pointer-events: none; z-index: 0; background: radial-gradient(ellipse 120% 100% at 50% 45%, transparent 55%, rgba(25, 30, 20, .26) 100%); }
 
   /* ruban des ressources (en haut au centre) */
   #ribbonWrap { position: fixed; top: var(--sT); left: calc(var(--sL) + var(--rb) + 8px); right: var(--sR); display: flex; justify-content: center; pointer-events: none; z-index: 4; }
@@ -211,8 +226,8 @@
   #toast { position: fixed; left: 50%; bottom: calc(var(--sB) + var(--rb) + 40px); transform: translateX(-50%) translateY(20px); background: rgba(35, 64, 74, .92); color: #fff; border: 2px solid var(--teal); padding: 9px 18px; border-radius: 22px; font-weight: 700; font-size: 15.5px; box-shadow: 0 6px 14px #0005; opacity: 0; transition: all .25s; pointer-events: none; text-align: center; max-width: 90vw; z-index: 20; }
   #toast.show { opacity: 1; transform: translateX(-50%) translateY(0); }
 
-  .float { position: fixed; transform: translate(-50%, -50%); font-weight: 900; font-size: 19px; color: #fbf1d8; text-shadow: 0 2px 0 #3a2410, 0 0 6px #3a2410; pointer-events: none; animation: rise 1.3s ease-out forwards; white-space: nowrap; }
-  @keyframes rise { to { transform: translate(-50%, -160%); opacity: 0; } }
+  .float { position: fixed; transform: translate(-50%, -50%); font-weight: 900; font-size: 19px; color: #fbf1d8; text-shadow: 0 2px 0 #3a2410, 0 0 6px #3a2410; pointer-events: none; animation: rise 1.4s cubic-bezier(.2, .7, .3, 1) forwards; white-space: nowrap; z-index: 3; }
+  @keyframes rise { 0% { transform: translate(-50%, -30%) scale(.5); opacity: 0; } 14% { transform: translate(-50%, -60%) scale(1.18); opacity: 1; } 26% { transform: translate(-50%, -70%) scale(1); } 70% { opacity: 1; } 100% { transform: translate(-50%, -190%) scale(.95); opacity: 0; } }
 </style>
 </head>
 <body>
@@ -221,7 +236,7 @@
 
 <!-- ruban des ressources : pièces, niveau, eau, aliment, bois, pierre + ce que tu possèdes -->
 <div id="ribbonWrap"><div id="ribbon" class="hud">
-  <div class="ri"><i class="coin"></i><span id="coins">0</span></div>
+  <div class="ri" id="coinRi"><i class="coin"></i><span id="coins">0</span></div>
   <div class="ri lvl sep"><span class="star"><b id="level">1</b></span><div class="xpbar"><div id="xpfill"></div></div><span id="xptext"></span></div>
   <div class="ri sep">💧<span id="water"></span></div>
   <div class="ri">🥣<span id="feed"></span></div>
@@ -574,6 +589,10 @@ const FERME_LANG = [
 ["Caisse : {}", "Till: {}", "Caixa: {}"],
 ["Des clients achètent tes produits.", "Customers buy your goods.", "Os clientes compram os teus produtos."],
 ["Les clients achètent même quand tu ne joues pas.", "Customers buy even when you're not playing.", "Os clientes compram mesmo quando não estás a jogar."],
+["Les clients paient directement", "Customers pay you directly", "Os clientes pagam-te diretamente"],
+["Chaque vente arrive tout de suite dans ta bourse, même quand tu ne joues pas.", "Every sale goes straight into your purse, even when you're not playing.", "Cada venda vai logo para a tua bolsa, mesmo quando não estás a jogar."],
+["Vendu ! +{}", "Sold! +{}", "Vendido! +{}"],
+["{} vendus +{}", "{} sold +{}", "{} vendidos +{}"],
 ["Plus c'est cher, plus les clients mettent du temps à acheter. (10 max par étal)", "The pricier it is, the longer customers take to buy. (10 max per stall)", "Quanto mais caro, mais tempo os clientes demoram a comprar. (10 no máx. por banca)"],
 ["pièce · prochain client dans {}", "coin · next customer in {}", "moeda · próximo cliente em {}"],
 ["Clients au rythme normal", "Customers at normal pace", "Clientes ao ritmo normal"],
@@ -2255,6 +2274,7 @@ renderer.toneMapping = THREE.ACESFilmicToneMapping; // couleurs plus naturelles
 renderer.toneMappingExposure = 1.05;
 document.body.prepend(renderer.domElement);
 const canvas = renderer.domElement;
+{ const v = document.createElement('div'); v.id = 'vignette'; canvas.after(v); }
 
 const scene = new THREE.Scene();
 const HORIZON = 0xd9e2df; // horizon un peu brumeux, comme une campagne d'autrefois
@@ -2272,7 +2292,21 @@ const sky = new THREE.Mesh(new THREE.SphereGeometry(300, 32, 16), new THREE.Shad
 }));
 scene.add(sky);
 
-scene.add(new THREE.HemisphereLight(0xe2ebf2, 0x5e5236, 0.9));
+// Lumière du ciel : une petite image du ciel (et du sol) éclaire tout et se reflète sur l'eau, les toits, le métal.
+// Calculée une seule fois au démarrage, elle donne des ombres douces et des reflets naturels.
+{
+  const envScene = new THREE.Scene();
+  const envSky = new THREE.Mesh(new THREE.SphereGeometry(10, 32, 16), sky.material.clone());
+  const U = envSky.material.uniforms;
+  U.top.value.multiplyScalar(0.62); U.mid.value.multiplyScalar(0.62); U.bottom.value.multiplyScalar(0.62); U.sunCol.value.multiplyScalar(1.6);
+  envScene.add(envSky);
+  const envGround = new THREE.Mesh(new THREE.CircleGeometry(9.5, 24).rotateX(-Math.PI / 2), new THREE.MeshBasicMaterial({ color: 0x3f4a2c }));
+  envGround.position.y = -0.4; envScene.add(envGround);
+  const pm = new THREE.PMREMGenerator(renderer);
+  scene.environment = pm.fromScene(envScene, 0.02).texture;
+  pm.dispose(); envSky.geometry.dispose(); envGround.geometry.dispose();
+}
+scene.add(new THREE.HemisphereLight(0xe2ebf2, 0x5e5236, 0.5));
 const sun = new THREE.DirectionalLight(0xffe2b8, 2.7); // soleil doré de fin d'après-midi, ombres plus longues
 sun.position.set(22, 24, 14);
 sun.castShadow = true;
@@ -2280,6 +2314,7 @@ sun.shadow.mapSize.set(MOBILE ? 1024 : 2048, MOBILE ? 1024 : 2048);
 Object.assign(sun.shadow.camera, { left: -40, right: 40, top: 40, bottom: -40, near: 1, far: 100 }); // toute la grande île
 sun.shadow.camera.updateProjectionMatrix();
 sun.shadow.bias = -0.0005;
+sun.shadow.normalBias = 0.025; // pas de rayures d'ombre sur les toits penchés
 scene.add(sun, sun.target);
 // La zone d'ombres suit la caméra (îles lointaines comprises). On l'aligne sur les pixels de la carte d'ombres
 // pour que les ombres ne « grésillent » pas quand on fait glisser la vue.
@@ -2671,8 +2706,12 @@ const grassSpots = [];
 const grassMat = new THREE.MeshStandardMaterial({ roughness: 1 });
 grassMat.onBeforeCompile = sh => {
   sh.uniforms.uTime = TIME_U;
-  sh.vertexShader = 'uniform float uTime;\n' + sh.vertexShader.replace('#include <project_vertex>',
-    `vec4 mvPosition = vec4(transformed, 1.0);
+  // touffe plus sombre au pied (à l'ombre des autres brins), plus claire et dorée au bout
+  sh.fragmentShader = 'varying float vGH;\n' + sh.fragmentShader.replace('#include <color_fragment>',
+    '#include <color_fragment>\n    diffuseColor.rgb *= mix(0.5, 1.22, vGH); diffuseColor.rgb += vec3(0.035, 0.03, 0.0) * vGH * vGH;');
+  sh.vertexShader = 'uniform float uTime;\nvarying float vGH;\n' + sh.vertexShader.replace('#include <project_vertex>',
+    `vGH = clamp(transformed.y / 0.32, 0.0, 1.0);
+    vec4 mvPosition = vec4(transformed, 1.0);
     #ifdef USE_INSTANCING
       mvPosition = instanceMatrix * mvPosition;
     #endif
@@ -4068,6 +4107,7 @@ const vehObjs = {};
 function spawnVehicle(id) {
   const m = vehicleModel(id), [hx, hz] = homeOf(id);
   m.group.position.set(hx, 0, hz);
+  m.group.rotation.order = 'YXZ'; // tangage et roulis dans l'axe du véhicule (suspension, virages)
   m.group.rotation.y = garageObj().rot * Math.PI / 2;
   scene.add(clickable(m.group, 'vehicle', { id }));
   vehObjs[id] = { ...m, busy: false, steps: [], si: 0, timer: null, status: null };
@@ -4283,6 +4323,10 @@ function tripApples(pref) {
 function updateVehicle(id, dt) {
   const o = vehObjs[id], g = o.group, v = S.vehicles[id];
   if (o.reel) o.reel.rotation.x += dt * (o.busy ? 6 : 0);
+  if (!o.busy || !(o.steps[o.si] && o.steps[o.si].to)) { // à l'arrêt : la caisse se stabilise
+    const k = Math.max(0, 1 - dt * 6);
+    g.rotation.x *= k; g.rotation.z *= k;
+  }
   if (!o.busy) {
     g.rotation.y = lerpAngle(g.rotation.y, garageObj().rot * Math.PI / 2, Math.min(1, dt * 3));
     o.marker.visible = v.faults.length > 0;
@@ -4305,8 +4349,19 @@ function updateVehicle(id, dt) {
       else {
         const step = Math.min(d, vehSpeed(id) * dt);
         g.position.x += dx / d * step; g.position.z += dz / d * step;
+        const ry0 = g.rotation.y;
         g.rotation.y = lerpAngle(g.rotation.y, Math.atan2(dx, dz), Math.min(1, dt * 8));
         o.wheels.forEach(w => { w.rotation.x += step / 0.45; });
+        // suspension : petits cahots sur le chemin, et le véhicule penche dans les virages
+        o.bp = (o.bp || 0) + step * 4.5;
+        g.rotation.x = Math.sin(o.bp) * 0.014 + Math.sin(o.bp * 2.3) * 0.008;
+        g.rotation.z = easeTo(g.rotation.z, clamp((g.rotation.y - ry0) / Math.max(dt, 1e-3) * -0.05, -0.08, 0.08), Math.min(1, dt * 6));
+        // un peu de poussière derrière les roues
+        if ((o.dustT = (o.dustT || 0) - dt) <= 0 && onLand(g.position.x, g.position.z)) {
+          o.dustT = 0.14;
+          const bx = g.position.x - Math.sin(g.rotation.y) * 1.3, bz = g.position.z - Math.cos(g.rotation.y) * 1.3;
+          fxBurst(bx, 0.1, bz, { n: 1, color: 0xcdbb94, size: 0.2, up: 0.6, spread: 0.4, life: 1.1, grav: -0.2, grow: 2.2 });
+        }
       }
       o.marker.visible = false;
     } else {
@@ -4572,8 +4627,74 @@ const DAY_LEN = 600; // une journée de la ferme = 10 minutes de jeu (juste pour
 const hudSet = (id, v) => { const e = $(id); v = String(v); if (e._src !== v) { e._src = v; e.textContent = v; } };
 let ribbonKey = '';
 let hudRibB = -1, hudCornB = -1;
+// ---------- Compteur de pièces vivant ----------
+// À chaque gain ou dépense (où qu'il ait lieu), le nombre défile jusqu'à sa nouvelle valeur,
+// une étiquette +N / -N apparaît et des pièces volent vers la bourse (ou en sortent).
+const coinFx = { shown: null, from: 0, to: 0, t0: 0, raf: 0, src: null };
+let lastPtr = { x: innerWidth / 2, y: innerHeight / 2, at: 0 };
+addEventListener('pointerdown', e => { lastPtr = { x: e.clientX, y: e.clientY, at: performance.now() }; }, { capture: true, passive: true });
+// d'où viennent les prochaines pièces gagnées (un bâtiment du monde) ; sinon : là où le joueur vient de toucher
+function coinSrc(worldPos) {
+  if (!worldPos || mode !== 'farm') return;
+  const v = worldPos.clone(); v.y += 1.5; v.project(camera);
+  if (v.z > 1) return;
+  coinFx.src = { x: (v.x + 1) / 2 * innerWidth, y: (1 - v.y) / 2 * innerHeight, at: performance.now() };
+}
+function flyCoins(n, from, to, out) {
+  if (document.hidden || typeof document.body.animate !== 'function') return;
+  for (let k = 0; k < n; k++) {
+    const c = document.createElement('i');
+    c.className = 'coin flyc';
+    document.body.appendChild(c);
+    const [a, b] = out ? [to, from] : [from, to];
+    const jx = (Math.random() - 0.5) * 40, jy = (Math.random() - 0.5) * 30;
+    const mx = (a.x + b.x) / 2 + jx, my = Math.min(a.y, b.y) - 60 - Math.random() * 50;
+    const anim = c.animate([
+      { transform: `translate(${a.x + jx * 0.4}px, ${a.y + jy * 0.4}px) scale(.4) rotateY(0deg)`, opacity: 0 },
+      { transform: `translate(${a.x + jx}px, ${a.y + jy}px) scale(1.15) rotateY(180deg)`, opacity: 1, offset: 0.18 },
+      { transform: `translate(${mx}px, ${my}px) scale(1) rotateY(540deg)`, opacity: 1, offset: 0.6 },
+      { transform: `translate(${b.x}px, ${b.y}px) scale(${out ? 0.6 : 0.75}) rotateY(900deg)`, opacity: out ? 0 : 0.9 },
+    ], { duration: 750 + Math.random() * 250, delay: k * 70, easing: 'cubic-bezier(.35,.1,.4,1)', fill: 'forwards' });
+    anim.onfinish = () => c.remove();
+    setTimeout(() => c.remove(), 2500);
+  }
+}
+function coinHud() {
+  const F = coinFx;
+  if (F.shown === null) { F.shown = F.from = F.to = S.coins; hudSet('coins', S.coins); return; }
+  if (S.coins === F.to) return;
+  const delta = S.coins - F.to;
+  F.from = F.shown; F.to = S.coins; F.t0 = performance.now();
+  const ri = $('coinRi'), r = ri.getBoundingClientRect();
+  if (r.width && !document.hidden) {
+    // la bourse sursaute (gain) ou tremble (dépense)
+    ri.classList.remove('up', 'down'); void ri.offsetWidth; ri.classList.add(delta > 0 ? 'up' : 'down');
+    // l'étiquette +N / -N sous la bourse
+    const tag = document.createElement('div');
+    tag.className = 'cdelta ' + (delta > 0 ? 'up' : 'down');
+    setCoinText(tag, (delta > 0 ? '+' : '−') + Math.abs(delta) + ' 🪙');
+    tag.style.left = (r.left + r.width / 2) + 'px'; tag.style.top = (r.bottom + 4) + 'px';
+    document.body.appendChild(tag);
+    setTimeout(() => tag.remove(), 1500);
+    // les pièces volent : du bâtiment (ou du doigt) vers la bourse, ou de la bourse vers ce qu'on achète
+    const nowP = performance.now(), purse = { x: r.left + 14, y: r.top + r.height / 2 };
+    const src = F.src && nowP - F.src.at < 1500 ? F.src : nowP - lastPtr.at < 2500 ? lastPtr : { x: innerWidth / 2, y: innerHeight * 0.6 };
+    const n = Math.min(delta > 0 ? 9 : 5, 2 + Math.floor(Math.log2(1 + Math.abs(delta))));
+    flyCoins(n, src, purse, delta < 0);
+  }
+  F.src = null;
+  if (!F.raf) {
+    const step = () => {
+      const e = Math.min(1, (performance.now() - F.t0) / 700), k = 1 - Math.pow(1 - e, 3);
+      F.shown = Math.round(F.from + (F.to - F.from) * k);
+      hudSet('coins', F.shown);
+      F.raf = e < 1 ? requestAnimationFrame(step) : 0;
+    };
+    F.raf = requestAnimationFrame(step);
+  }
+}
 function updateHUD() {
-  hudSet('coins', S.coins);
+  coinHud();
   hudSet('level', S.level);
   const need = xpNeed(S.level);
   $('xpfill').style.width = (S.xp / need * 100) + '%';
@@ -5288,6 +5409,8 @@ function startJob(type, rid) {
   const start = Math.max(now(), ...P.jobs.map(j => j.end));
   const dur = Math.round(r.time * 1000 * UPG_SPEED[lvlOf(o) - 1]);
   P.jobs.push({ r: rid, start, end: start + dur, q: jobQty(type, r) });
+  const og = objMeshes.get(o.id);
+  if (og) { bump(og, 0.8); fxBurst(og.position.x, 1.2, og.position.z, { n: 6, color: 0xf2e6c8, size: 0.12, up: 2, spread: 1.4, life: 0.8, grav: 2 }); }
   toast(`${PROD_TEXT[type][0]} : ${item(rid).emoji} ${item(rid).name}`);
   changed();
 }
@@ -5301,7 +5424,11 @@ function collectProd(type) {
   ready.forEach(j => { const q = j.q || 1; S.inv[j.r] = (S.inv[j.r] || 0) + q; xp += item(j.r).xp * q; counts[j.r] = (counts[j.r] || 0) + q; });
   Object.entries(counts).forEach(([id, c]) => questEvent('craft', id, c));
   const g = objMeshes.get(objOf(type)?.id);
-  if (g) floatText(g.position, Object.entries(counts).map(([id, c]) => `+${c} ${item(id).emoji}`).join(' '));
+  if (g) {
+    floatText(g.position, Object.entries(counts).map(([id, c]) => `+${c} ${item(id).emoji}`).join(' '));
+    bump(g, 1.2);
+    fxBurst(g.position.x, 2, g.position.z, { n: 10, color: 0xffe27a, size: 0.09, up: 3, spread: 1.8, life: 1, grav: 3, grow: 0.3, glow: true });
+  }
   toast(`Récupéré : ${Object.entries(counts).map(([id, c]) => `${c} ${item(id).name}`).join(', ')} !`);
   return addXp(xp);
 }
@@ -5354,8 +5481,7 @@ function openProd(type, tab) {
 const standMul = () => [1, 0.75, 0.55][lvlOf(objOf('stand')) - 1];
 function openStand() {
   const st = S.stand, so = objOf('stand');
-  let h = `<div class="row"><div class="ico">🪙</div><div class="info"><div class="name">Caisse : ${st.cash} 🪙</div><div class="sub">Les clients achètent même quand tu ne joues pas.</div></div>
-    <button class="btn" data-cash="1" ${st.cash ? '' : 'disabled'}>Récupérer</button></div>`;
+  let h = `<div class="row"><div class="ico">🪙</div><div class="info"><div class="name">Les clients paient directement</div><div class="sub">Chaque vente arrive tout de suite dans ta bourse, même quand tu ne joues pas.</div></div></div>`;
   if (so) h += upgHtml(so);
   st.slots.forEach((s, k) => {
     if (s) {
@@ -5367,10 +5493,10 @@ function openStand() {
   });
   openModal('🪧 Stand de vente', h, d => {
     if (d.upg) { if (!upgradeObj(objById(Number(d.upg)))) openStand(); return; }
-    if (d.cash) { S.coins += st.cash; toast(`+${st.cash} 🪙`); st.cash = 0; changed(); openStand(); }
-    else if (d.take !== undefined) { const s = st.slots[d.take]; if (!s) return; S.inv[s.id] = (S.inv[s.id] || 0) + s.qty; st.slots[d.take] = null; changed(); openStand(); }
+    if (d.take !== undefined) { const s = st.slots[d.take]; if (!s) return; S.inv[s.id] = (S.inv[s.id] || 0) + s.qty; st.slots[d.take] = null; changed(); openStand(); }
     else if (d.add !== undefined) openStandPick(Number(d.add));
   });
+  modalKind = 'stand'; // une vente met la fenêtre à jour (sans remonter la liste)
 }
 function openStandPick(k) {
   const items = Object.entries(S.inv).filter(([id, q]) => q > 0 && id !== 'aliment');
@@ -5390,19 +5516,30 @@ function openStandPick(k) {
     changed(); openStand();
   });
 }
+// les clients paient directement : l'argent arrive tout de suite dans la bourse (plus de caisse à vider)
+let standSaleT = -9;
 function standTick() {
-  if (!objOf('stand')) return; // pas de stand, pas de clients
-  let sold = 0;
+  const so = objOf('stand');
+  if (!so) return; // pas de stand, pas de clients
+  let sold = 0, gain = S.stand.cash || 0; // (ancienne caisse d'avant cette version : versée une fois)
   S.stand.slots.forEach((s, k) => {
     if (!s) return;
     let guard = 0;
     while (s.qty > 0 && s.next <= now() && guard++ < 500) {
-      s.qty--; S.stand.cash += Math.round(item(s.id).value * s.mult); sold++;
+      s.qty--; gain += Math.round(item(s.id).value * s.mult); sold++;
       s.next += STAND_SPEED[String(s.mult)] * 1000 * standMul();
     }
     if (s.qty <= 0) S.stand.slots[k] = null;
   });
   if (sold) questEvent('standSell', null, sold);
+  if (!gain) return;
+  S.stand.cash = 0;
+  S.coins += gain;
+  standSaleT = t;
+  const g = objMeshes.get(so.id);
+  if (g) { coinSrc(g.position); floatText(g.position, `${sold > 1 ? sold + ' vendus ' : 'Vendu ! '}+${gain} 🪙`); bump(g); }
+  safe('hud', updateHUD);
+  if (modalKind === 'stand' && modalOpen()) { const sc = $('mBody').scrollTop; openStand(); $('mBody').scrollTop = sc; }
 }
 
 // ---------- Quêtes ----------
@@ -5668,6 +5805,7 @@ function commitZone() {
 function objTap(o) {
   if (!o) return;
   if (buildMode) return select({ obj: o.id });
+  bump(objMeshes.get(o.id), 0.7); // le bâtiment touché sursaute un peu
   switch (o.type) {
     case 'house': return enterHouse();
     case 'barn': return openBarn();
@@ -5711,6 +5849,11 @@ function gather(o) {
   S.objects = S.objects.filter(x => x.id !== o.id);
   gridDirty = true;
   if (g) animsOut.push(d.tree ? { g, t: 0, kind: 'fall', dir: Math.random() < 0.5 ? 1 : -1 } : { g, t: 0, kind: 'shrink' });
+  if (g) { // copeaux de bois, éclats de pierre, terre ou feuilles
+    const col = { bois: 0xc89a5e, pierre: 0xa8a293, argile: 0xb5714a }[G.item] || 0x5f9e3c;
+    fxBurst(g.position.x, d.tree ? 0.8 : 0.4, g.position.z, { n: d.tree ? 12 : 9, color: col, size: 0.12, up: 2.6, spread: 1.8, life: 1, grav: 6 });
+    if (d.tree) setTimeout(() => fxBurst(g.position.x, 0.2, g.position.z, { n: 14, color: 0x5f9e3c, size: 0.16, up: 1.4, spread: 3, life: 1.1, grav: 3 }), 700);
+  }
   S.inv[G.item] = (S.inv[G.item] || 0) + q;
   if (g) floatText(g.position, `+${q} ${item(G.item).emoji}`);
   questEvent(d.tree ? 'cutTree' : 'clear');
@@ -5734,7 +5877,7 @@ function collectHoney(o) {
   const g = objMeshes.get(o.id), q = lvlOf(o) + 1;
   S.inv.miel = (S.inv.miel || 0) + q;
   o.readyAt = now() + honeyTime(lvlOf(o)) * 1000;
-  if (g) floatText(g.position, `+${q} 🍯  +${q} ⭐`);
+  if (g) { floatText(g.position, `+${q} 🍯  +${q} ⭐`); bump(g); fxBurst(g.position.x, 1, g.position.z, { n: 8, color: 0xf0b02a, size: 0.08, up: 2, spread: 1, glow: true }); }
   questEvent('collect', 'miel', q);
   return addXp(q);
 }
@@ -5744,7 +5887,7 @@ function collectApples(o) {
   const g = objMeshes.get(o.id);
   S.inv.pomme = (S.inv.pomme || 0) + 3;
   o.readyAt = now() + APPLE_TIME * 1000;
-  if (g) floatText(g.position, '+3 🍎  +2 ⭐');
+  if (g) { floatText(g.position, '+3 🍎  +2 ⭐'); bump(g); fxBurst(g.position.x, 2.4, g.position.z, { n: 9, color: 0x4f9e3a, size: 0.12, up: 1.2, spread: 1.6, life: 1.2, grav: 2.5 }); }
   questEvent('collect', 'pomme', 3);
   addXp(2);
   return true;
@@ -5861,6 +6004,8 @@ function commitMove() {
     S.objects.push(o);
     m.group.position.y = 0;
     registerObj(o, m.group);
+    m.group.userData.grow = 0; m.group.scale.setScalar(0.01); // il sort de terre avec un rebond
+    fxBurst(m.group.position.x, 0.2, m.group.position.z, { n: d.tree ? 10 : 22, color: 0xc9b48a, size: 0.25, up: 1.3, spread: d.tree ? 2 : 4, life: 1.2, grav: 2.5 });
     gridDirty = true;
     floatText(m.group.position, `${d.emoji} Posé !`);
     questEvent(d.shop === 'bat' ? 'build' : d.shop === 'pet' ? 'pet' : 'buyObj', m.type);
@@ -5881,6 +6026,8 @@ function commitMove() {
     Object.assign(o, { x: m.x, z: m.z, rot: m.rot });
     m.group.position.y = 0;
     applyObjTransform(o);
+    bump(objMeshes.get(o.id), 1.3); // il retombe en place
+    fxBurst(o.x, 0.15, o.z, { n: 10, color: 0xc9b48a, size: 0.2, up: 1, spread: 2.5, life: 0.9, grav: 2.5 });
     questEvent('moveObj');
   }
   if (m.isNew) selected = { obj: S.objects.at(-1).id }; // le nouvel objet reste sélectionné : on peut le tourner tout de suite
@@ -6284,6 +6431,145 @@ if (camera.aspect < 1) { camFarm.dist = 46; camHouse.dist = 14; }
 // =================================================================
 // ANIMATIONS
 // =================================================================
+// --- Petit rebond « élastique » d'un bâtiment ou d'un arbre (on le touche, il produit, il vend…) ---
+function bump(g, force = 1) {
+  if (!g || (g.userData.grow !== undefined && g.userData.grow < 1)) return;
+  if (g.userData.bump === undefined) g.userData.bsv = g.scale.clone();
+  g.userData.bump = 0; g.userData.bumpF = force;
+}
+function updateBump(g, dt) {
+  const u = g.userData;
+  if (u.bump === undefined) return;
+  u.bump += dt * 2.2;
+  if (u.bump >= 1) { g.scale.copy(u.bsv); delete u.bump; return; }
+  const e = u.bump, w = Math.sin(e * Math.PI * 3) * (1 - e) * 0.09 * u.bumpF;
+  g.scale.set(u.bsv.x * (1 - w * 0.55), u.bsv.y * (1 + w), u.bsv.z * (1 - w * 0.55));
+}
+// --- Particules (poussière, terre, feuilles, éclats, gouttes, étincelles) : une réserve réutilisée ---
+const FX_GEO = new THREE.IcosahedronGeometry(1, 0);
+const fxPool = [];
+const FX_MAX = MOBILE ? 120 : 220;
+function fxBurst(x, y, z, { n = 8, color = 0xcbb38a, size = 0.16, up = 2.2, spread = 1.6, life = 0.9, grav = 4, grow = 1.4, glow = false } = {}) {
+  if (mode !== 'farm' || document.hidden) return;
+  for (let k = 0; k < n; k++) {
+    let p = fxPool.find(f => !f.visible);
+    if (!p) {
+      if (fxPool.length >= FX_MAX) return;
+      p = new THREE.Mesh(FX_GEO, new THREE.MeshStandardMaterial({ transparent: true, depthWrite: false, roughness: 1, flatShading: true }));
+      p.raycast = () => {}; scene.add(p); fxPool.push(p);
+    }
+    const a = Math.random() * Math.PI * 2, r = (0.35 + Math.random() * 0.65) * spread, u = p.userData;
+    p.position.set(x + Math.cos(a) * 0.15, y, z + Math.sin(a) * 0.15);
+    p.material.color.set(color);
+    p.material.emissive.set(glow ? color : 0x000000); p.material.emissiveIntensity = glow ? 0.9 : 0;
+    p.material.opacity = 0.95;
+    u.v = [Math.cos(a) * r, up * (0.5 + Math.random() * 0.6), Math.sin(a) * r];
+    u.life = life * (0.7 + Math.random() * 0.6); u.age = 0; u.s = size * (0.6 + Math.random() * 0.8); u.g = grav; u.grow = grow;
+    p.scale.setScalar(u.s); p.rotation.set(Math.random() * 6, Math.random() * 6, 0);
+    p.visible = true;
+  }
+}
+function updateFx(dt) {
+  const drag = Math.max(0, 1 - dt * 2.2);
+  for (const p of fxPool) {
+    if (!p.visible) continue;
+    const u = p.userData;
+    u.age += dt;
+    if (u.age >= u.life) { p.visible = false; continue; }
+    u.v[1] -= u.g * dt; u.v[0] *= drag; u.v[2] *= drag;
+    p.position.x += u.v[0] * dt; p.position.z += u.v[2] * dt;
+    p.position.y += u.v[1] * dt;
+    if (p.position.y < 0.03) { p.position.y = 0.03; u.v[1] *= -0.25; u.v[0] *= 0.6; u.v[2] *= 0.6; } // rebondit un peu sur le sol
+    const f = u.age / u.life;
+    p.scale.setScalar(u.s * (1 + f * u.grow));
+    p.material.opacity = 0.95 * (1 - f * f);
+    p.rotation.x += dt * 3; p.rotation.y += dt * 2;
+  }
+}
+// sur la terre ferme (pas sur un pont ni dans l'eau)
+const onLand = (x, z) => mainDist(x, z) < 0 || ISLANDS.some(I => S.islands[I.id] && Math.abs(x - I.x) < I.H && Math.abs(z - I.z) < I.H);
+// couleur des feuilles / fruits de chaque culture (pour les éclats à la récolte)
+const CROP_FX = { ble: 0xe2b93b, carotte: 0xf08a2a, mais: 0xf1d443, tomate: 0xd8382d, fraise: 0xe0245e, citrouille: 0xf28c28 };
+// --- Oiseaux qui planent au-dessus de l'archipel (battements d'ailes, puis vol plané) ---
+const birds = [];
+{
+  const bm = new THREE.MeshStandardMaterial({ color: 0xf4f1ea, roughness: 0.9, side: THREE.DoubleSide });
+  const tipM = new THREE.MeshStandardMaterial({ color: 0x3c3c3c, roughness: 0.9, side: THREE.DoubleSide });
+  const wingGeo = new THREE.BufferGeometry().setFromPoints([new THREE.Vector3(0, 0, 0.12), new THREE.Vector3(0, 0, -0.1), new THREE.Vector3(0.75, 0, -0.04)]);
+  wingGeo.computeVertexNormals();
+  for (let k = 0; k < (MOBILE ? 5 : 8); k++) {
+    const body = new THREE.Mesh(G.sph, bm); body.scale.set(0.09, 0.08, 0.3);
+    const wl = new THREE.Group(), wr = new THREE.Group();
+    const ml = new THREE.Mesh(wingGeo, bm), mr = new THREE.Mesh(wingGeo, bm);
+    mr.scale.x = -1;
+    const tl = new THREE.Mesh(G.box, tipM), tr = new THREE.Mesh(G.box, tipM);
+    tl.scale.set(0.14, 0.01, 0.06); tl.position.set(0.68, 0, -0.04); tr.scale.set(0.14, 0.01, 0.06); tr.position.set(-0.68, 0, -0.04);
+    wl.add(ml, tl); wr.add(mr, tr);
+    const b = grp(body, wl, wr);
+    b.traverse(m => { m.castShadow = false; m.raycast = () => {}; });
+    b.userData = { wl, wr, r: rand(18, 55), h: rand(15, 24), sp: rand(0.1, 0.18) * (Math.random() < 0.5 ? 1 : -1), a: Math.random() * 6.3,
+      cx: rand(-30, 40), cz: rand(-30, 30), ph: Math.random() * 6, glide: 0 };
+    b.scale.setScalar(0.75);
+    scene.add(b); birds.push(b);
+  }
+}
+function updateBirds(dt) {
+  for (const b of birds) {
+    const u = b.userData;
+    u.a += u.sp * dt;
+    const x = u.cx + Math.cos(u.a) * u.r, z = u.cz + Math.sin(u.a) * u.r * 0.7, y = u.h + Math.sin(t * 0.4 + u.ph) * 1.2;
+    const dx = x - b.position.x, dz = z - b.position.z;
+    b.position.set(x, y, z);
+    if (Math.abs(dx) + Math.abs(dz) > 1e-4) b.rotation.y = Math.atan2(dx, dz);
+    b.rotation.z = -Math.sign(u.sp) * 0.25; // penché dans le virage
+    // quelques battements, puis un long vol plané
+    const cyc = (t * 0.25 + u.ph) % 1, flap = cyc < 0.35 ? Math.sin(t * 11 + u.ph) * 0.55 : 0.08 + Math.sin(t * 1.5) * 0.04;
+    u.wl.rotation.z = flap; u.wr.rotation.z = -flap;
+  }
+}
+// --- Un poisson saute de temps en temps hors de l'eau, près des côtes ---
+const fish = grp(part(G.sph, 0x8fa7b3, [0, 0, 0], [0.12, 0.14, 0.4]), part(G.cone, 0x7d95a1, [0, 0, -0.45], [0.14, 0.22, 0.05], [-Math.PI / 2, 0, 0]));
+fish.visible = false; fish.traverse(m => { m.castShadow = false; m.raycast = () => {}; });
+scene.add(fish);
+const fishJ = { next: 6, t: -1, x: 0, z: 0, dir: 0 };
+function updateFish(dt) {
+  if (fishJ.t < 0) {
+    if ((fishJ.next -= dt) > 0) return;
+    // un point d'eau près d'une côte, pas trop loin de la caméra
+    const c = cam().target, a = Math.random() * Math.PI * 2;
+    for (let k = 0; k < 12; k++) {
+      const x = c.x + Math.cos(a + k) * rand(12, 30), z = c.z + Math.sin(a + k) * rand(12, 30);
+      if (mainDist(x, z) < 5 || ISLANDS.some(I => Math.abs(x - I.x) < I.H + 4.5 && Math.abs(z - I.z) < I.H + 4.5)) continue;
+      Object.assign(fishJ, { t: 0, x, z, dir: Math.random() * 6.3 });
+      fxBurst(x, -0.2, z, { n: 7, color: 0xe8f6ff, size: 0.09, up: 2.6, spread: 0.6, life: 0.7, grav: 7 });
+      break;
+    }
+    fishJ.next = rand(7, 16);
+    return;
+  }
+  fishJ.t += dt / 0.9;
+  if (fishJ.t >= 1) {
+    fishJ.t = -1; fish.visible = false;
+    fxBurst(fishJ.x + Math.sin(fishJ.dir) * 1.4, -0.2, fishJ.z + Math.cos(fishJ.dir) * 1.4, { n: 9, color: 0xe8f6ff, size: 0.1, up: 2.8, spread: 0.7, life: 0.7, grav: 7 });
+    return;
+  }
+  const e = fishJ.t;
+  fish.visible = true;
+  fish.position.set(fishJ.x + Math.sin(fishJ.dir) * 1.4 * e, -0.3 + Math.sin(e * Math.PI) * 1.3, fishJ.z + Math.cos(fishJ.dir) * 1.4 * e);
+  fish.rotation.set(0, fishJ.dir, 0); fish.rotateX(-Math.cos(e * Math.PI) * 1.1);
+}
+// effets quand une parcelle change : semée, arrosée, mûre, récoltée, débloquée
+function plotFx(i, was, st, crop) {
+  const { x, z } = plotGroups[i].position;
+  if (was === 'ready') { // récolte : la plante éclate en feuilles et en fruits
+    fxBurst(x, 0.4, z, { n: 7, color: CROP_FX[crop] || 0xe2b93b, size: 0.12, up: 3, spread: 1.4, life: 0.9, grav: 6 });
+    fxBurst(x, 0.3, z, { n: 5, color: 0x4f9e3a, size: 0.1, up: 2.4, spread: 1.6, life: 1, grav: 5 });
+  } else if (was === 'empty' && st === 'dry') fxBurst(x, 0.1, z, { n: 6, color: 0x6b4a2a, size: 0.1, up: 1.6, spread: 1, life: 0.7, grav: 6, grow: 0.6 });
+  else if (was === 'dry' && st === 'grow') fxBurst(x, 0.5, z, { n: 7, color: 0x6ec6ff, size: 0.07, up: 1.2, spread: 0.9, life: 0.6, grav: 7, grow: 0.2 });
+  else if (st === 'ready') fxBurst(x, 0.8, z, { n: 6, color: 0xffe27a, size: 0.07, up: 1.8, spread: 0.7, life: 0.9, grav: 1.5, grow: 0.3, glow: true });
+  else if (was === 'locked') fxBurst(x, 0.15, z, { n: 12, color: 0xbfa77d, size: 0.18, up: 1.4, spread: 2.2, life: 1, grav: 3 });
+  else if (st === 'sprinkler') fxBurst(x, 0.6, z, { n: 8, color: 0xd8e4ea, size: 0.08, up: 2, spread: 1, life: 0.7, grav: 5, glow: true });
+}
 function updatePlots(dt) {
   const pnow = performance.now();
   S.plots.forEach((p, i) => {
@@ -6291,8 +6577,26 @@ function updatePlots(dt) {
     if (g.visible !== open) g.visible = open;
     if (!open) return; // champ d'une île pas encore achetée
     const st = plotStatus(p), u = g.userData;
-    if (u.key !== plotKey(i, st)) buildPlot(i, st);
-    if (st === 'grow') u.visual.scale.setScalar(0.35 + 0.65 * progress(p));
+    if (u.key !== plotKey(i, st)) {
+      const was = u.st, first = !u.key; // premier dessin (chargement) : pas d'effet
+      buildPlot(i, st);
+      u.st = st; u.popT = first ? 1 : 0;
+      if (!first && was !== undefined && was !== st) safe('plotFx', () => plotFx(i, was, st, u.cropWas));
+      u.cropWas = p.crop;
+    }
+    // la plante sort de terre avec un petit rebond, puis se balance dans le vent
+    let sc = st === 'grow' ? 0.35 + 0.65 * progress(p) : 1;
+    if (u.popT < 1) {
+      u.popT = Math.min(1, u.popT + dt * 2.6);
+      const e = u.popT;
+      sc *= (st === 'ready' ? 0.75 + 0.25 * (1 - Math.pow(1 - e, 3)) : 1 - Math.pow(1 - e, 3)) + Math.sin(e * Math.PI) * 0.22;
+    }
+    if (st === 'grow' || st === 'ready' || st === 'dry' || u.popT < 1) u.visual.scale.setScalar(Math.max(0.01, sc));
+    if (st === 'grow' || st === 'ready') {
+      const wv = Math.sin(t * 1.7 + g.position.x * 0.35 + g.position.z * 0.2);
+      u.visual.rotation.z = wv * (st === 'ready' ? 0.05 : 0.07);
+      u.visual.rotation.x = Math.cos(t * 1.3 + g.position.x * 0.2) * 0.03;
+    } else if (u.visual.rotation.z) u.visual.rotation.set(0, 0, 0);
     if (st === 'ready' || st === 'dry') u.marker.position.y = (st === 'dry' ? 1.2 : 1.7) + Math.sin(t * 3 + i) * 0.15;
     if (st === 'sprinkler' && u.head) {
       const active = (u.sprayUntil || 0) > pnow;
@@ -6391,13 +6695,18 @@ function animateWorker(r, working, dt) {
   else if (c.target === 'idle' || (c.arrived && c.wait <= 0)) { c.target = c.target === 'a' ? 'b' : 'a'; c.arrived = false; }
   const [tx, tz, face] = r.spots[c.target], p = c.group.position;
   const dx = tx - p.x, dz = tz - p.z, d = Math.hypot(dx, dz);
+  if (c.y0 === undefined) c.y0 = p.y;
   if (d > 0.05) {
     const s = Math.min(d, 1.5 * dt);
     p.x += dx / d * s; p.z += dz / d * s;
     c.group.rotation.y = lerpAngle(c.group.rotation.y, Math.atan2(dx, dz), Math.min(1, dt * 10));
     const sw = Math.sin(t * 10) * 0.6;
     c.legL.rotation.x = sw; c.legR.rotation.x = -sw; c.armL.rotation.x = -sw * 0.7; c.armR.rotation.x = sw * 0.7;
+    p.y = c.y0 + Math.abs(Math.cos(t * 10)) * 0.06; // le corps monte à chaque pas
+    c.group.rotation.z = Math.sin(t * 10) * 0.04; // et se dandine
   } else {
+    p.y = c.y0 + Math.sin(t * 2.2 + tx) * 0.008; // respire
+    c.group.rotation.z *= Math.max(0, 1 - dt * 8);
     if (!c.arrived) { c.arrived = true; c.wait = r.work === 'swing' && c.target === 'a' ? 3 : 1.8; }
     c.wait -= dt;
     c.group.rotation.y = lerpAngle(c.group.rotation.y, face, Math.min(1, dt * 6));
@@ -6416,7 +6725,9 @@ function smokePuffs(r, on) {
   r.smoke.visible = on;
   if (on) r.smoke.children.forEach((s, k) => {
     const f = (t * 0.5 + k / 3) % 1;
-    s.position.set(Math.sin(t + k) * 0.2, f * 1.8, 0); s.scale.setScalar(0.2 + f * 0.35); r.smokeMats[k].opacity = 0.6 * (1 - f);
+    // la fumée monte en s'élargissant et le vent la pousse doucement
+    s.position.set(Math.sin(t * 0.8 + k * 2) * 0.15 + f * f * 0.9, f * 2.1, f * 0.3); s.scale.setScalar(0.18 + f * 0.5);
+    s.rotation.y = f * 2 + k; r.smokeMats[k].opacity = 0.55 * Math.min(1, f * 6) * (1 - f);
   });
 }
 function bobMarker(r, show, emoji, k) {
@@ -6499,10 +6810,12 @@ function updateObjects(dt) {
       // repousse : apparition en douceur avec un petit rebond
       const e = g.userData.grow = Math.min(1, g.userData.grow + dt * 1.5);
       g.scale.setScalar(Math.max(0.01, 1 - Math.pow(1 - e, 3) + Math.sin(e * Math.PI) * 0.15));
-    }
+    } else updateBump(g, dt);
     if (o.type === 'stand') {
-      r.cash.visible = S.stand.cash > 0;
-      if (r.cash.visible) r.cash.position.y = 1.9 + Math.sin(t * 3) * 0.12;
+      // la bourse saute au-dessus du stand juste après une vente
+      const sa = t - standSaleT;
+      r.cash.visible = sa < 2.2;
+      if (r.cash.visible) { r.cash.position.y = 1.9 + Math.abs(Math.sin(sa * 6)) * 0.35 * (1 - sa / 2.2); r.cash.rotation.y = sa * 4; }
       S.stand.slots.forEach((s, k) => { r.slots[k].visible = !!s; if (s) setSprite(r.slots[k], item(s.id).emoji); });
     } else if (o.type === 'fontaine') {
       r.jet.scale.y = 0.5 + Math.sin(t * 6) * 0.08;
@@ -6663,7 +6976,7 @@ function foxChased(byDog) {
   const f = critters.fox;
   if (!f || f.phase !== 'come') return;
   f.phase = 'flee';
-  if (byDog) { S.coins += 8; floatText(f.group.position, '🐕 Ouaf ! +8 🪙'); addXp(3, true); }
+  if (byDog) { coinSrc(f.group.position); S.coins += 8; floatText(f.group.position, '🐕 Ouaf ! +8 🪙'); addXp(3, true); }
   else { floatText(f.group.position, '🦊 Ouste ! +3 ⭐'); addXp(3); }
   questEvent('fox');
 }
@@ -6756,7 +7069,7 @@ function updateCritters(dt) {
       const p = ms.group.position;
       stepTo(cat, p.x, p.z, 4.5, dt);
       if (cat.group.position.distanceTo(p) < 0.5) {
-        S.coins += 4; floatText(p, '🐈 Attrapée ! +4 🪙');
+        coinSrc(p); S.coins += 4; floatText(p, '🐈 Attrapée ! +4 🪙'); fxBurst(p.x, 0.2, p.z, { n: 8, color: 0xd8c9a8, size: 0.1, up: 1.6, spread: 1 });
         removeCritter('mouse'); addXp(1, true);
       }
     } else if (cat.wait > 0) { cat.wait -= dt; stepTo(cat, cat.group.position.x, cat.group.position.z, 0, dt); petIdle(cat, dt); }
@@ -6775,6 +7088,7 @@ function hamsterTick() {
 function collectHamster(o) {
   const H = S.hamster, g = objMeshes.get(o.id);
   if (!H.cash) return toast(`🐹 Le hamster court… +${lvlOf(o)} 🪙 toutes les 15 s. Reviens plus tard !`);
+  if (g) { coinSrc(g.position); bump(g); }
   S.coins += H.cash;
   if (g) floatText(g.position, `+${H.cash} 🪙`);
   H.cash = 0;
@@ -6853,6 +7167,9 @@ renderer.setAnimationLoop(() => {
   safe('clouds', () => updateClouds(dt));
   safe('butterflies', () => updateButterflies(dt));
   safe('bridges', () => updateBridges(dt));
+  safe('fx', () => updateFx(dt));
+  safe('birds', () => updateBirds(dt));
+  safe('fish', () => updateFish(dt));
   fires.forEach((f, k) => { f.scale.set(0.2 + Math.sin(t * 13 + k) * 0.03, 0.4 + Math.sin(t * 9 + k) * 0.08, 0.2); });
   renderer.render(scene, camera);
 });
