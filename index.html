@@ -273,6 +273,13 @@ const PRODUCTS = {
   // filature
   fil:        { name: 'Fil de laine',     emoji: '🧵', value: 110, xp: 8 },
   pull:       { name: 'Pull en laine',    emoji: '🧥', value: 420, xp: 25 },
+  // forêt, glaise, ruche et briqueterie
+  champignon: { name: 'Champignons',      emoji: '🍄', value: 6,   xp: 1 },
+  noisette:   { name: 'Noisettes',        emoji: '🌰', value: 4,   xp: 1 },
+  argile:     { name: 'Argile',           emoji: '🏺', value: 3,   xp: 1 },
+  miel:       { name: 'Miel',             emoji: '🍯', value: 12,  xp: 2 },
+  brique:     { name: 'Briques',          emoji: '🧱', value: 16,  xp: 2 },
+  painEpice:  { name: 'Pain d\'épices',   emoji: '🍪', value: 45,  xp: 4 },
 };
 const item = id => CROPS[id] || PRODUCTS[id];
 
@@ -289,6 +296,7 @@ const RECIPES = {
     { id: 'croissant', in: { farine: 2, oeuf: 1, beurre: 1 },           time: 150, level: 3 },
     { id: 'tarte',     in: { farine: 2, oeuf: 1, pomme: 3 },            time: 180, level: 4 },
     { id: 'gateau',    in: { farine: 2, oeuf: 2, creme: 1, fraise: 3 }, time: 240, level: 5 },
+    { id: 'painEpice', in: { farine: 1, miel: 1 },                      time: 90,  level: 5 },
   ],
   // Les mineurs ont besoin d'eau pour travailler ; une meilleure pioche donne plus de minerai.
   mine: [
@@ -313,6 +321,10 @@ const RECIPES = {
   filature: [
     { id: 'fil',  in: { laine: 2 }, time: 90,  level: 5 },
     { id: 'pull', in: { fil: 3 },   time: 180, level: 5 },
+  ],
+  // L'argile de la glaise est moulée puis cuite au four avec du charbon.
+  briqueterie: [
+    { id: 'brique', in: { argile: 2, charbon: 1 }, qty: 2, time: 60, level: 5 },
   ],
 };
 const PROD_TYPES = Object.keys(RECIPES);
@@ -381,7 +393,9 @@ const OBJ = {
   boulangerie: { name: 'Boulangerie',     emoji: '🥖', size: [6.4, 7.6], unique: true, breakable: true, price: 350, mat: { bois: 10 }, level: 3, shop: 'bat', lvlMax: 3, desc: 'Un cuisinier y fait du pain, des croissants, des tartes…' },
   laiterie:    { name: 'Fromagerie',      emoji: '🧀', size: [5, 5],     unique: true, breakable: true, price: 300, mat: { bois: 8, pierre: 10 }, level: 3, shop: 'bat', lvlMax: 3, desc: 'La fromagère transforme le lait en crème, beurre, fromage et yaourt.' },
   filature:    { name: 'Filature',        emoji: '🧵', size: [5, 5],     unique: true, breakable: true, price: 400, mat: { bois: 12, pierre: 8 }, level: 5, shop: 'bat', lvlMax: 3, desc: 'La laine des moutons est filée puis tricotée en pulls.' },
-  garage:      { name: 'Garage',          emoji: '🔧', size: [10.6, 5.6], unique: true, breakable: false },
+  briqueterie: { name: 'Briqueterie',     emoji: '🧱', size: [4.6, 4.6], unique: true, breakable: true, price: 350, mat: { bois: 8, pierre: 8 }, level: 5, shop: 'bat', lvlMax: 3, desc: 'Le briquetier cuit l\'argile 🏺 de la glaise avec du charbon ⚫ pour faire des briques 🧱.' },
+  ruche:       { name: 'Ruche',           emoji: '🐝', size: [1.4, 1.4], breakable: true, price: 180, mat: { bois: 6 }, level: 4, shop: 'bat', lvlMax: 3, desc: 'Les abeilles font du miel 🍯 : touche la ruche pour le récolter (2 pots toutes les 4 minutes).' },
+  garage:      { name: 'Garage',         emoji: '🔧', size: [10.6, 5.6], unique: true, breakable: false },
   tank:        { name: 'Réservoir d\'eau', emoji: '💧', size: [3.4, 3.4], unique: true, breakable: false, price: 150, lvlMax: 4 },
   hamster:     { name: 'Cage du hamster', emoji: '🐹', size: [1.8, 1.8], unique: true, breakable: true, price: 60, level: 1, shop: 'pet', lvlMax: 3, desc: 'Le hamster court dans sa roue reliée à une petite dynamo : il produit des pièces 🪙 à ramasser.' },
   arbre:       { name: 'Chêne',           emoji: '🌳', size: [1.6, 1.6], tree: true, breakable: true, price: 15,  level: 1, shop: 'deco', gather: { item: 'bois', base: 3, tool: 'hache', verb: '🪓 Couper' }, desc: 'Coupe-le pour avoir du bois 🪵.' },
@@ -392,6 +406,9 @@ const OBJ = {
   souche:      { name: 'Vieille souche',  emoji: '🪵', size: [1.1, 1.1], natural: true, breakable: true, gather: { item: 'bois', base: 2, tool: 'hache', verb: '🪓 Arracher' } },
   ronce:       { name: 'Ronces à mûres',  emoji: '🫐', size: [1.4, 1.4], natural: true, breakable: true, gather: { item: 'baie', base: 3, verb: '🫐 Cueillir' } },
   herbes:      { name: 'Hautes herbes',   emoji: '🌿', size: [1.2, 1.2], natural: true, breakable: true, gather: { item: 'aliment', base: 2, verb: '🌾 Faucher (foin)' } },
+  champi:      { name: 'Champignons',     emoji: '🍄', size: [1, 1],     natural: true, breakable: true, gather: { item: 'champignon', base: 2, verb: '🧺 Cueillir' } },
+  noisetier:   { name: 'Noisetier',       emoji: '🌰', size: [1.4, 1.4], natural: true, breakable: true, gather: { item: 'noisette', base: 3, verb: '🧺 Cueillir' } },
+  glaise:      { name: 'Glaise',          emoji: '🏺', size: [1.4, 1.4], natural: true, breakable: true, gather: { item: 'argile', base: 2, tool: 'pioche', verb: '⛏️ Creuser' } },
   buisson:     { name: 'Buisson fleuri',  emoji: '🌺', size: [1.2, 1.2], breakable: true, price: 10,  level: 1, shop: 'deco', desc: 'Décoration.' },
   banc:        { name: 'Banc',            emoji: '🪑', size: [2, 1],     breakable: true, price: 25,  level: 1, shop: 'deco', desc: 'Décoration.' },
   epouvantail: { name: 'Épouvantail',     emoji: '🧑‍🌾', size: [1, 1],   breakable: true, price: 35,  level: 1, shop: 'deco', desc: 'Décoration.' },
@@ -399,7 +416,8 @@ const OBJ = {
   fontaine:    { name: 'Fontaine',        emoji: '⛲', size: [3, 3],     breakable: true, price: 120, level: 2, shop: 'deco', desc: 'Décoration.' },
 };
 const APPLE_TIME = 180;
-const VEG_TYPES = ['rocher', 'souche', 'ronce', 'herbes'];
+const HONEY_TIME = 240; // une ruche donne lvl + 1 pots de miel par cycle (plus rapide une fois améliorée)
+const VEG_TYPES = ['rocher', 'souche', 'ronce', 'herbes', 'glaise'];
 const VEG_MAX = 16;
 const lvlOf = o => (o && o.lvl) || 1;
 // Améliorations des bâtiments : file plus longue et production plus rapide
@@ -416,7 +434,9 @@ const UPG_EFFECT = {
   stand: l => l === 1 ? 'Clients au rythme normal' : `Les clients viennent ${l === 2 ? '25 %' : '45 %'} plus vite`,
   tank: l => `Capacité : ${60 + 30 * (l - 1)} 💧`,
   hamster: l => `+${l} 🪙 toutes les 15 s (max ${30 * l})`,
+  ruche: l => `${l + 1} 🍯 toutes les ${fmt(honeyTime(l))}`,
 };
+const honeyTime = l => Math.round(HONEY_TIME * UPG_SPEED[l - 1]);
 const prodEffect = l => `File de ${2 + l} recettes · ${Math.round((1 - UPG_SPEED[l - 1]) * 100)} % plus rapide`;
 
 // Compagnons : chacun a un vrai rôle à la ferme
@@ -478,6 +498,16 @@ const QUESTS = [
   { id: 'pull1',       t: 'Bien au chaud',     d: 'Tricote un pull 🧥', ev: 'craft', item: 'pull', n: 1, r: [120, 35], after: 'filature' },
   { id: 'gateau1',     t: 'Pâtissier',         d: 'Fais un gâteau aux fraises 🍰', ev: 'craft', item: 'gateau', n: 1, r: [150, 40] },
   { id: 'deco12',      t: 'Maison de rêve',    d: 'Place 12 meubles dans ta maison', ev: 'place', n: 12, r: [150, 40] },
+  // forêt, glaise, ruche et briqueterie
+  { id: 'argile6',     t: 'Potier',            d: 'Creuse la glaise 🏺 pour avoir 6 argiles (touche-la)', ev: 'gather', item: 'argile', n: 6, r: [40, 12], after: 'lvl3' },
+  { id: 'ruche',       t: 'Apiculteur',        d: 'Installe une ruche 🐝 (Boutique → Bâtiments)', ev: 'build', item: 'ruche', n: 1, r: [80, 20] },
+  { id: 'miel6',       t: 'Doux comme le miel', d: 'Récolte 6 pots de miel 🍯 à tes ruches', ev: 'collect', item: 'miel', n: 6, r: [80, 25], after: 'ruche' },
+  { id: 'foret',       t: 'Au fond des bois',  d: 'Achète l\'Île de la Forêt 🌲 (Boutique → Bâtiments)', ev: 'isle', item: 'foret', n: 1, r: [200, 40], after: 'lvl5' },
+  { id: 'champi8',     t: 'Cueillette',        d: 'Cueille 8 champignons 🍄 dans la forêt', ev: 'gather', item: 'champignon', n: 8, r: [80, 25], after: 'foret' },
+  { id: 'noisette9',   t: 'Écureuil',          d: 'Ramasse 9 noisettes 🌰 aux noisetiers', ev: 'gather', item: 'noisette', n: 9, r: [80, 25], after: 'foret' },
+  { id: 'briqueterie', t: 'Briquetier',        d: 'Construis la briqueterie 🧱', ev: 'build', item: 'briqueterie', n: 1, r: [120, 30], after: 'lvl5' },
+  { id: 'brique4',     t: 'Mur de briques',    d: 'Cuis 4 briques 🧱 à la briqueterie', ev: 'craft', item: 'brique', n: 4, r: [100, 30], after: 'briqueterie' },
+  { id: 'painEpice2',  t: 'Pain d\'épices',    d: 'Fais 2 pains d\'épices 🍪 (farine + miel) à la boulangerie', ev: 'craft', item: 'painEpice', n: 2, r: [120, 35], after: 'miel6' },
 ];
 const vehQuest = id => QUESTS.find(q => q.veh === id);
 const QBYID = Object.fromEntries(QUESTS.map(q => [q.id, q]));
@@ -723,6 +753,8 @@ function addVegetationIn(list, n, firstId, types, region) {
 // ce qui pousse sur une mini-île le jour où on l'achète
 const isleVegTypes = I => I.kind === 'forest' ? ['arbre', 'sapin'] : ['arbre', 'sapin', 'rocher', 'herbes', 'souche'];
 const isleVegN = I => I.kind === 'forest' ? 22 : 5;
+// en plus : champignons et noisetiers dans la forêt, glaise et rochers sur les îles à construire
+const ISLE_EXTRA = { forest: [[5, ['champi']], [4, ['noisetier']]], build: [[3, ['glaise']], [2, ['rocher']]] };
 // une mini-île contient-elle ce point ? (pour compter les arbres de la forêt)
 const inIsle = (I, x, z) => Math.abs(x - I.x) <= I.H && Math.abs(z - I.z) <= I.H;
 function defaultState() {
@@ -798,6 +830,7 @@ function migrate(s) {
   for (const I of ISLANDS) {
     if (!OWNED.has(I.id) || s.isleVeg[I.id]) continue;
     addVegetationIn(s.objects, isleVegN(I), Math.max(0, ...s.objects.map(o => o.id)) + 1, isleVegTypes(I), I.id);
+    (ISLE_EXTRA[I.kind] || []).forEach(([n, types]) => addVegetationIn(s.objects, n, Math.max(0, ...s.objects.map(o => o.id)) + 1, types, I.id));
     s.isleVeg[I.id] = true;
     s.nextId = Math.max(s.nextId || 0, Math.max(0, ...s.objects.map(o => o.id)) + 1);
   }
@@ -1762,6 +1795,10 @@ function sideTriangle(kind, color, x, y, zBack, zFront, hBack, th = 0.2) {
   return m;
 }
 const ROCK = c => tmat('soil', c, [1, 1]); // roche : texture mouchetée
+// demi-sphère (chapeaux de champignons, dômes), anneaux de paille de la ruche, ailes d'abeille
+const HEMI_GEO = new THREE.SphereGeometry(1, 14, 7, 0, Math.PI * 2, 0, Math.PI / 2);
+const BEE_RING = new THREE.TorusGeometry(1, 0.05, 5, 18);
+const BEE_WING = new THREE.MeshBasicMaterial({ color: 0xffffff, transparent: true, opacity: 0.7 });
 const BUILD = {
   // chaumière à colombages sur soubassement de pierre
   house() {
@@ -2096,6 +2133,90 @@ const BUILD = {
       [Math.cos(k * 2.3) * (0.1 + (k % 4) * 0.12), 0.4, Math.sin(k * 2.3) * (0.1 + (k % 4) * 0.12)], [0.05, 0.8 + (k % 3) * 0.2, 0.05], [Math.sin(k) * 0.2, 0, Math.cos(k) * 0.2])));
     m.rotation.y = o.ry || 0; m.scale.setScalar(o.s || 1);
     const g = grp(m); g.refs = { model: m, sway: true }; return g;
+  },
+  // touffe de champignons : amanites rouges à points blancs et cèpes bruns sur un coussin de mousse
+  champi(o) {
+    const shroom = (x, z, h, r, cap, dots) => grp(part(G.cyl, 0xf2ead8, [x, h / 2, z], [r * 0.32, h, r * 0.32]),
+      part(HEMI_GEO, cap, [x, h - 0.02, z], [r, r * 0.7, r]),
+      ...(dots ? [0, 1, 2, 3].map(k => part(G.sph, 0xfaf6ee, [x + Math.cos(k * 1.7) * r * 0.55, h + r * 0.42 - (k % 2) * 0.05, z + Math.sin(k * 1.7) * r * 0.55], r * 0.13)) : []));
+    const m = grp(part(LEAF_GEOS[2], leafMat(0x4f6b30), [0, 0.03, 0], [0.48, 0.07, 0.42]),
+      shroom(0, 0, 0.36, 0.24, 0xc4302b, true), shroom(0.26, 0.16, 0.22, 0.15, 0xc4302b, true),
+      shroom(-0.24, 0.12, 0.28, 0.19, 0x8a5a32, false), shroom(-0.05, -0.26, 0.18, 0.13, 0x9a6a3e, false));
+    m.rotation.y = o.ry || 0; m.scale.setScalar(o.s || 1);
+    const g = grp(m); g.refs = { model: m }; return g;
+  },
+  // noisetier : buisson touffu à plusieurs tiges, grappes de noisettes dans leur collerette verte
+  noisetier(o) {
+    const nuts = [...Array(7)].map((_, k) => {
+      const a = k * 2.1, y = 0.75 + (k % 3) * 0.22, x = Math.cos(a) * 0.62, z = Math.sin(a) * 0.58;
+      return grp(part(G.sph, 0x9a6634, [x, y, z], [0.07, 0.08, 0.07]), part(G.sph, 0x9a6634, [x + 0.08, y - 0.02, z + 0.03], [0.065, 0.075, 0.065]),
+        part(G.cone, 0x7a9a3a, [x + 0.04, y + 0.07, z + 0.01], [0.1, 0.08, 0.1]));
+    });
+    const m = grp(...[0, 1, 2, 3].map(k => part(G.cyl, tmat('bark', 0x7a5c40), [Math.cos(k * 1.6) * 0.12, 0.35, Math.sin(k * 1.6) * 0.12], [0.04, 0.7, 0.04], [Math.sin(k * 1.6) * 0.25, 0, -Math.cos(k * 1.6) * 0.25])),
+      part(LEAF_GEOS[0], leafMat(0x56743a), [0, 0.95, 0], [0.62, 0.5, 0.58]), part(LEAF_GEOS[1], leafMat(0x4f6c33), [0.32, 0.75, 0.2], [0.42, 0.38, 0.42]),
+      part(LEAF_GEOS[3], leafMat(0x5f7f3e), [-0.3, 0.8, -0.18], [0.45, 0.4, 0.42]), part(LEAF_GEOS[2], leafMat(0x4a6630), [0.05, 1.3, -0.05], [0.4, 0.32, 0.4]), ...nuts);
+    m.rotation.y = o.ry || 0; m.scale.setScalar(o.s || 1);
+    const g = grp(m); g.refs = { model: m }; return g;
+  },
+  // glaise : butte d'argile rouge-brun, un trou humide et quelques mottes
+  glaise(o) {
+    const m = grp(part(LEAF_GEOS[0], mat(0xa65a38), [0.15, 0.08, 0.1], [0.62, 0.2, 0.55]), part(LEAF_GEOS[1], mat(0x9a4f30), [-0.35, 0.07, -0.2], [0.4, 0.16, 0.38]),
+      part(G.cyl, 0x5a2e1c, [-0.1, 0.17, 0.12], [0.28, 0.03, 0.24]), part(G.cyl, new THREE.MeshStandardMaterial({ color: 0x7a5a48, roughness: 0.15 }), [-0.1, 0.185, 0.12], [0.2, 0.01, 0.17]),
+      ...[[0.45, 0.35], [0.55, -0.25], [-0.5, 0.3]].map(([x, z], k) => part(DODE, mat([0xb0603c, 0x96502f, 0xa85c3a][k]), [x, 0.06, z], [0.12, 0.08, 0.11], [0, k, 0])));
+    m.rotation.y = o.ry || 0; m.scale.setScalar(o.s || 1);
+    const g = grp(m); g.refs = { model: m }; return g;
+  },
+  // ruche en paille tressée (cloche) sur un tabouret, avec quelques abeilles qui tournent autour
+  ruche() {
+    const straw = tmat('thatch', 0xd2aa5c, [3, 2]);
+    const bees = [0, 1, 2, 3].slice(0, MOBILE ? 3 : 4).map(k => {
+      const b = grp(part(G.sph, 0xf2c12e, [0, 0, 0], [0.07, 0.06, 0.09]), part(G.box, 0x222222, [0, 0, -0.02], [0.145, 0.125, 0.03]),
+        part(G.box, BEE_WING, [0, 0.06, 0], [0.16, 0.01, 0.07]));
+      b.children.forEach(c => { c.castShadow = false; });
+      b.userData = { ph: k * 1.7, r: 0.6 + (k % 2) * 0.35, h: 0.9 + k * 0.15, sp: 1.6 + k * 0.35 };
+      return b;
+    });
+    const marker = makeSprite('🍯', 0.9); marker.position.y = 2.3; marker.visible = false;
+    const honey = part(G.sph, glowMat(0xe8a317), [0, 0.6, 0.5], [0.12, 0.06, 0.04]);
+    const g = grp(
+      ...[[-0.4, -0.4], [0.4, -0.4], [-0.4, 0.4], [0.4, 0.4]].map(([x, z]) => tb('plank', 0x5a4028, [0.09, 0.42, 0.09], [x, 0.21, z])),
+      tb('plank', 0x8a6440, [1.1, 0.09, 1.1], [0, 0.46, 0]),
+      part(G.cyl, straw, [0, 0.66, 0], [0.5, 0.32, 0.5]), part(HEMI_GEO, straw, [0, 0.81, 0], [0.5, 0.55, 0.5]),
+      ...[[0.58, 0.51], [0.74, 0.5], [0.95, 0.44], [1.13, 0.3]].map(([y, r]) => part(BEE_RING, 0xb08a44, [0, y, 0], [r, r, 1], [Math.PI / 2, 0, 0])),
+      part(G.cyl, 0x8a6a3a, [0, 1.38, 0], [0.06, 0.06, 0.06]),
+      part(G.box, 0x1a120a, [0, 0.58, 0.48], [0.2, 0.1, 0.06]), honey,
+      ...bees, marker);
+    g.refs = { bees, honey, marker, markerY: 2.3 };
+    return g;
+  },
+  // briqueterie : four en briques en forme de dôme, haute cheminée, séchoir couvert et tas de charbon
+  briqueterie() {
+    const brick = tmat('stone', 0xb0583a, [4, 1.5]);
+    const fire = part(G.box, glowMat(0xff7a1a), [-0.6, 0.45, 0.78], [0.55, 0.45, 0.05]);
+    const smokeMats = [0, 1, 2].map(() => new THREE.MeshBasicMaterial({ color: 0x8a8a8a, transparent: true, opacity: 0.6 }));
+    const smoke = grp(...smokeMats.map(m => { const s = new THREE.Mesh(G.sph, m); s.scale.setScalar(0.3); return s; }));
+    smoke.position.set(-0.6, 4.5, -0.6);
+    const bricks = grp(...[0, 1, 2].flatMap(i => [0, 1].flatMap(j => [0, 1].map(l =>
+      part(G.box, 0xb5603e, [1.05 + i * 0.36, 0.3 + l * 0.13, 0.6 + j * 0.42], [0.32, 0.12, 0.17])))));
+    const worker = makeWorker({ shirt: 0x8a4a2a, pants: 0x4a3b2a, apron: 0x6b4a30, hat: 'cap' });
+    worker.group.position.set(0, 0, 2.0);
+    const marker = makeSprite('🧱', 1.3); marker.position.y = 5.4;
+    const g = grp(
+      tb('stone', 0xa0978a, [4.4, 0.2, 4.4], [0, 0.1, 0]),
+      part(G.cyl, brick, [-0.6, 0.9, -0.6], [1.4, 1.6, 1.4]), part(HEMI_GEO, brick, [-0.6, 1.7, -0.6], [1.4, 1.0, 1.4]),
+      part(G.box, 0x1a1410, [-0.6, 0.55, 0.76], [0.8, 0.7, 0.06]), part(G.box, 0x8a3a24, [-0.6, 0.95, 0.8], [1.0, 0.14, 0.12]), fire,
+      tb('stone', 0x9a4a30, [0.55, 2.6, 0.55], [-0.6, 3.1, -0.6]), tb('stone', 0x7a3a26, [0.7, 0.14, 0.7], [-0.6, 4.45, -0.6]),
+      // séchoir couvert (les briques crues sèchent avant d'aller au four)
+      ...[[0.8, 0.25], [2.0, 0.25], [0.8, 1.45], [2.0, 1.45]].map(([x, z]) => tb('plank', 0x5a4028, [0.12, 1.5, 0.12], [x, 0.75, z])),
+      tb('shingle', 0x6a5038, [1.6, 0.1, 1.7], [1.4, 1.55, 0.85], [0.15, 0, 0]),
+      tb('plank', 0x8a6440, [1.3, 0.08, 1.1], [1.4, 0.2, 0.85]),
+      // tas de charbon et bac d'argile
+      part(LEAF_GEOS[1], mat(0x2b2b2b), [1.3, 0.25, -1.3], [0.55, 0.3, 0.5]),
+      tb('plank', 0x6b4a2a, [0.9, 0.35, 0.6], [-1.6, 0.37, 1.5]), part(G.box, 0xa65a38, [-1.6, 0.53, 1.5], [0.8, 0.04, 0.5]),
+      bricks, smoke, worker.group, marker);
+    g.refs = { fire, bricks, smoke, smokeMats, worker, marker, markerY: 5.4, work: 'knead',
+      spots: { a: [-0.6, 1.4, Math.PI], b: [1.4, 1.95, Math.PI], idle: [0, 2.0, 0] } };
+    return g;
   },
 };
 
@@ -2504,13 +2625,18 @@ function buyIsland(id) {
   const f = FIELDS.findIndex(F => F.isle === id);
   if (f > 0) for (const r of [3, 4]) for (const c of [3, 4]) S.plots[plotIdx(f, r, c)].unlocked = true;
   // de vrais arbres et rochers remplacent le décor sauvage (toute une forêt sur l'Île de la Forêt)
-  if (!S.isleVeg[id]) { growVeg(isleVegN(I), isleVegTypes(I), id); S.isleVeg[id] = true; }
+  if (!S.isleVeg[id]) {
+    growVeg(isleVegN(I), isleVegTypes(I), id);
+    (ISLE_EXTRA[I.kind] || []).forEach(([n, types]) => growVeg(n, types, id));
+    S.isleVeg[id] = true;
+  }
   if (I.kind === 'forest') S.nextForest = now() + 30000;
   gridDirty = true; refreshIslands(); refreshFlowers();
   isleViews[id].build = 0; // les ouvriers reconstruisent le pont sous tes yeux
   const [cx, cz] = bridgeAt(I, (I.r0 + I.r1) / 2);
   camFarm.target.set(cx, 0, cz);
   toast(`${isleIcon(I)} ${I.name} est à toi ! Le pont est reconstruit 🔨`);
+  questEvent('isle', id);
   changed();
   return true;
 }
@@ -3577,8 +3703,12 @@ function genOrder() {
   const pool = Object.keys(CROPS).filter(id => CROPS[id].level <= S.level);
   new Set(S.animals.map(a => ANIMALS[a.type].product)).forEach(p => pool.push(p));
   if (objOf('pommier')) pool.push('pomme');
+  // cueillette de la forêt, argile de la glaise, miel des ruches
+  if (S.islands.foret) pool.push('champignon', 'noisette');
+  if (S.level >= 3) pool.push('argile');
+  if (objOf('ruche')) pool.push('miel');
   // les clients commandent aussi ce que tes ateliers savent fabriquer
-  PROD_TYPES.forEach(type => { if (objOf(type)) RECIPES[type].filter(r => r.level <= S.level).forEach(r => pool.push(r.id)); });
+  PROD_TYPES.forEach(type => { if (objOf(type)) RECIPES[type].filter(r => r.level <= S.level && (r.id !== 'painEpice' || objOf('ruche'))).forEach(r => pool.push(r.id)); });
   let n = 1;
   if (S.level >= 2 && Math.random() < 0.5) n++;
   if (S.level >= 5 && Math.random() < 0.4) n++;
@@ -3870,6 +4000,7 @@ const PROD_TEXT = {
   forge: ['🔥 Le forgeron fond', '🔥 Le forgeron chauffe le minerai avec du charbon dans le four, puis le martèle sur l\'enclume pour faire des lingots.'],
   laiterie: ['🧀 La fromagère prépare', '🧀 Le lait est écrémé pour la crème, la crème est barattée en beurre, le lait caillé devient fromage.'],
   filature: ['🧵 La fileuse prépare', '🧵 La laine est cardée puis filée au rouet, et le fil est tricoté en pulls bien chauds.'],
+  briqueterie: ['🧱 Le briquetier cuit', '🧱 L\'argile 🏺 est moulée en briques, séchée, puis cuite dans le four chauffé au charbon ⚫. Creuse la glaise pour avoir de l\'argile !'],
 };
 const jobQty = (type, r) => (r.qty || 1) + (type === 'mine' ? toolLvl('pioche') - 1 : 0);
 function startJob(type, rid) {
@@ -4027,6 +4158,7 @@ function syncQuests() {
     else if (Q.ev === 'upgradeTool' && Object.values(S.tools).some(l => l > 1)) a.p = Q.n;
     else if (Q.ev === 'upgradeVeh' && Object.values(S.vehicles).some(v => v.owned && (v.lvl || 1) > 1)) a.p = Q.n;
     else if (Q.ev === 'upgradeBat' && S.objects.some(o => (o.lvl || 1) > 1)) a.p = Q.n;
+    else if (Q.ev === 'isle' && S.islands[Q.item]) a.p = Q.n;
     else if (Q.ev === 'place') a.p = Math.max(a.p, Math.min(Q.n, S.house.placed.filter(f => !Q.item || f.type === Q.item).length));
   });
 }
@@ -4267,6 +4399,7 @@ function objTap(o) {
     case 'stand': return openStand();
     case 'tank': return openTank(o);
     case 'pommier': return pickApples(o);
+    case 'ruche': return now() >= (o.readyAt || 0) ? collectHoney(o) : openRuche(o);
     case 'hamster': return openHamster(o);
   }
   if (PROD_TYPES.includes(o.type)) return openProd(o.type);
@@ -4305,7 +4438,29 @@ function gather(o) {
   S.inv[G.item] = (S.inv[G.item] || 0) + q;
   if (g) floatText(g.position, `+${q} ${item(G.item).emoji}`);
   questEvent(d.tree ? 'cutTree' : 'clear');
+  questEvent('gather', G.item, q);
   if (o.bought) changed(); else addXp(1);
+}
+// La ruche : comme le pommier, elle se remplit toute seule ; touche-la pour le miel (ou pour l'améliorer)
+function openRuche(o) {
+  const l = lvlOf(o), ready = now() >= (o.readyAt || 0), q = l + 1;
+  const left = Math.max(0, ((o.readyAt || 0) - now()) / 1000), tot = honeyTime(l);
+  const h = `<div class="row"><div class="ico">🍯</div><div class="info"><div class="name">${ready ? `Miel prêt : ${q} pots !` : `Miel prêt dans ${fmt(left)}`}</div>
+    <div class="sub">Les abeilles butinent les fleurs autour de la ferme et remplissent les rayons de miel : ${q} 🍯 toutes les ${fmt(tot)}.</div>${meter((1 - left / tot) * 100, '#e0a020')}</div>
+    <button class="btn" data-honey="1" ${ready ? '' : 'disabled'}>Récolter</button></div>` + upgHtml(o);
+  openModal('🐝 Ruche', h, d => {
+    if (d.honey) { if (collectHoney(o)) return; if (modalOpen()) openRuche(o); return; }
+    if (d.upg && !upgradeObj(objById(Number(d.upg)))) openRuche(o);
+  });
+}
+function collectHoney(o) {
+  if (now() < (o.readyAt || 0)) return;
+  const g = objMeshes.get(o.id), q = lvlOf(o) + 1;
+  S.inv.miel = (S.inv.miel || 0) + q;
+  o.readyAt = now() + honeyTime(lvlOf(o)) * 1000;
+  if (g) floatText(g.position, `+${q} 🍯  +${q} ⭐`);
+  questEvent('collect', 'miel', q);
+  return addXp(q);
 }
 function pickApples(o) {
   const g = objMeshes.get(o.id);
@@ -4420,6 +4575,7 @@ function commitMove() {
     payCost(objCost(d));
     const o = { id: S.nextId++, type: m.type, x: m.x, z: m.z, rot: m.rot };
     if (m.type === 'pommier') o.readyAt = now() + APPLE_TIME * 1000;
+    if (m.type === 'ruche') o.readyAt = now() + honeyTime(1) * 1000;
     if (m.type === 'hamster') { S.hamster.last = now(); S.hamster.cash = 0; }
     if (d.tree) { o.s = 1; o.ry = 0; o.bought = true; } // un arbre acheté donne moins de bois (pas d'argent infini)
     S.objects.push(o);
@@ -4435,6 +4591,8 @@ function commitMove() {
       forge: '🔥 Le forgeron allume son four ! Touche la forge pour faire des lingots et améliorer tes outils.',
       laiterie: '🧀 La fromagère est prête ! Apporte du lait 🥛 pour faire crème, beurre et fromage.',
       filature: '🧵 La fileuse est prête ! Apporte de la laine 🧶.',
+      briqueterie: '🧱 Le four est allumé ! Apporte de l\'argile 🏺 (creuse la glaise) et du charbon ⚫.',
+      ruche: '🐝 Les abeilles s\'installent ! Le miel 🍯 sera prêt dans quelques minutes.',
       hamster: '🐹 Le hamster s\'installe et commence à courir dans sa roue !',
     };
     if (hello[m.type]) toast(hello[m.type]);
@@ -4971,6 +5129,24 @@ function updateObjects(dt) {
       animateWorker(r, ps.working, dt);
       r.wheel.rotation.x += dt * (ps.working ? 5 : 0);
       bobMarker(r, true, ps.ready.length ? item(ps.ready[0].r).emoji : '🧵', o.id);
+    } else if (o.type === 'briqueterie') {
+      const ps = prodState('briqueterie');
+      animateWorker(r, ps.working, dt);
+      r.fire.material.emissiveIntensity = ps.working ? 1.2 + Math.sin(t * 11) * 0.4 : 0.3;
+      smokePuffs(r, ps.working);
+      r.bricks.visible = ps.ready.length > 0;
+      bobMarker(r, true, ps.ready.length ? item(ps.ready[0].r).emoji : '🧱', o.id);
+    } else if (o.type === 'ruche') {
+      // les abeilles tournent autour de la ruche en zigzaguant
+      for (const b of r.bees) {
+        const u = b.userData, a = t * u.sp + u.ph;
+        b.position.set(Math.cos(a) * u.r + Math.sin(t * 7 + u.ph) * 0.08, u.h + Math.sin(t * 4 + u.ph) * 0.15, Math.sin(a) * u.r);
+        b.rotation.y = -a;
+        b.children[2].scale.x = 0.16 * (0.4 + Math.abs(Math.sin(t * 40 + u.ph)));
+      }
+      const ready = n >= (o.readyAt || 0);
+      r.honey.visible = ready;
+      bobMarker(r, ready, '🍯', o.id);
     } else if (o.type === 'hamster') {
       r.wheel.rotation.x -= dt * 7;
       r.ham.position.y = 0.36 + Math.abs(Math.sin(t * 14)) * 0.04;
@@ -5245,9 +5421,17 @@ function regrowTick() {
   if (F && S.islands.foret && now() >= S.nextForest) {
     S.nextForest = now() + 30000;
     if (S.objects.filter(o => isWoodTree(o) && inIsle(F, o.x, o.z)).length < 28) growVeg(1, ['arbre', 'sapin'], 'foret');
+    // et les champignons et noisetiers repoussent sous les arbres (jusqu'à 6 de chaque)
+    const few = ['champi', 'noisetier'].filter(ty => S.objects.filter(o => o.type === ty && inIsle(F, o.x, o.z)).length < 6);
+    if (few.length && Math.random() < 0.6) growVeg(1, few, 'foret');
   }
   if (now() < S.nextVeg) return;
   S.nextVeg = now() + 90000;
+  // îles à construire : un peu de glaise et de rochers reviennent de temps en temps
+  for (const I of ISLANDS) {
+    if (I.kind !== 'build' || !S.islands[I.id] || Math.random() > 0.5) continue;
+    if (S.objects.filter(o => (o.type === 'glaise' || o.type === 'rocher') && inIsle(I, o.x, o.z)).length < 5) growVeg(1, ['glaise', 'glaise', 'rocher'], I.id);
+  }
   // (sur la grande île seulement)
   const mine = S.objects.filter(o => OBJ[o.type] && mainDist(o.x, o.z) < 0);
   const wild = mine.filter(o => OBJ[o.type].natural).length;
@@ -5323,7 +5507,7 @@ window.ferme = { fps, room, zoneFits, edRot, edMove, edDel, startZoneMove, getMo
   get S() { return S; }, camFarm, isleViews, scene, vehObjs, objMeshes, animalObjs, findPath,
   enterHouse, exitHouse, tripTractor, openTractorPlan, tripFeed, tripHarvester, tripWater, openAtelier, animalTap,
   toggleBuild, objMenu, startMove, startNewPlacement, moveGhostTo, commitMove, cancelMove, gather, rotateObj,
-  openProd, startJob, collectProd, pickApples, openShop, openGarage, openQuests, tap,
+  openProd, startJob, collectProd, pickApples, openRuche, collectHoney, objTap, openShop, openGarage, openQuests, tap,
   upgradeObj, upgradeTool, upgradeVehicle, buyPet, spawnFox, spawnMouse, regrowTick, critters, grantVehicle,
   buyIsland, islandTap, ISLANDS, ISLE, OWNED, onMain, mainDist, canPlace, growVeg, clampFarmTarget,
   get moving() { return moving; }, get buildMode() { return buildMode; },
