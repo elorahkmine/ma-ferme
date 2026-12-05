@@ -1233,6 +1233,33 @@ const FERME_LANG = [
 ["Mets le jeu sur l'écran d'accueil : il s'ouvrira en grand, comme une vraie appli, même sans Internet.", "Put the game on your home screen: it'll open full size, like a real app, even offline.", "Põe o jogo no ecrã principal: abre em grande, como uma app a sério, mesmo sem Internet."],
 ["Plus tard", "Later", "Mais tarde"],
 ["Tu le retrouves à tout moment dans ⚙️ Menu.", "You can find it any time in ⚙️ Menu.", "Encontras isto a qualquer momento em ⚙️ Menu."],
+["👥 Ce compte Google est celui de {}. Connecte-toi avec un autre compte (ou change de joueur dans ⚙️).", "👥 This Google account belongs to {}. Sign in with another account (or switch player in ⚙️).", "👥 Esta conta Google é de {}. Inicia sessão com outra conta (ou muda de jogador em ⚙️)."],
+["👥 Changement de joueur…", "👥 Switching player…", "👥 A mudar de jogador…"],
+["👥 Joueurs sur ce téléphone", "👥 Players on this phone", "👥 Jogadores neste telemóvel"],
+["Chaque joueur a", "Each player has", "Cada jogador tem"],
+["sa propre ferme", "their own farm", "a sua própria quinta"],
+["et son propre compte Google (ou pas de compte du tout).", "and their own Google account (or no account at all).", "e a sua própria conta Google (ou nenhuma conta)."],
+["En train de jouer", "Playing now", "A jogar agora"],
+["Avec un compte Google", "With a Google account", "Com conta Google"],
+["Sans compte", "No account", "Sem conta"],
+["✅ En cours", "✅ Current", "✅ Atual"],
+["▶️ Jouer", "▶️ Play", "▶️ Jogar"],
+["Prénom du nouveau joueur", "New player's name", "Nome do novo jogador"],
+["🌱 Nouveau joueur (ferme toute neuve)", "🌱 New player (brand-new farm)", "🌱 Novo jogador (quinta nova)"],
+["Joueur : {}", "Player: {}", "Jogador: {}"],
+["Plusieurs personnes sur ce téléphone ? Chacune sa ferme.", "Several people on this phone? Each gets their own farm.", "Várias pessoas neste telemóvel? Cada uma com a sua quinta."],
+["👥 Joueurs", "👥 Players", "👥 Jogadores"],
+["Elle commence avec", "They start with", "Começa com"],
+["une ferme toute neuve, sans compte", "a brand-new farm, no account", "uma quinta nova, sem conta"],
+[". Plus tard, si elle veut, elle peut la protéger avec", ". Later, if they want, they can protect it with", ". Mais tarde, se quiser, pode protegê-la com"],
+["🎁 Lien d'invitation", "🎁 Invitation link", "🎁 Link de convite"],
+["Ce lien sert à inviter quelqu'un à jouer sur", "This link is for inviting someone to play on", "Este link serve para convidar alguém a jogar no"],
+["son propre téléphone", "their own phone", "seu próprio telemóvel"],
+[": là-bas, il commence une ferme toute neuve, sans compte.", ": there, they start a brand-new farm, with no account.", ": lá, começa uma quinta nova, sem conta."],
+["Sur ce téléphone, il y a déjà la ferme de", "On this phone, there is already the farm of", "Neste telemóvel, já existe a quinta de"],
+["(niveau {}).", "(level {}).", "(nível {})."],
+["🏡 Continuer cette ferme", "🏡 Keep playing this farm", "🏡 Continuar esta quinta"],
+["🌱 Nouveau joueur sur ce téléphone", "🌱 New player on this phone", "🌱 Novo jogador neste telemóvel"],
 // ---------- langue ----------
 ["Langue", "Language", "Idioma"],
 ["({})", "({})", "({})"],
@@ -1937,7 +1964,10 @@ function local2world(o, lx, lz) {
 // =================================================================
 // SAUVEGARDE
 // =================================================================
-const KEY = 'maFermeV2';
+// joueur en cours sur ce téléphone ('' = le premier joueur : sa sauvegarde garde son ancien nom, rien ne bouge pour lui)
+const PROFILE = (() => { try { return localStorage.getItem('fermeProfil') || ''; } catch (e) { return ''; } })();
+const PSFX = PROFILE ? ':' + PROFILE : '';
+const KEY = 'maFermeV2' + PSFX;
 const oldTreeZone = (x, z) =>
   (x > -12.5 && x < 3 && z > -8 && z < 7.5) || (x > 3.5 && x < 15 && z > -2 && z < 8.5) ||
   (x > 6.5 && x < 15.5 && z > -12.5 && z < -5.5) || (x > -21 && x < -13 && z > -5.5 && z < 5.5) ||
@@ -2192,7 +2222,8 @@ const FB_CONF = {
   appId: '1:760215577453:web:04f104daaf82ba722a3064',
 };
 const FB_V = '10.14.1';
-const flag = (k, v) => { try { if (v === undefined) return localStorage.getItem(k) === '1'; if (v) localStorage.setItem(k, '1'); else localStorage.removeItem(k); } catch (e) { return false; } };
+const PFLAGS = ['fermeSignedIn', 'fermeJustLogin', 'fermeNewOk'];
+const flag = (k, v) => { if (PFLAGS.includes(k)) k += PSFX; try { if (v === undefined) return localStorage.getItem(k) === '1'; if (v) localStorage.setItem(k, '1'); else localStorage.removeItem(k); } catch (e) { return false; } };
 let fb = null;
 async function fbLoad() {
   if (fb) return fb;
@@ -2227,6 +2258,15 @@ async function fbConnect() {
   } catch (e) { syncShow('err', 'Erreur de connexion : ' + errText(e)); return null; }
 }
 async function fbAttach(user, fresh) {
+  const owner = players().find(p => p.id !== PROFILE && uidOf(p.id) === user.uid);
+  if (owner) {
+    try { await fb.au.signOut(fb.auth); } catch (e) { /* rien */ }
+    flag('fermeSignedIn', false); flag('fermeJustLogin', false);
+    syncShow('off', LOGIN_MSG);
+    setTimeout(() => toast(`👥 Ce compte Google est celui de ${owner.name}. Connecte-toi avec un autre compte (ou change de joueur dans ⚙️).`), 800);
+    return { none: true };
+  }
+  try { localStorage.setItem('fermeUid' + PSFX, user.uid); } catch (e) { /* rien */ }
   cloud.user = { name: user.displayName || 'Joueur', email: user.email || '' };
   cloud.uid = user.uid;
   $('acctBtn').classList.remove('hidden');
@@ -2343,7 +2383,7 @@ async function googleLogout() {
   try { if (cloud.unsub) cloud.unsub(); } catch (e) { /* rien */ }
   cloud.unsub = null; cloud.listening = false; cloud.doc = null; cloud.user = null; cloud.choosing = null;
   cloud.remote = null; cloud.lastJson = '';
-  try { localStorage.removeItem('fermeBase'); } catch (e) { /* rien */ }
+  try { localStorage.removeItem('fermeBase' + PSFX); localStorage.removeItem('fermeUid' + PSFX); } catch (e) { /* rien */ }
   flag('fermeSignedIn', false);
   cloud.uid = null; $('acctBtn').classList.add('hidden');
   flag('fermeJustLogin', false);
@@ -2372,8 +2412,8 @@ async function cloudConnect() {
 // « base » = la version en ligne avec laquelle cet appareil est à jour (son savedAt).
 // Si la version en ligne vient d'un autre appareil et n'est plus la base, c'est que quelqu'un a joué ailleurs :
 // on la charge, au lieu de l'écraser. (On compare des égalités, pas des heures : insensible à l'horloge des appareils.)
-const getBase = () => { try { const v = localStorage.getItem('fermeBase'); return v === null ? null : Number(v); } catch (e) { return null; } };
-const setBase = v => { try { localStorage.setItem('fermeBase', String(v || 0)); } catch (e) { /* rien */ } };
+const getBase = () => { try { const v = localStorage.getItem('fermeBase' + PSFX); return v === null ? null : Number(v); } catch (e) { return null; } };
+const setBase = v => { try { localStorage.setItem('fermeBase' + PSFX, String(v || 0)); } catch (e) { /* rien */ } };
 function otherWrote(d) {
   if (!d || typeof d.save !== 'string' || d.dev === DEVICE) return false;
   const base = getBase();
@@ -2593,6 +2633,46 @@ function openSaveMenu() {
   });
 }
 $('syncBtn').onclick = openSaveMenu;
+// ---------- joueurs du téléphone ----------
+function players() {
+  let l = null; try { l = JSON.parse(localStorage.getItem('fermeJoueurs')); } catch (e) { /* rien */ }
+  if (!Array.isArray(l) || !l.length) l = [{ id: '', name: 'Joueur 1' }];
+  if (!l.some(p => p.id === PROFILE)) l.push({ id: PROFILE, name: 'Joueur ' + (l.length + 1) });
+  return l;
+}
+function savePlayers(l) { try { localStorage.setItem('fermeJoueurs', JSON.stringify(l)); } catch (e) { /* rien */ } }
+function uidOf(id) { try { return localStorage.getItem('fermeUid' + (id ? ':' + id : '')); } catch (e) { return null; } }
+function playerName() { return (players().find(p => p.id === PROFILE) || {}).name || 'Joueur 1'; }
+// changer de joueur : on garde sa ferme, on se déconnecte de Google (chacun son compte), et on recharge
+async function switchPlayer(id) {
+  if (id === PROFILE) return closeModal();
+  save();
+  cloud.reloading = true;
+  try { if (cloud.unsub) cloud.unsub(); } catch (e) { /* rien */ }
+  try { const f = fb || await withTimeout(fbLoad(), 8000); if (f && f.auth.currentUser) await f.au.signOut(f.auth); } catch (e) { /* rien */ }
+  try { localStorage.setItem('fermeProfil', id); } catch (e) { /* rien */ }
+  toast('👥 Changement de joueur…');
+  setTimeout(() => location.reload(), 400);
+}
+function newPlayer(name) {
+  const l = players();
+  name = (name || '').trim().slice(0, 20) || 'Joueur ' + (l.length + 1);
+  const id = Math.random().toString(36).slice(2, 8);
+  l.push({ id, name }); savePlayers(l);
+  try { localStorage.setItem('fermeNewOk:' + id, '1'); } catch (e) { /* rien */ } // nouvelle ferme, sans question de compte
+  switchPlayer(id);
+}
+function openPlayers() {
+  const l = players(); savePlayers(l);
+  openModal('👥 Joueurs sur ce téléphone', `<p style="font-size:14px">Chaque joueur a <b>sa propre ferme</b> et son propre compte Google (ou pas de compte du tout).</p>` +
+    l.map(p => `<div class="mrow"><div class="ico">${p.id === PROFILE ? '🧑‍🌾' : '👤'}</div><div class="info"><b>${escTxt(p.name)}</b><small>${p.id === PROFILE ? 'En train de jouer' : uidOf(p.id) ? 'Avec un compte Google' : 'Sans compte'}</small></div>
+      <div class="btns">${p.id === PROFILE ? '<button class="btn grey" disabled>✅ En cours</button>' : `<button class="btn" data-play="${p.id || '_'}">▶️ Jouer</button>`}</div></div>`).join('') +
+    `<div style="margin-top:12px"><input id="newPlayerName" maxlength="20" placeholder="Prénom du nouveau joueur" style="width:100%;font:16px inherit;padding:8px;border:2px solid var(--wood);border-radius:8px;background:#fffaf0;user-select:text;-webkit-user-select:text">
+      <div class="btnrow"><button class="btn" data-newp="1">🌱 Nouveau joueur (ferme toute neuve)</button></div></div>`, d => {
+    if (d.play) return switchPlayer(d.play === '_' ? '' : d.play);
+    if (d.newp) return newPlayer($('newPlayerName').value);
+  });
+}
 // ⚙️ Menu : plein écran, sauvegarde, compte Google et langue au même endroit
 function openMainMenu() {
   const L = window.fermeLangs;
@@ -2612,7 +2692,10 @@ function openMainMenu() {
     <div class="btns">${STANDALONE ? '' : '<button class="btn" data-install="1">📲 Installer</button>'}<button class="btn grey" data-share="1">💌 Partager</button></div></div>`;
   const langRow = L ? `<div class="mrow"><div class="ico">🌐</div><div class="info"><b>Langue</b></div>
     <div class="btns langs" data-notr>${L.CODES.map(c => `<button class="btn ${c === L.get() ? 'on' : 'grey'}" data-lang="${c}">${c.toUpperCase()} · ${L.NAMES[c]}</button>`).join('')}</div></div>` : '';
-  openModal('⚙️ Menu', fullRow + saveRow + accRow + instRow + langRow, async d => {
+  const plRow = IN_FRAME ? '' : `<div class="mrow"><div class="ico">👥</div><div class="info"><b>Joueur : ${escTxt(playerName())}</b><small>Plusieurs personnes sur ce téléphone ? Chacune sa ferme.</small></div>
+    <div class="btns"><button class="btn grey" data-players="1">👥 Joueurs</button></div></div>`;
+  openModal('⚙️ Menu', plRow + fullRow + saveRow + accRow + instRow + langRow, async d => {
+    if (d.players) return openPlayers();
     if (d.install) return installGame();
     if (d.share) return shareGame();
     if (d.full) { toggleFull(); setTimeout(closeModal, 50); return; } // tout de suite : le téléphone n'accepte le plein écran que pendant le toucher
@@ -2644,14 +2727,15 @@ async function installGame() {
     : `<p><b>Sur ordinateur (Chrome ou Edge) :</b> clique sur l'icône <b>⊕ Installer</b> au bout de la barre d'adresse.</p>`) +
     '<p style="font-size:14px">L\'icône 🏡 ouvre le jeu en grand, comme une vraie appli, même sans Internet.</p>');
 }
+const INVITE_URL = APP_URL + '?invite=1';
 async function shareGame() {
   const text = '🏡 Viens jouer à Ma Petite Ferme 3D ! Ouvre ce lien, puis installe le jeu avec le menu ⚙️ → 📲 Installer.';
-  try { if (navigator.share) { await navigator.share({ title: 'Ma Petite Ferme 3D', text, url: APP_URL }); return; } } catch (e) { if (e && e.name === 'AbortError') return; }
+  try { if (navigator.share) { await navigator.share({ title: 'Ma Petite Ferme 3D', text, url: INVITE_URL }); return; } } catch (e) { if (e && e.name === 'AbortError') return; }
   openModal('💌 Partager le jeu', `<p>Envoie ce lien (SMS, WhatsApp, e-mail…) à la personne qui veut jouer :</p>
-    <p style="font-size:18px;word-break:break-all;user-select:text;-webkit-user-select:text"><b>${APP_URL}</b></p>
+    <p style="font-size:18px;word-break:break-all;user-select:text;-webkit-user-select:text"><b>${INVITE_URL}</b></p>
     <div class="btnrow"><button class="btn" data-copy="1">📋 Copier le lien</button></div>
-    <p style="font-size:14px">Sur son téléphone, elle ouvre le lien puis touche ⚙️ → 📲 Installer. Elle aura <b>sa propre ferme</b> : pour la garder en sécurité, elle se connecte avec <b>son</b> compte Google (⚙️ → 👤).</p>`,
-    async d => { if (d.copy) toast(await copyText(APP_URL) ? '📋 Lien copié !' : APP_URL); });
+    <p style="font-size:14px">Sur son téléphone, elle ouvre le lien puis touche ⚙️ → 📲 Installer. Elle commence avec <b>une ferme toute neuve, sans compte</b>. Plus tard, si elle veut, elle peut la protéger avec <b>son</b> compte Google (⚙️ → 👤).</p>`,
+    async d => { if (d.copy) toast(await copyText(INVITE_URL) ? '📋 Lien copié !' : INVITE_URL); });
 }
 // première visite sur un téléphone, jeu pas installé : on propose une fois de l'installer
 if (!STANDALONE && !IN_FRAME && matchMedia('(pointer: coarse)').matches && !flag('fermeInstallAsked')) {
@@ -8231,6 +8315,18 @@ window.ferme = { addXp, chapterDone, fps, balade, startWalk, stopWalk, walkable,
   screenOf(x, y, z) { const v = new THREE.Vector3(x, y, z).project(camera); return [(v.x + 1) / 2 * innerWidth, (1 - v.y) / 2 * innerHeight]; },
 };
 
+// Lien d'invitation (💌 Partager) : la personne invitée commence une ferme neuve, sans compte.
+// Si ce téléphone a déjà une ferme (celle de celui qui a envoyé le lien), on demande au lieu de mélanger.
+if (/[?&]invite=1/.test(location.search) && !IN_FRAME) {
+  try { history.replaceState(null, '', location.pathname); } catch (e) { /* rien */ }
+  if (isNewFarm() && !flag('fermeSignedIn')) flag('fermeNewOk', true);
+  else setTimeout(() => openModal('🎁 Lien d\'invitation', `<p>Ce lien sert à inviter quelqu'un à jouer sur <b>son propre téléphone</b> : là-bas, il commence une ferme toute neuve, sans compte.</p>
+    <p>Sur ce téléphone, il y a déjà la ferme de <b>${escTxt(playerName())}</b> (niveau ${S.level}).</p>
+    <div class="btnrow" style="flex-direction:column"><button class="btn" data-keep="1">🏡 Continuer cette ferme</button><button class="btn grey" data-newp="1">🌱 Nouveau joueur sur ce téléphone</button></div>`, d => {
+      if (d.newp) return openPlayers();
+      closeModal();
+    }), 900);
+}
 // Appli : ferme toute neuve et pas connecté à Google → on propose d'abord de récupérer sa ferme
 // (si le téléphone a perdu sa copie, le drapeau « fermeNewOk » a disparu avec elle : la question revient)
 if (!IN_FRAME && !flag('fermeSignedIn') && !flag('fermeJustLogin') && !flag('fermeNewOk') && isNewFarm()) {
