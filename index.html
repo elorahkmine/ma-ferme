@@ -1260,6 +1260,32 @@ const FERME_LANG = [
 ["(niveau {}).", "(level {}).", "(nível {})."],
 ["🏡 Continuer cette ferme", "🏡 Keep playing this farm", "🏡 Continuar esta quinta"],
 ["🌱 Nouveau joueur sur ce téléphone", "🌱 New player on this phone", "🌱 Novo jogador neste telemóvel"],
+["☁️ Ferme de ce compte chargée !", "☁️ This account's farm is loaded!", "☁️ Quinta desta conta carregada!"],
+["🌱 Nouveau compte : nouvelle ferme, à zéro !", "🌱 New account: new farm, from zero!", "🌱 Conta nova: quinta nova, do zero!"],
+["🌱 Nouveau compte Google", "🌱 New Google account", "🌱 Nova conta Google"],
+["Ce compte Google n'a pas encore de ferme.", "This Google account has no farm yet.", "Esta conta Google ainda não tem quinta."],
+["Sur ce téléphone, il y a une ferme", "On this phone there is a farm", "Neste telemóvel há uma quinta"],
+["sans compte", "with no account", "sem conta"],
+["🌱 Commencer à zéro avec ce compte", "🌱 Start from zero with this account", "🌱 Começar do zero com esta conta"],
+["📦 Mettre cette ferme (niveau {}) sur ce compte", "📦 Put this farm (level {}) on this account", "📦 Pôr esta quinta (nível {}) nesta conta"],
+["Si tu commences à zéro, la ferme sans compte reste rangée sur ce téléphone.", "If you start from zero, the farm with no account stays stored on this phone.", "Se começares do zero, a quinta sem conta fica guardada neste telemóvel."],
+["🌱 Nouvelle ferme, à zéro !", "🌱 New farm, from zero!", "🌱 Quinta nova, do zero!"],
+["🌱 Recommencer à zéro ?", "🌱 Start over from zero?", "🌱 Recomeçar do zero?"],
+["La ferme du compte", "The farm of the account", "A quinta da conta"],
+["sera", "will be", "será"],
+["remplacée par une ferme neuve", "replaced by a new farm", "substituída por uma quinta nova"],
+[", ici et en ligne.", ", here and online.", ", aqui e online."],
+["Une copie est gardée dans 🕘 Copies de secours (et sur ce téléphone).", "A copy is kept in 🕘 Backups (and on this phone).", "Uma cópia fica em 🕘 Cópias de segurança (e neste telemóvel)."],
+["🌱 Oui, recommencer", "🌱 Yes, start over", "🌱 Sim, recomeçar"],
+["Annuler", "Cancel", "Cancelar"],
+["Connecte-toi avec Google d'abord.", "Sign in with Google first.", "Inicia sessão com o Google primeiro."],
+["📶 Pas de réponse du serveur : rien n'a été changé. Réessaie.", "📶 No answer from the server: nothing was changed. Try again.", "📶 Sem resposta do servidor: nada foi alterado. Tenta de novo."],
+["🌱 Ferme neuve !", "🌱 New farm!", "🌱 Quinta nova!"],
+["☁️ Envoi de ta ferme avant de te déconnecter…", "☁️ Sending your farm before signing out…", "☁️ A enviar a tua quinta antes de sair…"],
+["🚪 Déconnecté. Ta ferme est rangée avec ton compte : reconnecte-toi pour la retrouver.", "🚪 Signed out. Your farm is stored with your account: sign in again to get it back.", "🚪 Sessão terminada. A tua quinta está guardada com a tua conta: volta a entrar para a recuperar."],
+["🚪 Déconnecté.", "🚪 Signed out.", "🚪 Sessão terminada."],
+["Ta ferme appartient à ce compte. Si tu te déconnectes, elle part avec lui (en ligne) : le téléphone repart d'une ferme vide, et tu la retrouves en te reconnectant. Un autre compte Google a sa propre ferme.", "Your farm belongs to this account. If you sign out, it goes with it (online): the phone starts from an empty farm, and you get it back by signing in again. Another Google account has its own farm.", "A tua quinta pertence a esta conta. Se saíres, ela vai com a conta (online): o telemóvel recomeça com uma quinta vazia, e recuperas a tua ao voltar a entrar. Outra conta Google tem a sua própria quinta."],
+["🌱 Recommencer à zéro sur ce compte", "🌱 Start over from zero on this account", "🌱 Recomeçar do zero nesta conta"],
 // ---------- langue ----------
 ["Langue", "Language", "Idioma"],
 ["({})", "({})", "({})"],
@@ -2266,6 +2292,9 @@ async function fbAttach(user, fresh) {
     setTimeout(() => toast(`👥 Ce compte Google est celui de ${owner.name}. Connecte-toi avec un autre compte (ou change de joueur dans ⚙️).`), 800);
     return { none: true };
   }
+  // à qui appartient la ferme de ce téléphone ? (le dernier compte connecté ici)
+  const prevUid = (() => { try { return localStorage.getItem('fermeUid' + PSFX); } catch (e) { return null; } })();
+  const other = !!prevUid && prevUid !== user.uid;
   try { localStorage.setItem('fermeUid' + PSFX, user.uid); } catch (e) { /* rien */ }
   cloud.user = { name: user.displayName || 'Joueur', email: user.email || '' };
   cloud.uid = user.uid;
@@ -2274,8 +2303,19 @@ async function fbAttach(user, fresh) {
   flag('fermeSignedIn', true);
   syncShow('busy', 'Connexion à ta sauvegarde…');
   const snap = await withTimeout(cloud.doc.get(), 12000);
-  if (!snap) { syncShow('err', 'Le serveur ne répond pas pour l\'instant (réseau ?). Le jeu réessaiera tout seul.'); return { none: true }; }
+  if (!snap) {
+    // ferme d'un autre compte et serveur muet : surtout ne rien envoyer sur ce compte
+    if (other) { cloud.doc = null; try { localStorage.setItem('fermeUid' + PSFX, prevUid); } catch (e) { /* rien */ } }
+    syncShow('err', 'Le serveur ne répond pas pour l\'instant (réseau ?). Le jeu réessaiera tout seul.'); return { none: true };
+  }
   const d = snap.exists ? snap.data() : null;
+  // on a changé de compte : la ferme de l'ancien compte est rangée, on prend celle de ce compte (ou une neuve, à zéro)
+  if (other) { save(); stashFarm(prevUid); return switchFarmTo(d, user.uid); }
+  // ferme rangée sur ce téléphone plus récente que celle en ligne (déconnexion sans réseau) : on la reprend
+  const st = stashOf(user.uid);
+  if (isNewFarm() && st && (!d || (st.savedAt || 0) > (d.savedAt || 0))) return switchFarmTo(d, user.uid);
+  // tout nouveau compte, alors que ce téléphone a une ferme sans compte : on demande
+  if (!prevUid && !d && !isNewFarm()) { cloud.choosing = { newAccount: true }; setTimeout(askNewAccount, 900); return { none: true }; }
   syncShow('ok', d ? 'Connecté : ta partie est synchronisée.' : 'Connecté : première sauvegarde en ligne en cours…');
   // copie de secours de la ferme en ligne dès la connexion (si ce n'est pas une ferme toute neuve)
   const di = farmInfo(d);
@@ -2310,6 +2350,55 @@ function farmInfo(d) {
   try { const r = JSON.parse(d.save); return r && r.v === 2 ? { level: r.level | 0, coins: r.coins | 0, play: r.playTime || 0, at: d.savedAt || 0 } : null; } catch (e) { return null; }
 }
 // ---------- copies de secours (appli Google) : une par jour, gardées 7 jours, dans users/<id>/backups ----------
+// fermes rangées sur le téléphone, une par compte (copie de sûreté quand on se déconnecte ou change de compte)
+const stashKey = uid => 'maFermeV2@' + uid;
+function stashFarm(uid) { try { localStorage.setItem(stashKey(uid), JSON.stringify(S)); } catch (e) { /* plein : tant pis, elle est en ligne */ } }
+function stashOf(uid) { try { const v = JSON.parse(localStorage.getItem(stashKey(uid))); return v && v.v === 2 ? v : null; } catch (e) { return null; } }
+// remplace la ferme du téléphone (json = null : ferme neuve) ; plus aucune sauvegarde de l'ancienne d'ici le rechargement
+function loadSlot(json) { cloud.reloading = true; try { if (json) localStorage.setItem(KEY, json); else localStorage.removeItem(KEY); } catch (e) { /* rien */ } }
+function switchFarmTo(d, uid) {
+  const st = stashOf(uid), online = d && typeof d.save === 'string' ? d.save : null;
+  const pick = online && (!st || (d.savedAt || 0) >= (st.savedAt || 0)) ? online : st ? JSON.stringify(st) : null;
+  try { localStorage.removeItem('fermeBase' + PSFX); } catch (e) { /* rien */ }
+  if (d) setBase(d.savedAt);
+  flag('fermeNewOk', true);
+  loadSlot(pick);
+  toast(pick ? '☁️ Ferme de ce compte chargée !' : '🌱 Nouveau compte : nouvelle ferme, à zéro !');
+  setTimeout(() => location.reload(), 900);
+  return { none: true };
+}
+// nouveau compte Google sur un téléphone qui avait une ferme sans compte
+function askNewAccount() {
+  openModal('🌱 Nouveau compte Google', `<p>Ce compte Google n'a pas encore de ferme.</p>
+    <p>Sur ce téléphone, il y a une ferme <b>sans compte</b> (niveau ${S.level}).</p>
+    <div class="btnrow" style="flex-direction:column"><button class="btn" data-fresh="1">🌱 Commencer à zéro avec ce compte</button>
+    <button class="btn grey" data-keep="1">📦 Mettre cette ferme (niveau ${S.level}) sur ce compte</button></div>
+    <p style="font-size:13px">Si tu commences à zéro, la ferme sans compte reste rangée sur ce téléphone.</p>`, d => {
+    if (d.fresh) { save(); stashFarm('sanscompte'); flag('fermeNewOk', true); loadSlot(null); closeModal(); toast('🌱 Nouvelle ferme, à zéro !'); setTimeout(() => location.reload(), 700); }
+    if (d.keep) { cloud.choosing = null; closeModal(); cloud.lastJson = ''; cloudPush(true); cloudListen(); }
+  });
+}
+// recommencer à zéro la ferme du compte connecté (une copie de secours est gardée)
+function askRestart() {
+  openModal('🌱 Recommencer à zéro ?', `<p>La ferme du compte <b>${escTxt(cloud.user ? cloud.user.name : '')}</b> (niveau ${S.level}, ${S.coins} 🪙) sera <b>remplacée par une ferme neuve</b>, ici et en ligne.</p>
+    <p style="font-size:14px">Une copie est gardée dans 🕘 Copies de secours (et sur ce téléphone).</p>
+    <div class="btnrow"><button class="btn red" data-yes="1">🌱 Oui, recommencer</button><button class="btn grey" data-no="1">Annuler</button></div>`, async d => {
+    if (!d.yes) return closeModal();
+    if (!cloud.doc || !fb || !cloud.uid) return toast('Connecte-toi avec Google d\'abord.');
+    save(); stashFarm(cloud.uid + '-avant');
+    const day = Math.floor(Date.now() / 86400000);
+    try { await withTimeout(fb.fs.setDoc(backupRef('j' + (day % 7)), { save: JSON.stringify(S), savedAt: S.savedAt || Date.now(), dev: DEVICE }), 10000); } catch (e) { /* la copie du téléphone suffit */ }
+    const fresh = defaultState(); fresh.savedAt = Date.now();
+    const json = JSON.stringify(fresh);
+    cloud.reloading = true;
+    const ok = await withTimeout(cloud.doc.set({ save: json, savedAt: fresh.savedAt, dev: DEVICE }).then(() => true).catch(() => false), 15000);
+    if (!ok) { cloud.reloading = false; return toast('📶 Pas de réponse du serveur : rien n\'a été changé. Réessaie.'); }
+    try { localStorage.setItem(KEY, json); } catch (e) { /* rien */ }
+    setBase(fresh.savedAt); flag('fermeNewOk', true);
+    closeModal(); toast('🌱 Ferme neuve !');
+    setTimeout(() => location.reload(), 800);
+  });
+}
 function backupRef(slot) { return fb.fs.doc(fb.db, 'users', cloud.uid, 'backups', slot); }
 async function backupPush(json, savedAt) {
   if (IN_FRAME || !fb || !cloud.uid || isNewFarm()) return; // on ne sauve pas une ferme vide par-dessus une copie
@@ -2380,6 +2469,12 @@ async function googleLogin() {
   }
 }
 async function googleLogout() {
+  const uid = cloud.uid;
+  if (uid) {
+    save();
+    if (cloud.doc) { toast('☁️ Envoi de ta ferme avant de te déconnecter…'); cloud.lastJson = ''; await withTimeout(cloudPush(true), 16000); }
+    stashFarm(uid);
+  }
   try { if (cloud.unsub) cloud.unsub(); } catch (e) { /* rien */ }
   cloud.unsub = null; cloud.listening = false; cloud.doc = null; cloud.user = null; cloud.choosing = null;
   cloud.remote = null; cloud.lastJson = '';
@@ -2388,8 +2483,9 @@ async function googleLogout() {
   cloud.uid = null; $('acctBtn').classList.add('hidden');
   flag('fermeJustLogin', false);
   try { const f = fb || await withTimeout(fbLoad(), 10000); if (f) await f.au.signOut(f.auth); } catch (e) { /* rien */ }
+  if (uid) { loadSlot(null); try { localStorage.removeItem('fermeNewOk' + PSFX); } catch (e) { /* rien */ } }
   syncShow('off', LOGIN_MSG);
-  toast('🚪 Déconnecté. Ta ferme reste sur cet appareil.');
+  toast(uid ? '🚪 Déconnecté. Ta ferme est rangée avec ton compte : reconnecte-toi pour la retrouver.' : '🚪 Déconnecté.');
   setTimeout(() => location.reload(), 1200);
 }
 async function cloudConnect() {
@@ -2587,7 +2683,7 @@ if ('serviceWorker' in navigator && /(\.web\.app|\.firebaseapp\.com|\.github\.io
 $('syncBtn').title = 'Ma partie';
 if (!cloud.doc && cloud.state === 'off') syncShow('off', IN_FRAME ? cloud.msg : LOGIN_MSG);
 function openSaveMenu() {
-  if (cloud.choosing) return askWhichSave();
+  if (cloud.choosing) return cloud.choosing.newAccount ? askNewAccount() : askWhichSave();
   const online = IN_FRAME || cloud.doc;
   const account = IN_FRAME ? ''
     : cloud.user ? `<p>👤 Connecté avec Google : <b>${escTxt(cloud.user.name)}</b>${cloud.user.email ? ` (${escTxt(cloud.user.email)})` : ''}</p>` + onlineLine() +
@@ -2759,9 +2855,11 @@ function onlineLine() {
 function openAccount() {
   if (!cloud.user) return openSaveMenu();
   openModal('👤 Mon compte', `<p>Connecté avec Google : <b>${escTxt(cloud.user.name)}</b>${cloud.user.email ? ` (${escTxt(cloud.user.email)})` : ''}</p>${onlineLine()}
-    <p style="font-size:14px">Si tu te déconnectes, ta ferme reste sur cet appareil, et elle reste aussi en ligne : reconnecte-toi pour la retrouver.</p>
+    <p style="font-size:14px">Ta ferme appartient à ce compte. Si tu te déconnectes, elle part avec lui (en ligne) : le téléphone repart d'une ferme vide, et tu la retrouves en te reconnectant. Un autre compte Google a sa propre ferme.</p>
     <div class="btnrow" style="flex-direction:column"><button class="btn red" data-logout="1">🚪 Se déconnecter de Google</button>
-    <button class="btn grey" data-backups="1">🕘 Copies de secours</button></div>`, async d => {
+    <button class="btn grey" data-backups="1">🕘 Copies de secours</button>
+    <button class="btn grey" data-restart="1">🌱 Recommencer à zéro sur ce compte</button></div>`, async d => {
+    if (d.restart) return askRestart();
     if (d.logout) { await googleLogout(); closeModal(); }
     if (d.backups) await openBackups();
   });
@@ -8301,7 +8399,7 @@ setInterval(tick, 1000);
 tick();
 
 // pour déboguer dans la console
-window.ferme = { addXp, chapterDone, fps, balade, startWalk, stopWalk, walkable, room, zoneFits, edRot, edMove, edDel, startZoneMove, getMoving: () => moving, select: s => select(s),
+window.ferme = { stashFarm, stashOf, switchFarmTo, askNewAccount, addXp, chapterDone, fps, balade, startWalk, stopWalk, walkable, room, zoneFits, edRot, edMove, edDel, startZoneMove, getMoving: () => moving, select: s => select(s),
   get S() { return S; }, camFarm, isleViews, scene, vehObjs, objMeshes, animalObjs, findPath,
   enterHouse, exitHouse, tripTractor, openTractorPlan, tripFeed, tripHarvester, tripWater, openAtelier, animalTap,
   toggleBuild, objMenu, startMove, startNewPlacement, moveGhostTo, commitMove, cancelMove, gather, rotateObj,
