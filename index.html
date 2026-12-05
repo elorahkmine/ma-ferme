@@ -1102,6 +1102,11 @@ const FERME_LANG = [
 [": vue du ciel", ": sky view", ": vista do céu"],
 ["Maj", "Shift", "Shift"],
 ["Échap", "Esc", "Esc"],
+["⛶ Plein écran", "⛶ Fullscreen", "⛶ Ecrã inteiro"],
+["La page Claude ne laisse pas le jeu passer en plein écran.", "The Claude page doesn't let the game go fullscreen.", "A página do Claude não deixa o jogo passar a ecrã inteiro."],
+["Ouvre la", "Open the", "Abre a"],
+[": là, le bouton ⛶ marche (et ta ferme te suit avec ton compte Google ☁️).", ": there, the ⛶ button works (and your farm follows you with your Google account ☁️).", ": aí, o botão ⛶ funciona (e a tua quinta segue-te com a tua conta Google ☁️)."],
+["⛶ Plein écran refusé par le navigateur : appuie sur F11.", "⛶ Fullscreen refused by the browser: press F11.", "⛶ Ecrã inteiro recusado pelo navegador: carrega em F11."],
 // ---------- langue ----------
 ["Langue", "Language", "Idioma"],
 ["({})", "({})", "({})"],
@@ -2460,19 +2465,32 @@ function iphoneFullHelp() {
     : `<p>Pour jouer en plein écran sur iPhone :</p>
        <p>1. Touche <b>Partager ⬆️</b> en bas de Safari.<br>2. Choisis <b>« Sur l'écran d'accueil »</b> puis <b>Ajouter</b>.<br>3. Lance le jeu depuis sa nouvelle icône 🏡 : il s'ouvre en plein écran, sans barres.</p>`);
 }
-$('fullBtn').onclick = async () => {
-  const el = document.documentElement, on = document.fullscreenElement || document.webkitFullscreenElement;
+// le navigateur refuse le plein écran (page Claude, réglage…) : on explique quoi faire au lieu de ne rien faire
+function fullRefused() {
+  if (IPHONE) return iphoneFullHelp();
+  if (IN_FRAME) return openModal('⛶ Plein écran', `<p>La page Claude ne laisse pas le jeu passer en plein écran.</p>
+    <p>Ouvre la <b>version appli</b> : là, le bouton ⛶ marche (et ta ferme te suit avec ton compte Google ☁️).</p>
+    ${APP_URL ? `<div class="btnrow"><a class="btn" href="${APP_URL}" target="_blank" rel="noopener" style="text-decoration:none">🏡 Ouvrir la version appli</a></div>` : ''}`);
+  toast(MOBILE ? 'Le plein écran est refusé ici.' : '⛶ Plein écran refusé par le navigateur : appuie sur F11.');
+}
+const isFull = () => !!(document.fullscreenElement || document.webkitFullscreenElement);
+function toggleFull() {
+  const el = document.documentElement;
   try {
-    if (on) await (document.exitFullscreen || document.webkitExitFullscreen).call(document);
-    else {
-      const req = el.requestFullscreen || el.webkitRequestFullscreen;
-      if (!req) throw new Error('non pris en charge');
-      await req.call(el, { navigationUI: 'hide' });
-    }
-  } catch (e) {
-    if (IPHONE) iphoneFullHelp(); else toast('Le plein écran est refusé ici.');
-  }
-};
+    if (isFull()) { const p = (document.exitFullscreen || document.webkitExitFullscreen).call(document); if (p && p.catch) p.catch(() => {}); return; }
+    const req = el.requestFullscreen || el.webkitRequestFullscreen || el.webkitEnterFullscreen;
+    if (!req) return fullRefused();
+    // appelé tout de suite (sans attendre) : le navigateur n'accepte le plein écran que pendant le toucher / clic
+    let p;
+    try { p = req.call(el, { navigationUI: 'hide' }); } catch (e) { p = req.call(el); } // anciens navigateurs : sans options
+    let answered = false;
+    if (p && p.then) p.then(() => { answered = true; }, () => { answered = true; if (!isFull()) fullRefused(); });
+    // certains navigateurs (ou la page Claude) ne répondent jamais : on vérifie un peu après
+    setTimeout(() => { if (!isFull() && !answered) fullRefused(); }, 1500);
+  } catch (e) { fullRefused(); }
+}
+$('fullBtn').onclick = toggleFull;
+addEventListener('keydown', e => { if (e.key && e.key.toLowerCase() === 'f' && !e.repeat && !/INPUT|TEXTAREA/.test(document.activeElement?.tagName || '') && !modalOpen()) toggleFull(); });
 
 let canSave = true;
 function save() {
