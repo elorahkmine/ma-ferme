@@ -1061,6 +1061,10 @@ const FERME_LANG = [
 ["Enclos {}", "Pen {}", "Cercado {}"],
 ["Vide", "Empty", "Vazio"],
 ["Achète un autre enclos dans 🛒 Boutique → 🛤️ Chemins.", "Buy another pen in 🛒 Shop → 🛤️ Paths.", "Compra outro cercado em 🛒 Loja → 🛤️ Caminhos."],
+["👋 Tu as déjà une ferme ?", "👋 Already have a farm?", "👋 Já tens uma quinta?"],
+["Si tu as déjà joué avec ton compte Google (sur cet appareil ou un autre), connecte-toi : ta ferme revient tout de suite.", "If you've already played with your Google account (on this device or another), sign in: your farm comes right back.", "Se já jogaste com a tua conta Google (neste aparelho ou noutro), inicia sessão: a tua quinta volta logo."],
+["🌱 Commencer une nouvelle ferme", "🌱 Start a new farm", "🌱 Começar uma quinta nova"],
+["☁️ Ta ferme est de retour !", "☁️ Your farm is back!", "☁️ A tua quinta está de volta!"],
 // ---------- langue ----------
 ["Langue", "Language", "Idioma"],
 ["({})", "({})", "({})"],
@@ -2035,12 +2039,24 @@ async function fbAttach(user, fresh) {
   syncShow('ok', d ? 'Connecté : ta partie est synchronisée.' : 'Connecté : première sauvegarde en ligne en cours…');
   // première connexion sur cet appareil alors qu'une ferme existe déjà en ligne : on demande laquelle garder
   if ((fresh || getBase() === null) && d && typeof d.save === 'string' && d.dev !== DEVICE && d.save !== JSON.stringify(S)) {
+    // la ferme de cet appareil est toute neuve (téléphone vidé, nouvel appareil…) : on reprend directement celle du compte
+    let r = null; try { r = JSON.parse(d.save); } catch (e) { /* illisible */ }
+    if (r && r.v === 2 && isNewFarm() && ((r.level | 0) > S.level || (r.playTime || 0) > (S.playTime || 0))) {
+      cloud.reloading = true;
+      try { localStorage.setItem(KEY, d.save); } catch (e) { /* rien */ }
+      setBase(d.savedAt);
+      toast('☁️ Ta ferme est de retour !');
+      setTimeout(() => location.reload(), 700);
+      return { none: true };
+    }
     cloud.choosing = d;
     setTimeout(askWhichSave, 900);
     return { none: true };
   }
   return d || { none: true };
 }
+// une ferme qu'on vient de commencer (niveau 1, moins d'un quart d'heure de jeu)
+function isNewFarm() { return S.level <= 1 && (S.playTime || 0) < 900; }
 function askWhichSave() {
   const d = cloud.choosing; if (!d) return;
   let r = null; try { r = JSON.parse(d.save); } catch (e) { /* illisible */ }
@@ -7692,7 +7708,19 @@ window.ferme = { fps, room, zoneFits, edRot, edMove, edDel, startZoneMove, getMo
   screenOf(x, y, z) { const v = new THREE.Vector3(x, y, z).project(camera); return [(v.x + 1) / 2 * innerWidth, (1 - v.y) / 2 * innerHeight]; },
 };
 
-if (!S.tut) {
+// Appli : ferme toute neuve et pas connecté à Google → on propose d'abord de récupérer sa ferme
+// (si le téléphone a perdu sa copie, le drapeau « fermeNewOk » a disparu avec elle : la question revient)
+if (!IN_FRAME && !flag('fermeSignedIn') && !flag('fermeJustLogin') && !flag('fermeNewOk') && isNewFarm()) {
+  setTimeout(() => openModal('👋 Tu as déjà une ferme ?',
+    `<p>Si tu as déjà joué avec ton compte Google (sur cet appareil ou un autre), connecte-toi : ta ferme revient tout de suite.</p>
+     <div class="btnrow" style="flex-direction:column"><button class="btn" data-login="1">🔐 Se connecter avec Google</button>
+     <button class="btn grey" data-fresh="1">🌱 Commencer une nouvelle ferme</button></div>`, d => {
+    if (d.login) { googleLogin(); return; }
+    if (d.fresh) { flag('fermeNewOk', true); closeModal(); showTutorial(); }
+  }), 500);
+} else showTutorial();
+function showTutorial() {
+  if (S.tut) return;
   S.tut = true; save();
   setTimeout(() => openModal('🌻 Bienvenue à la ferme !',
     `<p>Ton blé est presque prêt !</p>
