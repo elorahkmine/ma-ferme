@@ -440,6 +440,7 @@ const FERME_LANG = [
 ["Tu as déjà ce compagnon !", "You already have this pet!", "Já tens este companheiro!"],
 ["Pas de place ici ! 🚫", "No room here! 🚫", "Não há espaço aqui! 🚫"],
 ["🚫 Pas de place ici : il revient à sa place.", "🚫 No room here: it goes back to its spot.", "🚫 Não há espaço aqui: volta ao seu lugar."],
+["🚫 Pas ici : il y a déjà un chemin, ou c'est sur un champ, l'enclos, la mare ou l'eau.", "🚫 Not here: there's already a path, or it's on a field, the pen, the pond or the water.", "🚫 Aqui não: já há um caminho, ou é em cima de um campo, do cercado, do lago ou da água."],
 ["🚫 Pas ici : trop près d'un champ, d'un bâtiment, de la mare, d'un pont ou de l'eau.", "🚫 Not here: too close to a field, a building, the pond, a bridge or the water.", "🚫 Aqui não: demasiado perto de um campo, de um edifício, do lago, de uma ponte ou da água."],
 ["Pas assez de place pour le tourner ici !", "Not enough room to rotate it here!", "Não há espaço para o rodar aqui!"],
 ["Pas assez de place pour tourner !", "Not enough room to rotate!", "Não há espaço para rodar!"],
@@ -1014,6 +1015,52 @@ const FERME_LANG = [
 ["« Sur l'écran d'accueil »", "“Add to Home Screen”", "«Adicionar ao ecrã principal»"],
 ["3. Lance le jeu depuis sa nouvelle icône 🏡 : il s'ouvre en plein écran, sans barres.", "3. Launch the game from its new 🏡 icon: it opens fullscreen, with no bars.", "3. Abre o jogo pelo novo ícone 🏡: abre em ecrã inteiro, sem barras."],
 [". Lance ensuite le jeu depuis sa nouvelle icône 🏡.", ". Then launch the game from its new 🏡 icon.", ". Depois abre o jogo pelo novo ícone 🏡."],
+// ---------- aménagement : chemins, barrières, enclos ----------
+["Chemin de terre", "Dirt path", "Caminho de terra"],
+["Terre battue, comme devant la maison.", "Packed earth, like in front of the house.", "Terra batida, como à frente da casa."],
+["Chemin de gravier", "Gravel path", "Caminho de gravilha"],
+["Petits cailloux qui crissent sous les roues.", "Little pebbles that crunch under the wheels.", "Pedrinhas que rangem debaixo das rodas."],
+["Dalles de pierre", "Stone slabs", "Lajes de pedra"],
+["Grandes pierres plates posées dans la terre.", "Big flat stones set in the earth.", "Grandes pedras lisas pousadas na terra."],
+["Pavés de pierre taillée", "Cut stone pavers", "Calçada de pedra talhada"],
+["Une vraie route pavée, bien droite.", "A real paved road, nice and straight.", "Uma verdadeira estrada calcetada, bem direita."],
+["Allée de briques", "Brick walkway", "Passeio de tijolos"],
+["Briques rouges bien alignées.", "Neatly lined-up red bricks.", "Tijolos vermelhos bem alinhados."],
+["Passerelle en planches", "Plank walkway", "Passadiço de tábuas"],
+["Planches de bois posées au sol.", "Wooden planks laid on the ground.", "Tábuas de madeira pousadas no chão."],
+["Barrière en bois", "Wooden fence", "Cerca de madeira"],
+["Poteaux et deux lisses. Tourne-la (🔄) pour faire les coins.", "Posts and two rails. Turn it (🔄) to make corners.", "Postes e duas travessas. Roda-a (🔄) para fazer os cantos."],
+["Palissade blanche", "White picket fence", "Cerca branca"],
+["Piquets peints en blanc.", "White-painted pickets.", "Estacas pintadas de branco."],
+["Haie taillée", "Trimmed hedge", "Sebe aparada"],
+["Une haie verte bien taillée.", "A neatly trimmed green hedge.", "Uma sebe verde bem aparada."],
+["Muret de pierre", "Low stone wall", "Muro baixo de pedra"],
+["Pierres sèches empilées.", "Stacked dry stones.", "Pedras secas empilhadas."],
+["Portail", "Gate", "Portão"],
+["Les véhicules et les animaux de compagnie passent par là.", "Vehicles and pets go through here.", "Os veículos e os animais de estimação passam por aqui."],
+["Enclos", "Pen", "Cercado"],
+["Un enclos de plus (6 animaux), avec mangeoire et abreuvoir, pour séparer tes animaux. Touche-le pour y mettre des animaux.", "One more pen (6 animals), with feeder and water trough, to separate your animals. Tap it to put animals in.", "Mais um cercado (6 animais), com manjedoura e bebedouro, para separar os teus animais. Toca-lhe para lá pôr animais."],
+["🛤️ Chemins", "🛤️ Paths", "🛤️ Caminhos"],
+["🛤️ Chemins et routes", "🛤️ Paths and roads", "🛤️ Caminhos e estradas"],
+["Dalles de 2 × 2 m : touche le sol pour en poser à la suite. Les véhicules roulent dessus.", "2 × 2 m tiles: tap the ground to lay them one after another. Vehicles drive on them.", "Lajes de 2 × 2 m: toca no chão para as pores seguidas. Os veículos andam por cima."],
+["🚧 Barrières", "🚧 Fences", "🚧 Cercas"],
+["Pose-les où tu veux, bout à bout ; 🔄 pour tourner et faire les coins.", "Put them wherever you like, end to end; 🔄 to turn and make corners.", "Põe-nas onde quiseres, umas a seguir às outras; 🔄 para rodar e fazer os cantos."],
+["🐑 Enclos", "🐑 Pens", "🐑 Cercados"],
+["Chaque enclos accueille {} animaux de plus. Touche un enclos pour choisir qui va dedans.", "Each pen holds {} more animals. Tap a pen to choose who goes in.", "Cada cercado leva mais {} animais. Toca num cercado para escolher quem vai para lá."],
+["🐑 Répartir dans les enclos", "🐑 Sort into pens", "🐑 Distribuir pelos cercados"],
+["Pour séparer tes animaux, achète d'autres enclos dans 🛤️ Chemins.", "To separate your animals, buy more pens in 🛤️ Paths.", "Para separar os teus animais, compra mais cercados em 🛤️ Caminhos."],
+["{} {} : touche le sol pour en poser à la suite (🔄 pour tourner, ✅ Fini pour arrêter).", "{} {}: tap the ground to lay more in a row (🔄 to turn, ✅ Done to stop).", "{} {}: toca no chão para pores mais seguidos (🔄 para rodar, ✅ Feito para parar)."],
+["Plus assez de pièces pour : {} {}", "Not enough coins for: {} {}", "Moedas insuficientes para: {} {}"],
+["🐑 Enclos posé ! Touche-le pour y mettre des animaux.", "🐑 Pen placed! Tap it to put animals in.", "🐑 Cercado colocado! Toca-lhe para lá pôr animais."],
+["{} {} est arrivé(e) dans : {} ! Pense à remplir la mangeoire 🥣", "{} {} has arrived in: {}! Remember to fill the feeder 🥣", "{} {} chegou a: {}! Lembra-te de encher a manjedoura 🥣"],
+["🐑 Pas assez de place dans les autres enclos pour ses {} animaux : fais de la place d'abord.", "🐑 Not enough room in the other pens for its {} animals: make room first.", "🐑 Não há espaço nos outros cercados para os seus {} animais: arranja espaço primeiro."],
+["Touche un animal pour l'envoyer dans l'enclos suivant. La réserve d'aliment 🥣 est commune à tous les enclos.", "Tap an animal to send it to the next pen. The feed supply 🥣 is shared by all pens.", "Toca num animal para o mandar para o cercado seguinte. A reserva de ração 🥣 é comum a todos os cercados."],
+["🐑 {} ({}/{})", "🐑 {} ({}/{})", "🐑 {} ({}/{})"],
+["👉 🐑 {} ({}/{})", "👉 🐑 {} ({}/{})", "👉 🐑 {} ({}/{})"],
+["Enclos 1 · le grand", "Pen 1 · the big one", "Cercado 1 · o grande"],
+["Enclos {}", "Pen {}", "Cercado {}"],
+["Vide", "Empty", "Vazio"],
+["Achète un autre enclos dans 🛒 Boutique → 🛤️ Chemins.", "Buy another pen in 🛒 Shop → 🛤️ Paths.", "Compra outro cercado em 🛒 Loja → 🛤️ Caminhos."],
 // ---------- langue ----------
 ["Langue", "Language", "Idioma"],
 ["({})", "({})", "({})"],
@@ -1406,7 +1453,21 @@ const OBJ = {
   epouvantail: { name: 'Épouvantail',     emoji: '🧑‍🌾', size: [1, 1],   breakable: true, price: 35,  level: 1, shop: 'deco', desc: 'Décoration.' },
   lampadaire:  { name: 'Lampadaire',      emoji: '💡', size: [0.8, 0.8], breakable: true, price: 30,  level: 1, shop: 'deco', desc: 'Décoration.' },
   fontaine:    { name: 'Fontaine',        emoji: '⛲', size: [3, 3],     breakable: true, price: 120, level: 2, shop: 'deco', desc: 'Décoration.' },
+  // aménagement : chemins (plats, les véhicules roulent dessus), barrières (se raccordent entre elles), enclos
+  cheminTerre:   { name: 'Chemin de terre',     emoji: '🟫', size: [2, 2], flat: true, chain: true, breakable: true, price: 3,  level: 1, shop: 'amenag', group: 'chemin', desc: 'Terre battue, comme devant la maison.' },
+  cheminGravier: { name: 'Chemin de gravier',   emoji: '⚪', size: [2, 2], flat: true, chain: true, breakable: true, price: 5,  level: 1, shop: 'amenag', group: 'chemin', desc: 'Petits cailloux qui crissent sous les roues.' },
+  cheminDalles:  { name: 'Dalles de pierre',    emoji: '🪨', size: [2, 2], flat: true, chain: true, breakable: true, price: 8,  level: 1, shop: 'amenag', group: 'chemin', desc: 'Grandes pierres plates posées dans la terre.' },
+  cheminPaves:   { name: 'Pavés de pierre taillée', emoji: '🔲', size: [2, 2], flat: true, chain: true, breakable: true, price: 12, level: 2, shop: 'amenag', group: 'chemin', desc: 'Une vraie route pavée, bien droite.' },
+  cheminBrique:  { name: 'Allée de briques',    emoji: '🟥', size: [2, 2], flat: true, chain: true, breakable: true, price: 12, level: 2, shop: 'amenag', group: 'chemin', desc: 'Briques rouges bien alignées.' },
+  cheminPlanche: { name: 'Passerelle en planches', emoji: '🟨', size: [2, 2], flat: true, chain: true, breakable: true, price: 7, level: 1, shop: 'amenag', group: 'chemin', desc: 'Planches de bois posées au sol.' },
+  barriere:   { name: 'Barrière en bois',    emoji: '🪵', size: [2, 0.3], fence: true, chain: true, breakable: true, price: 5,  level: 1, shop: 'amenag', group: 'barriere', desc: 'Poteaux et deux lisses. Tourne-la (🔄) pour faire les coins.' },
+  palissade:  { name: 'Palissade blanche',   emoji: '🤍', size: [2, 0.3], fence: true, chain: true, breakable: true, price: 8,  level: 1, shop: 'amenag', group: 'barriere', desc: 'Piquets peints en blanc.' },
+  haie:       { name: 'Haie taillée',        emoji: '🌿', size: [2, 0.6], fence: true, chain: true, breakable: true, price: 8,  level: 1, shop: 'amenag', group: 'barriere', desc: 'Une haie verte bien taillée.' },
+  muret:      { name: 'Muret de pierre',     emoji: '🧱', size: [2, 0.5], fence: true, chain: true, breakable: true, price: 12, level: 2, shop: 'amenag', group: 'barriere', desc: 'Pierres sèches empilées.' },
+  portail:    { name: 'Portail',             emoji: '🚪', size: [2, 0.3], fence: true, pass: true, chain: true, breakable: true, price: 15, level: 1, shop: 'amenag', group: 'barriere', desc: 'Les véhicules et les animaux de compagnie passent par là.' },
+  enclos:     { name: 'Enclos',              emoji: '🐑', size: [8, 7], breakable: true, price: 200, mat: { bois: 6 }, level: 2, shop: 'amenag', group: 'enclos', desc: 'Un enclos de plus (6 animaux), avec mangeoire et abreuvoir, pour séparer tes animaux. Touche-le pour y mettre des animaux.' },
 };
+const PEN_CAP = 6; // places dans chaque enclos acheté (l'enclos principal en a MAX_ANIMALS)
 const APPLE_TIME = 180;
 const HONEY_TIME = 240; // une ruche donne lvl + 1 pots de miel par cycle (plus rapide une fois améliorée)
 const VEG_TYPES = ['rocher', 'souche', 'ronce', 'herbes', 'glaise'];
@@ -1655,8 +1716,17 @@ function canPlaceIn(list, type, x, z, rot, ignoreId) {
   const r = rectOf(type, x, z, rot);
   if (!rectOnLand(r)) return false; // sur la grande île ou sur une mini-île achetée
   if (FIXED_ZONES.some(f => overlap(r, f))) return false;
-  if (stopsOf(POND_Z, PEN_Z).some(s => overlap(r, ptRect(s, STOP_R)))) return false; // arrêts des véhicules
-  return list.every(o => o.id === ignoreId || !overlap(r, rectOf(o.type, o.x, o.z, o.rot), 0.1));
+  const d = OBJ[type];
+  if (!d.flat && stopsOf(POND_Z, PEN_Z).some(s => overlap(r, ptRect(s, STOP_R)))) return false; // arrêts des véhicules (on peut y mettre un chemin)
+  return list.every(o => {
+    if (o.id === ignoreId) return true;
+    const e = OBJ[o.type];
+    if (!e) return true;
+    if (!!d.flat !== !!e.flat) return true; // un chemin passe sous tout le reste (bâtiments, barrières, arbres…)
+    if (d.flat) return !overlap(r, rectOf(o.type, o.x, o.z, o.rot)); // les dalles se touchent bord à bord
+    if (d.fence && e.fence) return !(o.x === x && o.z === z && o.rot % 2 === rot % 2); // les barrières se raccordent (coins, croisements)
+    return !overlap(r, rectOf(o.type, o.x, o.z, o.rot), 0.1);
+  });
 }
 function local2world(o, lx, lz) {
   const a = o.rot * Math.PI / 2;
@@ -2475,9 +2545,55 @@ const TEX = {
     g.fillStyle = '#d6c08c'; g.fillRect(0, 0, s, s);
     speckle(g, s, 2600, () => ['#c4ab76', '#e4d2a2', '#b89c66', '#efe2bc'][(Math.random() * 4) | 0], 1, 3, 0.3, 0.8);
   }),
+  // chemins : gravier, pavés taillés, dalles irrégulières, briques
+  gravel: canvasTex((g, s) => {
+    g.fillStyle = '#9a917f'; g.fillRect(0, 0, s, s);
+    const cols = ['#c9c2b2', '#8a8274', '#b3a993', '#dcd6c8', '#7a7266', '#a89c84'];
+    for (let k = 0; k < 1500; k++) {
+      const x = Math.random() * s, y = Math.random() * s, r = rand(1.5, 4.5), a = rand(0, 3);
+      g.fillStyle = cols[(Math.random() * cols.length) | 0]; g.globalAlpha = rand(0.7, 1);
+      for (const [ox, oy] of [[0, 0], [-s, 0], [0, -s], [-s, -s]]) { g.beginPath(); g.ellipse(x + ox, y + oy, r, r * rand(0.6, 0.9), a, 0, 7); g.fill(); }
+    }
+    g.globalAlpha = 1;
+  }),
+  pave: canvasTex((g, s) => {
+    g.fillStyle = '#5f594f'; g.fillRect(0, 0, s, s);
+    const n = 4, w = s / n;
+    for (let r = 0; r < n; r++) for (let c = -1; c < n; c++) {
+      const x = c * w + (r % 2) * w / 2, v = rand(150, 205);
+      g.fillStyle = `rgb(${v + 8 | 0},${v + 2 | 0},${v - 10 | 0})`;
+      rrect(g, x + 3, r * w + 3, w - 6, w - 6, 7);
+      if (x + w > s) rrect(g, x - s + 3, r * w + 3, w - 6, w - 6, 7);
+    }
+    speckle(g, s, 1600, () => gray(rand(90, 240)), 1, 2.5, 0.12, 0.4);
+  }),
+  dalle: canvasTex((g, s) => {
+    g.fillStyle = '#7a6a4e'; g.fillRect(0, 0, s, s);
+    speckle(g, s, 260, () => ['#6a7a3a', '#5e6e34', '#8a7a5a'][(Math.random() * 3) | 0], 3, 9, 0.3, 0.7);
+    const n = 3, w = s / n;
+    for (let r = 0; r < n; r++) for (let c = 0; c < n; c++) {
+      const cx = (c + 0.5) * w + rand(-4, 4), cy = (r + 0.5) * w + rand(-4, 4), k = 6 + ((Math.random() * 3) | 0), v = rand(155, 215);
+      g.fillStyle = `rgb(${v | 0},${v - 4 | 0},${v - 14 | 0})`;
+      g.beginPath();
+      for (let i = 0; i < k; i++) { const a = i / k * Math.PI * 2 + rand(-0.2, 0.2), rr = w * rand(0.36, 0.46); g[i ? 'lineTo' : 'moveTo'](cx + Math.cos(a) * rr, cy + Math.sin(a) * rr); }
+      g.closePath(); g.fill();
+    }
+    speckle(g, s, 1400, () => gray(rand(80, 230)), 1, 2.5, 0.12, 0.4);
+  }),
+  brick: canvasTex((g, s) => {
+    g.fillStyle = '#c9b9a0'; g.fillRect(0, 0, s, s);
+    const rows = 8, h = s / rows, w = s / 4;
+    for (let r = 0; r < rows; r++) for (let c = -1; c < 4; c++) {
+      const x = c * w + (r % 2) * w / 2;
+      g.fillStyle = `rgb(${rand(150, 190) | 0},${rand(62, 86) | 0},${rand(44, 60) | 0})`;
+      g.fillRect(x + 2, r * h + 2, w - 4, h - 4);
+      if (x + w > s) g.fillRect(x - s + 2, r * h + 2, w - 4, h - 4);
+    }
+    speckle(g, s, 1200, () => gray(rand(60, 220)), 1, 2.5, 0.1, 0.35);
+  }),
 };
 // densité des motifs : combien de mètres pour une répétition de la texture
-const TEX_DEN = { plank: 1.2, stone: 1.6, plaster: 2, thatch: 1.4, shingle: 1.3, bark: 1, soil: 1, grass: 2.5, dirt: 2.2, sand: 2.5 };
+const TEX_DEN = { plank: 1.2, stone: 1.6, plaster: 2, thatch: 1.4, shingle: 1.3, bark: 1, soil: 1, grass: 2.5, dirt: 2.2, sand: 2.5, gravel: 2, pave: 1, dalle: 2, brick: 1 };
 const tmatCache = {};
 // matériau texturé ; rep = [répétitions u, v, rotation] pour les formes rondes (cylindres, cônes)
 function tmat(kind, color = 0xffffff, rep = null) {
@@ -2749,10 +2865,12 @@ let grassHole = null; // pendant la visite de la maison : pas d'herbe qui traver
 function refreshGrass() {
   const N = grassTufts.instanceMatrix.count;
   let n = 0;
+  const paths = S.objects.filter(o => OBJ[o.type]?.flat).map(o => rectOf(o.type, o.x, o.z, o.rot)); // pas d'herbe qui traverse les chemins
   for (const g of grassSpots) {
     if (n >= N) break;
     const pt = { x1: g.x, x2: g.x, z1: g.z, z2: g.z };
     if ([FIELD_Z, POND_Z].some(f => overlap(pt, f, 0.3))) continue;
+    if (paths.some(r => overlap(pt, r, 0.05))) continue;
     if (grassHole && Math.hypot(g.x - grassHole.x, g.z - grassHole.z) < 3.8) continue;
     grassTufts.setMatrixAt(n, g.m); grassTufts.setColorAt(n, g.c); n++;
   }
@@ -2822,6 +2940,17 @@ const basin = grp(
 basin.position.set(px2 - 1.1, 0, pz1 + 1.1);
 penGroup.add(basin);
 scene.add(clickable(penGroup, 'zone', { zone: 'pen' }));
+// le foin de la mangeoire monte et descend avec la réserve (commune à tous les enclos)
+function setFeed(f) {
+  const fill = S.trough / TROUGH_MAX;
+  f.visible = fill > 0; f.scale.y = 0.03 + 0.3 * fill; f.position.y = 0.15 + f.scale.y / 2;
+}
+// une dalle de chemin de 2 × 2 m, posée à plat (pas d'ombre portée)
+function pathTile(kind, color, h = 0.045) {
+  const m = tb(kind, color, [2, h, 2], [0, h / 2, 0]);
+  m.castShadow = false;
+  return grp(m);
+}
 // arrêts des véhicules : au bord de la mare, devant la mangeoire (ils suivent la mare et l'enclos)
 const POND_STOP = [0, 0], TROUGH_STOP = [0, 0];
 // place les décors du champ, de l'enclos et de la mare selon S.layout
@@ -3105,6 +3234,74 @@ const BUILD = {
     const g = grp(part(G.cyl, tmat('stone', 0xb5ad9c, [4, 0.6]), [0, 0.3, 0], [1.4, 0.6, 1.4]), part(G.cyl, new THREE.MeshStandardMaterial({ color: 0x3b7a96, roughness: 0.12 }), [0, 0.58, 0], [1.25, 0.05, 1.25]),
       part(G.cyl, tmat('stone', 0xa49b8a, [2, 1]), [0, 0.95, 0], [0.22, 1.2, 0.22]), part(G.cyl, tmat('stone', 0xb5ad9c, [2, 0.4]), [0, 1.55, 0], [0.55, 0.16, 0.55]), jet);
     g.refs = { jet };
+    return g;
+  },
+  // chemins : une dalle plate de 2 × 2 m ; la texture tombe juste, les dalles voisines se raccordent
+  cheminTerre() { return pathTile('dirt', 0xf0e6d0); },
+  cheminGravier() { return pathTile('gravel', 0xffffff); },
+  cheminDalles() { return pathTile('dalle', 0xffffff); },
+  cheminPaves() { return pathTile('pave', 0xffffff); },
+  cheminBrique() { return pathTile('brick', 0xffffff); },
+  cheminPlanche() {
+    const g = pathTile('plank', 0xb08a5a, 0.07);
+    g.add(...[-0.85, 0.85].map(z => { const m = tb('plank', 0x6e4a2a, [2, 0.05, 0.14], [0, 0.03, z]); m.castShadow = false; return m; }));
+    return g;
+  },
+  // barrières : 2 m de long sur l'axe x (on les tourne pour faire les coins)
+  barriere() {
+    return grp(...[-0.95, 0, 0.95].map(x => part(G.cyl, 0xa0703c, [x, 0.46, 0], [x ? 0.09 : 0.07, 0.92, x ? 0.09 : 0.07])),
+      ...[0.4, 0.75].map(y => tb('plank', 0x8a6a46, [2, 0.1, 0.07], [0, y, 0.02])));
+  },
+  palissade() {
+    const c = 0xf2eee4;
+    return grp(...[0.3, 0.66].map(y => tb('plank', c, [2, 0.08, 0.05], [0, y, -0.05])),
+      ...Array.from({ length: 8 }, (_, k) => {
+        const x = -0.875 + k * 0.25;
+        return [tb('plank', c, [0.15, 0.8, 0.04], [x, 0.4, 0]), part(G.pyr, c, [x, 0.86, 0], [0.105, 0.13, 0.028])];
+      }).flat());
+  },
+  haie() {
+    const lm = leafMat(0x5e8c3a);
+    return grp(part(G.box, lm, [0, 0.5, 0], [1.98, 0.95, 0.55]),
+      ...[-0.62, 0, 0.62].map((x, k) => part(LEAF_GEOS[k], lm, [x, 0.92, 0], [0.42, 0.18, 0.3])));
+  },
+  muret() {
+    return grp(tb('stone', 0xb0a796, [2, 0.62, 0.44], [0, 0.31, 0]), tb('stone', 0x958d7e, [2.04, 0.1, 0.52], [0, 0.67, 0]));
+  },
+  portail() {
+    const w = 0x8a6440;
+    const leaf = s => grp(
+      tb('plank', w, [0.84, 0.09, 0.06], [s * 0.48, 0.32, 0]), tb('plank', w, [0.84, 0.09, 0.06], [s * 0.48, 0.82, 0]),
+      tb('plank', w, [0.08, 0.58, 0.06], [s * 0.86, 0.57, 0]), tb('plank', w, [0.08, 0.58, 0.06], [s * 0.1, 0.57, 0]),
+      tb('plank', w, [0.9, 0.07, 0.05], [s * 0.48, 0.57, 0.01], [0, 0, s * 0.55]));
+    return grp(...[-1, 1].map(s => part(G.cyl, 0x6e4a2a, [s * 0.97, 0.6, 0], [0.11, 1.2, 0.11])),
+      ...[-1, 1].map(s => part(G.sph, 0x5a3c22, [s * 0.97, 1.22, 0], 0.12)), leaf(-1), leaf(1));
+  },
+  // enclos acheté : herbe piétinée, barrière tout autour, mangeoire (côté x-) et abreuvoir (coin x+, z-), comme le grand enclos
+  enclos() {
+    const hw = 4, hd = 3.5, wood = 0xa0703c;
+    const g = grp(tb('grass', 0xd8c99a, [hw * 2 - 0.1, 0.04, hd * 2 - 0.1], [0, 0.02, 0]));
+    const side = (x1, z1, x2, z2) => {
+      const len = Math.hypot(x2 - x1, z2 - z1), n = Math.ceil(len / 1.5), ang = Math.atan2(z2 - z1, x2 - x1);
+      for (let k = 0; k < n; k++) { const f = k / n; g.add(part(G.cyl, wood, [x1 + (x2 - x1) * f, 0.45, z1 + (z2 - z1) * f], [0.09, 0.9, 0.09])); }
+      for (const y of [0.4, 0.75]) { const r = part(G.box, 0x8a6a46, [(x1 + x2) / 2, y, (z1 + z2) / 2], [len, 0.1, 0.07]); r.rotation.y = -ang; g.add(r); }
+    };
+    side(-hw + 0.1, -hd + 0.1, hw - 0.1, -hd + 0.1); side(hw - 0.1, -hd + 0.1, hw - 0.1, hd - 0.1);
+    side(hw - 0.1, hd - 0.1, -hw + 0.1, hd - 0.1); side(-hw + 0.1, hd - 0.1, -hw + 0.1, -hd + 0.1);
+    const feed = part(G.box, tmat('thatch', 0xffe7a0), [0, 0.2, 0], [0.62, 0.2, 1.88]);
+    const trough = grp(
+      tb('plank', 0x6e4826, [0.84, 0.1, 2.1], [0, 0.1, 0]),
+      tb('plank', 0x8b5a2b, [0.1, 0.42, 2.1], [-0.37, 0.36, 0]), tb('plank', 0x8b5a2b, [0.1, 0.42, 2.1], [0.37, 0.36, 0]),
+      tb('plank', 0x7a4e26, [0.64, 0.42, 0.1], [0, 0.36, -1]), tb('plank', 0x7a4e26, [0.64, 0.42, 0.1], [0, 0.36, 1]), feed);
+    trough.position.set(-hw + 0.9, 0, 0);
+    const basin = grp(
+      part(new THREE.CylinderGeometry(0.72, 0.8, 0.48, 18), tmat('stone', 0xc9c2b4, [3, 1]), [0, 0.24, 0]),
+      part(new THREE.TorusGeometry(0.66, 0.08, 6, 18), tmat('stone', 0xb5ae9f), [0, 0.48, 0], 1, [Math.PI / 2, 0, 0]),
+      part(G.cyl, basinWater.material, [0, 0.5, 0], [0.6, 0.02, 0.6]));
+    basin.position.set(hw - 1.1, 0, -hd + 1.1);
+    g.add(trough, basin);
+    g.refs = { feed };
+    setFeed(feed);
     return g;
   },
   // mine : entrée étayée dans un rocher, rails et wagonnet, lanterne
@@ -3396,7 +3593,8 @@ const GN = 150, G0 = -75;
 let pathGrid = null, gridDirty = true;
 function buildGrid() {
   const g = new Uint8Array(GN * GN);
-  const rects = S.objects.map(o => { const r = rectOf(o.type, o.x, o.z, o.rot), m = OBJ[o.type].tree ? 0.3 : 0.6; return { x1: r.x1 - m, x2: r.x2 + m, z1: r.z1 - m, z2: r.z2 + m }; });
+  // les chemins et les portails ne bloquent pas ; les barrières, fines, prennent moins de marge
+  const rects = S.objects.filter(o => OBJ[o.type] && !OBJ[o.type].flat && !OBJ[o.type].pass).map(o => { const r = rectOf(o.type, o.x, o.z, o.rot), m = OBJ[o.type].tree ? 0.3 : OBJ[o.type].fence ? 0.45 : 0.6; return { x1: r.x1 - m, x2: r.x2 + m, z1: r.z1 - m, z2: r.z2 + m }; });
   const inside = (x, z, r) => x > r.x1 && x < r.x2 && z > r.z1 && z < r.z2;
   // on roule sur la grande île, sur une mini-île achetée et sur son pont
   const owned = ISLANDS.filter(I => S.islands[I.id]);
@@ -4018,20 +4216,41 @@ function pickIdle(o) {
   else o.act = r < 0.55 ? 'graze' : r < 0.88 ? 'look' : 'rest';
   o.actT = 0; o.lookT = 0;
 }
+// L'enclos d'un animal : le grand enclos (a.pen vide) ou un enclos acheté (a.pen = id de l'objet).
+// Repère commun : centre (x, z), rotation, demi-largeurs ; mangeoire côté x-, abreuvoir au coin (x+, z-)
+function penFrame(a) {
+  const o = a && a.pen != null ? objById(a.pen) : null;
+  return o && o.type === 'enclos' ? { id: o.id, x: o.x, z: o.z, rot: o.rot, hw: 4, hd: 3.5 }
+    : { id: null, x: PEN.x, z: PEN.z, rot: 0, hw: PEN.hw, hd: PEN.hd };
+}
+function penLocal(P, wx, wz) { // inverse de local2world
+  const r = P.rot * Math.PI / 2, c = Math.cos(r), s = Math.sin(r), dx = wx - P.x, dz = wz - P.z;
+  return [dx * c - dz * s, dx * s + dz * c];
+}
+const penList = () => [null, ...S.objects.filter(o => o.type === 'enclos').map(o => o.id)];
+const penCap = id => id == null ? MAX_ANIMALS : PEN_CAP;
+const penCount = id => S.animals.filter(a => penFrame(a).id === id).length;
+const maxAnimals = () => MAX_ANIMALS + PEN_CAP * (penList().length - 1);
+const penName = id => id == null ? 'Enclos 1 · le grand' : `Enclos ${penList().indexOf(id) + 1}`;
+// enclos pour un nouvel animal : celui où vit déjà son espèce, sinon le premier qui a de la place
+function penForNew(type) {
+  const free = penList().filter(id => penCount(id) < penCap(id));
+  return free.find(id => S.animals.some(a => a.type === type && penFrame(a).id === id)) ?? free[0];
+}
 // point au hasard dans l'enclos, pas sur la mangeoire ni dans l'abreuvoir (coin x+, z-)
-function randomPenPoint() {
+function randomPenPoint(P = penFrame()) {
   for (let k = 0; k < 12; k++) {
-    const x = PEN.x + rand(-PEN.hw + 1.6, PEN.hw - 0.8), z = PEN.z + rand(-PEN.hd + 0.8, PEN.hd - 0.8);
-    if (x < PEN.x + PEN.hw - 2.3 || z > PEN.z - PEN.hd + 2.3) return new THREE.Vector3(x, 0, z);
+    const lx = rand(-P.hw + 1.6, P.hw - 0.8), lz = rand(-P.hd + 0.8, P.hd - 0.8);
+    if (lx < P.hw - 2.3 || lz > -P.hd + 2.3) { const [x, z] = local2world(P, lx, lz); return new THREE.Vector3(x, 0, z); }
   }
-  return new THREE.Vector3(PEN.x, 0, PEN.z);
+  return new THREE.Vector3(P.x, 0, P.z);
 }
 function spawnAnimalObj(idx) {
   const a = S.animals[idx];
   const o = animalModel(a.type, a.type === 'poule' ? +(idx % 3 === 1) : a.type === 'vache' ? +(idx % 2 === 1) : 0);
-  o.group.position.copy(randomPenPoint());
+  o.group.position.copy(randomPenPoint(penFrame(a)));
   o.group.rotation.y = Math.random() * 6;
-  o.target = randomPenPoint(); o.wait = rand(0, 2);
+  o.target = randomPenPoint(penFrame(a)); o.wait = rand(0, 2);
   o.rig = ANIM_RIG[a.type]; o.speed = o.rig.speed;
   o.v = 0; o.ph = rand(0, 6); o.seed = rand(0, 100); o.walkT = 0; o.lookY = 0; o.lookT = 0;
   pickIdle(o);
@@ -4839,8 +5058,8 @@ function updateHUD() {
   setCoinText($('questText'), !a ? 'Toutes les quêtes sont finies ! 🏆'
     : anyDone ? 'Quête terminée ! Touche pour ta récompense'
     : `${QBYID[a.id].d} (${a.p}/${QBYID[a.id].n})`);
-  const fill = S.trough / TROUGH_MAX;
-  troughFeed.visible = fill > 0; troughFeed.scale.y = 0.03 + 0.3 * fill; troughFeed.position.y = 0.15 + troughFeed.scale.y / 2;
+  setFeed(troughFeed);
+  S.objects.forEach(o => { if (o.type === 'enclos') { const f = objMeshes.get(o.id)?.refs?.feed; if (f) setFeed(f); } }); // la réserve d'aliment est commune à tous les enclos
   const tw = refOf('tank', 'water');
   if (tw) { const wf = S.water / S.tankMax; tw.scale.y = Math.max(0.05, wf * 1.9); tw.position.y = 3.1 + wf * 0.95; }
 }
@@ -5425,17 +5644,24 @@ function gameMoteur(done) {
 
 // ---------- Boutique ----------
 let shopTab = 'animaux';
+function objRow(type, d) {
+  const locked = S.level < d.level, exists = d.unique && objOf(type);
+  const label = exists ? 'Déjà construit' : locked ? 'Niv ' + d.level : costText(d);
+  return `<div class="row ${locked ? 'locked' : ''}"><div class="ico">${d.emoji}</div><div class="info"><div class="name">${d.name}</div><div class="sub">${d.desc}</div></div>
+    <button class="btn" data-build="${type}" ${exists || locked || !canAfford(d) ? 'disabled' : ''}>${label}</button></div>`;
+}
 function openShop(tab = shopTab) {
   shopTab = tab;
-  const TABS = [['animaux', '🐾 Animaux'], ['equip', '🛠️ Outils'], ['bat', '🏗️ Bâtiments'], ['deco', '🌳 Déco']];
+  const TABS = [['animaux', '🐾 Animaux'], ['equip', '🛠️ Outils'], ['bat', '🏗️ Bâtiments'], ['amenag', '🛤️ Chemins'], ['deco', '🌳 Déco']];
   let h = `<div class="tabs">${TABS.map(([k, l]) => `<button class="tab ${k === tab ? 'on' : ''}" data-tab="${k}">${l}</button>`).join('')}</div>`;
   if (tab === 'animaux') {
-    h += `<h3>🐮 Animaux de la ferme</h3><p style="font-size:13px">Enclos : ${S.animals.length}/${MAX_ANIMALS} animaux</p>` +
+    h += `<h3>🐮 Animaux de la ferme</h3><p style="font-size:13px">Enclos : ${S.animals.length}/${maxAnimals()} animaux</p>` +
+      (penList().length > 1 ? '<div class="btnrow"><button class="btn blue" data-pens="1">🐑 Répartir dans les enclos</button></div>' : "<p style='font-size:13px'>Pour séparer tes animaux, achète d'autres enclos dans 🛤️ Chemins.</p>") +
       Object.entries(ANIMALS).map(([id, a]) => {
         const locked = S.level < a.level, count = S.animals.filter(x => x.type === id).length, pr = PRODUCTS[a.product];
         return `<div class="row ${locked ? 'locked' : ''}"><div class="ico">${a.emoji}</div>
           <div class="info"><div class="name">${a.name} (×${count})</div><div class="sub">Mange 1 🥣 puis donne ${pr.emoji} ${pr.name} en ${fmt(a.time * (S.pets.chien ? 0.85 : 1))}</div></div>
-          ${locked ? `<button class="btn" disabled>Niv ${a.level}</button>` : `<button class="btn" data-animal="${id}" ${S.coins < a.cost || S.animals.length >= MAX_ANIMALS ? 'disabled' : ''}>${a.cost} 🪙</button>`}</div>`;
+          ${locked ? `<button class="btn" disabled>Niv ${a.level}</button>` : `<button class="btn" data-animal="${id}" ${S.coins < a.cost || S.animals.length >= maxAnimals() ? 'disabled' : ''}>${a.cost} 🪙</button>`}</div>`;
       }).join('') + '<h3>🐾 Compagnons</h3>' +
       Object.entries(PETS).map(([id, P]) => {
         const locked = S.level < P.level, owned = id === 'hamster' ? !!objOf('hamster') : S.pets[id];
@@ -5450,28 +5676,30 @@ function openShop(tab = shopTab) {
         <div class="btns">${sprLocked ? '<button class="btn" disabled>Niv 2</button>' : `<button class="btn" data-spr="buy" ${S.coins < 120 ? 'disabled' : ''}>120 🪙</button>`}
         ${S.items.arroseur ? '<button class="btn blue" data-spr="place">Placer</button>' : ''}</div></div>
       <h3>🔨 Améliorer les outils</h3><p style="font-size:13px">Il faut de la pierre 🪨 (mine) et des lingots 🔩 (forge). Pour agrandir le réservoir, touche-le.</p>` + toolRows();
+  } else if (tab === 'amenag') {
+    const rows = g => Object.entries(OBJ).filter(([, d]) => d.shop === tab && d.group === g).map(([type, d]) => objRow(type, d)).join('');
+    h += '<h3>🛤️ Chemins et routes</h3><p style="font-size:13px">Dalles de 2 × 2 m : touche le sol pour en poser à la suite. Les véhicules roulent dessus.</p>' + rows('chemin') +
+      '<h3>🚧 Barrières</h3><p style="font-size:13px">Pose-les où tu veux, bout à bout ; 🔄 pour tourner et faire les coins.</p>' + rows('barriere') +
+      `<h3>🐑 Enclos</h3><p style="font-size:13px">Chaque enclos accueille ${PEN_CAP} animaux de plus. Touche un enclos pour choisir qui va dedans.</p>` + rows('enclos');
   } else {
     h += (tab === 'bat' ? islandRows() + '<h3>🏗️ Bâtiments</h3><p style="font-size:13px">Les bâtiments demandent du bois 🪵 (coupe des arbres) et parfois de la pierre 🪨 (rochers, mine).</p>' : '<p style="font-size:13px">Après l\'achat, touche le sol pour poser l\'objet.</p>') +
-      Object.entries(OBJ).filter(([, d]) => d.shop === tab).map(([type, d]) => {
-        const locked = S.level < d.level, exists = d.unique && objOf(type);
-        const label = exists ? 'Déjà construit' : locked ? 'Niv ' + d.level : costText(d);
-        return `<div class="row ${locked ? 'locked' : ''}"><div class="ico">${d.emoji}</div><div class="info"><div class="name">${d.name}</div><div class="sub">${d.desc}</div></div>
-          <button class="btn" data-build="${type}" ${exists || locked || !canAfford(d) ? 'disabled' : ''}>${label}</button></div>`;
-      }).join('');
+      Object.entries(OBJ).filter(([, d]) => d.shop === tab).map(([type, d]) => objRow(type, d)).join('');
   }
   openModal('🛒 Boutique', h, d => {
     if (d.tab) return openShop(d.tab);
     if (d.isle) { if (buyIsland(d.isle)) closeModal(); else openShop(); return; }
     if (d.build) { closeModal(); startNewPlacement(d.build); return; }
+    if (d.pens) return openPens();
     if (d.pet) { buyPet(d.pet); if (d.pet !== 'hamster' && modalOpen()) openShop(); return; }
     if (d.tool) { if (!upgradeTool(d.tool)) openShop(); return; }
     if (d.animal) {
       const a = ANIMALS[d.animal];
-      if (S.coins < a.cost || S.animals.length >= MAX_ANIMALS) return;
+      const pen = penForNew(d.animal);
+      if (S.coins < a.cost || pen === undefined) return;
       S.coins -= a.cost;
-      S.animals.push({ type: d.animal, readyAt: null });
+      S.animals.push(pen == null ? { type: d.animal, readyAt: null } : { type: d.animal, readyAt: null, pen });
       spawnAnimalObj(S.animals.length - 1);
-      toast(`${a.emoji} ${a.name} est arrivé(e) ! Pense à remplir la mangeoire 🥣`);
+      toast(`${a.emoji} ${a.name} est arrivé(e) dans : ${penName(pen)} ! Pense à remplir la mangeoire 🥣`);
       questEvent('buyAnimal', d.animal); changed(); openShop();
     } else if (d.spr === 'buy') {
       if (S.coins < 120) return;
@@ -5900,7 +6128,7 @@ function commitZone() {
   applyLayoutData(S.layout); placeZoneDecor(); previewZone('field', zoneOff(S.layout, 'field').dx, zoneOff(S.layout, 'field').dz);
   refreshGrass(); refreshFlowers();
   gridDirty = true;
-  if (k === 'pen') animalObjs.forEach(a => { a.group.position.copy(randomPenPoint()); a.target = randomPenPoint(); });
+  if (k === 'pen') animalObjs.forEach((a, i) => { if (penFrame(S.animals[i]).id == null) { a.group.position.copy(randomPenPoint()); a.target = randomPenPoint(); } });
   moving = null; ghostPlane.visible = false;
   floatText(new THREE.Vector3(m.x, 0, m.z), `${ZONES[k].emoji} Déplacé !`);
   questEvent('moveObj');
@@ -5919,6 +6147,7 @@ function objTap(o) {
     case 'pommier': return pickApples(o);
     case 'ruche': return now() >= (o.readyAt || 0) ? collectHoney(o) : openRuche(o);
     case 'hamster': return openHamster(o);
+    case 'enclos': return openPens(o.id);
   }
   if (PROD_TYPES.includes(o.type)) return openProd(o.type);
   if (OBJ[o.type].natural) return gather(o);
@@ -6045,7 +6274,7 @@ function startMove(o, drag = false) {
   changed();
   return true;
 }
-function startNewPlacement(type) {
+function startNewPlacement(type, from) {
   const d = OBJ[type];
   if (d.unique && objOf(type)) return toast('Tu en as déjà un !');
   if (S.level < d.level) return toast(`Débloqué au niveau ${d.level}`);
@@ -6055,10 +6284,11 @@ function startNewPlacement(type) {
   const g = makeObjGroup({ type, x: 0, z: 0, rot: 0, s: 1, ry: 0 });
   scene.add(g);
   const t0 = camFarm.target;
-  moving = { id: null, type, rot: 0, x: Math.round(t0.x), z: Math.round(t0.z), isNew: true, group: g };
+  moving = from ? { id: null, type, rot: from.rot, x: from.x, z: from.z, isNew: true, group: g, chained: true }
+    : { id: null, type, rot: 0, x: Math.round(t0.x), z: Math.round(t0.z), isNew: true, group: g };
   buildMode = true;
   updateGhost();
-  toast(`Touche l'endroit où poser : ${d.emoji} ${d.name}`);
+  if (!from) toast(d.chain ? `${d.emoji} ${d.name} : touche le sol pour en poser à la suite (🔄 pour tourner, ✅ Fini pour arrêter).` : `Touche l'endroit où poser : ${d.emoji} ${d.name}`);
   changed();
 }
 function updateGhost() {
@@ -6093,7 +6323,7 @@ function moveGhostTo(px, pz) {
 function rotateGhost() { if (!moving || moving.zone) return; moving.rot = (moving.rot + 1) % 4; updateGhost(); }
 function commitMove() {
   if (!moving) return;
-  if (!moving.valid) return toast('🚫 Pas ici : trop près d\'un champ, d\'un bâtiment, de la mare, d\'un pont ou de l\'eau.');
+  if (!moving.valid) return toast(OBJ[moving.type]?.flat ? '🚫 Pas ici : il y a déjà un chemin, ou c\'est sur un champ, l\'enclos, la mare ou l\'eau.' : '🚫 Pas ici : trop près d\'un champ, d\'un bâtiment, de la mare, d\'un pont ou de l\'eau.');
   if (moving.zone) return commitZone();
   const m = moving, d = OBJ[m.type];
   if (!m.isNew && garageLocked(m.type)) return toast('Attends que tous les véhicules soient rentrés au garage.');
@@ -6109,9 +6339,9 @@ function commitMove() {
     m.group.position.y = 0;
     registerObj(o, m.group);
     m.group.userData.grow = 0; m.group.scale.setScalar(0.01); // il sort de terre avec un rebond
-    fxBurst(m.group.position.x, 0.2, m.group.position.z, { n: d.tree ? 10 : 22, color: 0xc9b48a, size: 0.25, up: 1.3, spread: d.tree ? 2 : 4, life: 1.2, grav: 2.5 });
+    fxBurst(m.group.position.x, 0.2, m.group.position.z, { n: d.tree || d.chain ? 8 : 22, color: 0xc9b48a, size: 0.25, up: 1.3, spread: d.tree ? 2 : 4, life: 1.2, grav: 2.5 });
     gridDirty = true;
-    floatText(m.group.position, `${d.emoji} Posé !`);
+    if (!d.chain) floatText(m.group.position, `${d.emoji} Posé !`);
     questEvent(d.shop === 'bat' ? 'build' : d.shop === 'pet' ? 'pet' : 'buyObj', m.type);
     const hello = {
       boulangerie: '👨‍🍳 Le cuisinier est arrivé ! Touche la boulangerie pour faire du pain.',
@@ -6130,13 +6360,21 @@ function commitMove() {
     Object.assign(o, { x: m.x, z: m.z, rot: m.rot });
     m.group.position.y = 0;
     applyObjTransform(o);
+    if (o.type === 'enclos') S.animals.forEach((a, i) => { if (penFrame(a).id === o.id) { const g = animalObjs[i]?.group; if (g) { g.position.copy(randomPenPoint(penFrame(a))); animalObjs[i].target = randomPenPoint(penFrame(a)); } } });
     bump(objMeshes.get(o.id), 1.3); // il retombe en place
     fxBurst(o.x, 0.15, o.z, { n: 10, color: 0xc9b48a, size: 0.2, up: 1, spread: 2.5, life: 0.9, grav: 2.5 });
     questEvent('moveObj');
   }
-  if (m.isNew) selected = { obj: S.objects.at(-1).id }; // le nouvel objet reste sélectionné : on peut le tourner tout de suite
+  if (m.isNew && !d.chain) selected = { obj: S.objects.at(-1).id }; // le nouvel objet reste sélectionné : on peut le tourner tout de suite
   moving = null; ghostPlane.visible = false;
   refreshFlowers();
+  if (d.flat) refreshGrass();
+  if (m.isNew && m.type === 'enclos') toast('🐑 Enclos posé ! Touche-le pour y mettre des animaux.');
+  // chemins et barrières : on enchaîne, la pièce suivante est déjà prête (le dernier sens est gardé)
+  if (m.isNew && d.chain) {
+    if (canAfford(d)) { startNewPlacement(m.type, { x: m.x, z: m.z, rot: m.rot }); return; }
+    toast(`Plus assez de pièces pour : ${d.emoji} ${d.name}`);
+  }
   showSel(); changed();
 }
 function cancelMove() {
@@ -6150,6 +6388,10 @@ function cancelMove() {
 function confirmDemolish(o) {
   const d = OBJ[o.type];
   if (S.prod[o.type]?.jobs.length) return toast('Production en cours : attends qu\'elle finisse (ou récupère-la) avant de démolir.');
+  if (o.type === 'enclos') {
+    const inside = penCount(o.id), room = penList().filter(id => id !== o.id).reduce((n, id) => n + penCap(id) - penCount(id), 0);
+    if (inside > room) return toast(`🐑 Pas assez de place dans les autres enclos pour ses ${inside} animaux : fais de la place d'abord.`);
+  }
   const back = Math.round((d.price || 0) / 2);
   const mats = Object.entries(d.mat || {}).map(([k, q]) => [k, Math.floor(q / 2)]).filter(([, q]) => q > 0);
   const matTxt = mats.map(([k, q]) => `${q} ${item(k).emoji}`).join(' + ');
@@ -6161,6 +6403,11 @@ function confirmDemolish(o) {
     if (!b.yes) return closeModal();
     closeModal();
     if (!objById(o.id)) return; // déjà démoli
+    if (o.type === 'enclos') S.animals.forEach((a, i) => { // les animaux partent dans les autres enclos
+      if (penFrame(a).id !== o.id) return;
+      const to = penList().find(id => id !== o.id && penCount(id) < penCap(id));
+      moveAnimal(i, to ?? null);
+    });
     if (o.type === 'stand') {
       S.stand.slots.forEach((s, k) => { if (s) { S.inv[s.id] = (S.inv[s.id] || 0) + s.qty; S.stand.slots[k] = null; } });
       S.coins += S.stand.cash; S.stand.cash = 0;
@@ -6170,6 +6417,8 @@ function confirmDemolish(o) {
     if (selected && selected.obj === o.id) { selected = null; showSel(); }
     gridDirty = true;
     if (g) animsOut.push({ g, t: 0, kind: 'shrink' });
+    if (d.flat) refreshGrass();
+    refreshFlowers();
     if (o.type === 'hamster') { S.coins += S.hamster.cash; S.hamster.cash = 0; }
     S.coins += back;
     mats.forEach(([k, q]) => { S.inv[k] = (S.inv[k] || 0) + q; });
@@ -6291,6 +6540,43 @@ function animalTap(o) {
     animalsEat();
   } else if (!a.readyAt) toast(`${def.emoji} a faim ! Apporte de l'aliment avec le pick-up 🛻`);
   else toast(`${def.emoji} ${pr.name} prêt dans ${fmt((a.readyAt - now()) / 1000)}`);
+}
+// ---------- Répartir les animaux dans les enclos ----------
+// enclos suivant (dans l'ordre) qui a encore de la place, pour l'animal n° i
+function nextPen(i) {
+  const pens = penList(), cur = penFrame(S.animals[i]).id, k = pens.indexOf(cur);
+  for (let j = 1; j < pens.length; j++) { const id = pens[(k + j) % pens.length]; if (penCount(id) < penCap(id)) return id; }
+  return undefined;
+}
+function moveAnimal(i, to) {
+  const a = S.animals[i], o = animalObjs[i];
+  if (!a || !o) return;
+  if (to == null) delete a.pen; else a.pen = to;
+  const g = o.group;
+  fxBurst(g.position.x, 0.5, g.position.z, { n: 12, color: 0xf2ecd8, size: 0.22, up: 1.2, spread: 1.5, life: 0.8, grav: 1.5 });
+  const P = penFrame(a);
+  g.position.copy(randomPenPoint(P)); o.target = randomPenPoint(P); o.wait = rand(0.5, 2); o.v = 0;
+  fxBurst(g.position.x, 0.5, g.position.z, { n: 12, color: 0xf2ecd8, size: 0.22, up: 1.2, spread: 1.5, life: 0.8, grav: 1.5 });
+  bump(g, 1);
+}
+function openPens(focus) {
+  const pens = penList();
+  let h = "<p style='font-size:13px'>Touche un animal pour l'envoyer dans l'enclos suivant. La réserve d'aliment 🥣 est commune à tous les enclos.</p>";
+  pens.forEach(id => {
+    const list = S.animals.map((a, i) => [a, i]).filter(([a]) => penFrame(a).id === id);
+    h += `<h3>${id === focus ? '👉 ' : ''}🐑 ${penName(id)} (${list.length}/${penCap(id)})</h3>`;
+    h += list.length ? '<div class="btnrow" style="flex-wrap:wrap">' + list.map(([a, i]) => {
+      const to = nextPen(i);
+      return `<button class="btn ${to === undefined ? 'grey' : ''}" data-mv="${i}" ${to === undefined ? 'disabled' : ''}>${ANIMALS[a.type].emoji} ➡️ ${to === undefined ? '' : pens.indexOf(to) + 1}</button>`;
+    }).join('') + '</div>' : '<p style="font-size:13px">Vide</p>';
+  });
+  if (pens.length < 2) h += '<p style="font-size:13px">Achète un autre enclos dans 🛒 Boutique → 🛤️ Chemins.</p>';
+  openModal('🐑 Enclos', h, d => {
+    if (d.mv == null) return;
+    const i = +d.mv, to = nextPen(i);
+    if (to === undefined) return;
+    moveAnimal(i, to); changed(); openPens(focus);
+  });
 }
 function animalsEat() {
   let ate = false;
@@ -6728,7 +7014,7 @@ function updateAnimals(dt) {
         if ((o.lookT -= dt) <= 0) { o.lookY = rand(-0.9, 0.9); o.lookT = rand(0.6, 1.8); }
         hy = o.lookY; hp = -0.12;
       }
-      if (o.wait <= 0) { o.target = randomPenPoint(); o.walkT = 0; }
+      if (o.wait <= 0) { o.target = randomPenPoint(penFrame(a)); o.walkT = 0; }
     } else {
       const dx = o.target.x - g.position.x, dz = o.target.z - g.position.z, dist = Math.hypot(dx, dz);
       o.walkT += dt;
@@ -6777,19 +7063,23 @@ function updateAnimals(dt) {
   });
   // les animaux s'écartent doucement les uns des autres, et restent dans l'enclos
   const n = animalObjs.length, push = Math.min(1, dt * 5);
+  const frames = animalObjs.map((_, i) => penFrame(S.animals[i]));
   for (let i = 0; i < n; i++) {
-    const A = animalObjs[i], pa = A.group.position;
+    const A = animalObjs[i], pa = A.group.position, P = frames[i];
     for (let j = i + 1; j < n; j++) {
+      if (frames[j].id !== P.id) continue; // pas dans le même enclos
       const B = animalObjs[j], pb = B.group.position, dx = pb.x - pa.x, dz = pb.z - pa.z, d2 = dx * dx + dz * dz, rr = A.rig.r + B.rig.r;
       if (d2 >= rr * rr) continue;
       const d = Math.sqrt(d2) || 0.01, f = (rr - d) * push * 0.5 / d, fx = d2 > 1e-6 ? dx : 0.01, fz = d2 > 1e-6 ? dz : 0;
       pa.x -= fx * f; pa.z -= fz * f; pb.x += fx * f; pb.z += fz * f;
     }
     // l'abreuvoir (coin x+, z-) les repousse aussi
-    const bx = pa.x - (PEN.x + PEN.hw - 1.1), bz = pa.z - (PEN.z - PEN.hd + 1.1), bd = Math.hypot(bx, bz), br = 0.8 + A.rig.r;
-    if (bd < br && bd > 1e-4) { const f = (br - bd) * push / bd; pa.x += bx * f; pa.z += bz * f; }
-    pa.x = clamp(pa.x, PEN.x - PEN.hw + 1.35, PEN.x + PEN.hw - 0.6);
-    pa.z = clamp(pa.z, PEN.z - PEN.hd + 0.6, PEN.z + PEN.hd - 0.6);
+    // (calculé dans le repère de son enclos, qui peut être tourné)
+    let [lx, lz] = penLocal(P, pa.x, pa.z);
+    const bx = lx - (P.hw - 1.1), bz = lz - (-P.hd + 1.1), bd = Math.hypot(bx, bz), br = 0.8 + A.rig.r;
+    if (bd < br && bd > 1e-4) { const f = (br - bd) * push / bd; lx += bx * f; lz += bz * f; }
+    lx = clamp(lx, -P.hw + 1.35, P.hw - 0.6); lz = clamp(lz, -P.hd + 0.6, P.hd - 0.6);
+    [pa.x, pa.z] = local2world(P, lx, lz);
   }
 }
 // L'ouvrier va et vient entre deux postes de travail (a et b) tant que la production tourne
@@ -6844,8 +7134,8 @@ function updateObjects(dt) {
   const n = now();
   for (const o of S.objects) {
     const g = objMeshes.get(o.id);
-    if (!g || !g.refs) continue;
-    const r = g.refs;
+    if (!g) continue;
+    const r = g.refs || {}; // chemins, barrières, banc… : pas de pièces animées, mais ils sortent de terre aussi
     if (o.type === 'moulin') {
       const ps = prodState('moulin');
       r.blades.rotation.z -= dt * (ps.working ? 2.5 : 0.25);
@@ -7078,11 +7368,16 @@ function petGo(m, tx, tz, speed, dt) {
   return m.pi < m.path.length - 1 ? d + Math.hypot(tx - st[0], tz - st[1]) + 0.1 : d;
 }
 // filet de sécurité : jamais à l'intérieur des barrières de l'enclos
+// tous les enclos (le grand et ceux achetés), en rectangles du monde
+const penRects = () => [{ x1: PEN.x - PEN.hw, x2: PEN.x + PEN.hw, z1: PEN.z - PEN.hd, z2: PEN.z + PEN.hd },
+  ...S.objects.filter(o => o.type === 'enclos').map(o => rectOf(o.type, o.x, o.z, o.rot))];
 function keepOutOfPen(p) {
-  const x1 = PEN.x - PEN.hw - 0.35, x2 = PEN.x + PEN.hw + 0.35, z1 = PEN.z - PEN.hd - 0.35, z2 = PEN.z + PEN.hd + 0.35;
-  if (p.x <= x1 || p.x >= x2 || p.z <= z1 || p.z >= z2) return;
-  const dl = p.x - x1, dr = x2 - p.x, dn = p.z - z1, ds = z2 - p.z, mn = Math.min(dl, dr, dn, ds);
-  if (mn === dl) p.x = x1; else if (mn === dr) p.x = x2; else if (mn === dn) p.z = z1; else p.z = z2;
+  for (const r of penRects()) {
+    const x1 = r.x1 - 0.35, x2 = r.x2 + 0.35, z1 = r.z1 - 0.35, z2 = r.z2 + 0.35;
+    if (p.x <= x1 || p.x >= x2 || p.z <= z1 || p.z >= z2) continue;
+    const dl = p.x - x1, dr = x2 - p.x, dn = p.z - z1, ds = z2 - p.z, mn = Math.min(dl, dr, dn, ds);
+    if (mn === dl) p.x = x1; else if (mn === dr) p.x = x2; else if (mn === dn) p.z = z1; else p.z = z2;
+  }
 }
 // à l'arrêt : le compagnon regarde autour de lui, renifle le sol de temps en temps
 function petIdle(m, dt) {
@@ -7103,7 +7398,7 @@ function petWanderPoint(kind) {
       const h = objOf('house'), d = (Math.random() < 0.5 && h) ? local2world(h, 0, 4.5) : doorOf('barn') || (h ? local2world(h, 0, 4.5) : [0, 8]);
       x = d[0] + rand(-3, 3); z = d[1] + rand(-1.5, 1.5);
     }
-    if (onMain(x, z, 3.4) && !insideRect(x, z, PEN_Z, 0.5) && !insideRect(x, z, FIELD_Z) && !insideRect(x, z, POND_Z)) return [x, z];
+    if (onMain(x, z, 3.4) && !penRects().some(r => insideRect(x, z, r, 0.8)) && !insideRect(x, z, FIELD_Z) && !insideRect(x, z, POND_Z)) return [x, z];
   }
   return [PEN.x - 6, PEN.z];
 }
