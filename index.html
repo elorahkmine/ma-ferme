@@ -145,6 +145,10 @@
   @media (max-height: 460px) { :root { --rb: 42px; } #side { gap: 12px; top: calc(var(--sT) + 52px); transform: none; } #stats { flex-direction: row; } #questTrack { top: calc(var(--sT) + 54px); left: calc(var(--sL) + 52px); } }
   #joy { position: fixed; left: max(18px, env(safe-area-inset-left)); bottom: calc(max(12px, env(safe-area-inset-bottom)) + 92px); width: 124px; height: 124px; border-radius: 50%; background: radial-gradient(circle, #ffffff33 0 40%, #23404a55 41%); border: 3px solid #ffffffaa; touch-action: none; z-index: 6; }
   #joy i { position: absolute; left: 50%; top: 50%; width: 54px; height: 54px; margin: -27px 0 0 -27px; border-radius: 50%; background: radial-gradient(circle at 50% 30%, #ffffff, #bfe9dc 75%); border: 2px solid var(--teal); box-shadow: 0 3px 8px #0005; pointer-events: none; }
+  #aim { position: fixed; left: 50%; top: 50%; width: 14px; height: 14px; margin: -7px 0 0 -7px; border-radius: 50%; border: 2px solid #fff; box-shadow: 0 0 0 1px #0006, inset 0 0 0 1px #0006; pointer-events: none; z-index: 5; }
+  #quick .rbtn.on { background: radial-gradient(circle at 50% 30%, #fff6d0, #ffd76a 75%); border-color: #d9a21a; }
+  body.walking #quick .rbtn:not(#qWalk), body.walking #dayW, body.walking #stats { display: none; }
+  @media (max-height: 460px) { body.walking #quick { left: auto; right: calc(var(--sL) + var(--rb) + 22px); } }
   #crossHelp { position: fixed; left: 50%; transform: translateX(-50%); bottom: calc(var(--sB) + var(--rb) + 30px); background: #23404acc; color: #fff; padding: 5px 12px; border-radius: 999px; font-size: 13.5px; pointer-events: none; white-space: nowrap; }
   .badge { position: absolute; top: -8px; right: -6px; background: radial-gradient(circle at 35% 35%, #ff5a4a, #d4281c); color: #fff; font-style: normal; font-weight: 800; border-radius: 999px; min-width: 21px; height: 21px; padding: 0 4px; display: flex; align-items: center; justify-content: center; font-size: 12px; border: 2px solid #fff; box-shadow: 0 1px 3px #0004; animation: pop 1s infinite; }
   @keyframes pop { 50% { transform: scale(1.2); } }
@@ -261,6 +265,7 @@
   <button id="qHarv" class="rbtn lbl" data-act="qHarvest" data-l="Récolte" title="Envoyer un véhicule récolter les cultures prêtes"><span>🧺</span><i id="qHarvN" class="badge hidden">0</i></button>
   <button id="qApple" class="rbtn lbl hidden" data-act="qApples" data-l="Pommes" title="Envoyer un véhicule cueillir les pommes"><span>🍎</span><i id="qAppleN" class="badge hidden">0</i></button>
   <button id="qIsles" class="rbtn lbl" data-act="isles" data-l="Îles" title="Aller sur une île"><span>🧭</span></button>
+  <button id="qWalk" class="rbtn lbl" data-act="walk" data-l="Balade" title="Se promener sur la ferme (vue à la première personne)"><span>🚶</span></button>
 </div>
 <!-- en bas à gauche : le jour qui passe ; en bas à droite : tes animaux, îles et bâtiments -->
 <div id="dayW"><div id="dial"><i id="dayHand"></i></div><div id="dayTxt" class="hud">Jour 1</div></div>
@@ -282,6 +287,7 @@
 </div>
 <!-- maison à la première personne : joystick (téléphone) ou aide clavier (ordinateur) -->
 <div id="joy" class="hidden"><i></i></div>
+<div id="aim" class="hidden"></div>
 <div id="crossHelp" class="hidden">⌨️ <b>Z Q S D</b> ou flèches : marcher · 🖱️ glisser : regarder · clic : un meuble</div>
 <div id="houseBar" class="bar hidden">
   <button data-act="view" id="viewBtn"><span>🗺️</span><b id="viewTxt">Plan</b></button>
@@ -1084,6 +1090,18 @@ const FERME_LANG = [
 ["Connecté avec Google : {} ({})", "Signed in with Google: {} ({})", "Sessão iniciada com o Google: {} ({})"],
 ["👤 Connecté avec Google : {} ({})", "👤 Signed in with Google: {} ({})", "👤 Sessão iniciada com o Google: {} ({})"],
 ["⚠️ {}", "⚠️ {}", "⚠️ {}"],
+["Balade", "Walk", "Passeio"],
+["Se promener sur la ferme (vue à la première personne)", "Walk around the farm (first-person view)", "Passear pela quinta (vista na primeira pessoa)"],
+["🚶 Balade ! Joystick pour marcher, glisse pour regarder, touche pour agir. 🚶 pour revenir.", "🚶 Walk! Joystick to move, swipe to look, tap to act. 🚶 to go back.", "🚶 Passeio! Joystick para andar, desliza para olhar, toca para agir. 🚶 para voltar."],
+["🚶 Balade ! Z Q S D pour marcher (Maj : courir), glisse pour regarder, clic ou E pour agir. Échap pour revenir.", "🚶 Walk! W A S D to move (Shift: run), drag to look, click or E to act. Esc to go back.", "🚶 Passeio! W A S D para andar (Shift: correr), arrasta para olhar, clique ou E para agir. Esc para voltar."],
+["🦅 Retour à la vue du ciel.", "🦅 Back to the sky view.", "🦅 De volta à vista do céu."],
+["⌨️ Z Q S D : marcher · Maj : courir · 🖱️ glisser : regarder · clic ou E : agir · Échap : vue du ciel", "⌨️ W A S D: walk · Shift: run · 🖱️ drag: look · click or E: act · Esc: sky view", "⌨️ W A S D: andar · Shift: correr · 🖱️ arrastar: olhar · clique ou E: agir · Esc: vista do céu"],
+[": marcher ·", ": walk ·", ": andar ·"],
+[": courir · 🖱️ glisser : regarder · clic ou", ": run · 🖱️ drag: look · click or", ": correr · 🖱️ arrastar: olhar · clique ou"],
+[": agir ·", ": act ·", ": agir ·"],
+[": vue du ciel", ": sky view", ": vista do céu"],
+["Maj", "Shift", "Shift"],
+["Échap", "Esc", "Esc"],
 // ---------- langue ----------
 ["Langue", "Language", "Idioma"],
 ["({})", "({})", "({})"],
@@ -2918,18 +2936,22 @@ function roundRectGeo(geo, base) {
     const [nx, nz] = mainEdge(Math.atan2(z, x), r - base);
     p.setX(i, nx); if (ring) p.setY(i, nz); else p.setZ(i, nz);
   }
-  if (!ring) {
-    // textures : le dessus est repeint « à plat » (même échelle partout), le tour suit la longueur du bord
-    const uv = geo.attributes.uv, { radialSegments: n, heightSegments: h } = geo.parameters, torso = (n + 1) * (h + 1);
+  if (!ring) flatUv(geo, base);
+  geo.computeVertexNormals();
+  return geo;
+}
+// textures d'un cylindre déformé : le dessus est repeint « à plat » (même échelle partout), le tour suit la longueur du bord
+function flatUv(geo, base) {
+  {
+    const p = geo.attributes.position, uv = geo.attributes.uv, { radialSegments: n, heightSegments: h } = geo.parameters, torso = (n + 1) * (h + 1);
     for (let row = 0; row <= h; row++) {
       let L = 0; const acc = [0];
       for (let k = 1; k <= n; k++) { const a = row * (n + 1) + k - 1, b = a + 1; L += Math.hypot(p.getX(b) - p.getX(a), p.getZ(b) - p.getZ(a)); acc.push(L); }
       for (let k = 0; k <= n; k++) uv.setX(row * (n + 1) + k, acc[k] / L);
     }
     for (let i = torso; i < p.count; i++) uv.setXY(i, p.getX(i) / (2 * base) + 0.5, p.getZ(i) / (2 * base) + 0.5);
+    uv.needsUpdate = true;
   }
-  geo.computeVertexNormals();
-  return geo;
 }
 // écume collée au bord de la plage (au-dessus des vagues pour ne pas clignoter)
 const foam = new THREE.Mesh(roundRectGeo(new THREE.RingGeometry(32.1, 33.4, 160), 30), new THREE.MeshBasicMaterial({ color: 0xffffff, transparent: true, opacity: 0.6, depthWrite: false }));
@@ -3882,6 +3904,7 @@ function squircle(geo, n = 6) {
     const c = x / r, s = z / r, nx = r * Math.sign(c) * Math.abs(c) ** k, nz = r * Math.sign(s) * Math.abs(s) ** k;
     p.setX(i, nx); if (geo.type === 'RingGeometry') p.setY(i, nz); else p.setZ(i, nz);
   }
+  if (geo.type !== 'RingGeometry') flatUv(geo, geo.parameters.radiusTop); // sinon l'herbe et le sable s'étirent en traînées
   geo.computeVertexNormals();
   return geo;
 }
@@ -4137,7 +4160,13 @@ function clampFarmTarget(v) {
 }
 // « Aller sur une île » : la caméra glisse toute seule jusqu'à l'endroit choisi (un geste du joueur l'arrête)
 let camFly = null;
-function flyTo(x, z) { camFly = { x, z }; }
+function flyTo(x, z) {
+  if (balade.on) {
+    if (walkable(x, z)) { [balade.x, balade.z] = walkSpot(x, z); return; }
+    stopWalk(true);
+  }
+  camFly = { x, z };
+}
 function flyCam(dt) {
   if (!camFly) return;
   if (mode !== 'farm') { camFly = null; return; }
@@ -5042,12 +5071,120 @@ function toggleHouseView() {
   toast(fps.view === 'fps' ? '👀 Vue dans la maison' : '🗺️ Vue de dessus : idéal pour ranger les meubles');
 }
 function updateHouseUI() {
-  const inFps = mode === 'house' && fps.view === 'fps';
+  const walking = balade.on && mode === 'farm', inFps = (mode === 'house' && fps.view === 'fps') || walking;
   $('joy').classList.toggle('hidden', !inFps || !MOBILE);
   $('crossHelp').classList.toggle('hidden', !inFps || MOBILE);
+  $('crossHelp').innerHTML = walking ? '⌨️ <b>Z Q S D</b> : marcher · <b>Maj</b> : courir · 🖱️ glisser : regarder · clic ou <b>E</b> : agir · <b>Échap</b> : vue du ciel'
+    : '⌨️ <b>Z Q S D</b> ou flèches : marcher · 🖱️ glisser : regarder · clic : un meuble';
+  $('aim').classList.toggle('hidden', !walking);
+  $('qWalk').classList.toggle('on', walking);
+  document.body.classList.toggle('walking', walking);
   $('viewBtn').querySelector('span').textContent = fps.view === 'fps' ? '🗺️' : '👀';
   $('viewTxt').textContent = fps.view === 'fps' ? 'Plan' : 'Visite';
 }
+
+// =================================================================
+// BALADE : se promener sur la ferme et les îles à la première personne
+// (joystick ou Z Q S D pour marcher, glisser pour regarder, toucher / clic / E pour agir)
+// =================================================================
+const balade = { on: false, x: 0, z: 0, yaw: 0, pitch: -0.12, bob: 0, resume: false };
+const WALK_EYE = 1.65, WALK_R = 0.3;
+// où peut-on marcher ? la grande île (plage comprise), les mini-îles achetées et leurs ponts
+function walkable(x, z) {
+  if (mainDist(x, z) < 1.2) return true;
+  for (const I of ISLANDS) {
+    if (!S.islands[I.id]) continue;
+    if (onIsle(I, x, z, -1.6)) return true;
+    const b = bridgeRect(I);
+    if (x > b.x1 && x < b.x2 && z > b.z1 && z < b.z2) return true;
+  }
+  return false;
+}
+// ce qui arrête le joueur : les bâtiments, les troncs, les barrières, la mare ; on entre et sort des enclos par… nulle part (clôture)
+function walkObstacles() {
+  const solid = [], ring = [];
+  const shrink = (r, m) => ({ x1: r.x1 + m, x2: r.x2 - m, z1: r.z1 + m, z2: r.z2 - m });
+  for (const o of S.objects) {
+    const d = OBJ[o.type];
+    if (!d || d.flat || d.pass) continue;
+    const r = rectOf(o.type, o.x, o.z, o.rot);
+    if (o.type === 'enclos') ring.push(r);
+    else if (d.tree) solid.push(ptRect([o.x, o.z], 0.3));
+    else if (d.fence) solid.push(r);
+    else solid.push(shrink(r, Math.min(0.25, (r.x2 - r.x1) / 4, (r.z2 - r.z1) / 4)));
+  }
+  solid.push(shrink(POND_Z, 0.6));
+  ring.push(PEN_Z);
+  return { solid, ring };
+}
+const inRect = (r, x, z, m) => x > r.x1 - m && x < r.x2 + m && z > r.z1 - m && z < r.z2 + m;
+function walkFree(px, pz, x, z, ob) {
+  if (!walkable(x, z)) return false;
+  for (const r of ob.solid) if (inRect(r, x, z, WALK_R) && !inRect(r, px, pz, WALK_R)) return false;
+  for (const r of ob.ring) if (inRect(r, x, z, 0) !== inRect(r, px, pz, 0)) return false;
+  return true;
+}
+// un endroit libre près de (x, z) pour y poser le joueur
+function walkSpot(x, z) {
+  const ob = walkObstacles();
+  const ok = (a, b) => walkable(a, b) && !ob.solid.some(r => inRect(r, a, b, WALK_R)) && !ob.ring.some(r => inRect(r, a, b, 0.5));
+  for (let d = 0; d < 40; d += 0.7) for (let k = 0; k < 16; k++) {
+    const a = x + Math.cos(k * Math.PI / 8) * d, b = z + Math.sin(k * Math.PI / 8) * d;
+    if (ok(a, b)) return [a, b];
+    if (!d) break;
+  }
+  return [-3, -2];
+}
+function startWalk(at) {
+  if (mode !== 'farm') return;
+  if (moving) cancelMove();
+  if (buildMode) toggleBuild();
+  camFly = null;
+  const c = camFarm, p = at || { x: c.target.x, z: c.target.z, yaw: c.theta };
+  const [x, z] = walkSpot(p.x, p.z);
+  Object.assign(balade, { on: true, x, z, yaw: p.yaw, pitch: -0.12, bob: 0 });
+  joy.x = joy.y = 0; keys.clear();
+  camera.near = 0.1; resize();
+  updateHouseUI();
+  if (!at) toast(MOBILE ? '🚶 Balade ! Joystick pour marcher, glisse pour regarder, touche pour agir. 🚶 pour revenir.'
+    : '🚶 Balade ! Z Q S D pour marcher (Maj : courir), glisse pour regarder, clic ou E pour agir. Échap pour revenir.');
+}
+function stopWalk(quiet) {
+  if (!balade.on) return;
+  balade.on = false;
+  joy.x = joy.y = 0; keys.clear();
+  // la vue du ciel revient au-dessus de l'endroit où l'on s'est promené, tournée dans le même sens
+  camFarm.target.set(balade.x, 0, balade.z); clampFarmTarget(camFarm.target);
+  camFarm.theta = balade.yaw;
+  camera.near = 0.5; resize();
+  updateHouseUI();
+  if (!quiet) toast('🦅 Retour à la vue du ciel.');
+}
+const toggleWalk = () => balade.on ? stopWalk() : startWalk();
+function walkMove(dt) {
+  let f = 0, s = 0;
+  if (keys.has('arrowup') || keys.has('z') || keys.has('w')) f += 1;
+  if (keys.has('arrowdown') || keys.has('s')) f -= 1;
+  if (keys.has('arrowleft') || keys.has('q') || keys.has('a')) s -= 1;
+  if (keys.has('arrowright') || keys.has('d')) s += 1;
+  f += -joy.y; s += joy.x;
+  const n = Math.hypot(f, s);
+  if (n < 0.05) return;
+  if (n > 1) { f /= n; s /= n; }
+  const sp = 4.2 * (keys.has('shift') ? 1.9 : 1) * dt, sy = Math.sin(balade.yaw), cy = Math.cos(balade.yaw);
+  const dx = (-sy * f + cy * s) * sp, dz = (-cy * f - sy * s) * sp, ob = walkObstacles();
+  // chaque axe à part : on glisse le long des murs au lieu de rester collé
+  if (walkFree(balade.x, balade.z, balade.x + dx, balade.z, ob)) balade.x += dx;
+  if (walkFree(balade.x, balade.z, balade.x, balade.z + dz, ob)) balade.z += dz;
+  balade.bob += dt * 9 * Math.min(1, n);
+}
+function walkCamera() {
+  camera.position.set(balade.x, WALK_EYE + Math.sin(balade.bob) * 0.04, balade.z);
+  camera.rotation.set(balade.pitch, balade.yaw, 0, 'YXZ');
+  camFarm.target.set(balade.x, 0, balade.z); // l'ombre du soleil et le reste suivent le joueur
+}
+// qui regarde quand on glisse le doigt : le joueur dans la maison, ou en balade
+const lookObj = () => balade.on && mode === 'farm' ? balade : mode === 'house' && fps.view === 'fps' ? fps : null;
 
 // =================================================================
 // INTERFACE
@@ -5273,7 +5410,7 @@ $('buildBtn').onclick = toggleBuild;
 const ACTIONS = {
   seeds: () => openSeeds(null), barn: openBarn, market: () => openMarket(), orders: openOrders, garage: openGarage, shop: () => openShop(),
   quests: openQuests, furn: openFurnShop, colors: openColors, exit: exitHouse,
-  qHarvest: () => quickHarvest(), qApples: () => tripApples(), isles: openIsles,
+  qHarvest: () => quickHarvest(), qApples: () => tripApples(), isles: openIsles, walk: toggleWalk,
   edAdd, edMove, edRot, edDel, edDone, view: toggleHouseView,
 };
 // joystick de la maison (téléphone) : on le pousse dans la direction où l'on veut marcher
@@ -6089,6 +6226,7 @@ function houseMesh() { const h = objOf('house'); return h ? objMeshes.get(h.id) 
 function enterHouse() {
   if (!placeRoom()) return toast('🏠 Il faut d\'abord une maison sur la ferme.');
   if (buildMode) { if (moving) cancelMove(); buildMode = false; }
+  balade.resume = balade.on; stopWalk(true);
   mode = 'house'; housePlacing = null;
   selected = null; showSel();
   const hm = houseMesh(); if (hm) hm.visible = false;
@@ -6119,6 +6257,11 @@ function exitHouse() {
   const h = objOf('house'); // la caméra de la ferme se pose devant la porte
   if (h) { const [x, z] = local2world(h, 0, 4); camFarm.target.set(x, 0, z); clampFarmTarget(camFarm.target); }
   updateHouseUI(); changed();
+  if (balade.resume && h) { // on ressort à pied, dos à la porte
+    balade.resume = false;
+    const [x, z] = local2world(h, 0, 5.2);
+    startWalk({ x, z, yaw: Math.atan2(-(x - h.x), -(z - h.z)) });
+  }
 }
 function openFurnShop() {
   const h = Object.entries(FURN).map(([id, f]) => {
@@ -6753,6 +6896,7 @@ const cam = () => mode === 'farm' ? camFarm : camHouse;
 const clampDist = d => mode === 'farm' ? clamp(d, 10, 60) : clamp(d, 6, 18);
 function updateCamera() {
   if (mode === 'house') return fpsCamera();
+  if (balade.on) return walkCamera();
   const c = cam();
   camera.position.set(c.target.x + Math.sin(c.theta) * Math.sin(c.phi) * c.dist, Math.cos(c.phi) * c.dist, c.target.z + Math.cos(c.theta) * Math.sin(c.phi) * c.dist);
   camera.lookAt(c.target);
@@ -6839,17 +6983,18 @@ canvas.addEventListener('pointermove', e => {
       if (p) moveGhostTo(p.x - g.x, p.z - g.z);
       return;
     }
-    // dans la maison (vue à la première personne) : glisser = tourner la tête
-    if (mode === 'house' && fps.view === 'fps') {
-      fps.yaw -= (cur.x - prev.x) * 0.005;
-      fps.pitch = clamp(fps.pitch - (cur.y - prev.y) * 0.004, -1.2, 1.2);
+    // à la première personne (maison ou balade) : glisser = tourner la tête
+    const L = lookObj();
+    if (L) {
+      L.yaw -= (cur.x - prev.x) * 0.005;
+      L.pitch = clamp(L.pitch - (cur.y - prev.y) * 0.004, -1.2, 1.2);
       return;
     }
     // clic gauche maintenu = déplacer · clic droit maintenu = tourner
     if (dragBtn === 2) rotateCam(cur.x - prev.x, cur.y - prev.y);
     else pan(cur.x - prev.x, cur.y - prev.y);
   } else if (ptrs.size === 2) {
-    if (mode === 'house' && fps.view === 'fps') return;
+    if (lookObj()) return;
     const d = pdist();
     if (pinchD) cam().dist = clampDist(cam().dist * pinchD / d);
     pinchD = d;
@@ -6871,7 +7016,7 @@ function endPtr(e) {
 }
 canvas.addEventListener('pointerup', endPtr);
 canvas.addEventListener('pointercancel', endPtr);
-canvas.addEventListener('wheel', e => { e.preventDefault(); if (mode === 'house' && fps.view === 'fps') return; cam().dist = clampDist(cam().dist * (1 + e.deltaY * 0.001)); }, { passive: false });
+canvas.addEventListener('wheel', e => { e.preventDefault(); if (lookObj()) return; cam().dist = clampDist(cam().dist * (1 + e.deltaY * 0.001)); }, { passive: false });
 
 const keys = new Set();
 addEventListener('keydown', e => {
@@ -6879,13 +7024,15 @@ addEventListener('keydown', e => {
   const k = e.key.toLowerCase();
   if (moving && k === 'r') { rotateGhost(); return; }
   if (buildMode && !moving && k === 'r' && selObj()) { edRot(); return; }
-  if (k === 'escape') { if (moving) { cancelMove(); changed(); } else if (buildMode) { edDone(); } return; }
+  if (k === 'escape') { if (moving) { cancelMove(); changed(); } else if (buildMode) { edDone(); } else if (balade.on) stopWalk(); return; }
+  if (balade.on && mode === 'farm' && (k === 'e' || k === ' ')) { e.preventDefault(); safe('tap', () => tap(innerWidth / 2, innerHeight / 2)); return; }
   keys.add(k);
 });
 addEventListener('keyup', e => keys.delete(e.key.toLowerCase()));
 addEventListener('blur', () => keys.clear());
 function keyboardCam(dt) {
   if (mode === 'house') { if (fps.view === 'fps') fpsMove(dt); return; } // dans la maison, les touches font marcher
+  if (balade.on) { if (buildMode || moving) stopWalk(true); else { walkMove(dt); return; } } // poser un objet : retour à la vue du ciel
   const sp = 900 * dt;
   let dx = 0, dy = 0;
   if (keys.has('arrowleft') || keys.has('q') || keys.has('a')) dx += sp;
@@ -6954,7 +7101,7 @@ function tap(x, y) {
 
 function resize() {
   camera.aspect = innerWidth / innerHeight;
-  camera.fov = mode === 'house' ? (camera.aspect < 1 ? 75 : 68) : camera.aspect < 1 ? 55 : 42;
+  camera.fov = mode === 'house' || balade.on ? (camera.aspect < 1 ? 75 : 68) : camera.aspect < 1 ? 55 : 42;
   camera.updateProjectionMatrix();
   renderer.setSize(innerWidth, innerHeight);
 }
@@ -7807,7 +7954,7 @@ setInterval(tick, 1000);
 tick();
 
 // pour déboguer dans la console
-window.ferme = { fps, room, zoneFits, edRot, edMove, edDel, startZoneMove, getMoving: () => moving, select: s => select(s),
+window.ferme = { fps, balade, startWalk, stopWalk, walkable, room, zoneFits, edRot, edMove, edDel, startZoneMove, getMoving: () => moving, select: s => select(s),
   get S() { return S; }, camFarm, isleViews, scene, vehObjs, objMeshes, animalObjs, findPath,
   enterHouse, exitHouse, tripTractor, openTractorPlan, tripFeed, tripHarvester, tripWater, openAtelier, animalTap,
   toggleBuild, objMenu, startMove, startNewPlacement, moveGhostTo, commitMove, cancelMove, gather, rotateObj,
