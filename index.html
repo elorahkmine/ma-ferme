@@ -97,6 +97,17 @@
   #langMenu button b { font-size: 11px; background: var(--navy); color: #fff; border-radius: 6px; padding: 2px 5px; }
   #langMenu button.on { background: var(--mint); outline: 2px solid var(--teal); }
   #syncBtn.ok i { background: #3fb36a; } #syncBtn.busy i { background: #e0a82e; } #syncBtn.err i { background: #d6453a; }
+  #corner .old { display: none !important; }
+  #menuBtn i { position: absolute; right: -2px; bottom: -2px; width: 13px; height: 13px; border-radius: 50%; border: 2px solid #fff; background: #8d9e98; }
+  #menuBtn.ok i { background: #3fb36a; } #menuBtn.busy i { background: #e0a82e; } #menuBtn.err i { background: #d6453a; }
+  #menuLang { position: absolute; left: -5px; bottom: -4px; font-size: 9px; line-height: 1.3; font-weight: 900; padding: 0 3px; border-radius: 6px; background: var(--navy); color: #fff; border: 1.5px solid #fff; }
+  .mrow { display: flex; align-items: center; gap: 10px; padding: 10px 0; border-bottom: 1px dashed #d9c9a8; }
+  .mrow:last-child { border-bottom: 0; }
+  .mrow > .ico { font-size: 26px; width: 34px; text-align: center; flex: none; }
+  .mrow > .info { flex: 1; min-width: 0; }
+  .mrow > .info small { display: block; font-size: 13px; opacity: .8; }
+  .mrow .btns { display: flex; gap: 6px; flex-wrap: wrap; justify-content: flex-end; }
+  .langs .btn.on { outline: 3px solid #f3c64a; }
 
   #chip { position: fixed; top: calc(var(--ribB, calc(var(--sT) + 44px)) + 6px); left: 0; right: 0; margin: 0 auto; width: max-content; background: linear-gradient(#4fae8c, #2f8a6c); color: #fff; font-weight: 800; padding: 5px 6px 5px 14px; border-radius: 999px; border: 2px solid #fff; box-shadow: var(--hudSh); display: flex; align-items: center; gap: 8px; font-size: 14px; max-width: calc(100vw - 2 * (var(--sL) + 54px)); text-shadow: 0 1px 1px #0006; z-index: 4; }
   #chip.build { background: linear-gradient(#f0a640, #d27f1c); }
@@ -248,7 +259,7 @@
   <div class="ri">🪨<span id="stone"></span></div>
   <span id="resMore" class="ri hidden"></span>
 </div></div>
-<div id="corner"><button id="fullBtn" class="rbtn" title="Plein écran">⛶</button><button id="syncBtn" class="rbtn hidden" title="Sauvegarde en ligne">☁️<i></i></button><button id="acctBtn" class="rbtn hidden" title="Mon compte Google">👤</button><button id="langBtn" class="rbtn" title="Langue">🌐<b id="langTag" data-notr>FR</b></button></div>
+<div id="corner"><button id="menuBtn" class="rbtn" title="Menu : plein écran, sauvegarde, Google, langue">⚙️<i></i><b id="menuLang" data-notr>FR</b></button><button id="fullBtn" class="rbtn old" title="Plein écran">⛶</button><button id="syncBtn" class="rbtn old hidden" title="Sauvegarde en ligne">☁️<i></i></button><button id="acctBtn" class="rbtn old hidden" title="Mon compte Google">👤</button><button id="langBtn" class="rbtn old" title="Langue">🌐<b id="langTag" data-notr>FR</b></button></div>
 
 <div id="chip" class="hidden"><span id="chipText"></span><button id="chipRot" class="hidden" title="Tourner (touche R)">🔄</button><button id="chipClear">✕</button></div>
 <div id="questTrack" class="hud"><span class="qi">📜</span><div><small>Quête</small><span id="questText"></span></div><i id="questBadge" class="badge hidden">!</i></div>
@@ -1107,6 +1118,24 @@ const FERME_LANG = [
 ["Ouvre la", "Open the", "Abre a"],
 [": là, le bouton ⛶ marche (et ta ferme te suit avec ton compte Google ☁️).", ": there, the ⛶ button works (and your farm follows you with your Google account ☁️).", ": aí, o botão ⛶ funciona (e a tua quinta segue-te com a tua conta Google ☁️)."],
 ["⛶ Plein écran refusé par le navigateur : appuie sur F11.", "⛶ Fullscreen refused by the browser: press F11.", "⛶ Ecrã inteiro recusado pelo navegador: carrega em F11."],
+["Menu : plein écran, sauvegarde, Google, langue", "Menu: fullscreen, save, Google, language", "Menu: ecrã inteiro, gravação, Google, idioma"],
+["⚙️ Menu", "⚙️ Menu", "⚙️ Menu"],
+["Plein écran", "Fullscreen", "Ecrã inteiro"],
+["Tu joues déjà depuis l'icône 🏡 : c'est le plus grand écran possible sur iPhone.", "You're already playing from the 🏡 icon: that's the biggest screen possible on iPhone.", "Já estás a jogar pelo ícone 🏡: é o maior ecrã possível no iPhone."],
+["📱 Tu joues déjà depuis l'icône 🏡 : c'est le plus grand écran possible sur iPhone.", "📱 You're already playing from the 🏡 icon: that's the biggest screen possible on iPhone.", "📱 Já estás a jogar pelo ícone 🏡: é o maior ecrã possível no iPhone."],
+["Sur iPhone : passe par l'icône 🏡 sur l'écran d'accueil.", "On iPhone: use the 🏡 icon on the home screen.", "No iPhone: usa o ícone 🏡 no ecrã principal."],
+["Cache les barres du navigateur.", "Hides the browser bars.", "Esconde as barras do navegador."],
+["↙️ Quitter", "↙️ Exit", "↙️ Sair"],
+["⛶ Activer", "⛶ Turn on", "⛶ Ativar"],
+["Ma partie", "My game", "O meu jogo"],
+["💾 Sauvegarde", "💾 Save", "💾 Gravar"],
+["Compte Google", "Google account", "Conta Google"],
+["Connecté : {}", "Signed in: {}", "Sessão iniciada: {}"],
+["👤 Mon compte", "👤 My account", "👤 A minha conta"],
+["🚪 Déconnexion", "🚪 Sign out", "🚪 Terminar sessão"],
+["Connecte-toi pour retrouver ta ferme sur tous tes appareils.", "Sign in to find your farm on all your devices.", "Inicia sessão para encontrares a tua quinta em todos os teus aparelhos."],
+["🔐 Se connecter", "🔐 Sign in", "🔐 Iniciar sessão"],
+["Langue", "Language", "Idioma"],
 // ---------- langue ----------
 ["Langue", "Language", "Idioma"],
 ["({})", "({})", "({})"],
@@ -1233,6 +1262,8 @@ const FERME_LANG = [
     try { localStorage.setItem('fermeLang', c); } catch (e) {}
     compile(); all(); mark();
   }
+  window.fermeLangs = { CODES, NAMES, get: () => lang, set: c => { setLang(c); const m = document.getElementById('menuLang'); if (m) m.textContent = lang.toUpperCase(); } };
+  { const m = document.getElementById('menuLang'); if (m) m.textContent = lang.toUpperCase(); }
   btn.onclick = e => {
     e.stopPropagation();
     const r = btn.getBoundingClientRect();
@@ -2014,6 +2045,7 @@ const withTimeout = (p, ms) => Promise.race([p, new Promise(r => setTimeout(() =
 const errText = e => (e && (e.code || e.message)) ? String(e.code || '') + (e.message ? ' — ' + e.message : '') : String(e);
 function syncShow(state, msg) {
   cloud.state = state; cloud.msg = msg;
+  const m = $('menuBtn'); if (m) { m.classList.remove('ok', 'busy', 'err', 'off'); m.classList.add(state); }
   const b = $('syncBtn'); if (!b) return;
   b.classList.remove('hidden', 'ok', 'busy', 'err'); b.classList.add(state);
 }
@@ -2437,6 +2469,33 @@ function openSaveMenu() {
   });
 }
 $('syncBtn').onclick = openSaveMenu;
+// ⚙️ Menu : plein écran, sauvegarde, compte Google et langue au même endroit
+function openMainMenu() {
+  const L = window.fermeLangs;
+  const full = isFull();
+  const fullRow = IPHONE && STANDALONE
+    ? `<div class="mrow"><div class="ico">⛶</div><div class="info"><b>Plein écran</b><small>Tu joues déjà depuis l'icône 🏡 : c'est le plus grand écran possible sur iPhone.</small></div></div>`
+    : `<div class="mrow"><div class="ico">⛶</div><div class="info"><b>Plein écran</b><small>${IPHONE ? "Sur iPhone : passe par l'icône 🏡 sur l'écran d'accueil." : 'Cache les barres du navigateur.'}</small></div>
+       <div class="btns"><button class="btn" data-full="1">${full ? '↙️ Quitter' : '⛶ Activer'}</button></div></div>`;
+  const saveRow = `<div class="mrow"><div class="ico">☁️</div><div class="info"><b>Ma partie</b><small>${escTxt(cloud.msg)}</small></div>
+    <div class="btns"><button class="btn" data-save="1">💾 Sauvegarde</button></div></div>`;
+  const accRow = IN_FRAME ? ''
+    : cloud.user ? `<div class="mrow"><div class="ico">👤</div><div class="info"><b>Compte Google</b><small>Connecté : ${escTxt(cloud.user.name)}</small></div>
+        <div class="btns"><button class="btn grey" data-acct="1">👤 Mon compte</button><button class="btn red" data-logout="1">🚪 Déconnexion</button></div></div>`
+    : `<div class="mrow"><div class="ico">👤</div><div class="info"><b>Compte Google</b><small>Connecte-toi pour retrouver ta ferme sur tous tes appareils.</small></div>
+        <div class="btns"><button class="btn" data-login="1">🔐 Se connecter</button>${flag('fermeSignedIn') ? '<button class="btn red" data-logout="1">🚪 Déconnexion</button>' : ''}</div></div>`;
+  const langRow = L ? `<div class="mrow"><div class="ico">🌐</div><div class="info"><b>Langue</b></div>
+    <div class="btns langs" data-notr>${L.CODES.map(c => `<button class="btn ${c === L.get() ? 'on' : 'grey'}" data-lang="${c}">${c.toUpperCase()} · ${L.NAMES[c]}</button>`).join('')}</div></div>` : '';
+  openModal('⚙️ Menu', fullRow + saveRow + accRow + langRow, async d => {
+    if (d.full) { toggleFull(); setTimeout(closeModal, 50); return; } // tout de suite : le téléphone n'accepte le plein écran que pendant le toucher
+    if (d.save) return openSaveMenu();
+    if (d.acct) return openAccount();
+    if (d.login) { await googleLogin(); return; }
+    if (d.logout) { await googleLogout(); closeModal(); return; }
+    if (d.lang) { L.set(d.lang); openMainMenu(); }
+  });
+}
+$('menuBtn').onclick = openMainMenu;
 $('acctBtn').onclick = openAccount;
 // ce que contient la sauvegarde en ligne (pour voir tout de suite si c'est la bonne ferme)
 function onlineLine() {
@@ -2457,6 +2516,7 @@ function openAccount() {
 // plein écran : Android, iPad et PC le permettent ; l'iPhone seulement en « appli » ajoutée à l'écran d'accueil
 if (STANDALONE) $('fullBtn').classList.add('hidden');
 function iphoneFullHelp() {
+  if (STANDALONE) return toast("📱 Tu joues déjà depuis l'icône 🏡 : c'est le plus grand écran possible sur iPhone.");
   openModal('📱 Plein écran sur iPhone', IN_FRAME
     ? `<p>Dans la page Claude, l'iPhone ne permet pas le plein écran (seulement pour les vidéos).</p>
        <p>Pour jouer en vrai plein écran, ouvre la <b>version appli</b> du jeu dans Safari, puis touche <b>Partager ⬆️</b> → <b>« Sur l'écran d'accueil »</b>. Lance ensuite le jeu depuis sa nouvelle icône 🏡.</p>
