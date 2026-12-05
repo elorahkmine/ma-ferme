@@ -270,6 +270,7 @@
   <button data-act="seeds"><span>🌱</span>Graines</button>
   <button data-act="barn"><span>🏚️</span>Grange</button>
   <button data-act="shop"><span>🛒</span>Boutique</button>
+  <button data-act="market"><span>🏪</span>Marché</button>
 </div>
 <!-- mode construction : on glisse les bâtiments, arbres, champ, enclos et mare ; la barre agit sur ce qui est sélectionné -->
 <div id="editBar" class="bar hidden">
@@ -317,6 +318,14 @@ const FERME_LANG = [
 ["Graines", "Seeds", "Sementes"],
 ["Grange", "Barn", "Celeiro"],
 ["Boutique", "Shop", "Loja"],
+["Marché", "Market", "Mercado"],
+["🏪 Marché du village", "🏪 Village market", "🏪 Mercado da aldeia"],
+["🧱 Matériaux", "🧱 Materials", "🧱 Materiais"],
+["🌾 Récoltes", "🌾 Crops", "🌾 Colheitas"],
+["🐄 Ferme", "🐄 Farm", "🐄 Quinta"],
+["🏪 Les marchands du village vendent ce qu'il te manque. Tout arrive tout de suite dans ta grange.", "🏪 The village merchants sell what you're missing. Everything goes straight into your barn.", "🏪 Os comerciantes da aldeia vendem o que te falta. Tudo vai logo para o teu celeiro."],
+["pièce · tu en as {}", "coin each · you have {}", "moeda cada · tens {}"],
+["Acheter 1", "Buy 1", "Comprar 1"],
 ["Animaux", "Animals", "Animais"],
 ["Îles", "Islands", "Ilhas"],
 ["Bâtiments", "Buildings", "Edifícios"],
@@ -4039,9 +4048,73 @@ function wheel(x, y, z, r, w, hub = 0x8a6a3a, tire = 0x1e1e1e) {
   g.position.set(x, y, z); g.rotation.z = Math.PI / 2;
   return g;
 }
+// Le bœuf de la charrette : corps arrondi, pattes articulées (hanche, genou, sabot), tête qui dodeline, queue qui chasse les mouches
+function oxModel() {
+  const hide = 0x8a6440, dark = 0x5e4228, light = 0xd8c3a0, hoof = 0x2e2218;
+  const body = grp(
+    part(capGeo(0.36, 0.95), hide, [0, 0, 0], 1, [Math.PI / 2, 0, 0]),
+    part(G.sph, hide, [0, 0.12, 0.42], [0.4, 0.4, 0.42]),      // garrot (bosse des épaules)
+    part(G.sph, hide, [0, 0.02, -0.5], [0.37, 0.36, 0.4]),     // croupe
+    part(G.sph, light, [0, -0.24, 0.1], [0.26, 0.14, 0.55]),   // ventre plus clair
+    part(G.sph, 0xe8b8a8, [0, -0.3, -0.28], [0.1, 0.07, 0.1])); // mamelle / pis discret
+  body.position.y = 1.08;
+  const leg = (x, z) => {
+    const hip = grp(part(G.box, hide, [0, -0.18, 0], [0.2, 0.4, 0.24]));
+    const knee = grp(part(G.box, dark, [0, -0.17, 0], [0.13, 0.36, 0.14]), part(G.box, hoof, [0, -0.38, 0.02], [0.15, 0.08, 0.18]));
+    knee.position.y = -0.36; hip.add(knee);
+    hip.position.set(x, 0.86, z);
+    hip.userData.knee = knee;
+    return hip;
+  };
+  const legs = [leg(0.2, 0.5), leg(-0.2, 0.5), leg(0.2, -0.52), leg(-0.2, -0.52)];
+  // tête : front, museau clair, naseaux, yeux, oreilles, cornes en croissant
+  const ears = [0.22, -0.22].map(x => { const e = grp(part(G.sph, dark, [Math.sign(x) * 0.1, 0, 0], [0.12, 0.05, 0.08])); e.position.set(x, 0.1, -0.02); return e; });
+  const horn = sx => grp(part(G.cone, 0xeee2c4, [sx * 0.12, 0.02, 0], [0.05, 0.26, 0.05], [0, 0, -sx * 1.25]), part(G.cone, 0x4a3a2a, [sx * 0.24, 0.14, 0], [0.025, 0.08, 0.025], [0, 0, -sx * 0.4]));
+  const hornL = horn(1), hornR = horn(-1); hornL.position.set(0.13, 0.17, 0); hornR.position.set(-0.13, 0.17, 0);
+  const head = grp(
+    part(G.box, hide, [0, 0, 0.05], [0.4, 0.38, 0.46]),
+    part(G.box, light, [0, -0.08, 0.32], [0.32, 0.24, 0.2]),
+    part(G.sph, 0x2a1d14, [0.07, -0.08, 0.43], 0.035), part(G.sph, 0x2a1d14, [-0.07, -0.08, 0.43], 0.035),
+    part(G.sph, 0x1a1410, [0.18, 0.06, 0.18], 0.04), part(G.sph, 0x1a1410, [-0.18, 0.06, 0.18], 0.04),
+    part(G.box, 0xf1e6cf, [0, 0.12, 0.27], [0.12, 0.08, 0.02]), // tache blanche sur le front
+    ...ears, hornL, hornR);
+  head.position.set(0, 1.22, 0.92);
+  const neck = part(G.box, hide, [0, 1.16, 0.7], [0.34, 0.36, 0.34], [-0.35, 0, 0]);
+  const tail = grp(part(G.cyl, dark, [0, -0.28, 0], [0.035, 0.56, 0.035]), part(G.sph, 0x2e2218, [0, -0.6, 0], [0.07, 0.12, 0.07]));
+  tail.position.set(0, 1.28, -0.92); tail.rotation.x = 0.18;
+  const g = grp(body, neck, head, tail, ...legs);
+  addBlob(g, 0.6, 1.1);
+  return { group: g, body, head, tail, legs, ears, ph: 0, headY: head.position.y };
+}
+// Le bœuf marche quand la charrette avance (pas croisés, tête qui dodeline), et s'occupe quand elle est arrêtée
+function animateOx(o, moved, dt) {
+  const X = o.ox;
+  if (!X) return;
+  const walking = moved > 0.0005;
+  X.ph += moved * 3.4;
+  X.m = easeTo(X.m || 0, walking ? 1 : 0, Math.min(1, dt * 6));
+  const m = X.m, s = Math.sin(X.ph);
+  X.legs.forEach((l, i) => {
+    const sw = (i === 0 || i === 3 ? s : -s) * 0.42 * m;
+    l.rotation.x = sw;
+    l.userData.knee.rotation.x = Math.max(0, -Math.cos(X.ph + (i === 0 || i === 3 ? 0 : Math.PI))) * 0.55 * m; // le genou plie quand la patte revient
+  });
+  X.body.position.y = 1.08 + Math.abs(Math.cos(X.ph)) * 0.035 * m + Math.sin(t * 1.8) * 0.006;
+  X.body.rotation.z = s * 0.03 * m;
+  let hx = Math.abs(Math.cos(X.ph)) * 0.08 * m, hy = 0;
+  if (!walking) { // à l'arrêt : il broute un peu, tourne la tête, remue les oreilles
+    const c = (t * 0.12 + 0.3) % 1;
+    if (c < 0.35) hx = 0.75 + Math.sin(t * 6) * 0.04; else hy = Math.sin(t * 0.7) * 0.4;
+  }
+  X.head.rotation.x = easeTo(X.head.rotation.x, hx, Math.min(1, dt * 3));
+  X.head.rotation.y = easeTo(X.head.rotation.y, hy, Math.min(1, dt * 2));
+  X.head.position.y = X.headY + Math.sin(X.ph * 2) * 0.03 * m;
+  X.ears.forEach((e, k) => { e.rotation.z = ((t * 0.4 + k * 0.3) % 1 < 0.06 ? Math.sin(t * 40) * 0.5 : 0) + (k ? -0.15 : 0.15); });
+  X.tail.rotation.z = Math.sin(t * 1.6) * 0.2 + ((t * 0.21) % 1 < 0.1 ? Math.sin(t * 13) * 0.5 : 0);
+}
 function vehicleModel(id) {
   const g = new THREE.Group(), wheels = [];
-  let cargo = null, reel = null, my = 2.6;
+  let cargo = null, reel = null, ox = null, my = 2.6;
   const addW = (...a) => { const w = wheel(...a); wheels.push(w); g.add(w); };
   if (id === 'tracteur') {
     g.add(part(G.box, 0x3f6a36, [0, 0.8, 0.2], [0.9, 0.5, 2.2]), part(G.box, 0x3f6a36, [0, 1.15, 0.8], [0.8, 0.4, 1.0]),
@@ -4075,12 +4148,8 @@ function vehicleModel(id) {
           tb('plank', dark, [0.08, 0.42, 1.9], [0.62, 1.02, -0.5]), tb('plank', dark, [0.08, 0.42, 1.9], [-0.62, 1.02, -0.5]),
           tb('plank', dark, [1.3, 0.42, 0.08], [0, 1.02, -1.42]), tb('plank', dark, [1.3, 0.42, 0.08], [0, 1.02, 0.42]),
           tb('plank', dark, [0.08, 0.08, 1.7], [0.34, 0.86, 1.25]), tb('plank', dark, [0.08, 0.08, 1.7], [-0.34, 0.86, 1.25]),
-          // le bœuf : corps, tête, cornes, pattes, joug
-          part(G.box, 0x8a6a4a, [0, 1.02, 2.3], [0.72, 0.68, 1.3]), part(G.box, 0x6e5238, [0, 1.12, 3.1], [0.44, 0.44, 0.52]),
-          part(G.box, 0xd9c8a8, [0, 1.0, 3.37], [0.3, 0.2, 0.05]),
-          part(G.cone, 0xe8dcc0, [0.27, 1.42, 3.02], [0.05, 0.28, 0.05], [0, 0, -0.7]), part(G.cone, 0xe8dcc0, [-0.27, 1.42, 3.02], [0.05, 0.28, 0.05], [0, 0, 0.7]),
-          ...[[0.22, 1.85], [-0.22, 1.85], [0.22, 2.75], [-0.22, 2.75]].map(([x, z]) => part(G.box, 0x4a3420, [x, 0.34, z], [0.15, 0.68, 0.15])),
-          part(G.box, dark, [0, 1.42, 2.78], [0.95, 0.1, 0.14]));
+          tb('plank', dark, [0.95, 0.1, 0.14], [0, 1.42, 2.78])); // le joug, posé sur le cou du bœuf
+    ox = oxModel(); ox.group.position.set(0, 0, 2.3); g.add(ox.group);
     cargo = grp(part(G.sph, 0xd9a92e, [0, 1.05, -0.5], [0.52, 0.28, 0.82]), part(G.sph, 0xe0702a, [0.25, 1.22, -0.75], 0.14), part(G.sph, 0x8fae2a, [-0.2, 1.2, -0.2], 0.16));
     cargo.visible = false; g.add(cargo);
     addW(0.76, 0.6, -0.5, 0.6, 0.12, 0x8a6440, 0x5a4028); addW(-0.76, 0.6, -0.5, 0.6, 0.12, 0x8a6440, 0x5a4028);
@@ -4095,7 +4164,7 @@ function vehicleModel(id) {
     my = 3.6;
   }
   const marker = makeSprite('🔧', 1); marker.position.y = my; marker.visible = false; g.add(marker);
-  return { group: g, wheels, cargo, reel, marker, markerY: my };
+  return { group: g, wheels, cargo, reel, ox, marker, markerY: my };
 }
 const garageObj = () => objOf('garage');
 const SLOT_X = [-3.6, -1.2, 1.2, 3.6, 7.2]; // la charrette se gare dehors, à droite du garage
@@ -4322,6 +4391,7 @@ function tripApples(pref) {
 
 function updateVehicle(id, dt) {
   const o = vehObjs[id], g = o.group, v = S.vehicles[id];
+  if (o.ox) { animateOx(o, o.moved || 0, dt); o.moved = 0; }
   if (o.reel) o.reel.rotation.x += dt * (o.busy ? 6 : 0);
   if (!o.busy || !(o.steps[o.si] && o.steps[o.si].to)) { // à l'arrêt : la caisse se stabilise
     const k = Math.max(0, 1 - dt * 6);
@@ -4352,6 +4422,7 @@ function updateVehicle(id, dt) {
         const ry0 = g.rotation.y;
         g.rotation.y = lerpAngle(g.rotation.y, Math.atan2(dx, dz), Math.min(1, dt * 8));
         o.wheels.forEach(w => { w.rotation.x += step / 0.45; });
+        o.moved = step;
         // suspension : petits cahots sur le chemin, et le véhicule penche dans les virages
         o.bp = (o.bp || 0) + step * 4.5;
         g.rotation.x = Math.sin(o.bp) * 0.014 + Math.sin(o.bp * 2.3) * 0.008;
@@ -4360,7 +4431,7 @@ function updateVehicle(id, dt) {
         if ((o.dustT = (o.dustT || 0) - dt) <= 0 && onLand(g.position.x, g.position.z)) {
           o.dustT = 0.14;
           const bx = g.position.x - Math.sin(g.rotation.y) * 1.3, bz = g.position.z - Math.cos(g.rotation.y) * 1.3;
-          fxBurst(bx, 0.1, bz, { n: 1, color: 0xcdbb94, size: 0.2, up: 0.6, spread: 0.4, life: 1.1, grav: -0.2, grow: 2.2 });
+          fxBurst(bx, 0.1, bz, { n: 1, color: 0xcdbb94, size: 0.13, up: 0.5, spread: 0.35, life: 1, grav: -0.15, grow: 1.8 });
         }
       }
       o.marker.visible = false;
@@ -4837,7 +4908,7 @@ $('questTrack').onclick = openQuests;
 $('buildBtn').onclick = toggleBuild;
 
 const ACTIONS = {
-  seeds: () => openSeeds(null), barn: openBarn, orders: openOrders, garage: openGarage, shop: () => openShop(),
+  seeds: () => openSeeds(null), barn: openBarn, market: () => openMarket(), orders: openOrders, garage: openGarage, shop: () => openShop(),
   quests: openQuests, furn: openFurnShop, colors: openColors, exit: exitHouse,
   qHarvest: () => quickHarvest(), qApples: () => tripApples(), isles: openIsles,
   edAdd, edMove, edRot, edDel, edDone, view: toggleHouseView,
@@ -5055,6 +5126,39 @@ function openTractorPlan() {
 
 // ---------- Grange + broyeur à aliment ----------
 const feedRate = id => { const l = lvlOf(objOf('barn')); return id === 'ble' ? l + 2 : 2 * l + 4; };
+// ---------- Marché du village : on y achète des matériaux, des récoltes et des produits de la ferme ----------
+// (plus cher que ce qu'on gagne en les vendant : c'est un dépannage, pas une façon de s'enrichir)
+const MARKET = [
+  ['mat', '🧱 Matériaux', ['bois', 'pierre', 'argile', 'charbon', 'fer', 'brique', 'lingotFer']],
+  ['rec', '🌾 Récoltes', ['ble', 'carotte', 'mais', 'tomate', 'fraise', 'citrouille', 'pomme']],
+  ['ferme', '🐄 Ferme', ['oeuf', 'lait', 'laine', 'miel', 'farine', 'aliment', 'champignon', 'noisette']],
+];
+const marketPrice = id => Math.ceil(item(id).value * 2) + 1;
+const marketOpen = id => !CROPS[id] || CROPS[id].level <= S.level; // une graine pas encore débloquée ne se vend pas non plus
+let marketTab = 'mat';
+function openMarket(tab) {
+  marketTab = tab || marketTab;
+  const [, , ids] = MARKET.find(m => m[0] === marketTab);
+  let h = '<div class="tabs">' + MARKET.map(([k, label]) => `<button class="tab ${k === marketTab ? 'on' : ''}" data-mtab="${k}">${label}</button>`).join('') + '</div>';
+  h += '<p style="font-size:14px">🏪 Les marchands du village vendent ce qu\'il te manque. Tout arrive tout de suite dans ta grange.</p>';
+  h += ids.map(id => {
+    const it = item(id), p = marketPrice(id), have = S.inv[id] || 0;
+    if (!marketOpen(id)) return `<div class="row locked"><div class="ico">${it.emoji}</div><div class="info"><div class="name">${it.name}</div><div class="sub">Débloqué au niveau ${CROPS[id].level}</div></div></div>`;
+    return `<div class="row"><div class="ico">${it.emoji}</div><div class="info"><div class="name">${it.name}</div><div class="sub">${p} 🪙 pièce · tu en as ${have}</div></div>
+      <div class="btns"><button class="btn orange" data-mbuy="${id}" data-n="1" ${S.coins < p ? 'disabled' : ''}>Acheter 1</button><button class="btn" data-mbuy="${id}" data-n="10" ${S.coins < p * 10 ? 'disabled' : ''}>× 10 (${p * 10} 🪙)</button></div></div>`;
+  }).join('');
+  openModal('🏪 Marché du village', h, d => {
+    if (d.mtab) return openMarket(d.mtab);
+    if (!d.mbuy || !marketOpen(d.mbuy)) return;
+    const n = Number(d.n) || 1, cost = marketPrice(d.mbuy) * n;
+    if (S.coins < cost) return toast('Pas assez de pièces !');
+    S.coins -= cost; S.inv[d.mbuy] = (S.inv[d.mbuy] || 0) + n;
+    toast(`${item(d.mbuy).emoji} +${n} ${item(d.mbuy).name} (−${cost} 🪙)`);
+    const barn = objMeshes.get(objOf('barn')?.id); if (barn) bump(barn, 0.6);
+    changed();
+    const sc = $('mBody').scrollTop; openMarket(); $('mBody').scrollTop = sc;
+  });
+}
 function openBarn() {
   const ble = S.inv.ble || 0, mais = S.inv.mais || 0, barn = objOf('barn');
   let h = `<h3>⚙️ Broyeur à aliment (pour les animaux)</h3>
@@ -6446,7 +6550,7 @@ function updateBump(g, dt) {
   g.scale.set(u.bsv.x * (1 - w * 0.55), u.bsv.y * (1 + w), u.bsv.z * (1 - w * 0.55));
 }
 // --- Particules (poussière, terre, feuilles, éclats, gouttes, étincelles) : une réserve réutilisée ---
-const FX_GEO = new THREE.IcosahedronGeometry(1, 0);
+const FX_GEO = new THREE.IcosahedronGeometry(1, 1);
 const fxPool = [];
 const FX_MAX = MOBILE ? 120 : 220;
 function fxBurst(x, y, z, { n = 8, color = 0xcbb38a, size = 0.16, up = 2.2, spread = 1.6, life = 0.9, grav = 4, grow = 1.4, glow = false } = {}) {
@@ -6455,7 +6559,7 @@ function fxBurst(x, y, z, { n = 8, color = 0xcbb38a, size = 0.16, up = 2.2, spre
     let p = fxPool.find(f => !f.visible);
     if (!p) {
       if (fxPool.length >= FX_MAX) return;
-      p = new THREE.Mesh(FX_GEO, new THREE.MeshStandardMaterial({ transparent: true, depthWrite: false, roughness: 1, flatShading: true }));
+      p = new THREE.Mesh(FX_GEO, new THREE.MeshStandardMaterial({ transparent: true, depthWrite: false, roughness: 1 }));
       p.raycast = () => {}; scene.add(p); fxPool.push(p);
     }
     const a = Math.random() * Math.PI * 2, r = (0.35 + Math.random() * 0.65) * spread, u = p.userData;
@@ -6853,16 +6957,63 @@ function dogModel() {
   addBlob(g, 0.4, 0.62);
   return { group: g, legs, tail, head };
 }
+// Le chat : un chat tigré roux, corps souple, plastron et chaussettes blancs, grands yeux verts, moustaches,
+// queue en plusieurs morceaux qui ondule ; il s'assoit quand il s'arrête
 function catModel() {
-  const legs = [], c = 0xf0a040;
-  const head = grp(part(G.sph, c, [0, 0, 0], [0.18, 0.16, 0.17]), part(G.cone, c, [0.1, 0.16, 0], [0.06, 0.12, 0.05]), part(G.cone, c, [-0.1, 0.16, 0], [0.06, 0.12, 0.05]),
-    part(G.sph, 0x2e7d32, [0.07, 0.03, 0.15], 0.03), part(G.sph, 0x2e7d32, [-0.07, 0.03, 0.15], 0.03), part(G.sph, 0xf48fb1, [0, -0.03, 0.17], 0.025));
-  head.position.set(0, 0.55, 0.3);
-  const tail = grp(part(G.cyl, c, [0, 0.2, 0], [0.035, 0.4, 0.035])); tail.position.set(0, 0.42, -0.28); tail.rotation.x = -0.35;
-  [[0.08, 0.18], [-0.08, 0.18], [0.08, -0.18], [-0.08, -0.18]].forEach(([x, z]) => legPair(legs, x, z, c, 0.24, 0.07));
-  const g = grp(part(G.box, c, [0, 0.38, 0], [0.26, 0.24, 0.55]), part(G.box, 0xd9822b, [0, 0.5, 0], [0.27, 0.03, 0.4]), head, tail, ...legs);
-  addBlob(g, 0.26, 0.4);
-  return { group: g, legs, tail, head };
+  const fur = 0xe48a3a, stripe = 0xb4581c, white = 0xf6efe2, pink = 0xf2a0a8;
+  const legs = [];
+  const leg = (x, z, front) => {
+    const l = grp(part(capGeo(0.055, 0.24), fur, [0, -0.15, 0]), part(G.sph, white, [0, -0.3, 0.02], [0.07, 0.05, 0.09]));
+    l.position.set(x, 0.34, z); l.userData.front = front; legs.push(l); return l;
+  };
+  const body = grp(
+    part(capGeo(0.15, 0.38), fur, [0, 0, 0], 1, [Math.PI / 2, 0, 0]),
+    part(G.sph, white, [0, -0.04, 0.2], [0.12, 0.12, 0.13]),           // plastron blanc
+    ...[-0.16, -0.04, 0.08].map(z => part(G.box, stripe, [0, 0.135, z], [0.2, 0.03, 0.045]))); // rayures du dos
+  body.position.set(0, 0.4, 0);
+  const ear = sx => grp(part(G.cone, fur, [0, 0.07, 0], [0.07, 0.15, 0.05]), part(G.cone, pink, [0, 0.06, 0.012], [0.04, 0.09, 0.02]));
+  const earL = ear(1), earR = ear(-1);
+  earL.position.set(0.09, 0.1, -0.01); earL.rotation.z = -0.25; earR.position.set(-0.09, 0.1, -0.01); earR.rotation.z = 0.25;
+  const eye = x => grp(part(G.sph, 0x7cc243, [0, 0, 0], [0.04, 0.045, 0.02]), part(G.sph, 0x111111, [0, 0, 0.012], [0.012, 0.035, 0.012]));
+  const eL = eye(0.065), eR = eye(-0.065); eL.position.set(0.065, 0.03, 0.125); eR.position.set(-0.065, 0.03, 0.125);
+  const whisk = [];
+  for (const sx of [1, -1]) for (const dy of [-0.01, -0.035]) whisk.push(part(G.box, 0xffffff, [sx * 0.1, dy - 0.02, 0.15], [0.14, 0.006, 0.006], [0, sx * 0.25, sx * dy * 4]));
+  const head = grp(
+    part(G.sph, fur, [0, 0, 0], [0.15, 0.13, 0.14]),
+    part(G.sph, white, [0, -0.045, 0.1], [0.075, 0.055, 0.06]),        // museau
+    part(G.sph, pink, [0, -0.015, 0.155], [0.018, 0.014, 0.012]),       // nez
+    part(G.box, stripe, [0, 0.105, 0.03], [0.03, 0.02, 0.1]),           // marque sur le front
+    earL, earR, eL, eR, ...whisk);
+  head.position.set(0, 0.58, 0.3);
+  // queue en 4 morceaux (chacun accroché au précédent) : elle se courbe en S
+  const tailSegs = [];
+  let parent = null, tail = null;
+  for (let k = 0; k < 4; k++) {
+    const sg = grp(part(capGeo(0.04 - k * 0.005, 0.12), k === 3 ? stripe : fur, [0, 0.08, 0]));
+    if (parent) { sg.position.y = 0.16; parent.add(sg); } else tail = sg;
+    tailSegs.push(sg); parent = sg;
+  }
+  tail.position.set(0, 0.45, -0.3); tail.rotation.x = -0.9;
+  const g = grp(body, head, tail, leg(0.08, 0.17, true), leg(-0.08, 0.17, true), leg(0.08, -0.17, false), leg(-0.08, -0.17, false));
+  g.scale.setScalar(1.35); // bien visible depuis la caméra de la ferme
+  addBlob(g, 0.24, 0.42);
+  return { group: g, legs, tail, tailSegs, head, body, ears: [earL, earR], sit: 0 };
+}
+// pose du chat : assis à l'arrêt (pattes arrière repliées, queue enroulée), queue qui ondule en marchant
+function animateCat(c, dt) {
+  const moving = (c.v || 0) > 0.05;
+  c.sit = easeTo(c.sit, moving ? 0 : 1, Math.min(1, dt * 3));
+  const k = c.sit;
+  c.body.rotation.x = -0.45 * k; c.body.position.y = 0.4 - 0.08 * k;
+  c.legs.forEach(l => { if (!l.userData.front) { l.rotation.x = l.rotation.x * (1 - k) - 1.2 * k; l.position.y = 0.34 - 0.12 * k; } else l.position.y = 0.34; });
+  c.head.position.y = 0.58 + 0.05 * k;
+  c.tail.rotation.x = -0.9 + 0.75 * k;
+  c.tailSegs.forEach((sg, i) => {
+    if (i === 0) { sg.rotation.z = Math.sin(t * (moving ? 5 : 1.6)) * (moving ? 0.3 : 0.15); return; }
+    sg.rotation.x = moving ? 0.25 : 0.35 * k;
+    sg.rotation.z = Math.sin(t * (moving ? 5 : 1.6) - i * 0.8) * (moving ? 0.35 : 0.25);
+  });
+  c.ears.forEach((e, i) => { e.rotation.x = (t * 0.33 + i * 0.5) % 1 < 0.05 ? Math.sin(t * 35) * 0.4 : 0; });
 }
 function foxModel() {
   const legs = [], c = 0xe0661f;
@@ -6910,6 +7061,29 @@ function stepTo(m, tx, tz, speed, dt) {
   }
   return d - s;
 }
+// Va vers (tx, tz) en contournant l'enclos, la mare et les bâtiments (même chemin que les véhicules) ;
+// renvoie la distance restante. Le chemin est recalculé si le but bouge (un renard qui court) ou de temps en temps.
+function petGo(m, tx, tz, speed, dt) {
+  const p = m.group.position;
+  m.repath = (m.repath || 0) - dt;
+  if (!m.path || !m.goal || Math.hypot(m.goal[0] - tx, m.goal[1] - tz) > 0.8 || m.repath <= 0) {
+    m.goal = [tx, tz]; m.repath = 1.5;
+    m.path = findPath([p.x, p.z], [tx, tz]); m.pi = 0;
+  }
+  let st = m.path[m.pi];
+  while (st && m.pi < m.path.length - 1 && Math.hypot(st[0] - p.x, st[1] - p.z) < 0.3) st = m.path[++m.pi];
+  if (!st) return stepTo(m, tx, tz, speed, dt);
+  const d = stepTo(m, st[0], st[1], speed, dt);
+  keepOutOfPen(p);
+  return m.pi < m.path.length - 1 ? d + Math.hypot(tx - st[0], tz - st[1]) + 0.1 : d;
+}
+// filet de sécurité : jamais à l'intérieur des barrières de l'enclos
+function keepOutOfPen(p) {
+  const x1 = PEN.x - PEN.hw - 0.35, x2 = PEN.x + PEN.hw + 0.35, z1 = PEN.z - PEN.hd - 0.35, z2 = PEN.z + PEN.hd + 0.35;
+  if (p.x <= x1 || p.x >= x2 || p.z <= z1 || p.z >= z2) return;
+  const dl = p.x - x1, dr = x2 - p.x, dn = p.z - z1, ds = z2 - p.z, mn = Math.min(dl, dr, dn, ds);
+  if (mn === dl) p.x = x1; else if (mn === dr) p.x = x2; else if (mn === dn) p.z = z1; else p.z = z2;
+}
 // à l'arrêt : le compagnon regarde autour de lui, renifle le sol de temps en temps
 function petIdle(m, dt) {
   if (!m.head) return;
@@ -6925,7 +7099,10 @@ function petWanderPoint(kind) {
   for (let k = 0; k < 30; k++) {
     let x, z;
     if (kind === 'dog') { x = PEN.x + rand(-7.5, 7.5); z = PEN.z + rand(-6.5, 6.5); }
-    else { const d = doorOf('barn') || (objOf('house') ? [objOf('house').x, objOf('house').z + 4] : [0, 8]); x = d[0] + rand(-3, 3); z = d[1] + rand(-1, 3); }
+    else { // le chat traîne devant la grange (les souris) ou devant la maison, bien en vue
+      const h = objOf('house'), d = (Math.random() < 0.5 && h) ? local2world(h, 0, 4.5) : doorOf('barn') || (h ? local2world(h, 0, 4.5) : [0, 8]);
+      x = d[0] + rand(-3, 3); z = d[1] + rand(-1.5, 1.5);
+    }
     if (onMain(x, z, 3.4) && !insideRect(x, z, PEN_Z, 0.5) && !insideRect(x, z, FIELD_Z) && !insideRect(x, z, POND_Z)) return [x, z];
   }
   return [PEN.x - 6, PEN.z];
@@ -7050,10 +7227,11 @@ function updateCritters(dt) {
     const f = critters.fox;
     if (f && f.phase === 'come') {
       const p = f.group.position;
-      stepTo(dog, p.x, p.z, 6.5, dt);
-      if (dog.group.position.distanceTo(p) < 1.1) foxChased(true);
+      petGo(dog, p.x, p.z, 6.5, dt);
+      if (dog.group.position.distanceTo(p) < 1.3) foxChased(true);
     } else if (dog.wait > 0) { dog.wait -= dt; stepTo(dog, dog.group.position.x, dog.group.position.z, 0, dt); petIdle(dog, dt); }
-    else if (stepTo(dog, dog.target[0], dog.target[1], 1.6, dt) <= 0) { dog.target = petWanderPoint('dog'); dog.wait = rand(1.5, 4); }
+    else if (petGo(dog, dog.target[0], dog.target[1], 1.6, dt) <= 0.05) { dog.target = petWanderPoint('dog'); dog.wait = rand(1.5, 4); dog.path = null; }
+    keepOutOfPen(dog.group.position);
     dog.tail.rotation.z = Math.sin(t * 14) * 0.5;
   }
   if (mouse) {
@@ -7073,8 +7251,8 @@ function updateCritters(dt) {
         removeCritter('mouse'); addXp(1, true);
       }
     } else if (cat.wait > 0) { cat.wait -= dt; stepTo(cat, cat.group.position.x, cat.group.position.z, 0, dt); petIdle(cat, dt); }
-    else if (stepTo(cat, cat.target[0], cat.target[1], 1.2, dt) <= 0) { cat.target = petWanderPoint('cat'); cat.wait = rand(2, 6); }
-    cat.tail.rotation.z = Math.sin(t * 3) * 0.3;
+    else if (petGo(cat, cat.target[0], cat.target[1], 1.2, dt) <= 0.05) { cat.target = petWanderPoint('cat'); cat.wait = rand(3, 8); cat.path = null; }
+    animateCat(cat, dt);
   }
 }
 // --- Hamster : la roue fait tourner une dynamo qui produit des pièces ---
@@ -7199,7 +7377,7 @@ window.ferme = { fps, room, zoneFits, edRot, edMove, edDel, startZoneMove, getMo
   buyIsland, islandTap, ISLANDS, ISLE, OWNED, onMain, mainDist, canPlace, growVeg, clampFarmTarget,
   animalModel, ANIM_RIG, sun, water, camera,
   toast, floatText, coinify, updateHUD,
-  quickHarvest, tripApples, tripCart, standNear, openIsles, flyTo, migrate, plotIdx, GRID, RECIPES, genOrder,
+  quickHarvest, tripApples, tripCart, openMarket, spawnPet, standNear, openIsles, flyTo, migrate, plotIdx, GRID, RECIPES, genOrder,
   get moving() { return moving; }, get buildMode() { return buildMode; },
   screenOf(x, y, z) { const v = new THREE.Vector3(x, y, z).project(camera); return [(v.x + 1) / 2 * innerWidth, (1 - v.y) / 2 * innerHeight]; },
 };
