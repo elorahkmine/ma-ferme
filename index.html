@@ -1079,6 +1079,11 @@ const FERME_LANG = [
 ["📶 Le serveur ne répond pas : réessaie dans un instant.", "📶 The server isn't answering: try again in a moment.", "📶 O servidor não responde: tenta daqui a pouco."],
 ["Ta ferme en ligne (niveau {}) est plus avancée que celle-ci : elle n'a pas été remplacée. Touche ⬇️ Charger la partie en ligne.", "Your online farm (level {}) is further along than this one: it was not replaced. Tap ⬇️ Load the online game.", "A tua quinta online (nível {}) está mais avançada do que esta: não foi substituída. Toca em ⬇️ Carregar o jogo online."],
 ["☁️ La ferme en ligne était vide : ta ferme de cet appareil a été remise en ligne.", "☁️ The online farm was empty: this device's farm has been put back online.", "☁️ A quinta online estava vazia: a quinta deste aparelho foi reposta online."],
+["☁️ Ferme envoyée en ligne (niveau {}) !", "☁️ Farm sent online (level {})!", "☁️ Quinta enviada online (nível {})!"],
+["⬇️ Chargement de la ferme en ligne (niveau {})…", "⬇️ Loading the online farm (level {})…", "⬇️ A carregar a quinta online (nível {})…"],
+["Connecté avec Google : {} ({})", "Signed in with Google: {} ({})", "Sessão iniciada com o Google: {} ({})"],
+["👤 Connecté avec Google : {} ({})", "👤 Signed in with Google: {} ({})", "👤 Sessão iniciada com o Google: {} ({})"],
+["⚠️ {}", "⚠️ {}", "⚠️ {}"],
 // ---------- langue ----------
 ["Langue", "Language", "Idioma"],
 ["({})", "({})", "({})"],
@@ -2043,7 +2048,7 @@ async function fbConnect() {
   } catch (e) { syncShow('err', 'Erreur de connexion : ' + errText(e)); return null; }
 }
 async function fbAttach(user, fresh) {
-  cloud.user = { name: user.displayName || user.email || 'Joueur' };
+  cloud.user = { name: user.displayName || 'Joueur', email: user.email || '' };
   cloud.uid = user.uid;
   $('acctBtn').classList.remove('hidden');
   cloud.doc = fbDocWrap(fb.fs.doc(fb.db, 'users', user.uid));
@@ -2162,9 +2167,11 @@ async function googleLogout() {
   try { localStorage.removeItem('fermeBase'); } catch (e) { /* rien */ }
   flag('fermeSignedIn', false);
   cloud.uid = null; $('acctBtn').classList.add('hidden');
-  try { if (fb) await fb.au.signOut(fb.auth); } catch (e) { /* rien */ }
+  flag('fermeJustLogin', false);
+  try { const f = fb || await withTimeout(fbLoad(), 10000); if (f) await f.au.signOut(f.auth); } catch (e) { /* rien */ }
   syncShow('off', LOGIN_MSG);
   toast('🚪 Déconnecté. Ta ferme reste sur cet appareil.');
+  setTimeout(() => location.reload(), 1200);
 }
 async function cloudConnect() {
   if (!IN_FRAME) return fbConnect();
@@ -2267,32 +2274,40 @@ function cloudListen() {
   conn.then(() => cloudListen());
 }
 async function cloudPush(force) {
-  if (!cloud.doc || cloud.busy || cloud.reloading || cloud.choosing) return;
-  if (!force && !cloud.touched && cloud.remote) return; // personne n'a joué ici depuis la dernière synchro
+  if (force) for (let k = 0; k < 60 && cloud.busy; k++) await new Promise(r => setTimeout(r, 250)); // un envoi est en cours : on l'attend
+  if (cloud.busy && force && Date.now() - (cloud.busySince || 0) > 15000) cloud.busy = false; // envoi resté bloqué (réseau coupé)
+  if (!cloud.doc || cloud.busy || cloud.reloading || cloud.choosing) return false;
+  if (!force && !cloud.touched && cloud.remote) return false; // personne n'a joué ici depuis la dernière synchro
   const json = JSON.stringify(S);
-  if (json === cloud.lastJson) return; // rien n'a changé
-  cloud.busy = true; syncShow('busy', 'Envoi de ta partie…');
+  if (json === cloud.lastJson) return true; // déjà en ligne
+  cloud.busy = true; cloud.busySince = Date.now(); syncShow('busy', 'Envoi de ta partie…');
   try {
     // jamais écraser une partie jouée entre-temps sur un autre appareil : on relit la version en ligne juste avant
     const cur = await withTimeout(cloud.doc.get(), 8000);
     if (cur && cur.exists) cloud.remote = cur.data();
-    if (!force && otherWrote(cloud.remote)) { cloud.busy = false; loadOther(cloud.remote); return; }
+    if (!force && otherWrote(cloud.remote)) { cloud.busy = false; loadOther(cloud.remote); return false; }
     // garde-fou : une ferme toute neuve n'écrase JAMAIS une ferme plus avancée déjà en ligne
     const rf = farmInfo(cloud.remote);
     if (rf && isNewFarm() && (rf.level > S.level || rf.play > (S.playTime || 0) + 600)) {
       cloud.busy = false;
       syncShow('err', `Ta ferme en ligne (niveau ${rf.level}) est plus avancée que celle-ci : elle n'a pas été remplacée. Touche ⬇️ Charger la partie en ligne.`);
-      return;
+      return false;
     }
     const savedAt = S.savedAt || Date.now();
     cloud.touched = false;
-    try { await cloud.doc.set({ save: json, savedAt, dev: DEVICE }); } catch (e) { cloud.touched = true; throw e; }
+    try {
+      const ok = await withTimeout(cloud.doc.set({ save: json, savedAt, dev: DEVICE }).then(() => true), 15000);
+      if (!ok) throw new Error('le serveur ne répond pas (réseau ?)');
+    } catch (e) { cloud.touched = true; throw e; }
     setBase(savedAt); cloud.remote = { save: json, savedAt, dev: DEVICE };
     cloud.lastJson = json; cloud.lastOk = Date.now();
     backupPush(json, savedAt);
     syncShow('ok', 'Synchronisée à ' + new Date().toLocaleTimeString('fr-FR', { hour: '2-digit', minute: '2-digit' }) + '.');
+    cloud.busy = false;
+    return true;
   } catch (e) { syncShow('err', 'Envoi impossible : ' + errText(e) + '. Nouvel essai à la prochaine action.'); }
   cloud.busy = false;
+  return false;
 }
 // on n'envoie que si le joueur a vraiment joué sur CET appareil (un appareil resté ouvert sans personne n'écrase rien)
 ['pointerdown', 'keydown', 'touchstart'].forEach(ev => document.addEventListener(ev, () => { cloud.touched = true; }, { capture: true, passive: true }));
@@ -2356,10 +2371,10 @@ function openSaveMenu() {
   if (cloud.choosing) return askWhichSave();
   const online = IN_FRAME || cloud.doc;
   const account = IN_FRAME ? ''
-    : cloud.user ? `<p>👤 Connecté avec Google : <b>${escTxt(cloud.user.name)}</b></p>` + onlineLine() +
+    : cloud.user ? `<p>👤 Connecté avec Google : <b>${escTxt(cloud.user.name)}</b>${cloud.user.email ? ` (${escTxt(cloud.user.email)})` : ''}</p>` + onlineLine() +
       '<div class="btnrow"><button class="btn grey" data-backups="1">🕘 Copies de secours</button><button class="btn red" data-logout="1">🚪 Se déconnecter de Google</button></div>'
     : `<p style="font-size:14px">Connecte-toi avec ton compte Google : ta ferme sera sauvegardée en ligne et tu la retrouveras sur ton iPhone, ton Android et ton PC.</p>
-       <div class="btnrow"><button class="btn" data-login="1">🔐 Se connecter avec Google</button></div>`;
+       <div class="btnrow"><button class="btn" data-login="1">🔐 Se connecter avec Google</button>${flag('fermeSignedIn') ? '<button class="btn red" data-logout="1">🚪 Se déconnecter de Google</button>' : ''}</div>`;
   openModal('☁️ Ma partie', `<p>${escTxt(cloud.msg)}</p>
     ${account}
     ${online ? `${IN_FRAME ? '<p style="font-size:14px">Sur le lien Claude, ta ferme est gardée dans ton espace privé : tu la retrouves sur tous tes appareils en ouvrant le même lien.</p>' : ''}
@@ -2374,11 +2389,11 @@ function openSaveMenu() {
     if (d.login) { await googleLogin(); return; }
     if (d.logout) { await googleLogout(); closeModal(); return; }
     if (d.backups) { await openBackups(); return; }
-    if (d.push) { cloud.lastJson = ''; await cloudPush(true); toast(cloud.state === 'ok' ? '☁️ Partie envoyée !' : '☁️ ' + cloud.msg); closeModal(); }
+    if (d.push) { cloud.lastJson = ''; const ok = await cloudPush(true); toast(ok ? `☁️ Ferme envoyée en ligne (niveau ${S.level}) !` : '⚠️ ' + cloud.msg); closeModal(); }
     if (d.pull) {
       const snap = await withTimeout(cloud.doc.get(), 10000);
       const r = snap && snap.exists && snap.data();
-      if (r && typeof r.save === 'string') { cloud.reloading = true; try { localStorage.setItem(KEY, r.save); } catch (e) { /* rien */ } setBase(r.savedAt); location.reload(); }
+      if (r && typeof r.save === 'string') { const i = farmInfo(r); if (i) toast(`⬇️ Chargement de la ferme en ligne (niveau ${i.level})…`); cloud.reloading = true; try { localStorage.setItem(KEY, r.save); } catch (e) { /* rien */ } setBase(r.savedAt); location.reload(); }
       else toast('☁️ Aucune partie en ligne pour l\'instant.');
     }
     if (d.export) {
@@ -2408,7 +2423,7 @@ function onlineLine() {
 // 👤 compte Google : qui est connecté, se déconnecter
 function openAccount() {
   if (!cloud.user) return openSaveMenu();
-  openModal('👤 Mon compte', `<p>Connecté avec Google : <b>${escTxt(cloud.user.name)}</b></p>${onlineLine()}
+  openModal('👤 Mon compte', `<p>Connecté avec Google : <b>${escTxt(cloud.user.name)}</b>${cloud.user.email ? ` (${escTxt(cloud.user.email)})` : ''}</p>${onlineLine()}
     <p style="font-size:14px">Si tu te déconnectes, ta ferme reste sur cet appareil, et elle reste aussi en ligne : reconnecte-toi pour la retrouver.</p>
     <div class="btnrow" style="flex-direction:column"><button class="btn red" data-logout="1">🚪 Se déconnecter de Google</button>
     <button class="btn grey" data-backups="1">🕘 Copies de secours</button></div>`, async d => {
