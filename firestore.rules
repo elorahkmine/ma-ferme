@@ -11,6 +11,17 @@ service cloud.firestore {
         && request.resource.data.savedAt is number
         && request.resource.data.dev is string;
     }
+    // copies de secours de sa ferme (une par jour de la semaine : j0 … j6)
+    match /users/{uid}/backups/{slot} {
+      allow read: if request.auth != null && request.auth.uid == uid;
+      allow create, update: if request.auth != null && request.auth.uid == uid
+        && slot.matches('j[0-6]')
+        && request.resource.data.keys().hasOnly(['save', 'savedAt', 'dev'])
+        && request.resource.data.save is string
+        && request.resource.data.save.size() < 900000
+        && request.resource.data.savedAt is number
+        && request.resource.data.dev is string;
+    }
     // tout le reste est fermé
     match /{document=**} {
       allow read, write: if false;

@@ -244,7 +244,7 @@
   <div class="ri">🪨<span id="stone"></span></div>
   <span id="resMore" class="ri hidden"></span>
 </div></div>
-<div id="corner"><button id="fullBtn" class="rbtn" title="Plein écran">⛶</button><button id="syncBtn" class="rbtn hidden" title="Sauvegarde en ligne">☁️<i></i></button><button id="langBtn" class="rbtn" title="Langue">🌐<b id="langTag" data-notr>FR</b></button></div>
+<div id="corner"><button id="fullBtn" class="rbtn" title="Plein écran">⛶</button><button id="syncBtn" class="rbtn hidden" title="Sauvegarde en ligne">☁️<i></i></button><button id="acctBtn" class="rbtn hidden" title="Mon compte Google">👤</button><button id="langBtn" class="rbtn" title="Langue">🌐<b id="langTag" data-notr>FR</b></button></div>
 
 <div id="chip" class="hidden"><span id="chipText"></span><button id="chipRot" class="hidden" title="Tourner (touche R)">🔄</button><button id="chipClear">✕</button></div>
 <div id="questTrack" class="hud"><span class="qi">📜</span><div><small>Quête</small><span id="questText"></span></div><i id="questBadge" class="badge hidden">!</i></div>
@@ -1065,6 +1065,19 @@ const FERME_LANG = [
 ["Si tu as déjà joué avec ton compte Google (sur cet appareil ou un autre), connecte-toi : ta ferme revient tout de suite.", "If you've already played with your Google account (on this device or another), sign in: your farm comes right back.", "Se já jogaste com a tua conta Google (neste aparelho ou noutro), inicia sessão: a tua quinta volta logo."],
 ["🌱 Commencer une nouvelle ferme", "🌱 Start a new farm", "🌱 Começar uma quinta nova"],
 ["☁️ Ta ferme est de retour !", "☁️ Your farm is back!", "☁️ A tua quinta está de volta!"],
+["👤 Mon compte", "👤 My account", "👤 A minha conta"],
+["Connecté avec Google : {}", "Signed in with Google: {}", "Sessão iniciada com o Google: {}"],
+["Si tu te déconnectes, ta ferme reste sur cet appareil, et elle reste aussi en ligne : reconnecte-toi pour la retrouver.", "If you sign out, your farm stays on this device and online too: sign in again to get it back.", "Se terminares a sessão, a tua quinta fica neste aparelho e também online: inicia sessão outra vez para a recuperares."],
+["🚪 Se déconnecter de Google", "🚪 Sign out of Google", "🚪 Terminar sessão do Google"],
+["🕘 Copies de secours", "🕘 Backups", "🕘 Cópias de segurança"],
+["☁️ Ferme en ligne : niveau {}, {} · 📱 cette ferme : niveau {}, {}", "☁️ Online farm: level {}, {} · 📱 this farm: level {}, {}", "☁️ Quinta online: nível {}, {} · 📱 esta quinta: nível {}, {}"],
+["Une copie de ta ferme est gardée chaque jour pendant 7 jours. Touche une copie pour la reprendre (ta ferme actuelle sera remplacée).", "A copy of your farm is kept every day for 7 days. Tap a copy to restore it (your current farm will be replaced).", "Uma cópia da tua quinta é guardada todos os dias durante 7 dias. Toca numa cópia para a recuperar (a tua quinta atual será substituída)."],
+["Niveau {} · {}", "Level {} · {}", "Nível {} · {}"],
+["Reprendre", "Restore", "Recuperar"],
+["Aucune copie pour l'instant : la première sera faite pendant que tu joues.", "No copy yet: the first one will be made while you play.", "Ainda não há cópias: a primeira será feita enquanto jogas."],
+["Connecte-toi avec Google pour voir les copies de secours.", "Sign in with Google to see the backups.", "Inicia sessão com o Google para veres as cópias de segurança."],
+["📶 Le serveur ne répond pas : réessaie dans un instant.", "📶 The server isn't answering: try again in a moment.", "📶 O servidor não responde: tenta daqui a pouco."],
+["Ta ferme en ligne (niveau {}) est plus avancée que celle-ci : elle n'a pas été remplacée. Touche ⬇️ Charger la partie en ligne.", "Your online farm (level {}) is further along than this one: it was not replaced. Tap ⬇️ Load the online game.", "A tua quinta online (nível {}) está mais avançada do que esta: não foi substituída. Toca em ⬇️ Carregar o jogo online."],
 // ---------- langue ----------
 ["Langue", "Language", "Idioma"],
 ["({})", "({})", "({})"],
@@ -2030,6 +2043,8 @@ async function fbConnect() {
 }
 async function fbAttach(user, fresh) {
   cloud.user = { name: user.displayName || user.email || 'Joueur' };
+  cloud.uid = user.uid;
+  $('acctBtn').classList.remove('hidden');
   cloud.doc = fbDocWrap(fb.fs.doc(fb.db, 'users', user.uid));
   flag('fermeSignedIn', true);
   syncShow('busy', 'Connexion à ta sauvegarde…');
@@ -2037,6 +2052,12 @@ async function fbAttach(user, fresh) {
   if (!snap) { syncShow('err', 'Le serveur ne répond pas pour l\'instant (réseau ?). Le jeu réessaiera tout seul.'); return { none: true }; }
   const d = snap.exists ? snap.data() : null;
   syncShow('ok', d ? 'Connecté : ta partie est synchronisée.' : 'Connecté : première sauvegarde en ligne en cours…');
+  // copie de secours de la ferme en ligne dès la connexion (si ce n'est pas une ferme toute neuve)
+  const di = farmInfo(d);
+  if (di && (di.level > 1 || di.play >= 900)) {
+    const day = Math.floor(Date.now() / 86400000);
+    fb.fs.setDoc(backupRef('j' + (day % 7)), { save: d.save, savedAt: d.savedAt || 0, dev: d.dev || '' }).then(() => { cloud.backupDay = day; cloud.backupAt = Date.now(); }).catch(() => {});
+  }
   // première connexion sur cet appareil alors qu'une ferme existe déjà en ligne : on demande laquelle garder
   if ((fresh || getBase() === null) && d && typeof d.save === 'string' && d.dev !== DEVICE && d.save !== JSON.stringify(S)) {
     // la ferme de cet appareil est toute neuve (téléphone vidé, nouvel appareil…) : on reprend directement celle du compte
@@ -2057,6 +2078,42 @@ async function fbAttach(user, fresh) {
 }
 // une ferme qu'on vient de commencer (niveau 1, moins d'un quart d'heure de jeu)
 function isNewFarm() { return S.level <= 1 && (S.playTime || 0) < 900; }
+// résumé d'une sauvegarde en ligne { level, coins, play, at }
+function farmInfo(d) {
+  if (!d || typeof d.save !== 'string') return null;
+  try { const r = JSON.parse(d.save); return r && r.v === 2 ? { level: r.level | 0, coins: r.coins | 0, play: r.playTime || 0, at: d.savedAt || 0 } : null; } catch (e) { return null; }
+}
+// ---------- copies de secours (appli Google) : une par jour, gardées 7 jours, dans users/<id>/backups ----------
+function backupRef(slot) { return fb.fs.doc(fb.db, 'users', cloud.uid, 'backups', slot); }
+async function backupPush(json, savedAt) {
+  if (IN_FRAME || !fb || !cloud.uid || isNewFarm()) return; // on ne sauve pas une ferme vide par-dessus une copie
+  const day = Math.floor(Date.now() / 86400000), slot = 'j' + (day % 7);
+  if (cloud.backupDay === day && Date.now() - (cloud.backupAt || 0) < 3 * 3600e3) return; // au plus toutes les 3 h
+  try {
+    await fb.fs.setDoc(backupRef(slot), { save: json, savedAt, dev: DEVICE });
+    cloud.backupDay = day; cloud.backupAt = Date.now();
+  } catch (e) { /* pas grave : la sauvegarde principale est faite */ }
+}
+async function backupList() {
+  const snap = await withTimeout(fb.fs.getDocs(fb.fs.collection(fb.db, 'users', cloud.uid, 'backups')), 10000);
+  if (!snap) return null;
+  const list = [];
+  snap.forEach(s => { const d = s.data(), i = farmInfo(d); if (i) list.push({ ...i, save: d.save, savedAt: d.savedAt }); });
+  return list.sort((a, b) => b.at - a.at);
+}
+async function openBackups() {
+  if (IN_FRAME || !cloud.uid) return toast('Connecte-toi avec Google pour voir les copies de secours.');
+  const list = await backupList();
+  if (!list) return toast('📶 Le serveur ne répond pas : réessaie dans un instant.');
+  const when = t => new Date(t).toLocaleString('fr-FR', { weekday: 'long', day: 'numeric', month: 'long', hour: '2-digit', minute: '2-digit' });
+  openModal('🕘 Copies de secours', `<p style="font-size:14px">Une copie de ta ferme est gardée chaque jour pendant 7 jours. Touche une copie pour la reprendre (ta ferme actuelle sera remplacée).</p>` +
+    (list.length ? list.map((b, k) => `<div class="row"><div class="ico">🌾</div><div class="info"><div class="name">Niveau ${b.level} · ${b.coins} 🪙</div><div class="sub">${when(b.at)}</div></div>
+      <button class="btn" data-bk="${k}">Reprendre</button></div>`).join('') : '<p>Aucune copie pour l\'instant : la première sera faite pendant que tu joues.</p>'), d => {
+    if (d.bk == null) return;
+    const b = list[+d.bk];
+    if (b) importSave(JSON.parse(b.save));
+  });
+}
 function askWhichSave() {
   const d = cloud.choosing; if (!d) return;
   let r = null; try { r = JSON.parse(d.save); } catch (e) { /* illisible */ }
@@ -2102,6 +2159,7 @@ async function googleLogout() {
   cloud.remote = null; cloud.lastJson = '';
   try { localStorage.removeItem('fermeBase'); } catch (e) { /* rien */ }
   flag('fermeSignedIn', false);
+  cloud.uid = null; $('acctBtn').classList.add('hidden');
   try { if (fb) await fb.au.signOut(fb.auth); } catch (e) { /* rien */ }
   syncShow('off', LOGIN_MSG);
   toast('🚪 Déconnecté. Ta ferme reste sur cet appareil.');
@@ -2200,16 +2258,22 @@ async function cloudPush(force) {
   cloud.busy = true; syncShow('busy', 'Envoi de ta partie…');
   try {
     // jamais écraser une partie jouée entre-temps sur un autre appareil : on relit la version en ligne juste avant
-    if (!force) {
-      const cur = await withTimeout(cloud.doc.get(), 8000);
-      if (cur && cur.exists) cloud.remote = cur.data();
-      if (otherWrote(cloud.remote)) { cloud.busy = false; loadOther(cloud.remote); return; }
+    const cur = await withTimeout(cloud.doc.get(), 8000);
+    if (cur && cur.exists) cloud.remote = cur.data();
+    if (!force && otherWrote(cloud.remote)) { cloud.busy = false; loadOther(cloud.remote); return; }
+    // garde-fou : une ferme toute neuve n'écrase JAMAIS une ferme plus avancée déjà en ligne
+    const rf = farmInfo(cloud.remote);
+    if (rf && isNewFarm() && (rf.level > S.level || rf.play > (S.playTime || 0) + 600)) {
+      cloud.busy = false;
+      syncShow('err', `Ta ferme en ligne (niveau ${rf.level}) est plus avancée que celle-ci : elle n'a pas été remplacée. Touche ⬇️ Charger la partie en ligne.`);
+      return;
     }
     const savedAt = S.savedAt || Date.now();
     cloud.touched = false;
     try { await cloud.doc.set({ save: json, savedAt, dev: DEVICE }); } catch (e) { cloud.touched = true; throw e; }
     setBase(savedAt); cloud.remote = { save: json, savedAt, dev: DEVICE };
     cloud.lastJson = json; cloud.lastOk = Date.now();
+    backupPush(json, savedAt);
     syncShow('ok', 'Synchronisée à ' + new Date().toLocaleTimeString('fr-FR', { hour: '2-digit', minute: '2-digit' }) + '.');
   } catch (e) { syncShow('err', 'Envoi impossible : ' + errText(e) + '. Nouvel essai à la prochaine action.'); }
   cloud.busy = false;
@@ -2276,7 +2340,8 @@ function openSaveMenu() {
   if (cloud.choosing) return askWhichSave();
   const online = IN_FRAME || cloud.doc;
   const account = IN_FRAME ? ''
-    : cloud.user ? `<p>👤 Connecté avec Google : <b>${escTxt(cloud.user.name)}</b></p>`
+    : cloud.user ? `<p>👤 Connecté avec Google : <b>${escTxt(cloud.user.name)}</b></p>` + onlineLine() +
+      '<div class="btnrow"><button class="btn grey" data-backups="1">🕘 Copies de secours</button><button class="btn red" data-logout="1">🚪 Se déconnecter de Google</button></div>'
     : `<p style="font-size:14px">Connecte-toi avec ton compte Google : ta ferme sera sauvegardée en ligne et tu la retrouveras sur ton iPhone, ton Android et ton PC.</p>
        <div class="btnrow"><button class="btn" data-login="1">🔐 Se connecter avec Google</button></div>`;
   openModal('☁️ Ma partie', `<p>${escTxt(cloud.msg)}</p>
@@ -2284,7 +2349,6 @@ function openSaveMenu() {
     ${online ? `${IN_FRAME ? '<p style="font-size:14px">Sur le lien Claude, ta ferme est gardée dans ton espace privé : tu la retrouves sur tous tes appareils en ouvrant le même lien.</p>' : ''}
     <div class="btnrow"><button class="btn" data-push="1" ${cloud.doc ? '' : 'disabled'}>⬆️ Sauvegarder maintenant</button>
     <button class="btn grey" data-pull="1" ${cloud.doc ? '' : 'disabled'}>⬇️ Charger la partie en ligne</button></div>` : ''}
-    ${!IN_FRAME && cloud.user ? '<div class="btnrow"><button class="btn grey" data-logout="1">🚪 Se déconnecter</button></div>' : ''}
     <details style="margin-top:12px"><summary style="cursor:pointer;font-weight:800">📲 Transférer par code (sans compte)</summary>
     <p style="font-size:14px">1. Touche <b>Copier ma partie</b>.<br>2. Envoie-toi le code (Notes, message, e-mail…).<br>3. Sur l'autre appareil, ouvre ce menu, colle le code dans la case et touche <b>Charger ce code</b>.</p>
     <div class="btnrow"><button class="btn" data-export="1">📋 Copier ma partie</button></div>
@@ -2293,6 +2357,7 @@ function openSaveMenu() {
     const ta = $('saveCodeTxt');
     if (d.login) { await googleLogin(); return; }
     if (d.logout) { await googleLogout(); closeModal(); return; }
+    if (d.backups) { await openBackups(); return; }
     if (d.push) { cloud.lastJson = ''; await cloudPush(true); toast(cloud.state === 'ok' ? '☁️ Partie envoyée !' : '☁️ ' + cloud.msg); closeModal(); }
     if (d.pull) {
       const snap = await withTimeout(cloud.doc.get(), 10000);
@@ -2318,6 +2383,23 @@ function openSaveMenu() {
   });
 }
 $('syncBtn').onclick = openSaveMenu;
+$('acctBtn').onclick = openAccount;
+// ce que contient la sauvegarde en ligne (pour voir tout de suite si c'est la bonne ferme)
+function onlineLine() {
+  const i = farmInfo(cloud.remote);
+  return i ? `<p style="font-size:14px">☁️ Ferme en ligne : <b>niveau ${i.level}</b>, ${i.coins} 🪙 · 📱 cette ferme : <b>niveau ${S.level}</b>, ${S.coins} 🪙</p>` : '';
+}
+// 👤 compte Google : qui est connecté, se déconnecter
+function openAccount() {
+  if (!cloud.user) return openSaveMenu();
+  openModal('👤 Mon compte', `<p>Connecté avec Google : <b>${escTxt(cloud.user.name)}</b></p>${onlineLine()}
+    <p style="font-size:14px">Si tu te déconnectes, ta ferme reste sur cet appareil, et elle reste aussi en ligne : reconnecte-toi pour la retrouver.</p>
+    <div class="btnrow" style="flex-direction:column"><button class="btn red" data-logout="1">🚪 Se déconnecter de Google</button>
+    <button class="btn grey" data-backups="1">🕘 Copies de secours</button></div>`, async d => {
+    if (d.logout) { await googleLogout(); closeModal(); }
+    if (d.backups) await openBackups();
+  });
+}
 // plein écran : Android, iPad et PC le permettent ; l'iPhone seulement en « appli » ajoutée à l'écran d'accueil
 if (STANDALONE) $('fullBtn').classList.add('hidden');
 function iphoneFullHelp() {
