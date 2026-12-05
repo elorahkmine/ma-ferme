@@ -1078,6 +1078,7 @@ const FERME_LANG = [
 ["Connecte-toi avec Google pour voir les copies de secours.", "Sign in with Google to see the backups.", "Inicia sessão com o Google para veres as cópias de segurança."],
 ["📶 Le serveur ne répond pas : réessaie dans un instant.", "📶 The server isn't answering: try again in a moment.", "📶 O servidor não responde: tenta daqui a pouco."],
 ["Ta ferme en ligne (niveau {}) est plus avancée que celle-ci : elle n'a pas été remplacée. Touche ⬇️ Charger la partie en ligne.", "Your online farm (level {}) is further along than this one: it was not replaced. Tap ⬇️ Load the online game.", "A tua quinta online (nível {}) está mais avançada do que esta: não foi substituída. Toca em ⬇️ Carregar o jogo online."],
+["☁️ La ferme en ligne était vide : ta ferme de cet appareil a été remise en ligne.", "☁️ The online farm was empty: this device's farm has been put back online.", "☁️ A quinta online estava vazia: a quinta deste aparelho foi reposta online."],
 // ---------- langue ----------
 ["Langue", "Language", "Idioma"],
 ["({})", "({})", "({})"],
@@ -2059,6 +2060,7 @@ async function fbAttach(user, fresh) {
     fb.fs.setDoc(backupRef('j' + (day % 7)), { save: d.save, savedAt: d.savedAt || 0, dev: d.dev || '' }).then(() => { cloud.backupDay = day; cloud.backupAt = Date.now(); }).catch(() => {});
   }
   // première connexion sur cet appareil alors qu'une ferme existe déjà en ligne : on demande laquelle garder
+  if (remoteWorse(d)) { setBase(d.savedAt); repairOnline(); return { none: true }; }
   if ((fresh || getBase() === null) && d && typeof d.save === 'string' && d.dev !== DEVICE && d.save !== JSON.stringify(S)) {
     // la ferme de cet appareil est toute neuve (téléphone vidé, nouvel appareil…) : on reprend directement celle du compte
     let r = null; try { r = JSON.parse(d.save); } catch (e) { /* illisible */ }
@@ -2192,8 +2194,21 @@ function otherWrote(d) {
   // jamais synchronisé avec ce système : on garde la plus récente des deux (heure d'avant le lancement, pas celle d'il y a 3 s)
   return base === null ? (d.savedAt || 0) > BOOT_SAVED_AT : (d.savedAt || 0) !== base;
 }
+// la ferme en ligne est toute neuve alors que celle de cet appareil est avancée ?
+function remoteWorse(d) {
+  const i = farmInfo(d);
+  return !!i && i.level <= 1 && i.play < 900 && !isNewFarm();
+}
+// on garde la ferme de cet appareil et on la remet en ligne
+function repairOnline() {
+  if (cloud.repairing) return;
+  cloud.repairing = true;
+  setTimeout(() => toast('☁️ La ferme en ligne était vide : ta ferme de cet appareil a été remise en ligne.'), 1500);
+  setTimeout(() => { cloud.lastJson = ''; cloudPush(true).finally(() => { cloud.repairing = false; }); }, 2500);
+}
 function useRemote(remote) {
   if (!remote || remote.none || !otherWrote(remote)) return false;
+  if (remoteWorse(remote)) { repairOnline(); return false; }
   try {
     const r = JSON.parse(remote.save);
     if (!r || r.v !== 2) return false;
@@ -2208,6 +2223,7 @@ function useRemote(remote) {
 // charge tout de suite la partie en ligne (jouée sur un autre appareil) puis relance le jeu
 function loadOther(d) {
   if (cloud.reloading) return;
+  if (remoteWorse(d)) { setBase(d.savedAt); repairOnline(); return; }
   cloud.reloading = true;
   try { localStorage.setItem(KEY, d.save); } catch (e) { /* rien */ }
   setBase(d.savedAt);
