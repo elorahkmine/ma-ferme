@@ -2946,9 +2946,24 @@ function setFeed(f) {
   f.visible = fill > 0; f.scale.y = 0.03 + 0.3 * fill; f.position.y = 0.15 + f.scale.y / 2;
 }
 // une dalle de chemin de 2 × 2 m, posée à plat (pas d'ombre portée)
+// la texture des chemins suit le sol (coordonnées du monde) : deux dalles voisines se raccordent sans couture,
+// quel que soit l'endroit où on les pose et le sens dans lequel on les tourne
+const worldMatCache = {};
+function worldMat(kind, color) {
+  const k = kind + ':' + color;
+  if (worldMatCache[k]) return worldMatCache[k];
+  const m = new THREE.MeshStandardMaterial({ color, map: TEX[kind], roughness: 0.93 });
+  const sc = (1 / (TEX_DEN[kind] || 1)).toFixed(4);
+  m.onBeforeCompile = sh => {
+    sh.vertexShader = sh.vertexShader.replace('#include <uv_vertex>',
+      `#include <uv_vertex>\n  vMapUv = (modelMatrix * vec4(position, 1.0)).xz * vec2(${sc}, -${sc});`);
+  };
+  m.customProgramCacheKey = () => 'worldUv' + sc;
+  return (worldMatCache[k] = m);
+}
 function pathTile(kind, color, h = 0.045) {
-  const m = tb(kind, color, [2, h, 2], [0, h / 2, 0]);
-  m.castShadow = false;
+  const m = new THREE.Mesh(boxGeo(2, h, 2, 1), worldMat(kind, color));
+  m.position.y = h / 2; m.receiveShadow = true;
   return grp(m);
 }
 // arrêts des véhicules : au bord de la mare, devant la mangeoire (ils suivent la mare et l'enclos)
@@ -6339,7 +6354,7 @@ function commitMove() {
     m.group.position.y = 0;
     registerObj(o, m.group);
     m.group.userData.grow = 0; m.group.scale.setScalar(0.01); // il sort de terre avec un rebond
-    fxBurst(m.group.position.x, 0.2, m.group.position.z, { n: d.tree || d.chain ? 8 : 22, color: 0xc9b48a, size: 0.25, up: 1.3, spread: d.tree ? 2 : 4, life: 1.2, grav: 2.5 });
+    fxBurst(m.group.position.x, 0.2, m.group.position.z, { n: d.chain ? 5 : d.tree ? 8 : 22, color: 0xc9b48a, size: d.chain ? 0.12 : 0.25, up: d.chain ? 0.6 : 1.3, spread: d.tree || d.chain ? 2 : 4, life: 1.2, grav: 2.5 });
     gridDirty = true;
     if (!d.chain) floatText(m.group.position, `${d.emoji} Posé !`);
     questEvent(d.shop === 'bat' ? 'build' : d.shop === 'pet' ? 'pet' : 'buyObj', m.type);
