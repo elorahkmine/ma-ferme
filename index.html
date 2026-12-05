@@ -261,6 +261,7 @@
 </div></div>
 <div id="corner"><button id="menuBtn" class="rbtn" title="Menu : plein écran, sauvegarde, Google, langue">⚙️<i></i><b id="menuLang" data-notr>FR</b></button><button id="fullBtn" class="rbtn old" title="Plein écran">⛶</button><button id="syncBtn" class="rbtn old hidden" title="Sauvegarde en ligne">☁️<i></i></button><button id="acctBtn" class="rbtn old hidden" title="Mon compte Google">👤</button><button id="langBtn" class="rbtn old" title="Langue">🌐<b id="langTag" data-notr>FR</b></button></div>
 
+<script>addEventListener('beforeinstallprompt', e => { e.preventDefault(); window.__fermeInstall = e; });</script>
 <div id="chip" class="hidden"><span id="chipText"></span><button id="chipRot" class="hidden" title="Tourner (touche R)">🔄</button><button id="chipClear">✕</button></div>
 <div id="questTrack" class="hud"><span class="qi">📜</span><div><small>Quête</small><span id="questText"></span></div><i id="questBadge" class="badge hidden">!</i></div>
 
@@ -1136,6 +1137,102 @@ const FERME_LANG = [
 ["Connecte-toi pour retrouver ta ferme sur tous tes appareils.", "Sign in to find your farm on all your devices.", "Inicia sessão para encontrares a tua quinta em todos os teus aparelhos."],
 ["🔐 Se connecter", "🔐 Sign in", "🔐 Iniciar sessão"],
 ["Langue", "Language", "Idioma"],
+["Chapitre {}", "Chapter {}", "Capítulo {}"],
+["Termine les quêtes ⭐ principales pour passer au niveau {} (et débloquer la suite).", "Finish the ⭐ main quests to reach level {} (and unlock what comes next).", "Termina as missões ⭐ principais para passar ao nível {} (e desbloquear o resto)."],
+["Chapitre terminé ! Gagne de l'expérience pour passer au niveau {}.", "Chapter done! Earn experience to reach level {}.", "Capítulo terminado! Ganha experiência para passar ao nível {}."],
+["{}/{} quêtes principales", "{}/{} main quests", "{}/{} missões principais"],
+["📖 Expérience pleine ! Termine les quêtes ⭐ principales du chapitre {} pour passer au niveau {}.", "📖 Experience full! Finish the ⭐ main quests of chapter {} to reach level {}.", "📖 Experiência cheia! Termina as missões ⭐ principais do capítulo {} para passar ao nível {}."],
+["📖 Chapitre {} : {} quêtes ⭐ principales à finir pour passer au niveau suivant (📜 Quêtes).", "📖 Chapter {}: {} ⭐ main quests to finish to reach the next level (📜 Quests).", "📖 Capítulo {}: {} missões ⭐ principais para passar ao nível seguinte (📜 Missões)."],
+["📖 Quêtes ⭐", "📖 Quests ⭐", "📖 Missões ⭐"],
+["⭐ {}", "⭐ {}", "⭐ {}"],
+["Terre en vue", "Land ho", "Terra à vista"],
+["Achète l'Île de l'Est 🏝️ (🧭 Îles)", "Buy the East Island 🏝️ (🧭 Islands)", "Compra a Ilha do Este 🏝️ (🧭 Ilhas)"],
+["Cap au nord", "Heading north", "Rumo a norte"],
+["Achète l'Île du Nord 🏝️", "Buy the North Island 🏝️", "Compra a Ilha do Norte 🏝️"],
+["Grande moisson", "Big harvest", "Grande colheita"],
+["Récolte 150 cultures", "Harvest 150 crops", "Colhe 150 culturas"],
+["Boulanger du village", "Village baker", "Padeiro da aldeia"],
+["Fais cuire 10 pains 🍞", "Bake 10 breads 🍞", "Coze 10 pães 🍞"],
+["Fournisseur", "Supplier", "Fornecedor"],
+["Livre 15 commandes 📋", "Deliver 15 orders 📋", "Entrega 15 encomendas 📋"],
+["Le bourg", "The town", "A vila"],
+["Achète l'Île du Bourg 🏗️", "Buy the Town Island 🏗️", "Compra a Ilha da Vila 🏗️"],
+["Laitier", "Milkman", "Leiteiro"],
+["Ramasse 20 laits 🥛", "Collect 20 milks 🥛", "Apanha 20 leites 🥛"],
+["Grands travaux", "Big works", "Grandes obras"],
+["Améliore 3 bâtiments ⬆️ (touche-les)", "Upgrade 3 buildings ⬆️ (tap them)", "Melhora 3 edifícios ⬆️ (toca-lhes)"],
+["Marchand", "Merchant", "Mercador"],
+["Vends 60 objets au stand 🪧", "Sell 60 items at the stand 🪧", "Vende 60 artigos na banca 🪧"],
+["Vers l'ouest", "Go west", "Rumo a oeste"],
+["Achète l'Île de l'Ouest 🏝️", "Buy the West Island 🏝️", "Compra a Ilha do Oeste 🏝️"],
+["Chef pâtissier", "Pastry chef", "Chefe pasteleiro"],
+["Fais 5 gâteaux aux fraises 🍰", "Make 5 strawberry cakes 🍰", "Faz 5 bolos de morango 🍰"],
+["Maçon", "Mason", "Pedreiro"],
+["Cuis 12 briques 🧱", "Fire 12 bricks 🧱", "Coze 12 tijolos 🧱"],
+["Roi des bois", "King of the woods", "Rei do bosque"],
+["Cueille 20 champignons 🍄", "Pick 20 mushrooms 🍄", "Apanha 20 cogumelos 🍄"],
+["Les collines", "The hills", "As colinas"],
+["Achète l'Île des Collines 🏗️", "Buy the Hills Island 🏗️", "Compra a Ilha das Colinas 🏗️"],
+["Grenier plein", "Full granary", "Celeiro cheio"],
+["Récolte 400 cultures", "Harvest 400 crops", "Colhe 400 culturas"],
+["Grossiste", "Wholesaler", "Grossista"],
+["Livre 40 commandes 📋", "Deliver 40 orders 📋", "Entrega 40 encomendas 📋"],
+["Tricoteur", "Knitter", "Tricotador"],
+["Tricote 5 pulls 🧥", "Knit 5 sweaters 🧥", "Tricota 5 camisolas 🧥"],
+["Garage de course", "Racing garage", "Garagem de corrida"],
+["Améliore 3 véhicules ⬆️ (Garage)", "Upgrade 3 vehicles ⬆️ (Garage)", "Melhora 3 veículos ⬆️ (Garagem)"],
+["Mielleux", "Honey lover", "Meloso"],
+["Récolte 30 pots de miel 🍯", "Collect 30 jars of honey 🍯", "Recolhe 30 frascos de mel 🍯"],
+["Fête au village", "Village fair", "Festa na aldeia"],
+["Fais 10 pains d'épices 🍪", "Make 10 gingerbreads 🍪", "Faz 10 pães de especiarias 🍪"],
+["Cave à fromages", "Cheese cellar", "Cave de queijos"],
+["Fais 15 fromages 🧀", "Make 15 cheeses 🧀", "Faz 15 queijos 🧀"],
+["Roi du marché", "King of the market", "Rei do mercado"],
+["Vends 150 objets au stand 🪧", "Sell 150 items at the stand 🪧", "Vende 150 artigos na banca 🪧"],
+["Petit-déjeuner", "Breakfast", "Pequeno-almoço"],
+["Fais 10 croissants 🥐", "Make 10 croissants 🥐", "Faz 10 croissants 🥐"],
+["Installer / partager", "Install / share", "Instalar / partilhar"],
+["Le jeu est installé sur ce téléphone ✅", "The game is installed on this phone ✅", "O jogo está instalado neste telemóvel ✅"],
+["Mets le jeu sur l'écran d'accueil, ou envoie-le à quelqu'un.", "Put the game on the home screen, or send it to someone.", "Põe o jogo no ecrã principal, ou envia-o a alguém."],
+["📲 Installer", "📲 Install", "📲 Instalar"],
+["💌 Partager", "💌 Share", "💌 Partilhar"],
+["📲 Installé ! Lance le jeu depuis sa nouvelle icône 🏡.", "📲 Installed! Launch the game from its new 🏡 icon.", "📲 Instalado! Abre o jogo pelo novo ícone 🏡."],
+["📲 Installer le jeu", "📲 Install the game", "📲 Instalar o jogo"],
+["D'abord, ouvre la", "First, open the", "Primeiro, abre a"],
+["(le jeu ne s'installe pas depuis la page Claude) :", "(the game can't be installed from the Claude page):", "(o jogo não se instala a partir da página do Claude):"],
+["Sur iPhone / iPad (dans Safari) :", "On iPhone / iPad (in Safari):", "No iPhone / iPad (no Safari):"],
+["1. Touche", "1. Tap", "1. Toca em"],
+["en bas de Safari.", "at the bottom of Safari.", "no fundo do Safari."],
+["puis", "then", "e depois"],
+["3. Lance le jeu depuis sa nouvelle icône 🏡.", "3. Launch the game from its new 🏡 icon.", "3. Abre o jogo pelo novo ícone 🏡."],
+["Sur Samsung Internet :", "On Samsung Internet:", "No Samsung Internet:"],
+["1. Touche le menu", "1. Tap the menu", "1. Toca no menu"],
+["en bas à droite.", "at the bottom right.", "em baixo à direita."],
+["« Ajouter la page à »", "“Add page to”", "«Adicionar página a»"],
+["« Écran d'accueil »", "“Home screen”", "«Ecrã principal»"],
+["Sur Android (Chrome) :", "On Android (Chrome):", "No Android (Chrome):"],
+["en haut à droite.", "at the top right.", "em cima à direita."],
+["« Installer l'application »", "“Install app”", "«Instalar aplicação»"],
+["(ou", "(or", "(ou"],
+["« Ajouter à l'écran d'accueil »", "“Add to Home screen”", "«Adicionar ao ecrã principal»"],
+["Sur ordinateur (Chrome ou Edge) :", "On a computer (Chrome or Edge):", "No computador (Chrome ou Edge):"],
+["clique sur l'icône", "click the icon", "clica no ícone"],
+["⊕ Installer", "⊕ Install", "⊕ Instalar"],
+["au bout de la barre d'adresse.", "at the end of the address bar.", "no fim da barra de endereço."],
+["L'icône 🏡 ouvre le jeu en grand, comme une vraie appli, même sans Internet.", "The 🏡 icon opens the game full size, like a real app, even offline.", "O ícone 🏡 abre o jogo em grande, como uma app a sério, mesmo sem Internet."],
+["💌 Partager le jeu", "💌 Share the game", "💌 Partilhar o jogo"],
+["Envoie ce lien (SMS, WhatsApp, e-mail…) à la personne qui veut jouer :", "Send this link (SMS, WhatsApp, e-mail…) to the person who wants to play:", "Envia este link (SMS, WhatsApp, e-mail…) à pessoa que quer jogar:"],
+["📋 Copier le lien", "📋 Copy the link", "📋 Copiar o link"],
+["Sur son téléphone, elle ouvre le lien puis touche ⚙️ → 📲 Installer. Elle aura", "On their phone, they open the link then tap ⚙️ → 📲 Install. They'll have", "No telemóvel, abre o link e toca em ⚙️ → 📲 Instalar. Terá"],
+["sa propre ferme", "their own farm", "a sua própria quinta"],
+[": pour la garder en sécurité, elle se connecte avec", ": to keep it safe, they sign in with", ": para a manter segura, inicia sessão com"],
+["son", "their", "a sua"],
+["compte Google (⚙️ → 👤).", "Google account (⚙️ → 👤).", "conta Google (⚙️ → 👤)."],
+["📋 Lien copié !", "📋 Link copied!", "📋 Link copiado!"],
+["📲 Installer Ma Petite Ferme ?", "📲 Install My Little Farm?", "📲 Instalar A Minha Pequena Quinta?"],
+["Mets le jeu sur l'écran d'accueil : il s'ouvrira en grand, comme une vraie appli, même sans Internet.", "Put the game on your home screen: it'll open full size, like a real app, even offline.", "Põe o jogo no ecrã principal: abre em grande, como uma app a sério, mesmo sem Internet."],
+["Plus tard", "Later", "Mais tarde"],
+["Tu le retrouves à tout moment dans ⚙️ Menu.", "You can find it any time in ⚙️ Menu.", "Encontras isto a qualquer momento em ⚙️ Menu."],
 // ---------- langue ----------
 ["Langue", "Language", "Idioma"],
 ["({})", "({})", "({})"],
@@ -1578,28 +1675,28 @@ const PETS = {
 
 // after = quête à finir avant ; veh = véhicule offert en récompense
 const QUESTS = [
-  { id: 'h_ble6',      t: 'Première récolte',  d: 'Récolte 6 blé 🌾', ev: 'harvest', item: 'ble', n: 6, r: [20, 5], veh: 'tracteur' },
-  { id: 'water3',      t: 'Bien arrosé',       d: 'Arrose 3 parcelles 💧', ev: 'water', n: 3, r: [15, 5] },
-  { id: 'tractor',     t: 'En route !',        d: 'Plante avec le tracteur 🚜 (Garage)', ev: 'tractor', n: 1, r: [25, 8], after: 'h_ble6', veh: 'citerne' },
+  { id: 'h_ble6',      t: 'Première récolte',  d: 'Récolte 6 blé 🌾', ev: 'harvest', item: 'ble', n: 6, r: [20, 5], veh: 'tracteur', ch: 1 },
+  { id: 'water3',      t: 'Bien arrosé',       d: 'Arrose 3 parcelles 💧', ev: 'water', n: 3, r: [15, 5], ch: 1 },
+  { id: 'tractor',     t: 'En route !',        d: 'Plante avec le tracteur 🚜 (Garage)', ev: 'tractor', n: 1, r: [25, 8], after: 'h_ble6', veh: 'citerne', ch: 1 },
   { id: 'fillTank',    t: 'Château d\'eau',    d: 'Remplis le réservoir avec le camion-citerne 🚛', ev: 'fillTank', n: 1, r: [25, 8], after: 'tractor' },
   { id: 'clear3',      t: 'Grand nettoyage',   d: 'Ramasse 3 rochers, souches, ronces ou herbes (touche-les)', ev: 'clear', n: 3, r: [25, 6] },
-  { id: 'order2',      t: 'Bon commerçant',    d: 'Livre 2 commandes 📋', ev: 'order', n: 2, r: [30, 10] },
+  { id: 'order2',      t: 'Bon commerçant',    d: 'Livre 2 commandes 📋', ev: 'order', n: 2, r: [30, 10], ch: 1 },
   { id: 'chaise',      t: 'Chez moi',          d: 'Place une chaise 🪑 dans ta maison', ev: 'place', item: 'chaise', n: 1, r: [30, 10] },
   { id: 'cut1',        t: 'Bûcheron',          d: 'Coupe un arbre 🪓 (bouton 🏗️)', ev: 'cutTree', n: 1, r: [20, 5] },
-  { id: 'sell3',       t: 'Petit vendeur',     d: 'Vends 3 objets au stand de vente 🪧', ev: 'standSell', n: 3, r: [30, 10] },
+  { id: 'sell3',       t: 'Petit vendeur',     d: 'Vends 3 objets au stand de vente 🪧', ev: 'standSell', n: 3, r: [30, 10], ch: 2 },
   { id: 'repair1',     t: 'Mécano',            d: 'Fais l\'entretien ou répare un véhicule 🔧', ev: 'repair', n: 1, r: [40, 12], after: 'h_ble6' },
   { id: 'hamster',     t: 'Petit compagnon',   d: 'Adopte un hamster 🐹 (Boutique → Animaux)', ev: 'pet', item: 'hamster', n: 1, r: [30, 8] },
   { id: 'lvl2',        t: 'Ça pousse !',       d: 'Atteins le niveau 2 ⭐', ev: 'level', n: 2, r: [30, 0] },
-  { id: 'poule',       t: 'Cot cot !',         d: 'Achète une poule 🐔 (Boutique)', ev: 'buyAnimal', item: 'poule', n: 1, r: [30, 10], veh: 'pickup' },
+  { id: 'poule',       t: 'Cot cot !',         d: 'Achète une poule 🐔 (Boutique)', ev: 'buyAnimal', item: 'poule', n: 1, r: [30, 10], veh: 'pickup', ch: 2 },
   { id: 'feed6',       t: 'Aliment',           d: 'Fabrique 6 aliments 🥣 au broyeur (Grange)', ev: 'makeFeed', n: 6, r: [30, 10] },
-  { id: 'feedTrip',    t: 'À table !',         d: 'Livre l\'aliment aux animaux avec le pick-up 🛻', ev: 'feed', n: 1, r: [35, 12], after: 'poule' },
-  { id: 'mine',        t: 'Mineur',            d: 'Construis la mine ⛏️ (Boutique → Bâtiments)', ev: 'build', item: 'mine', n: 1, r: [50, 15] },
+  { id: 'feedTrip',    t: 'À table !',         d: 'Livre l\'aliment aux animaux avec le pick-up 🛻', ev: 'feed', n: 1, r: [35, 12], after: 'poule', ch: 2 },
+  { id: 'mine',        t: 'Mineur',            d: 'Construis la mine ⛏️ (Boutique → Bâtiments)', ev: 'build', item: 'mine', n: 1, r: [50, 15], ch: 2 },
   { id: 'pierre10',    t: 'Carrière',          d: 'Extrais 10 pierres 🪨 à la mine', ev: 'craft', item: 'pierre', n: 10, r: [40, 12], after: 'mine' },
-  { id: 'forge',       t: 'Forgeron',          d: 'Construis la forge 🔥', ev: 'build', item: 'forge', n: 1, r: [60, 15], after: 'mine' },
-  { id: 'lingot3',     t: 'Métal fondu',       d: 'Fonds 3 lingots de fer 🔩 à la forge', ev: 'craft', item: 'lingotFer', n: 3, r: [60, 18], after: 'forge' },
+  { id: 'forge',       t: 'Forgeron',          d: 'Construis la forge 🔥', ev: 'build', item: 'forge', n: 1, r: [60, 15], after: 'mine', ch: 3 },
+  { id: 'lingot3',     t: 'Métal fondu',       d: 'Fonds 3 lingots de fer 🔩 à la forge', ev: 'craft', item: 'lingotFer', n: 3, r: [60, 18], after: 'forge', ch: 3 },
   { id: 'outil1',      t: 'Bons outils',       d: 'Améliore un outil (Boutique → Outils)', ev: 'upgradeTool', n: 1, r: [50, 15], after: 'forge' },
-  { id: 'moulin',      t: 'Meunier',           d: 'Construis un moulin à farine 🌬️ (Boutique)', ev: 'build', item: 'moulin', n: 1, r: [60, 15] },
-  { id: 'farine4',     t: 'Farine fraîche',    d: 'Fabrique 4 farines ☁️ au moulin', ev: 'craft', item: 'farine', n: 4, r: [40, 12], after: 'moulin' },
+  { id: 'moulin',      t: 'Meunier',           d: 'Construis un moulin à farine 🌬️ (Boutique)', ev: 'build', item: 'moulin', n: 1, r: [60, 15], ch: 3 },
+  { id: 'farine4',     t: 'Farine fraîche',    d: 'Fabrique 4 farines ☁️ au moulin', ev: 'craft', item: 'farine', n: 4, r: [40, 12], after: 'moulin', ch: 3 },
   { id: 'oeuf4',       t: 'Œufs frais',        d: 'Ramasse 4 œufs 🥚', ev: 'collect', item: 'oeuf', n: 4, r: [40, 12] },
   { id: 'chat',        t: 'Chasseur de souris', d: 'Adopte un chat 🐈 contre les souris', ev: 'pet', item: 'chat', n: 1, r: [40, 12] },
   { id: 'sprinkler',   t: 'Arrosage malin',    d: 'Installe un arroseur automatique 💦', ev: 'sprinkler', n: 1, r: [50, 15] },
@@ -1609,12 +1706,12 @@ const QUESTS = [
   { id: 'carotte20',   t: 'Roi de la carotte', d: 'Récolte 20 carottes 🥕', ev: 'harvest', item: 'carotte', n: 20, r: [60, 20] },
   { id: 'lvl3',        t: 'Fermier confirmé',  d: 'Atteins le niveau 3 ⭐', ev: 'level', n: 3, r: [50, 0] },
   { id: 'moiss',       t: 'Grosse machine',    d: 'Récolte 40 cultures (n\'importe lesquelles)', ev: 'harvest', n: 40, r: [80, 20], after: 'lvl3', veh: 'moissonneuse' },
-  { id: 'boulangerie', t: 'Boulanger',         d: 'Construis la boulangerie 🥖 (Boutique)', ev: 'build', item: 'boulangerie', n: 1, r: [100, 25] },
-  { id: 'pain3',       t: 'Bon pain',          d: 'Fais cuire 3 pains 🍞 par le cuisinier', ev: 'craft', item: 'pain', n: 3, r: [60, 20], after: 'boulangerie' },
+  { id: 'boulangerie', t: 'Boulanger',         d: 'Construis la boulangerie 🥖 (Boutique)', ev: 'build', item: 'boulangerie', n: 1, r: [100, 25], ch: 4 },
+  { id: 'pain3',       t: 'Bon pain',          d: 'Fais cuire 3 pains 🍞 par le cuisinier', ev: 'craft', item: 'pain', n: 3, r: [60, 20], after: 'boulangerie', ch: 4 },
   { id: 'vache',       t: 'Meuh !',            d: 'Achète une vache 🐄', ev: 'buyAnimal', item: 'vache', n: 1, r: [60, 20] },
   { id: 'chien',       t: 'Gardien du troupeau', d: 'Adopte un chien 🐕 contre les renards', ev: 'pet', item: 'chien', n: 1, r: [60, 18] },
-  { id: 'laiterie',    t: 'Fromager',          d: 'Construis la fromagerie 🧀', ev: 'build', item: 'laiterie', n: 1, r: [100, 25] },
-  { id: 'fromage2',    t: 'Bon fromage',       d: 'Fais 2 fromages 🧀', ev: 'craft', item: 'fromage', n: 2, r: [80, 25], after: 'laiterie' },
+  { id: 'laiterie',    t: 'Fromager',          d: 'Construis la fromagerie 🧀', ev: 'build', item: 'laiterie', n: 1, r: [100, 25], ch: 4 },
+  { id: 'fromage2',    t: 'Bon fromage',       d: 'Fais 2 fromages 🧀', ev: 'craft', item: 'fromage', n: 2, r: [80, 25], after: 'laiterie', ch: 4 },
   { id: 'vehUp',       t: 'Moteur gonflé',     d: 'Améliore un véhicule ⬆️ (Garage)', ev: 'upgradeVeh', n: 1, r: [80, 25] },
   { id: 'croissant2',  t: 'Viennoiseries',     d: 'Fais 2 croissants 🥐 (avec du beurre 🧈)', ev: 'craft', item: 'croissant', n: 2, r: [80, 25], after: 'laiterie' },
   { id: 'lait5',       t: 'Lait frais',        d: 'Ramasse 5 laits 🥛', ev: 'collect', item: 'lait', n: 5, r: [80, 25] },
@@ -1624,22 +1721,49 @@ const QUESTS = [
   { id: 'sell25',      t: 'Super vendeur',     d: 'Vends 25 objets au stand 🪧', ev: 'standSell', n: 25, r: [100, 30] },
   { id: 'repair5',     t: 'Mécanicien expert', d: 'Répare 5 fois des véhicules 🔧', ev: 'repair', n: 5, r: [120, 35] },
   { id: 'lvl5',        t: 'Grand fermier',     d: 'Atteins le niveau 5 ⭐', ev: 'level', n: 5, r: [150, 0] },
-  { id: 'filature',    t: 'Tisserand',         d: 'Construis la filature 🧵', ev: 'build', item: 'filature', n: 1, r: [120, 30] },
-  { id: 'pull1',       t: 'Bien au chaud',     d: 'Tricote un pull 🧥', ev: 'craft', item: 'pull', n: 1, r: [120, 35], after: 'filature' },
+  { id: 'filature',    t: 'Tisserand',         d: 'Construis la filature 🧵', ev: 'build', item: 'filature', n: 1, r: [120, 30], ch: 5 },
+  { id: 'pull1',       t: 'Bien au chaud',     d: 'Tricote un pull 🧥', ev: 'craft', item: 'pull', n: 1, r: [120, 35], after: 'filature', ch: 5 },
   { id: 'gateau1',     t: 'Pâtissier',         d: 'Fais un gâteau aux fraises 🍰', ev: 'craft', item: 'gateau', n: 1, r: [150, 40] },
   { id: 'deco12',      t: 'Maison de rêve',    d: 'Place 12 meubles dans ta maison', ev: 'place', n: 12, r: [150, 40] },
   // forêt, glaise, ruche et briqueterie
   { id: 'argile6',     t: 'Potier',            d: 'Creuse la glaise 🏺 pour avoir 6 argiles (touche-la)', ev: 'gather', item: 'argile', n: 6, r: [40, 12], after: 'lvl3' },
   { id: 'ruche',       t: 'Apiculteur',        d: 'Installe une ruche 🐝 (Boutique → Bâtiments)', ev: 'build', item: 'ruche', n: 1, r: [80, 20] },
   { id: 'miel6',       t: 'Doux comme le miel', d: 'Récolte 6 pots de miel 🍯 à tes ruches', ev: 'collect', item: 'miel', n: 6, r: [80, 25], after: 'ruche' },
-  { id: 'foret',       t: 'Au fond des bois',  d: 'Achète l\'Île de la Forêt 🌲 (Boutique → Bâtiments)', ev: 'isle', item: 'foret', n: 1, r: [200, 40], after: 'lvl5' },
+  { id: 'foret',       t: 'Au fond des bois',  d: 'Achète l\'Île de la Forêt 🌲 (Boutique → Bâtiments)', ev: 'isle', item: 'foret', n: 1, r: [200, 40], after: 'lvl5', ch: 5 },
   { id: 'champi8',     t: 'Cueillette',        d: 'Cueille 8 champignons 🍄 dans la forêt', ev: 'gather', item: 'champignon', n: 8, r: [80, 25], after: 'foret' },
   { id: 'noisette9',   t: 'Écureuil',          d: 'Ramasse 9 noisettes 🌰 aux noisetiers', ev: 'gather', item: 'noisette', n: 9, r: [80, 25], after: 'foret' },
-  { id: 'briqueterie', t: 'Briquetier',        d: 'Construis la briqueterie 🧱', ev: 'build', item: 'briqueterie', n: 1, r: [120, 30], after: 'lvl5' },
-  { id: 'brique4',     t: 'Mur de briques',    d: 'Cuis 4 briques 🧱 à la briqueterie', ev: 'craft', item: 'brique', n: 4, r: [100, 30], after: 'briqueterie' },
+  { id: 'briqueterie', t: 'Briquetier',        d: 'Construis la briqueterie 🧱', ev: 'build', item: 'briqueterie', n: 1, r: [120, 30], after: 'lvl5', ch: 5 },
+  { id: 'brique4',     t: 'Mur de briques',    d: 'Cuis 4 briques 🧱 à la briqueterie', ev: 'craft', item: 'brique', n: 4, r: [100, 30], after: 'briqueterie', ch: 5 },
+  // ---- chapitres suivants : il faut les finir pour monter de niveau ----
+  { id: 'isleEst',     t: 'Terre en vue',      d: 'Achète l\'Île de l\'Est 🏝️ (🧭 Îles)', ev: 'isle', item: 'est', n: 1, r: [150, 30], ch: 4 },
+  { id: 'nord',        t: 'Cap au nord',       d: 'Achète l\'Île du Nord 🏝️', ev: 'isle', item: 'nord', n: 1, r: [300, 60], ch: 6 },
+  { id: 'h150',        t: 'Grande moisson',    d: 'Récolte 150 cultures', ev: 'harvest', n: 150, r: [250, 60], ch: 6 },
+  { id: 'pain10',      t: 'Boulanger du village', d: 'Fais cuire 10 pains 🍞', ev: 'craft', item: 'pain', n: 10, r: [200, 50], ch: 6 },
+  { id: 'order15',     t: 'Fournisseur',       d: 'Livre 15 commandes 📋', ev: 'order', n: 15, r: [250, 60], ch: 6 },
+  { id: 'bourg',       t: 'Le bourg',          d: 'Achète l\'Île du Bourg 🏗️', ev: 'isle', item: 'bourg', n: 1, r: [300, 70], ch: 7 },
+  { id: 'lait20',      t: 'Laitier',           d: 'Ramasse 20 laits 🥛', ev: 'collect', item: 'lait', n: 20, r: [250, 60], ch: 7 },
+  { id: 'batUp3',      t: 'Grands travaux',    d: 'Améliore 3 bâtiments ⬆️ (touche-les)', ev: 'upgradeBat', n: 3, r: [300, 70], ch: 7 },
+  { id: 'sell60',      t: 'Marchand',          d: 'Vends 60 objets au stand 🪧', ev: 'standSell', n: 60, r: [300, 70], ch: 7 },
+  { id: 'ouest',       t: 'Vers l\'ouest',     d: 'Achète l\'Île de l\'Ouest 🏝️', ev: 'isle', item: 'ouest', n: 1, r: [400, 80], ch: 8 },
+  { id: 'gateau5',     t: 'Chef pâtissier',    d: 'Fais 5 gâteaux aux fraises 🍰', ev: 'craft', item: 'gateau', n: 5, r: [350, 80], ch: 8 },
+  { id: 'brique12',    t: 'Maçon',             d: 'Cuis 12 briques 🧱', ev: 'craft', item: 'brique', n: 12, r: [300, 70], ch: 8 },
+  { id: 'champi20',    t: 'Roi des bois',      d: 'Cueille 20 champignons 🍄', ev: 'gather', item: 'champignon', n: 20, r: [300, 70], ch: 8 },
+  { id: 'colline',     t: 'Les collines',      d: 'Achète l\'Île des Collines 🏗️', ev: 'isle', item: 'colline', n: 1, r: [500, 100], ch: 9 },
+  { id: 'h400',        t: 'Grenier plein',     d: 'Récolte 400 cultures', ev: 'harvest', n: 400, r: [450, 100], ch: 9 },
+  { id: 'order40',     t: 'Grossiste',         d: 'Livre 40 commandes 📋', ev: 'order', n: 40, r: [450, 100], ch: 9 },
+  { id: 'pull5',       t: 'Tricoteur',         d: 'Tricote 5 pulls 🧥', ev: 'craft', item: 'pull', n: 5, r: [400, 90], ch: 9 },
+  { id: 'vehUp3',      t: 'Garage de course',  d: 'Améliore 3 véhicules ⬆️ (Garage)', ev: 'upgradeVeh', n: 3, r: [400, 90], ch: 9 },
+  { id: 'miel30',      t: 'Mielleux',          d: 'Récolte 30 pots de miel 🍯', ev: 'collect', item: 'miel', n: 30, r: [400, 90], ch: 9 },
+  { id: 'painEpice10', t: 'Fête au village',   d: 'Fais 10 pains d\'épices 🍪', ev: 'craft', item: 'painEpice', n: 10, r: [500, 110], ch: 10 },
+  { id: 'fromage15',   t: 'Cave à fromages',   d: 'Fais 15 fromages 🧀', ev: 'craft', item: 'fromage', n: 15, r: [500, 110], ch: 10 },
+  { id: 'sell150',     t: 'Roi du marché',     d: 'Vends 150 objets au stand 🪧', ev: 'standSell', n: 150, r: [600, 120], ch: 10 },
+  { id: 'croissant10', t: 'Petit-déjeuner',    d: 'Fais 10 croissants 🥐', ev: 'craft', item: 'croissant', n: 10, r: [500, 110], ch: 10 },
   { id: 'painEpice2',  t: 'Pain d\'épices',    d: 'Fais 2 pains d\'épices 🍪 (farine + miel) à la boulangerie', ev: 'craft', item: 'painEpice', n: 2, r: [120, 35], after: 'miel6' },
 ];
 const vehQuest = id => QUESTS.find(q => q.veh === id);
+// quêtes principales du chapitre L : toutes finies = on peut passer au niveau L + 1
+const chQuests = L => QUESTS.filter(q => q.ch === L);
+const chapterDone = L => chQuests(L).every(q => S.q.done.includes(q.id));
 const QBYID = Object.fromEntries(QUESTS.map(q => [q.id, q]));
 // ordre des quêtes de l'ancienne version (pour convertir une ancienne sauvegarde)
 const LEGACY_QUESTS = ['h_ble6', 'water3', 'tractor', 'fillTank', 'order2', 'chaise', 'sell3', 'repair1', 'lvl2', 'poule', 'feed6', 'feedTrip', 'oeuf4', 'sprinkler', 'deco5', 'carotte20', 'lvl3', 'moiss', 'vache', 'lait5', 'mais20', 'sell25', 'repair5', 'lvl5', 'deco12'];
@@ -1721,7 +1845,7 @@ const setOwned = isl => { OWNED.clear(); for (const k in isl || {}) if (isl[k] &
 const PEN = { x: 9, z: 3, hw: 4.5, hd: 4 };
 const MAX_ANIMALS = 12, TROUGH_MAX = 40;
 const STAND_SPEED = { '1.2': 10, '1.6': 20, '2': 40 };
-const xpNeed = l => 20 * l * l + 20 * l;
+const xpNeed = l => 20 * l * l + 20 * l + (l > 4 ? 30 * (l - 4) ** 3 : 0); // plus dur après le niveau 4
 const unlockPrice = () => Math.min(800, 40 + S.bought * 30);
 
 // zones où l'on ne peut rien poser : le champ, l'enclos et la mare (que l'on peut déplacer en mode 🏗️),
@@ -2484,9 +2608,13 @@ function openMainMenu() {
         <div class="btns"><button class="btn grey" data-acct="1">👤 Mon compte</button><button class="btn red" data-logout="1">🚪 Déconnexion</button></div></div>`
     : `<div class="mrow"><div class="ico">👤</div><div class="info"><b>Compte Google</b><small>Connecte-toi pour retrouver ta ferme sur tous tes appareils.</small></div>
         <div class="btns"><button class="btn" data-login="1">🔐 Se connecter</button>${flag('fermeSignedIn') ? '<button class="btn red" data-logout="1">🚪 Déconnexion</button>' : ''}</div></div>`;
+  const instRow = `<div class="mrow"><div class="ico">📲</div><div class="info"><b>Installer / partager</b><small>${STANDALONE ? 'Le jeu est installé sur ce téléphone ✅' : 'Mets le jeu sur l\'écran d\'accueil, ou envoie-le à quelqu\'un.'}</small></div>
+    <div class="btns">${STANDALONE ? '' : '<button class="btn" data-install="1">📲 Installer</button>'}<button class="btn grey" data-share="1">💌 Partager</button></div></div>`;
   const langRow = L ? `<div class="mrow"><div class="ico">🌐</div><div class="info"><b>Langue</b></div>
     <div class="btns langs" data-notr>${L.CODES.map(c => `<button class="btn ${c === L.get() ? 'on' : 'grey'}" data-lang="${c}">${c.toUpperCase()} · ${L.NAMES[c]}</button>`).join('')}</div></div>` : '';
-  openModal('⚙️ Menu', fullRow + saveRow + accRow + langRow, async d => {
+  openModal('⚙️ Menu', fullRow + saveRow + accRow + instRow + langRow, async d => {
+    if (d.install) return installGame();
+    if (d.share) return shareGame();
     if (d.full) { toggleFull(); setTimeout(closeModal, 50); return; } // tout de suite : le téléphone n'accepte le plein écran que pendant le toucher
     if (d.save) return openSaveMenu();
     if (d.acct) return openAccount();
@@ -2496,6 +2624,47 @@ function openMainMenu() {
   });
 }
 $('menuBtn').onclick = openMainMenu;
+// installer le jeu comme une appli (gratuit, sans Google Play) : Android le fait en un toucher, l'iPhone par Safari
+const ANDROID = /Android/i.test(navigator.userAgent), SAMSUNG = /SamsungBrowser/i.test(navigator.userAgent);
+async function installGame() {
+  const ev = window.__fermeInstall;
+  if (ev && !IN_FRAME) {
+    ev.prompt();
+    const r = await ev.userChoice.catch(() => null);
+    window.__fermeInstall = null;
+    if (r && r.outcome === 'accepted') { closeModal(); toast('📲 Installé ! Lance le jeu depuis sa nouvelle icône 🏡.'); }
+    return;
+  }
+  const open = IN_FRAME ? `<p>D'abord, ouvre la <b>version appli</b> (le jeu ne s'installe pas depuis la page Claude) :</p>
+    <div class="btnrow"><a class="btn" href="${APP_URL}" target="_blank" rel="noopener" style="text-decoration:none">🏡 Ouvrir la version appli</a></div>` : '';
+  openModal('📲 Installer le jeu', open + (IPHONE || /iPad|Macintosh/.test(navigator.userAgent) && 'ontouchend' in document
+    ? `<p><b>Sur iPhone / iPad (dans Safari) :</b></p><p>1. Touche <b>Partager ⬆️</b> en bas de Safari.<br>2. Choisis <b>« Sur l'écran d'accueil »</b> puis <b>Ajouter</b>.<br>3. Lance le jeu depuis sa nouvelle icône 🏡.</p>`
+    : SAMSUNG ? `<p><b>Sur Samsung Internet :</b></p><p>1. Touche le menu <b>☰</b> en bas à droite.<br>2. Choisis <b>« Ajouter la page à »</b> → <b>« Écran d'accueil »</b>.<br>3. Lance le jeu depuis sa nouvelle icône 🏡.</p>`
+    : ANDROID ? `<p><b>Sur Android (Chrome) :</b></p><p>1. Touche le menu <b>⋮</b> en haut à droite.<br>2. Choisis <b>« Installer l'application »</b> (ou <b>« Ajouter à l'écran d'accueil »</b>).<br>3. Lance le jeu depuis sa nouvelle icône 🏡.</p>`
+    : `<p><b>Sur ordinateur (Chrome ou Edge) :</b> clique sur l'icône <b>⊕ Installer</b> au bout de la barre d'adresse.</p>`) +
+    '<p style="font-size:14px">L\'icône 🏡 ouvre le jeu en grand, comme une vraie appli, même sans Internet.</p>');
+}
+async function shareGame() {
+  const text = '🏡 Viens jouer à Ma Petite Ferme 3D ! Ouvre ce lien, puis installe le jeu avec le menu ⚙️ → 📲 Installer.';
+  try { if (navigator.share) { await navigator.share({ title: 'Ma Petite Ferme 3D', text, url: APP_URL }); return; } } catch (e) { if (e && e.name === 'AbortError') return; }
+  openModal('💌 Partager le jeu', `<p>Envoie ce lien (SMS, WhatsApp, e-mail…) à la personne qui veut jouer :</p>
+    <p style="font-size:18px;word-break:break-all;user-select:text;-webkit-user-select:text"><b>${APP_URL}</b></p>
+    <div class="btnrow"><button class="btn" data-copy="1">📋 Copier le lien</button></div>
+    <p style="font-size:14px">Sur son téléphone, elle ouvre le lien puis touche ⚙️ → 📲 Installer. Elle aura <b>sa propre ferme</b> : pour la garder en sécurité, elle se connecte avec <b>son</b> compte Google (⚙️ → 👤).</p>`,
+    async d => { if (d.copy) toast(await copyText(APP_URL) ? '📋 Lien copié !' : APP_URL); });
+}
+// première visite sur un téléphone, jeu pas installé : on propose une fois de l'installer
+if (!STANDALONE && !IN_FRAME && matchMedia('(pointer: coarse)').matches && !flag('fermeInstallAsked')) {
+  let tries = 0;
+  const offer = setInterval(() => {
+    if (++tries > 40) return clearInterval(offer);
+    if (modalOpen() || tries < 3) return;
+    clearInterval(offer); flag('fermeInstallAsked', true);
+    openModal('📲 Installer Ma Petite Ferme ?', `<p>Mets le jeu sur l'écran d'accueil : il s'ouvrira en grand, comme une vraie appli, même sans Internet.</p>
+      <div class="btnrow"><button class="btn" data-install="1">📲 Installer</button><button class="btn grey" data-later="1">Plus tard</button></div>
+      <p style="font-size:13px">Tu le retrouves à tout moment dans ⚙️ Menu.</p>`, d => { if (d.install) installGame(); else closeModal(); });
+  }, 5000);
+}
 $('acctBtn').onclick = openAccount;
 // ce que contient la sauvegarde en ligne (pour voir tout de suite si c'est la bonne ferme)
 function onlineLine() {
@@ -5347,7 +5516,7 @@ function updateHUD() {
   hudSet('level', S.level);
   const need = xpNeed(S.level);
   $('xpfill').style.width = (S.xp / need * 100) + '%';
-  hudSet('xptext', `${S.xp}/${need}`);
+  hudSet('xptext', S.xp >= need && !chapterDone(S.level) ? '📖 Quêtes ⭐' : `${S.xp}/${need}`);
   hudSet('water', `${S.water}/${S.tankMax}`);
   hudSet('feed', `${S.trough}/${TROUGH_MAX}`);
   hudSet('wood', S.inv.bois || 0);
@@ -5416,7 +5585,7 @@ function updateHUD() {
   $('questCount').classList.toggle('hidden', !anyDone); hudSet('questCount', nDone);
   setCoinText($('questText'), !a ? 'Toutes les quêtes sont finies ! 🏆'
     : anyDone ? 'Quête terminée ! Touche pour ta récompense'
-    : `${QBYID[a.id].d} (${a.p}/${QBYID[a.id].n})`);
+    : `${QBYID[a.id].ch === S.level ? '⭐ ' : ''}${QBYID[a.id].d} (${a.p}/${QBYID[a.id].n})`);
   setFeed(troughFeed);
   S.objects.forEach(o => { if (o.type === 'enclos') { const f = objMeshes.get(o.id)?.refs?.feed; if (f) setFeed(f); } }); // la réserve d'aliment est commune à tous les enclos
   const tw = refOf('tank', 'water');
@@ -6236,11 +6405,16 @@ function standTick() {
 // ---------- Quêtes ----------
 function fillQuests() {
   const taken = new Set([...S.q.done, ...S.q.active.map(a => a.id)]);
+  const ready = Q => !taken.has(Q.id) && (!Q.after || S.q.done.includes(Q.after));
+  for (const Q of chQuests(S.level)) if (ready(Q)) { S.q.active.push({ id: Q.id, p: 0 }); taken.add(Q.id); }
+  let side = S.q.active.filter(a => QBYID[a.id].ch !== S.level).length;
   for (const Q of QUESTS) {
-    if (S.q.active.length >= 3) break;
-    if (Q.after && !S.q.done.includes(Q.after)) continue;
-    if (!taken.has(Q.id)) { S.q.active.push({ id: Q.id, p: 0 }); taken.add(Q.id); }
+    if (side >= 3) break;
+    if (Q.ch && Q.ch >= S.level) continue; // celles des chapitres à venir attendent leur niveau
+    if (ready(Q)) { S.q.active.push({ id: Q.id, p: 0 }); taken.add(Q.id); side++; }
   }
+  // les principales d'abord
+  S.q.active.sort((a, b) => (QBYID[b.id].ch === S.level) - (QBYID[a.id].ch === S.level));
 }
 function grantVehicle(id) {
   const v = S.vehicles[id];
@@ -6260,8 +6434,8 @@ function syncQuests() {
     else if (Q.ev === 'build' && objOf(Q.item)) a.p = Q.n;
     else if (Q.ev === 'pet' && (Q.item === 'hamster' ? objOf('hamster') : S.pets[Q.item])) a.p = Q.n;
     else if (Q.ev === 'upgradeTool' && Object.values(S.tools).some(l => l > 1)) a.p = Q.n;
-    else if (Q.ev === 'upgradeVeh' && Object.values(S.vehicles).some(v => v.owned && (v.lvl || 1) > 1)) a.p = Q.n;
-    else if (Q.ev === 'upgradeBat' && S.objects.some(o => (o.lvl || 1) > 1)) a.p = Q.n;
+    else if (Q.ev === 'upgradeVeh') a.p = Math.max(a.p, Math.min(Q.n, Object.values(S.vehicles).filter(v => v.owned && (v.lvl || 1) > 1).length));
+    else if (Q.ev === 'upgradeBat') a.p = Math.max(a.p, Math.min(Q.n, S.objects.filter(o => (o.lvl || 1) > 1).length));
     else if (Q.ev === 'isle' && S.islands[Q.item]) a.p = Q.n;
     else if (Q.ev === 'place') a.p = Math.max(a.p, Math.min(Q.n, S.house.placed.filter(f => !Q.item || f.type === Q.item).length));
   });
@@ -6279,9 +6453,13 @@ function questEvent(ev, id, n = 1) {
 }
 function openQuests() {
   syncQuests();
-  const h = (S.q.active.map((a, j) => {
-    const Q = QBYID[a.id], done = a.p >= Q.n;
-    return `<div class="row"><div class="ico">${done ? '✅' : '📜'}</div><div class="info"><div class="name">${Q.t}</div><div class="sub">${Q.d}</div>
+  const chq = chQuests(S.level), chN = chq.filter(q => S.q.done.includes(q.id)).length;
+  const head = chq.length ? `<div class="row" style="background:#fff3c4;border-radius:10px;padding:8px"><div class="ico">📖</div><div class="info"><div class="name">Chapitre ${S.level}</div>
+      <div class="sub">${chN < chq.length ? `Termine les quêtes ⭐ principales pour passer au niveau ${S.level + 1} (et débloquer la suite).` : `Chapitre terminé ! Gagne de l'expérience pour passer au niveau ${S.level + 1}.`}</div>
+      ${meter(chN / chq.length * 100, '#e0a82e')}<div class="sub">${chN}/${chq.length} quêtes principales</div></div></div>` : '';
+  const h = head + (S.q.active.map((a, j) => {
+    const Q = QBYID[a.id], done = a.p >= Q.n, main = Q.ch === S.level;
+    return `<div class="row"${main ? ' style="border-left:4px solid #e0a82e;padding-left:6px"' : ''}><div class="ico">${done ? '✅' : main ? '⭐' : '📜'}</div><div class="info"><div class="name">${main ? '⭐ ' : ''}${Q.t}</div><div class="sub">${Q.d}</div>
       ${meter(a.p / Q.n * 100)}<div class="sub">${a.p}/${Q.n} · 🎁 ${Q.r[0]} 🪙${Q.r[1] ? ' + ' + Q.r[1] + ' ⭐' : ''}${Q.veh && !S.vehicles[Q.veh].owned ? ` + <b>${VEHICLES[Q.veh].emoji} ${VEHICLES[Q.veh].name}</b>` : ''}</div></div>
       ${done ? `<button class="btn" data-claim="${j}">Récupérer</button>` : ''}</div>`;
   }).join('') || '<p>Tu as terminé toutes les quêtes ! 🏆</p>') + `<p style="font-size:13px">Quêtes terminées : ${S.q.done.length}/${QUESTS.length}</p>`;
@@ -6797,7 +6975,12 @@ function confirmDemolish(o) {
 function addXp(n, bg = false) {
   S.xp += n;
   let up = false;
-  while (S.xp >= xpNeed(S.level)) { S.xp -= xpNeed(S.level); S.level++; up = true; }
+  while (S.xp >= xpNeed(S.level) && chapterDone(S.level)) { S.xp -= xpNeed(S.level); S.level++; up = true; }
+  if (S.xp >= xpNeed(S.level) && !chapterDone(S.level)) {
+    S.xp = xpNeed(S.level); // pleine : elle attend la fin du chapitre
+    if (S.xpWarn !== S.level) { S.xpWarn = S.level; setTimeout(() => toast(`📖 Expérience pleine ! Termine les quêtes ⭐ principales du chapitre ${S.level} pour passer au niveau ${S.level + 1}.`), 1200); }
+  }
+  if (up) fillQuests();
   if (up) {
     const bonus = 20 * S.level;
     S.coins += bonus;
@@ -6816,7 +6999,9 @@ function addXp(n, bg = false) {
       return false;
     }
     openModal(`🎉 Niveau ${S.level} !`, `<p style="font-size:44px">⭐</p><p>Bravo ! Tu gagnes <b>${bonus} 🪙</b>.</p>` +
-      (news.length ? `<p>Nouveau : <b>${news.join(', ')}</b></p>` : '') + '<button class="btn big" data-ok="1">Super !</button>', closeModal);
+      (news.length ? `<p>Nouveau : <b>${news.join(', ')}</b></p>` : '') +
+      (chQuests(S.level).length ? `<p style="font-size:14px">📖 Chapitre ${S.level} : ${chQuests(S.level).length} quêtes ⭐ principales à finir pour passer au niveau suivant (📜 Quêtes).</p>` : '') +
+      '<button class="btn big" data-ok="1">Super !</button>', closeModal);
   }
   changed();
   return up;
@@ -8032,7 +8217,7 @@ setInterval(tick, 1000);
 tick();
 
 // pour déboguer dans la console
-window.ferme = { fps, balade, startWalk, stopWalk, walkable, room, zoneFits, edRot, edMove, edDel, startZoneMove, getMoving: () => moving, select: s => select(s),
+window.ferme = { addXp, chapterDone, fps, balade, startWalk, stopWalk, walkable, room, zoneFits, edRot, edMove, edDel, startZoneMove, getMoving: () => moving, select: s => select(s),
   get S() { return S; }, camFarm, isleViews, scene, vehObjs, objMeshes, animalObjs, findPath,
   enterHouse, exitHouse, tripTractor, openTractorPlan, tripFeed, tripHarvester, tripWater, openAtelier, animalTap,
   toggleBuild, objMenu, startMove, startNewPlacement, moveGhostTo, commitMove, cancelMove, gather, rotateObj,
