@@ -39,8 +39,8 @@
     --sT: max(8px, env(safe-area-inset-top)); --sB: max(10px, env(safe-area-inset-bottom));
     --sL: max(8px, env(safe-area-inset-left)); --sR: max(8px, env(safe-area-inset-right));
     --mint: rgba(225, 247, 240, .92); --mintS: #f2fcf8; --teal: #6fb5a6; --tealD: #3f8f80; --navy: #23404a;
-    --hudSh: 0 3px 10px rgba(20, 60, 60, .25);
-    --rb: clamp(44px, 11vw, 56px); /* taille des boutons ronds */
+    --hudSh: 0 2px 6px rgba(20, 60, 60, .18);
+    --rb: clamp(38px, 9vw, 46px); /* taille des boutons ronds */
   }
   .hud { background: var(--mint); border: 2px solid var(--teal); color: var(--navy); box-shadow: var(--hudSh); -webkit-backdrop-filter: blur(4px); backdrop-filter: blur(4px); }
   .rbtn { position: relative; width: var(--rb); height: var(--rb); border-radius: 50%; padding: 0; background: radial-gradient(circle at 50% 30%, #ffffff, #e1f7f0 70%); border: 2px solid var(--teal); box-shadow: 0 3px 0 var(--tealD), var(--hudSh); font-size: calc(var(--rb) * .48); line-height: 1; color: var(--navy); cursor: pointer; display: flex; align-items: center; justify-content: center; }
@@ -69,7 +69,7 @@
 
   /* ruban des ressources (en haut au centre) */
   #ribbonWrap { position: fixed; top: var(--sT); left: calc(var(--sL) + var(--rb) + 8px); right: var(--sR); display: flex; justify-content: center; pointer-events: none; z-index: 4; }
-  #ribbon { pointer-events: auto; display: flex; align-items: center; gap: clamp(6px, 1.6vw, 14px); max-width: 100%; overflow-x: auto; overflow-y: hidden; white-space: nowrap; border-radius: 999px; padding: 5px clamp(10px, 2.4vw, 16px); font-weight: 800; font-size: clamp(13.5px, 3.6vw, 17px); scrollbar-width: none; -webkit-overflow-scrolling: touch; }
+  #ribbon { pointer-events: auto; display: flex; align-items: center; gap: clamp(6px, 1.6vw, 14px); max-width: 100%; overflow-x: auto; overflow-y: hidden; white-space: nowrap; border-radius: 999px; padding: 3px clamp(9px, 2vw, 13px); font-weight: 800; font-size: clamp(12px, 3vw, 14.5px); scrollbar-width: none; -webkit-overflow-scrolling: touch; }
   #ribbon::-webkit-scrollbar { display: none; }
   /* téléphone : le ruban passe sur deux lignes plutôt que de cacher des ressources */
   @media (max-width: 520px) { #ribbon { flex-wrap: wrap; justify-content: center; white-space: normal; overflow: visible; border-radius: 16px; row-gap: 3px; } #ribbon #resMore { flex-wrap: wrap; flex-shrink: 1; min-width: 0; max-width: 100%; justify-content: center; row-gap: 3px; } #ribbon .ri.sep { border-left: none; padding-left: 0; } }
@@ -80,14 +80,14 @@
   #ribbon .lvl .star { position: relative; display: inline-flex; align-items: center; justify-content: center; width: 1.7em; height: 1.7em; font-size: 1em; }
   #ribbon .lvl .star::before { content: '⭐'; position: absolute; font-size: 1.6em; line-height: 1; }
   #ribbon .lvl .star b { position: relative; font-size: .72em; color: #5a3a00; text-shadow: 0 0 2px #fff8c0; }
-  .xpbar { width: clamp(42px, 12vw, 110px); height: 10px; background: #c7e6dd; border-radius: 6px; overflow: hidden; border: 1px solid var(--teal); }
+  .xpbar { width: clamp(36px, 10vw, 90px); height: 8px; background: #c7e6dd; border-radius: 6px; overflow: hidden; border: 1px solid var(--teal); }
   #xpfill { height: 100%; width: 0; background: linear-gradient(180deg, #ffe58a, #f0b52c); transition: width .3s; }
-  #xptext { font-size: 11.5px; opacity: .75; }
+  #xptext { font-size: 10.5px; opacity: .7; }
   @media (max-width: 520px) { #xptext { display: none; } }
 
   /* en haut à gauche : plein écran, sauvegarde, quête en cours */
   #corner { position: fixed; top: var(--sT); left: var(--sL); display: flex; flex-direction: column; gap: 6px; z-index: 5; }
-  #corner .rbtn { --rb: 42px; font-size: 19px; }
+  #corner .rbtn { --rb: 36px; font-size: 16px; }
   #corner button.hidden { display: none; }
   #syncBtn i { position: absolute; right: -2px; bottom: -2px; width: 13px; height: 13px; border-radius: 50%; border: 2px solid #fff; background: #8d9e98; }
   #langTag { position: absolute; right: -5px; bottom: -4px; font-size: 9px; line-height: 1.3; font-weight: 900; padding: 0 3px; border-radius: 6px; background: var(--navy); color: #fff; border: 1.5px solid #fff; }
@@ -111,29 +111,35 @@
 
   #chip { position: fixed; top: calc(var(--ribB, calc(var(--sT) + 44px)) + 6px); left: 0; right: 0; margin: 0 auto; width: max-content; background: linear-gradient(#4fae8c, #2f8a6c); color: #fff; font-weight: 800; padding: 5px 6px 5px 14px; border-radius: 999px; border: 2px solid #fff; box-shadow: var(--hudSh); display: flex; align-items: center; gap: 8px; font-size: 14px; max-width: calc(100vw - 2 * (var(--sL) + 54px)); text-shadow: 0 1px 1px #0006; z-index: 4; }
   #chip.build { background: linear-gradient(#f0a640, #d27f1c); }
+  #chip.seed { background: linear-gradient(#a07a44, #7a5528); border-color: #ffe6a8; padding-left: 6px; font-size: 14.5px; animation: seedPulse 2.4s ease-in-out infinite; cursor: pointer; }
+  #chip.seed #chipText::before { content: '🎒'; font-size: 20px; margin-right: 6px; vertical-align: -3px; }
+  @keyframes seedPulse { 50% { box-shadow: 0 0 0 4px #ffe6a888, var(--hudSh); } }
+  #driveBtn { position: fixed; left: 50%; transform: translateX(-50%); bottom: calc(var(--sB) + var(--rb) + 34px); z-index: 6; border: 2px solid #fff; background: linear-gradient(#e0703a, #b44a1a); color: #fff; font: 800 15px inherit; font-family: inherit; padding: 8px 18px; border-radius: 999px; box-shadow: var(--hudSh); cursor: pointer; text-shadow: 0 1px 1px #0006; }
+  body.driving #aim { display: none; }
   #chip button { flex-shrink: 0; border: none; background: #ffffff33; color: #fff; font-weight: 900; border-radius: 50%; width: 32px; height: 32px; font-size: 15px; cursor: pointer; }
 
-  #questTrack { position: fixed; left: var(--sL); top: max(calc(var(--sT) + 100px), calc(var(--ribB, 0px) + 8px), calc(var(--cornB, 0px) + 10px)); border-radius: 14px; padding: 7px 12px 7px 10px; font-size: 13px; font-weight: 700; line-height: 1.3; max-width: min(56vw, 300px); cursor: pointer; display: flex; gap: 8px; align-items: flex-start; z-index: 3; }
-  #questTrack .qi { flex-shrink: 0; width: 26px; height: 26px; border-radius: 50%; background: #fff; border: 2px solid var(--teal); display: flex; align-items: center; justify-content: center; font-size: 14px; }
-  #questTrack small { display: block; font-size: 10.5px; text-transform: uppercase; letter-spacing: .06em; color: var(--tealD); font-weight: 800; }
+  #questTrack { position: fixed; left: var(--sL); top: max(calc(var(--sT) + 100px), calc(var(--ribB, 0px) + 8px), calc(var(--cornB, 0px) + 10px)); border-radius: 12px; padding: 4px 10px 4px 7px; font-size: 12px; font-weight: 700; line-height: 1.25; max-width: min(50vw, 240px); cursor: pointer; display: flex; gap: 8px; align-items: flex-start; z-index: 3; }
+  #questTrack .qi { flex-shrink: 0; width: 22px; height: 22px; font-size: 12px !important; border-radius: 50%; background: #fff; border: 2px solid var(--teal); display: flex; align-items: center; justify-content: center; font-size: 14px; }
+  #questTrack small { display: block; font-size: 9px; text-transform: uppercase; letter-spacing: .06em; color: var(--tealD); font-weight: 800; }
   #questTrack .badge { top: -8px; right: -8px; }
 
   /* à droite : colonne de boutons ronds avec pastilles rouges */
-  #side { position: fixed; right: var(--sR); top: 50%; transform: translateY(-50%); display: flex; flex-direction: column; gap: clamp(12px, 1.8vh, 16px); z-index: 4; }
+  #side { position: fixed; right: var(--sR); top: 50%; transform: translateY(-50%); display: flex; flex-direction: column; gap: clamp(10px, 1.5vh, 13px); z-index: 4; }
   #side .rbtn span, #quick .rbtn span { pointer-events: none; }
   /* à gauche : raccourcis (envoyer un véhicule récolter, cueillir les pommes, aller sur une île) */
   #quick { position: fixed; left: var(--sL); top: 56%; transform: translateY(-50%); display: flex; flex-direction: column; gap: clamp(12px, 1.8vh, 16px); z-index: 4; }
-  #quick .rbtn { --rb: clamp(40px, 10vw, 48px); }
+  #quick .rbtn { --rb: clamp(34px, 8.5vw, 40px); }
+  #quick { gap: clamp(10px, 1.5vh, 13px) !important; }
   #quick .rbtn.off { filter: grayscale(.7); opacity: .6; }
   #quick .badge { top: -5px; right: -5px; }
   @media (max-height: 460px) { #quick { top: auto; transform: none; bottom: var(--sB); left: calc(var(--sL) + var(--rb) + 22px); flex-direction: row; gap: 8px; } }
-  #side .rbtn.lbl::after, #quick .rbtn.lbl::after { content: attr(data-l); position: absolute; bottom: -4px; left: 50%; transform: translateX(-50%); font-size: 9.5px; font-weight: 800; background: #fff; color: var(--navy); border: 1px solid var(--teal); border-radius: 6px; padding: 0 4px; white-space: nowrap; line-height: 1.35; }
+  #side .rbtn.lbl::after, #quick .rbtn.lbl::after { content: attr(data-l); position: absolute; bottom: -4px; left: 50%; transform: translateX(-50%); font-size: 8.5px; font-weight: 800; background: #fffe; color: var(--navy); border: 1px solid var(--teal); border-radius: 5px; padding: 0 3px; white-space: nowrap; line-height: 1.35; }
   #buildBtn.on { background: radial-gradient(circle at 50% 30%, #ffe0a8, #f0a640 75%); border-color: #c77a1a; }
   #side .badge { top: -5px; right: -5px; }
 
   /* en bas au centre : barre de boutons ronds avec leur nom en dessous */
-  .bar { position: fixed; bottom: var(--sB); left: 50%; transform: translateX(-50%); display: flex; justify-content: center; gap: clamp(6px, 2vw, 16px); padding: 0; z-index: 4; }
-  .bar button { position: relative; flex: none; width: calc(var(--rb) + 16px); min-width: 0; background: none; border: none; padding: 0; font-family: inherit; font-weight: 800; font-size: 11.5px; color: var(--navy); cursor: pointer; display: flex; flex-direction: column; align-items: center; gap: 2px; text-shadow: 0 0 3px #fff, 0 0 6px #fff; }
+  .bar { position: fixed; bottom: var(--sB); left: 50%; transform: translateX(-50%); display: flex; justify-content: center; gap: clamp(4px, 1.6vw, 12px); padding: 0; z-index: 4; }
+  .bar button { position: relative; flex: none; width: calc(var(--rb) + 12px); min-width: 0; background: none; border: none; padding: 0; font-family: inherit; font-weight: 800; font-size: 10.5px; color: var(--navy); cursor: pointer; display: flex; flex-direction: column; align-items: center; gap: 2px; text-shadow: 0 0 3px #fff, 0 0 6px #fff; }
   .bar button span { width: var(--rb); height: var(--rb); border-radius: 50%; display: flex; align-items: center; justify-content: center; font-size: calc(var(--rb) * .5); line-height: 1; text-shadow: none; background: radial-gradient(circle at 50% 30%, #ffffff, #e1f7f0 70%); border: 2px solid var(--teal); box-shadow: 0 3px 0 var(--tealD), var(--hudSh); }
   .bar button:active span { transform: translateY(2px); box-shadow: 0 1px 0 var(--tealD); }
   .bar button:disabled { opacity: .45; cursor: default; }
@@ -144,15 +150,15 @@
 
   /* en bas à gauche : le cadran du jour ; en bas à droite : petites stats */
   #dayW { position: fixed; left: var(--sL); bottom: var(--sB); display: flex; flex-direction: column; align-items: center; gap: 2px; pointer-events: none; z-index: 3; }
-  #dial { position: relative; width: calc(var(--rb) + 4px); height: calc(var(--rb) + 4px); border-radius: 50%; border: 2px solid var(--teal); box-shadow: var(--hudSh); background: conic-gradient(from -90deg, #ffe7a3 0 25%, #bfe9ff 25% 50%, #ffcf9e 50% 75%, #6d7fb8 75% 100%); }
+  #dial { position: relative; width: calc(var(--rb) - 4px); height: calc(var(--rb) - 4px); border-radius: 50%; border: 2px solid var(--teal); box-shadow: var(--hudSh); background: conic-gradient(from -90deg, #ffe7a3 0 25%, #bfe9ff 25% 50%, #ffcf9e 50% 75%, #6d7fb8 75% 100%); }
   #dial::before { content: ''; position: absolute; inset: 18%; border-radius: 50%; background: var(--mintS); box-shadow: inset 0 1px 3px #0002; }
   #dayHand { position: absolute; left: 50%; top: 50%; width: 3px; height: 40%; margin-left: -1.5px; background: var(--navy); border-radius: 2px; transform-origin: 50% 0; transform: rotate(180deg); }
   #dial::after { content: ''; position: absolute; left: 50%; top: 50%; width: 8px; height: 8px; margin: -4px; border-radius: 50%; background: var(--navy); }
-  #dayTxt { border-radius: 999px; padding: 1px 8px; font-size: 12px; font-weight: 800; }
+  #dayTxt { border-radius: 999px; padding: 0 7px; font-size: 10.5px; font-weight: 800; }
   #stats { position: fixed; right: var(--sR); bottom: var(--sB); display: flex; flex-direction: column; align-items: flex-end; gap: 4px; pointer-events: none; z-index: 3; }
-  #stats div { border-radius: 999px; padding: 1px 9px; font-size: 12.5px; font-weight: 800; white-space: nowrap; }
+  #stats div { border-radius: 999px; padding: 0 8px; font-size: 11px; font-weight: 800; white-space: nowrap; }
   /* téléphone étroit : les stats montent au-dessus de la barre */
-  @media (max-width: 400px) { :root { --rb: 46px; } #stats { bottom: calc(var(--sB) + 80px); } }
+  @media (max-width: 400px) { :root { --rb: 40px; } #stats { bottom: calc(var(--sB) + 80px); } }
   @media (max-height: 460px) { :root { --rb: 42px; } #side { gap: 12px; top: calc(var(--sT) + 52px); transform: none; } #stats { flex-direction: row; } #questTrack { top: calc(var(--sT) + 54px); left: calc(var(--sL) + 52px); } }
   #joy { position: fixed; left: max(18px, env(safe-area-inset-left)); bottom: calc(max(12px, env(safe-area-inset-bottom)) + 92px); width: 124px; height: 124px; border-radius: 50%; background: radial-gradient(circle, #ffffff33 0 40%, #23404a55 41%); border: 3px solid #ffffffaa; touch-action: none; z-index: 6; }
   #joy i { position: absolute; left: 50%; top: 50%; width: 54px; height: 54px; margin: -27px 0 0 -27px; border-radius: 50%; background: radial-gradient(circle at 50% 30%, #ffffff, #bfe9dc 75%); border: 2px solid var(--teal); box-shadow: 0 3px 8px #0005; pointer-events: none; }
@@ -161,7 +167,7 @@
   body.walking #quick .rbtn:not(#qWalk), body.walking #dayW, body.walking #stats { display: none; }
   @media (max-height: 460px) { body.walking #quick { left: auto; right: calc(var(--sL) + var(--rb) + 22px); } }
   #crossHelp { position: fixed; left: 50%; transform: translateX(-50%); bottom: calc(var(--sB) + var(--rb) + 30px); background: #23404acc; color: #fff; padding: 5px 12px; border-radius: 999px; font-size: 13.5px; pointer-events: none; white-space: nowrap; }
-  .badge { position: absolute; top: -8px; right: -6px; background: radial-gradient(circle at 35% 35%, #ff5a4a, #d4281c); color: #fff; font-style: normal; font-weight: 800; border-radius: 999px; min-width: 21px; height: 21px; padding: 0 4px; display: flex; align-items: center; justify-content: center; font-size: 12px; border: 2px solid #fff; box-shadow: 0 1px 3px #0004; animation: pop 1s infinite; }
+  .badge { position: absolute; top: -8px; right: -6px; background: radial-gradient(circle at 35% 35%, #ff5a4a, #d4281c); color: #fff; font-style: normal; font-weight: 800; border-radius: 999px; min-width: 18px; height: 18px; padding: 0 4px; display: flex; align-items: center; justify-content: center; font-size: 11px; border: 2px solid #fff; box-shadow: 0 1px 3px #0004; animation: pop 1s infinite; }
   @keyframes pop { 50% { transform: scale(1.2); } }
 
   #modal { position: fixed; inset: 0; background: rgba(15, 40, 45, .45); display: flex; align-items: center; justify-content: center; padding: max(12px, env(safe-area-inset-top)) 12px max(12px, env(safe-area-inset-bottom)); z-index: 10; }
@@ -306,6 +312,7 @@
 <!-- maison à la première personne : joystick (téléphone) ou aide clavier (ordinateur) -->
 <div id="joy" class="hidden"><i></i></div>
 <div id="aim" class="hidden"></div>
+<button id="driveBtn" class="hidden">🚪 Descendre du véhicule</button>
 <div id="crossHelp" class="hidden">⌨️ <b>Z Q S D</b> ou flèches : marcher · 🖱️ glisser : regarder · clic : un meuble</div>
 <div id="houseBar" class="bar hidden">
   <button data-act="view" id="viewBtn"><span>🗺️</span><b id="viewTxt">Plan</b></button>
@@ -1421,6 +1428,17 @@ const FERME_LANG = [
 ["Forge un trophée en or 🏆 (forge niveau 5)","Forge a gold trophy 🏆 (forge level 5)","Forja um troféu de ouro 🏆 (forja nível 5)"],
 ["Ouvre la Boutique 🛒, onglet Loisirs.","Open the Shop 🛒, Leisure tab.","Abre a Loja 🛒, separador Lazer."],
 ["Touche un atelier (forge, mine, moulin…), puis ⬆️ Améliorer.","Tap a workshop (forge, mine, mill…), then ⬆️ Upgrade.","Toca numa oficina (forja, mina, moinho…) e depois em ⬆️ Melhorar."],
+["{} {} en main — touche une parcelle vide","{} {} in hand — tap an empty plot","{} {} na mão — toca numa parcela vazia"],
+["🚪 Descendre du véhicule","🚪 Get out of the vehicle","🚪 Sair do veículo"],
+["🚜 Roule sur les parcelles vides : le tracteur sème la graine choisie.","🚜 Drive over empty plots: the tractor sows the chosen seed.","🚜 Passa pelas parcelas vazias: o trator semeia a semente escolhida."],
+["🌾 Roule sur les cultures prêtes : la moissonneuse les récolte.","🌾 Drive over ripe crops: the harvester collects them.","🌾 Passa pelas culturas prontas: a ceifeira colhe-as."],
+["🚛 Roule sur les parcelles qui ont soif : la citerne les arrose.","🚛 Drive over thirsty plots: the tanker waters them.","🚛 Passa pelas parcelas com sede: a cisterna rega-as."],
+["🐂 Roule sur les cultures prêtes : la charrette les ramasse.","🐂 Drive over ripe crops: the cart picks them up.","🐂 Passa pelas culturas prontas: a carroça apanha-as."],
+["🛻 Balade-toi sur la ferme et les îles !","🛻 Cruise around the farm and the islands!","🛻 Passeia pela quinta e pelas ilhas!"],
+["{} {} rentre tout seul au garage.","{} {} drives back to the garage by itself.","{} {} volta sozinho para a garagem."],
+["{} : descends d'abord du véhicule 🚪","{}: get out of the vehicle first 🚪","{}: sai primeiro do veículo 🚪"],
+["🌱 Choisis une graine (bouton Graines) : le tracteur la sèmera.","🌱 Pick a seed (Seeds button): the tractor will sow it.","🌱 Escolhe uma semente (botão Sementes): o trator vai semeá-la."],
+["⌨️ Z / S : avancer, reculer · Q / D : tourner · Maj : turbo · F ou Échap : descendre","⌨️ W / S: forward, back · A / D: steer · Shift: turbo · F or Esc: get out","⌨️ W / S: avançar, recuar · A / D: virar · Shift: turbo · F ou Esc: sair"],
 // ---------- langue ----------
 ["Langue", "Language", "Idioma"],
 ["({})", "({})", "({})"],
@@ -4970,6 +4988,7 @@ function clampFarmTarget(v) {
 let camFly = null;
 function flyTo(x, z) {
   if (balade.on) {
+    stopDrive(true);
     if (walkable(x, z)) { [balade.x, balade.z] = walkSpot(x, z); return; }
     stopWalk(true);
   }
@@ -5055,7 +5074,8 @@ function cropModel(id) {
 // clé d'affichage : on redessine la parcelle quand elle change (ou quand son plan de semis change)
 // (pendant qu'on pose un arroseur, une goutte montre les meilleures places : la 2e parcelle, puis toutes les 3)
 const sprHint = (i, st) => st === 'empty' && S.placing === 'arroseur' && SPR_SPOT(prow(i)) && SPR_SPOT(pcol(i));
-const plotKey = (i, st) => st + (S.plots[i].crop || '') + (st === 'empty' && CROPS[S.tplan[i]] ? '@' + S.tplan[i] : '') + (sprHint(i, st) ? '!' : '');
+const seedHint = (i, st) => st === 'empty' && !!S.seed && !!CROPS[S.seed] && !S.placing && mode === 'farm';
+const plotKey = (i, st) => st + (seedHint(i, st) ? '#' + S.seed : '') + (S.plots[i].crop || '') + (st === 'empty' && CROPS[S.tplan[i]] ? '@' + S.tplan[i] : '') + (sprHint(i, st) ? '!' : '');
 function buildPlot(i, st) {
   const g = plotGroups[i], u = g.userData, p = S.plots[i];
   u.key = plotKey(i, st);
@@ -5063,11 +5083,14 @@ function buildPlot(i, st) {
   u.head = null; u.drops = null;
   u.base.material = st === 'locked' ? lockedMat : st === 'dry' ? dryMat : st === 'grow' ? wetMat : soilMat;
   u.ridges.visible = st !== 'locked' && st !== 'sprinkler';
-  u.marker.visible = false;
+  u.marker.visible = false; u.marker.material.opacity = 1;
   if (st === 'locked') {
     setSprite(u.marker, '🔒'); u.marker.visible = true; u.marker.position.y = 0.7; u.marker.scale.set(0.6, 0.6, 1);
   } else if (sprHint(i, st)) {
     setSprite(u.marker, '💦'); u.marker.visible = true; u.marker.position.y = 1.1; u.marker.scale.set(0.9, 0.9, 1);
+  } else if (seedHint(i, st)) {
+    setSprite(u.marker, CROPS[S.seed].emoji); u.marker.visible = true; u.marker.position.y = 0.8; u.marker.scale.set(0.7, 0.7, 1);
+    u.marker.material.opacity = 0.8;
   } else if (st === 'empty' && CROPS[S.tplan[i]]) {
     // petit piquet avec un fanion de la couleur de la graine prévue par le plan du tracteur
     const col = new THREE.Color(CROP_COLORS[S.tplan[i]]).getHex();
@@ -5385,7 +5408,7 @@ VEH_ORDER.forEach(id => { if (S.vehicles[id].owned) spawnVehicle(id); });
 function snapVehiclesHome() {
   for (const id in vehObjs) {
     const o = vehObjs[id];
-    if (o.busy) continue;
+    if (o.busy || o.driven) continue;
     const [hx, hz] = homeOf(id);
     o.group.position.set(hx, 0, hz);
     o.group.rotation.y = garageObj().rot * Math.PI / 2;
@@ -5404,6 +5427,7 @@ function canUse(id) {
   const v = S.vehicles[id], o = vehObjs[id];
   if (!v.owned || !o) { toast('Tu n\'as pas encore ce véhicule.'); return false; }
   if (o.busy) { toast(`${VEHICLES[id].emoji} est déjà en route !`); return false; }
+  if (o.driven) { toast(`${VEHICLES[id].emoji} : descends d'abord du véhicule 🚪`); return false; }
   if (v.faults.length) { toast(`${VEHICLES[id].emoji} est en panne ! Répare-le au garage 🔧`); return false; }
   return true;
 }
@@ -5592,6 +5616,7 @@ function tripApples(pref) {
 function updateVehicle(id, dt) {
   const o = vehObjs[id], g = o.group, v = S.vehicles[id];
   if (o.ox) { animateOx(o, o.moved || 0, dt); o.moved = 0; }
+  if (o.driven) { o.marker.visible = false; return; } // c'est toi qui conduis
   if (o.reel) o.reel.rotation.x += dt * (o.busy ? 6 : 0);
   if (!o.busy || !(o.steps[o.si] && o.steps[o.si].to)) { // à l'arrêt : la caisse se stabilise
     const k = Math.max(0, 1 - dt * 6);
@@ -5882,7 +5907,8 @@ function updateHouseUI() {
   const walking = balade.on && mode === 'farm', inFps = (mode === 'house' && fps.view === 'fps') || walking;
   $('joy').classList.toggle('hidden', !inFps || !MOBILE);
   $('crossHelp').classList.toggle('hidden', !inFps || MOBILE);
-  $('crossHelp').innerHTML = walking ? '⌨️ <b>Z Q S D</b> : marcher · <b>Maj</b> : courir · 🖱️ glisser : regarder · clic ou <b>E</b> : agir · <b>Échap</b> : vue du ciel'
+  $('crossHelp').innerHTML = walking && balade.drive ? '⌨️ Z / S : avancer, reculer · Q / D : tourner · Maj : turbo · F ou Échap : descendre'
+    : walking ? '⌨️ <b>Z Q S D</b> : marcher · <b>Maj</b> : courir · 🖱️ glisser : regarder · clic ou <b>E</b> : agir · <b>Échap</b> : vue du ciel'
     : '⌨️ <b>Z Q S D</b> ou flèches : marcher · 🖱️ glisser : regarder · clic : un meuble';
   $('aim').classList.toggle('hidden', !walking);
   $('qWalk').classList.toggle('on', walking);
@@ -5943,6 +5969,170 @@ function walkSpot(x, z) {
   }
   return [-3, -2];
 }
+// ---------- ce qu'on tient en main en balade (change selon ce qu'on vise) ----------
+const HAND = new THREE.Group(); HAND.position.set(0.32, -0.3, -0.62); HAND.rotation.set(0.12, -0.35, 0); HAND.visible = false;
+camera.add(HAND); scene.add(camera);
+const HALF_RING = new THREE.TorusGeometry(1, 0.08, 5, 14, Math.PI);
+const handItems = {};
+const hp = (...a) => { const m = part(...a); m.castShadow = false; return m; };
+{
+  const W = 0x6b4a2a, IRON = 0x9aa3aa;
+  const label = makeSprite('🌱', 0.13); label.position.set(0, -0.01, 0.12); label.castShadow = false;
+  handItems.seed = grp(hp(G.cyl, 0xc9a46a, [0, -0.02, 0], [0.11, 0.2, 0.11]), hp(G.sph, 0xc9a46a, [0, -0.12, 0], [0.11, 0.05, 0.11]),
+    hp(G.cone, 0xb8925a, [0, 0.13, 0], [0.07, 0.1, 0.07]), hp(G.cyl, 0x7a5a2a, [0, 0.1, 0], [0.06, 0.025, 0.06]), hp(G.sph, 0xd9b77a, [0, 0.19, 0], [0.06, 0.03, 0.06]), label);
+  handItems.seed.userData.label = label;
+  handItems.arrosoir = grp(hp(G.cyl, 0x3f9e5a, [0, 0, 0], [0.08, 0.15, 0.08]), hp(G.cyl, 0x3f9e5a, [0, 0.07, -0.13], [0.013, 0.22, 0.013], [-1.0, 0, 0]),
+    hp(G.cyl, 0x2f7e46, [0, 0.13, -0.22], [0.03, 0.02, 0.03], [-1.0, 0, 0]), hp(HALF_RING, 0x2f7e46, [0, 0.07, 0.03], [0.07, 0.07, 0.07], [0, Math.PI / 2, 0]));
+  handItems.faucille = grp(hp(G.box, W, [0, -0.04, 0], [0.03, 0.15, 0.03]), hp(HALF_RING, IRON, [0.08, 0.06, 0], [0.09, 0.09, 0.06], [0, 0, 0]));
+  handItems.hache = grp(hp(G.box, W, [0, 0, 0], [0.025, 0.32, 0.025]), hp(G.box, IRON, [0.05, 0.13, 0], [0.12, 0.08, 0.02]), hp(G.box, 0xd0d6da, [0.11, 0.13, 0], [0.01, 0.09, 0.022]));
+  handItems.pioche = grp(hp(G.box, W, [0, 0, 0], [0.025, 0.32, 0.025]), hp(G.box, IRON, [0.06, 0.15, 0], [0.13, 0.03, 0.03], [0, 0, -0.25]), hp(G.box, IRON, [-0.06, 0.15, 0], [0.13, 0.03, 0.03], [0, 0, 0.25]));
+  handItems.panier = grp(hp(G.cyl, 0xb08a50, [0, 0, 0], [0.11, 0.09, 0.11]), hp(HALF_RING, 0x8a6a3a, [0, 0.04, 0], [0.11, 0.12, 0.11]),
+    hp(G.sph, 0xd9443a, [0.03, 0.05, 0.02], 0.04), hp(G.sph, 0xf2c230, [-0.04, 0.05, -0.02], 0.04));
+  handItems.seau = grp(hp(G.cyl, 0x9aa4ad, [0, 0, 0], [0.09, 0.13, 0.09]), hp(G.cyl, 0x4fb8e0, [0, 0.06, 0], [0.08, 0.01, 0.08]), hp(HALF_RING, 0x666e75, [0, 0.06, 0], [0.09, 0.1, 0.09]));
+  const key = makeSprite('🔑', 0.18); key.castShadow = false;
+  handItems.cle = grp(key);
+  for (const k in handItems) { handItems[k].visible = false; HAND.add(handItems[k]); }
+}
+const hand = { cur: null, pop: 1, swing: 0, pickT: 0 };
+// que vise-t-on (au centre de l'écran, à moins de 7 m) ? → l'outil qui va avec
+function handPick() {
+  setRay(innerWidth / 2, innerHeight / 2);
+  for (const h of ray.intersectObjects(farmClick, true)) {
+    if (h.distance > 7) break;
+    let o = h.object, vis = true;
+    for (let q = o; q; q = q.parent) if (!q.visible) { vis = false; break; }
+    if (!vis) continue;
+    while (o && !o.userData.kind) o = o.parent;
+    if (!o) continue;
+    const u = o.userData;
+    if (u.kind === 'plot') { const st = plotStatus(S.plots[u.i]); return st === 'empty' ? 'seed' : st === 'dry' ? 'arrosoir' : st === 'ready' ? 'faucille' : null; }
+    if (u.kind === 'zone') { if (u.zone === 'pond') return 'seau'; continue; }
+    if (u.kind === 'obj') {
+      const ob = objById(u.id), d = ob && OBJ[ob.type];
+      if (!d) return null;
+      if (ob.type === 'pommier') return 'panier';
+      if (d.tree) return null;
+      if (d.gather) return d.gather.tool || 'panier';
+      return null;
+    }
+    if (u.kind === 'animal' || u.kind === 'critter') return 'panier';
+    if (u.kind === 'vehicle') return 'cle';
+    return null;
+  }
+  return null;
+}
+function updateHand(dt) {
+  const on = balade.on && mode === 'farm' && !balade.drive;
+  HAND.visible = on;
+  if (!on) return;
+  if ((hand.pickT -= dt) <= 0) {
+    hand.pickT = 0.15;
+    let want = handPick();
+    if (!want && S.seed) want = 'seed'; // sinon on garde le sac de graines choisi
+    if (want === 'seed') setSprite(handItems.seed.userData.label, CROPS[S.seed]?.emoji || '🌱');
+    if (want !== hand.cur) { if (hand.cur) handItems[hand.cur].visible = false; hand.cur = want; hand.pop = 0; if (want) handItems[want].visible = true; }
+  }
+  hand.pop = Math.min(1, hand.pop + dt * 5);
+  hand.swing = Math.max(0, hand.swing - dt * 3.5);
+  HAND.position.y = -0.3 - (1 - hand.pop) * 0.25 + Math.sin(balade.bob) * 0.012;
+  HAND.position.x = 0.32 + Math.cos(balade.bob * 0.5) * 0.008;
+  HAND.rotation.x = 0.12 - Math.sin(hand.swing * Math.PI) * (hand.cur === 'arrosoir' || hand.cur === 'seed' ? 0.5 : 1.1);
+}
+
+// ---------- conduire un véhicule (en balade : touche-le) ----------
+const DRIVE_CAM = { tracteur: [6.5, 3.4], citerne: [7.5, 3.8], pickup: [6.5, 3.2], moissonneuse: [8.5, 4.6], charrette: [7, 3.4] };
+const DRIVE_TIP = {
+  tracteur: '🚜 Roule sur les parcelles vides : le tracteur sème la graine choisie.',
+  moissonneuse: '🌾 Roule sur les cultures prêtes : la moissonneuse les récolte.',
+  citerne: '🚛 Roule sur les parcelles qui ont soif : la citerne les arrose.',
+  charrette: '🐂 Roule sur les cultures prêtes : la charrette les ramasse.',
+  pickup: '🛻 Balade-toi sur la ferme et les îles !',
+};
+function startDrive(id) {
+  const o = vehObjs[id], v = S.vehicles[id];
+  if (!o || !balade.on) return;
+  if (o.busy) return toast(`${VEHICLES[id].emoji} est déjà en route !`);
+  if (v.faults.length) return toast(`${VEHICLES[id].emoji} est en panne ! Répare-le au garage 🔧`);
+  o.driven = true; balade.drive = id; balade.v = 0;
+  balade.x = o.group.position.x; balade.z = o.group.position.z; balade.yaw = o.group.rotation.y - Math.PI;
+  document.body.classList.add('driving'); $('driveBtn').classList.remove('hidden');
+  updateHouseUI();
+  toast(DRIVE_TIP[id]);
+}
+function stopDrive(quiet) {
+  const id = balade.drive;
+  if (!id) return;
+  const o = vehObjs[id];
+  balade.drive = null; balade.v = 0;
+  document.body.classList.remove('driving'); $('driveBtn').classList.add('hidden');
+  const [x, z] = walkSpot(balade.x, balade.z); balade.x = x; balade.z = z;
+  if (o) {
+    o.driven = false;
+    fxBurst(o.group.position.x, 0.6, o.group.position.z, { n: 10, color: 0xcdbb94, size: 0.2, up: 1.5, spread: 1.5, life: 0.8, grav: 1 });
+    const [hx, hz] = homeOf(id); o.group.position.set(hx, 0, hz); o.group.rotation.set(0, garageObj().rot * Math.PI / 2, 0);
+  }
+  updateHouseUI();
+  if (!quiet) toast(`${VEHICLES[id].emoji} ${VEHICLES[id].name} rentre tout seul au garage.`);
+}
+$('driveBtn').onclick = () => stopDrive();
+let driveWorkT = 0, seedWarnAt = 0;
+function driveWork(id, dt) {
+  if ((driveWorkT -= dt) > 0) return;
+  driveWorkT = 0.1;
+  if (id === 'pickup') return;
+  for (let i = 0; i < plotGroups.length; i++) {
+    const g = plotGroups[i];
+    if (Math.abs(g.position.x - balade.x) > 1.0 || Math.abs(g.position.z - balade.z) > 1.0) continue;
+    let vis = true; for (let q = g; q; q = q.parent) if (!q.visible) { vis = false; break; }
+    if (!vis) continue;
+    const st = plotStatus(S.plots[i]);
+    if ((id === 'moissonneuse' || id === 'charrette') && st === 'ready') harvest(i);
+    else if (id === 'citerne' && st === 'dry' && S.water > 0) waterPlot(i, true) && floatText(g.position, '💧');
+    else if (id === 'tracteur' && st === 'empty') {
+      if (S.seed) plant(i, S.seed);
+      else if (now() - seedWarnAt > 5000) { seedWarnAt = now(); toast('🌱 Choisis une graine (bouton Graines) : le tracteur la sèmera.'); }
+    }
+  }
+}
+function driveMove(dt) {
+  const id = balade.drive, o = vehObjs[id];
+  if (!o) { stopDrive(true); return; }
+  let f = 0, s = 0;
+  if (keys.has('arrowup') || keys.has('z') || keys.has('w')) f += 1;
+  if (keys.has('arrowdown') || keys.has('s')) f -= 1;
+  if (keys.has('arrowleft') || keys.has('q') || keys.has('a')) s -= 1;
+  if (keys.has('arrowright') || keys.has('d')) s += 1;
+  f += -joy.y; s += joy.x;
+  f = clamp(f, -1, 1); s = clamp(s, -1, 1);
+  const max = (vehSpeed(id) + 3) * (keys.has('shift') ? 1.5 : 1);
+  const tgt = f > 0.05 ? max * f : f < -0.05 ? 3.5 * f : 0;
+  balade.v = (balade.v || 0) + (tgt - (balade.v || 0)) * Math.min(1, dt * (tgt ? 1.8 : 3));
+  if (Math.abs(balade.v) > 0.1) balade.yaw -= s * dt * 1.7 * Math.sign(balade.v) * Math.min(1, Math.abs(balade.v) / 3);
+  const step = balade.v * dt, nx = balade.x - Math.sin(balade.yaw) * step, nz = balade.z - Math.cos(balade.yaw) * step, ob = walkObstacles();
+  let moved = false;
+  if (walkFree(balade.x, balade.z, nx, balade.z, ob)) { balade.x = nx; moved = true; }
+  if (walkFree(balade.x, balade.z, balade.x, nz, ob)) { balade.z = nz; moved = true; }
+  if (!moved && Math.abs(balade.v) > 0.5) balade.v *= 0.3; // on cogne : on s'arrête
+  const g = o.group;
+  g.position.set(balade.x, 0, balade.z);
+  g.rotation.y = balade.yaw + Math.PI;
+  o.wheels.forEach(w => { w.rotation.x += step / 0.45; });
+  o.moved = Math.abs(step);
+  if (o.reel) o.reel.rotation.x += dt * Math.abs(balade.v) * 1.2;
+  o.bp = (o.bp || 0) + Math.abs(step) * 4.5;
+  g.rotation.x = Math.sin(o.bp) * 0.014; g.rotation.z = -s * Math.min(1, Math.abs(balade.v) / 6) * 0.05;
+  if (Math.abs(balade.v) > 1 && (o.dustT = (o.dustT || 0) - dt) <= 0) {
+    o.dustT = 0.12;
+    fxBurst(balade.x + Math.sin(balade.yaw) * 1.4, 0.1, balade.z + Math.cos(balade.yaw) * 1.4, { n: 1, color: 0xcdbb94, size: 0.13, up: 0.5, spread: 0.35, life: 1, grav: -0.15, grow: 1.8 });
+  }
+  driveWork(id, dt);
+}
+function driveCamera() {
+  const sy = Math.sin(balade.yaw), cy = Math.cos(balade.yaw), [back, up] = DRIVE_CAM[balade.drive] || [7, 3.5];
+  camera.position.set(balade.x + sy * back, up, balade.z + cy * back);
+  camera.lookAt(balade.x - sy * 3, 1.3, balade.z - cy * 3);
+  camFarm.target.set(balade.x, 0, balade.z);
+}
 function startWalk(at) {
   if (mode !== 'farm') return;
   if (moving) cancelMove();
@@ -5959,6 +6149,7 @@ function startWalk(at) {
 }
 function stopWalk(quiet) {
   if (!balade.on) return;
+  stopDrive(true);
   balade.on = false;
   joy.x = joy.y = 0; keys.clear();
   // la vue du ciel revient au-dessus de l'endroit où l'on s'est promené, tournée dans le même sens
@@ -5970,6 +6161,7 @@ function stopWalk(quiet) {
 }
 const toggleWalk = () => balade.on ? stopWalk() : startWalk();
 function walkMove(dt) {
+  if (balade.drive) return driveMove(dt);
   let f = 0, s = 0;
   if (keys.has('arrowup') || keys.has('z') || keys.has('w')) f += 1;
   if (keys.has('arrowdown') || keys.has('s')) f -= 1;
@@ -5987,6 +6179,7 @@ function walkMove(dt) {
   balade.bob += dt * 9 * Math.min(1, n);
 }
 function walkCamera() {
+  if (balade.drive) return driveCamera();
   camera.position.set(balade.x, WALK_EYE + Math.sin(balade.bob) * 0.04, balade.z);
   camera.rotation.set(balade.pitch, balade.yaw, 0, 'YXZ');
   camFarm.target.set(balade.x, 0, balade.z); // l'ombre du soleil et le reste suivent le joueur
@@ -6117,9 +6310,10 @@ function updateHUD() {
   else if (mode === 'farm' && moving) { chip = `✋ ${moving.drag ? 'Lâche à l\'endroit voulu' : 'Touche l\'endroit où poser'} : ${moving.zone ? ZONES[moving.zone].name : OBJ[moving.type].name}`; build = true; }
   else if (mode === 'farm' && buildMode) { chip = selected ? '🏗️ Glisse-le, ou choisis une action en bas' : '🏗️ Glisse ce que tu veux déplacer'; build = true; }
   else if (mode === 'farm' && S.placing === 'arroseur') chip = '💦 Touche une parcelle vide pour l\'arroseur';
-  else if (mode === 'farm' && S.seed) chip = `${CROPS[S.seed].emoji} ${CROPS[S.seed].name} en main`;
+  else if (mode === 'farm' && S.seed) chip = `${CROPS[S.seed].emoji} ${CROPS[S.seed].name} en main — touche une parcelle vide`;
   $('chip').classList.toggle('hidden', !chip);
   $('chip').classList.toggle('build', build);
+  $('chip').classList.toggle('seed', !build && mode === 'farm' && !!S.seed && !S.placing && !moving && !buildMode);
   $('chipRot').classList.toggle('hidden', !(mode === 'farm' && moving && !moving.zone));
   setCoinText($('chipText'), chip);
   $('buildBtn').classList.toggle('hidden', mode !== 'farm' || buildMode);
@@ -6212,6 +6406,8 @@ $('chipClear').onclick = () => {
   changed();
 };
 $('chipRot').onclick = () => rotateGhost();
+// toucher le sac de graines : changer de graine
+$('chipText').onclick = () => { if ($('chip').classList.contains('seed')) openSeeds(null); };
 $('questTrack').onclick = openQuests;
 $('buildBtn').onclick = toggleBuild;
 
@@ -7982,7 +8178,8 @@ addEventListener('keydown', e => {
   const k = e.key.toLowerCase();
   if (moving && k === 'r') { rotateGhost(); return; }
   if (buildMode && !moving && k === 'r' && selObj()) { edRot(); return; }
-  if (k === 'escape') { if (moving) { cancelMove(); changed(); } else if (buildMode) { edDone(); } else if (balade.on) stopWalk(); return; }
+  if (k === 'escape') { if (moving) { cancelMove(); changed(); } else if (buildMode) { edDone(); } else if (balade.drive) stopDrive(); else if (balade.on) stopWalk(); return; }
+  if (k === 'f' && balade.drive) { stopDrive(); return; }
   if (balade.on && mode === 'farm' && (k === 'e' || k === ' ')) { e.preventDefault(); safe('tap', () => tap(innerWidth / 2, innerHeight / 2)); return; }
   keys.add(k);
 });
@@ -8001,6 +8198,7 @@ function keyboardCam(dt) {
 }
 
 function tap(x, y) {
+  if (balade.on) hand.swing = 1;
   setRay(x, y);
   if (mode === 'house') {
     if (housePlacing) {
@@ -8045,12 +8243,13 @@ function tap(x, y) {
   }
   for (const o of hits) {
     const u = o.userData;
+    if (u.kind === 'vehicle' && balade.drive === u.id) continue; // celui qu'on conduit
     if (u.kind === 'obj') return objTap(objById(u.id));
     if (u.kind === 'zone') { if (u.zone === 'pond') return pondTap(pts.get(o)); continue; } // la mare donne de l'eau ; le sol de l'enclos : on regarde derrière
     if (u.kind === 'plot') plotTap(u.i);
     else if (u.kind === 'critter') critterTap(u.which);
     else if (u.kind === 'animal') animalTap(u.obj);
-    else if (u.kind === 'vehicle') openGarage();
+    else if (u.kind === 'vehicle') { if (balade.on && !balade.drive) startDrive(u.id); else openGarage(); }
     else if (u.kind === 'trough') toast(`🥣 Mangeoire : ${S.trough}/${TROUGH_MAX}. Le pick-up la remplit (Garage).`);
     else if (u.kind === 'island') islandTap(u.isle);
     return;
@@ -8248,6 +8447,7 @@ function updatePlots(dt) {
       u.visual.rotation.x = Math.cos(t * 1.3 + g.position.x * 0.2) * 0.03;
     } else if (u.visual.rotation.z) u.visual.rotation.set(0, 0, 0);
     if (st === 'ready' || st === 'dry') u.marker.position.y = (st === 'dry' ? 1.2 : 1.7) + Math.sin(t * 3 + i) * 0.15;
+    else if (st === 'empty' && u.marker.visible && S.seed) u.marker.position.y = 0.8 + Math.sin(t * 2.5 + i * 0.7) * 0.12;
     if (st === 'sprinkler' && u.head) {
       const active = (u.sprayUntil || 0) > pnow;
       u.head.rotation.y += dt * (active ? 8 : 0.5);
@@ -8883,8 +9083,8 @@ function updateButterflies(dt) {
 // =================================================================
 const clock = new THREE.Clock();
 let t = 0;
-renderer.setAnimationLoop(() => {
-  const dt = Math.min(clock.getDelta(), 0.1); // reste fluide même sur un PC lent
+function frame(step) {
+  const dt = step || Math.min(clock.getDelta(), 0.1); // reste fluide même sur un PC lent
   t += dt;
   // chaque partie est protégée : une erreur ne fige plus le jeu
   safe('keys', () => keyboardCam(dt));
@@ -8901,11 +9101,13 @@ renderer.setAnimationLoop(() => {
   safe('butterflies', () => updateButterflies(dt));
   safe('bridges', () => updateBridges(dt));
   safe('fx', () => updateFx(dt));
+  safe('hand', () => updateHand(dt));
   safe('birds', () => updateBirds(dt));
   safe('fish', () => updateFish(dt));
   fires.forEach((f, k) => { f.scale.set(0.2 + Math.sin(t * 13 + k) * 0.03, 0.4 + Math.sin(t * 9 + k) * 0.08, 0.2); });
   renderer.render(scene, camera);
-});
+}
+renderer.setAnimationLoop(() => frame());
 
 function funTick() {
   const rides = S.objects.filter(o => OBJ[o.type]?.fun);
@@ -8937,7 +9139,7 @@ setInterval(tick, 1000);
 tick();
 
 // pour déboguer dans la console
-window.ferme = { cleanSave, migrate, stashFarm, stashOf, switchFarmTo, askNewAccount, addXp, chapterDone, fps, balade, startWalk, stopWalk, walkable, room, zoneFits, edRot, edMove, edDel, startZoneMove, getMoving: () => moving, select: s => select(s),
+window.ferme = { frame, startDrive, stopDrive, handPick, hand, cleanSave, migrate, stashFarm, stashOf, switchFarmTo, askNewAccount, addXp, chapterDone, fps, balade, startWalk, stopWalk, walkable, room, zoneFits, edRot, edMove, edDel, startZoneMove, getMoving: () => moving, select: s => select(s),
   get S() { return S; }, camFarm, isleViews, scene, vehObjs, objMeshes, animalObjs, findPath,
   enterHouse, exitHouse, tripTractor, openTractorPlan, tripFeed, tripHarvester, tripWater, openAtelier, animalTap,
   toggleBuild, objMenu, startMove, startNewPlacement, moveGhostTo, commitMove, cancelMove, gather, rotateObj,
