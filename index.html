@@ -255,6 +255,13 @@
 
   .float { position: fixed; transform: translate(-50%, -50%); font-weight: 900; font-size: 19px; color: #fbf1d8; text-shadow: 0 2px 0 #3a2410, 0 0 6px #3a2410; pointer-events: none; animation: rise 1.4s cubic-bezier(.2, .7, .3, 1) forwards; white-space: nowrap; z-index: 3; }
   @keyframes rise { 0% { transform: translate(-50%, -30%) scale(.5); opacity: 0; } 14% { transform: translate(-50%, -60%) scale(1.18); opacity: 1; } 26% { transform: translate(-50%, -70%) scale(1); } 70% { opacity: 1; } 100% { transform: translate(-50%, -190%) scale(.95); opacity: 0; } }
+  /* calendrier */
+  .calGrid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 5px; margin: 6px 0 10px; }
+  .calM { border-radius: 10px; padding: 5px 3px; text-align: center; font-size: 11px; line-height: 1.25; border: 2px solid transparent; }
+  .calM b { display: block; font-size: 11px; overflow: hidden; text-overflow: ellipsis; }
+  .calM span { font-size: 15px; }
+  .calM.now { border-color: var(--navy); }
+  #dayW { pointer-events: auto; cursor: pointer; }
 </style>
 </head>
 <body>
@@ -288,6 +295,7 @@
 <div id="quick">
   <button id="qHarv" class="rbtn lbl" data-act="qHarvest" data-l="Récolte" title="Envoyer un véhicule récolter les cultures prêtes"><span>🧺</span><i id="qHarvN" class="badge hidden">0</i></button>
   <button id="qApple" class="rbtn lbl hidden" data-act="qApples" data-l="Pommes" title="Envoyer un véhicule cueillir les pommes"><span>🍎</span><i id="qAppleN" class="badge hidden">0</i></button>
+  <button id="qEvent" class="rbtn lbl hidden" data-act="event" data-l="Fête" title="La fête du moment : surprises et boutique"><span>🎉</span><i id="qEventN" class="badge hidden">0</i></button>
   <button id="qIsles" class="rbtn lbl" data-act="isles" data-l="Îles" title="Aller sur une île"><span>🧭</span></button>
   <button id="qWalk" class="rbtn lbl" data-act="walk" data-l="Balade" title="Se promener sur la ferme (vue à la première personne)"><span>🚶</span></button>
 </div>
@@ -1439,6 +1447,92 @@ const FERME_LANG = [
 ["{} : descends d'abord du véhicule 🚪","{}: get out of the vehicle first 🚪","{}: sai primeiro do veículo 🚪"],
 ["🌱 Choisis une graine (bouton Graines) : le tracteur la sèmera.","🌱 Pick a seed (Seeds button): the tractor will sow it.","🌱 Escolhe uma semente (botão Sementes): o trator vai semeá-la."],
 ["⌨️ Z / S : avancer, reculer · Q / D : tourner · Maj : turbo · F ou Échap : descendre","⌨️ W / S: forward, back · A / D: steer · Shift: turbo · F or Esc: get out","⌨️ W / S: avançar, recuar · A / D: virar · Shift: turbo · F ou Esc: sair"],
+["Printemps","Spring","Primavera"],
+["Été","Summer","Verão"],
+["Automne","Autumn","Outono"],
+["Hiver","Winter","Inverno"],
+["Tout pousse 10 % plus vite et les pétales volent au vent.","Everything grows 10% faster and petals fly in the wind.","Tudo cresce 10 % mais depressa e as pétalas voam ao vento."],
+["Fraises, tomates et maïs poussent 25 % plus vite.","Strawberries, tomatoes and corn grow 25% faster.","Morangos, tomates e milho crescem 25 % mais depressa."],
+["Citrouilles et carottes poussent 25 % plus vite. Les feuilles tombent.","Pumpkins and carrots grow 25% faster. The leaves are falling.","Abóboras e cenouras crescem 25 % mais depressa. As folhas caem."],
+["Il neige ! Les cultures des champs poussent 50 % moins vite. La serre 🪴 produit toute l'année.","It's snowing! Field crops grow 50% slower. The greenhouse 🪴 produces all year round.","Está a nevar! As culturas dos campos crescem 50 % mais devagar. A estufa 🪴 produz todo o ano."],
+["Saint-Valentin","Valentine's Day","Dia dos Namorados"],
+["Valentin","Valentine","Namorados"],
+["Pâques","Easter","Páscoa"],
+["Fête de la plage","Beach party","Festa da praia"],
+["Plage","Beach","Praia"],
+["Halloween","Halloween","Halloween"],
+["Noël","Christmas","Natal"],
+["Fête","Party","Festa"],
+["Ballon cœur","Heart balloon","Balão coração"],
+["Œuf caché","Hidden egg","Ovo escondido"],
+["Château de sable","Sandcastle","Castelo de areia"],
+["Citrouille-lanterne","Jack-o'-lantern","Abóbora-lanterna"],
+["Bonhomme de neige","Snowman","Boneco de neve"],
+["💝 Des ballons cœurs se posent sur la ferme. Touche-les (ou roule dessus) pour gagner des lettres d'amour 💌, puis échange-les contre des nounours et des décorations !","💝 Heart balloons land on the farm. Tap them (or drive over them) to win love letters 💌, then trade them for teddy bears and decorations!","💝 Balões de coração pousam na quinta. Toca neles (ou passa por cima) para ganhar cartas de amor 💌 e troca-as por ursinhos e decorações!"],
+["🐣 Des œufs sont cachés partout sur la ferme. Touche-les (ou roule dessus) pour gagner des chocolats 🍫, puis échange-les contre des lapins en peluche et des décorations !","🐣 Eggs are hidden all over the farm. Tap them (or drive over them) to win chocolates 🍫, then trade them for plush bunnies and decorations!","🐣 Há ovos escondidos por toda a quinta. Toca neles (ou passa por cima) para ganhar chocolates 🍫 e troca-os por coelhos de peluche e decorações!"],
+["🏖️ Des châteaux de sable apparaissent sur la ferme. Touche-les (ou roule dessus) pour gagner des coquillages 🐚, puis échange-les contre des nounours et des décorations d'été !","🏖️ Sandcastles appear on the farm. Tap them (or drive over them) to win seashells 🐚, then trade them for teddy bears and summer decorations!","🏖️ Aparecem castelos de areia na quinta. Toca neles (ou passa por cima) para ganhar conchas 🐚 e troca-as por ursinhos e decorações de verão!"],
+["🎃 Des citrouilles-lanternes s'allument sur la ferme. Touche-les (ou roule dessus) pour gagner des bonbons 🍬, puis échange-les contre des nounours et des décorations qui font peur !","🎃 Jack-o'-lanterns light up on the farm. Tap them (or drive over them) to win candy 🍬, then trade it for teddy bears and spooky decorations!","🎃 Abóboras-lanterna acendem-se na quinta. Toca nelas (ou passa por cima) para ganhar rebuçados 🍬 e troca-os por ursinhos e decorações assustadoras!"],
+["⛄ Des bonhommes de neige apparaissent sur la ferme. Touche-les (ou roule dessus) pour gagner des cadeaux 🎁, puis échange-les contre des nounours et des décorations de Noël !","⛄ Snowmen appear on the farm. Tap them (or drive over them) to win presents 🎁, then trade them for teddy bears and Christmas decorations!","⛄ Aparecem bonecos de neve na quinta. Toca neles (ou passa por cima) para ganhar presentes 🎁 e troca-os por ursinhos e decorações de Natal!"],
+["Janvier","January","Janeiro"],["Février","February","Fevereiro"],["Mars","March","Março"],["Avril","April","Abril"],["Mai","May","Maio"],["Juin","June","Junho"],
+["Juillet","July","Julho"],["Août","August","Agosto"],["Septembre","September","Setembro"],["Octobre","October","Outubro"],["Novembre","November","Novembro"],["Décembre","December","Dezembro"],
+["janvier","January","janeiro"],["février","February","fevereiro"],["mars","March","março"],["avril","April","abril"],["mai","May","maio"],["juin","June","junho"],
+["juillet","July","julho"],["août","August","agosto"],["septembre","September","setembro"],["octobre","October","outubro"],["novembre","November","novembro"],["décembre","December","dezembro"],
+["Du {} au {}","From {} to {}","De {} a {}"],
+["🟢 En cours : encore {} jour(s)","🟢 On now: {} day(s) left","🟢 A decorrer: faltam {} dia(s)"],
+["⏳ Dans {} jour(s)","⏳ In {} day(s)","⏳ Daqui a {} dia(s)"],
+["encore {} jour(s)","{} day(s) left","faltam {} dia(s)"],
+["Calendrier","Calendar","Calendário"],
+["Les saisons et les fêtes de l'année.","The seasons and the year's festivals.","As estações e as festas do ano."],
+["📅 Voir","📅 View","📅 Ver"],
+["🛍️ Voir","🛍️ View","🛍️ Ver"],
+["🗓️ L'année à la ferme","🗓️ The year on the farm","🗓️ O ano na quinta"],
+["🎉 Les fêtes","🎉 Festivals","🎉 As festas"],
+["🌦️ Les saisons","🌦️ The seasons","🌦️ As estações"],
+["C'est la fête en ce moment !","There's a festival on right now!","Há festa neste momento!"],
+["🪴 La serre (Boutique → Bâtiments) fait pousser des fruits et légumes toute l'année, même en hiver.","🪴 The greenhouse (Shop → Buildings) grows fruit and vegetables all year round, even in winter.","🪴 A estufa (Loja → Edifícios) faz crescer fruta e legumes todo o ano, mesmo no inverno."],
+["Sur la ferme en ce moment : {}","On the farm right now: {}","Na quinta neste momento: {}"],
+["Une nouvelle surprise toutes les 75 secondes environ (9 chances sur 10). Parfois, un jackpot de 10 !","A new surprise about every 75 seconds (9 chances out of 10). Sometimes a jackpot of 10!","Uma nova surpresa a cada 75 segundos mais ou menos (9 hipóteses em 10). Às vezes, um jackpot de 10!"],
+["🔎 Trouver","🔎 Find","🔎 Encontrar"],
+["🛍️ Boutique de la fête","🛍️ Festival shop","🛍️ Loja da festa"],
+["📅 Calendrier","📅 Calendar","📅 Calendário"],
+["🎉 Jackpot ! {} cachait {} !","🎉 Jackpot! The {} was hiding {}!","🎉 Jackpot! {} escondia {}!"],
+["Échange tes {} dans la boutique de la fête (bouton {} à gauche) !","Trade your {} in the festival shop ({} button on the left)!","Troca os teus {} na loja da festa (botão {} à esquerda)!"],
+["C'est la fête : {} ! Touche le bouton {} à gauche.","It's festival time: {}! Tap the {} button on the left.","É dia de festa: {}! Toca no botão {} à esquerda."],
+["La plus proche est à {} m.","The nearest one is {} m away.","A mais próxima está a {} m."],
+["S'échange dans la boutique de la fête 🎉","Trade it in the festival shop 🎉","Troca-se na loja da festa 🎉"],
+["La fête du moment : surprises et boutique","The current festival: surprises and shop","A festa do momento: surpresas e loja"],
+["Cadeaux","Presents","Presentes"],["Bonbons","Candy","Rebuçados"],["Chocolats","Chocolates","Chocolates"],["Coquillages","Seashells","Conchas"],["Lettres d'amour","Love letters","Cartas de amor"],
+["cadeaux","presents","presentes"],["bonbons","candy","rebuçados"],["chocolats","chocolates","chocolates"],["coquillages","seashells","conchas"],["lettres d'amour","love letters","cartas de amor"],
+["Poivrons","Peppers","Pimentos"],["Concombres","Cucumbers","Pepinos"],["Melon","Melon","Melão"],["Bouquet de fleurs","Bouquet of flowers","Ramo de flores"],["Ananas","Pineapple","Ananás"],
+["Serre","Greenhouse","Estufa"],
+["Sous le verre il fait toujours chaud : le jardinier fait pousser tomates, fraises, poivrons, concombres, melons et ananas toute l'année, même en hiver ❄️.","It's always warm under the glass: the gardener grows tomatoes, strawberries, peppers, cucumbers, melons and pineapples all year round, even in winter ❄️.","Debaixo do vidro está sempre calor: o jardineiro cultiva tomates, morangos, pimentos, pepinos, melões e ananases todo o ano, mesmo no inverno ❄️."],
+["🪴 Le jardinier fait pousser","🪴 The gardener is growing","🪴 O jardineiro está a cultivar"],
+["🪴 Sous le verre il fait chaud toute l'année : le jardinier arrose (eau du réservoir 💧) et fait pousser fruits et légumes, même en hiver ❄️.","🪴 It's warm under the glass all year: the gardener waters (water from the tank 💧) and grows fruit and vegetables, even in winter ❄️.","🪴 Debaixo do vidro está calor todo o ano: o jardineiro rega (água do reservatório 💧) e cultiva fruta e legumes, mesmo no inverno ❄️."],
+["🪴 Le jardinier s'installe dans la serre ! Touche-la pour faire pousser fruits et légumes toute l'année.","🪴 The gardener moves into the greenhouse! Tap it to grow fruit and vegetables all year round.","🪴 O jardineiro instala-se na estufa! Toca nela para cultivar fruta e legumes todo o ano."],
+["Moto","Motorbike","Mota"],
+["Pour le plaisir : fais le tour de la ferme à toute vitesse !","Just for fun: race around the farm at full speed!","Só por diversão: dá a volta à quinta a toda a velocidade!"],
+["🏍️ Faire un tour","🏍️ Go for a ride","🏍️ Dar uma volta"],
+["🏍️ Vroum ! Maj pour le turbo. Roule sur les surprises des fêtes pour les ramasser !","🏍️ Vroom! Shift for turbo. Drive over festival surprises to pick them up!","🏍️ Vrum! Shift para o turbo. Passa por cima das surpresas das festas para as apanhar!"],
+["{} est au garage ! En balade 🚶, touche-la pour monter dessus.","{} is in the garage! On a walk 🚶, tap it to hop on.","{} está na garagem! A passear 🚶, toca nela para subir."],
+["Sors d'abord de la maison.","Leave the house first.","Sai primeiro de casa."],
+["Il te faut {} 🪙.","You need {} 🪙.","Precisas de {} 🪙."],
+["Nounours de Noël","Christmas teddy","Ursinho de Natal"],["Un gros nounours avec son bonnet et son écharpe.","A big teddy bear with its hat and scarf.","Um ursinho grande com gorro e cachecol."],
+["Sapin de Noël","Christmas tree","Árvore de Natal"],["Des boules qui brillent, une étoile et des cadeaux au pied.","Shiny baubles, a star and presents underneath.","Bolas a brilhar, uma estrela e presentes ao pé."],
+["Il ne fond jamais, même en été !","It never melts, not even in summer!","Nunca derrete, nem no verão!"],
+["Traîneau","Sleigh","Trenó"],["Le traîneau rempli de cadeaux.","The sleigh full of presents.","O trenó cheio de presentes."],
+["Nounours sorcier","Witch teddy","Ursinho bruxo"],["Un nounours avec un chapeau de sorcière.","A teddy bear with a witch's hat.","Um ursinho com chapéu de bruxa."],
+["Citrouille géante","Giant pumpkin","Abóbora gigante"],["Une énorme citrouille-lanterne qui scintille.","A huge flickering jack-o'-lantern.","Uma enorme abóbora-lanterna a cintilar."],
+["Fantôme","Ghost","Fantasma"],["Un petit fantôme qui flotte. Bouh !","A little floating ghost. Boo!","Um pequeno fantasma a flutuar. Bu!"],
+["Chaudron de sorcière","Witch's cauldron","Caldeirão de bruxa"],["Une potion verte qui bouillonne sur le feu.","A green potion bubbling over the fire.","Uma poção verde a borbulhar ao lume."],
+["Lapin en peluche","Plush bunny","Coelho de peluche"],["Un grand lapin tout doux.","A big, soft bunny.","Um coelho grande e fofinho."],
+["Œuf géant","Giant egg","Ovo gigante"],["Un œuf de Pâques décoré, grand comme toi.","A decorated Easter egg as big as you.","Um ovo da Páscoa decorado, do teu tamanho."],
+["Panier d'œufs","Egg basket","Cesto de ovos"],["Un panier plein d'œufs colorés.","A basket full of coloured eggs.","Um cesto cheio de ovos coloridos."],
+["Nounours à la plage","Beach teddy","Ursinho na praia"],["Avec ses lunettes de soleil et sa bouée.","With its sunglasses and rubber ring.","Com óculos de sol e boia."],
+["Palmier","Palm tree","Palmeira"],["Un air de vacances, avec des noix de coco.","A holiday feeling, with coconuts.","Ar de férias, com cocos."],
+["Bouée","Rubber ring","Boia"],["Une bouée rouge et blanche.","A red and white rubber ring.","Uma boia vermelha e branca."],
+["Nounours câlin","Cuddly teddy","Ursinho fofinho"],["Un nounours rose qui tient un cœur.","A pink teddy bear holding a heart.","Um ursinho cor-de-rosa que segura um coração."],
+["Arche de cœurs","Heart arch","Arco de corações"],["Une arche couverte de cœurs.","An arch covered in hearts.","Um arco coberto de corações."],
+["Massif en cœur","Heart flower bed","Canteiro em coração"],["Des fleurs plantées en forme de cœur.","Flowers planted in a heart shape.","Flores plantadas em forma de coração."],
 // ---------- langue ----------
 ["Langue", "Language", "Idioma"],
 ["({})", "({})", "({})"],
@@ -1693,6 +1787,18 @@ const PRODUCTS = {
   milkshake:   { name: 'Milk-shake',          emoji: '🥤', value: 360,  xp: 18 },
   couverture:  { name: 'Couverture en laine', emoji: '🧶', value: 850,  xp: 42 },
   tuile:       { name: 'Tuiles',              emoji: '🟧', value: 22,   xp: 3 },
+  // serre
+  poivron:     { name: 'Poivrons',            emoji: '🫑', value: 18,   xp: 3 },
+  concombre:   { name: 'Concombres',          emoji: '🥒', value: 14,   xp: 2 },
+  melon:       { name: 'Melon',               emoji: '🍈', value: 70,   xp: 6 },
+  fleurs:      { name: 'Bouquet de fleurs',   emoji: '💐', value: 120,  xp: 9 },
+  ananas:      { name: 'Ananas',              emoji: '🍍', value: 150,  xp: 12 },
+  // ce qu'on ramasse pendant les fêtes (ça ne se vend pas : ça s'échange dans la boutique de la fête)
+  cadeau:      { name: 'Cadeaux',             emoji: '🎁', value: 0, xp: 0, ev: true },
+  bonbon:      { name: 'Bonbons',             emoji: '🍬', value: 0, xp: 0, ev: true },
+  chocolat:    { name: 'Chocolats',           emoji: '🍫', value: 0, xp: 0, ev: true },
+  coquillage:  { name: 'Coquillages',         emoji: '🐚', value: 0, xp: 0, ev: true },
+  lettre:      { name: 'Lettres d\'amour',    emoji: '💌', value: 0, xp: 0, ev: true },
 };
 const item = id => CROPS[id] || PRODUCTS[id];
 
@@ -1760,12 +1866,22 @@ const RECIPES = {
     { id: 'pot',    in: { argile: 3, charbon: 1 }, time: 75, level: 5 },
     { id: 'tuile',  in: { argile: 2, charbon: 1 }, qty: 3, time: 60, level: 6, blvl: 4 },
   ],
+  // Sous le verre il fait toujours chaud : fruits et légumes toute l'année, même en hiver.
+  serre: [
+    { id: 'concombre', in: { eau: 2 }, qty: 2, time: 80,  level: 4 },
+    { id: 'tomate',    in: { eau: 2 }, qty: 3, time: 90,  level: 4 },
+    { id: 'poivron',   in: { eau: 2 }, qty: 2, time: 100, level: 4 },
+    { id: 'fraise',    in: { eau: 2 }, qty: 3, time: 120, level: 4 },
+    { id: 'melon',     in: { eau: 3 }, qty: 1, time: 180, level: 5 },
+    { id: 'fleurs',    in: { eau: 1, pot: 1 }, time: 120, level: 5, need: ['briqueterie'] },
+    { id: 'ananas',    in: { eau: 4 }, qty: 1, time: 300, level: 6, blvl: 2 },
+  ],
 };
 // une recette n'est commandée par les clients que si tu peux en avoir les ingrédients (need : bâtiment ou île qu'il faut)
 const recipeReady = r => (!r.need || r.need.every(k => ISLE[k] ? !!S.islands[k] : !!objOf(k))) && (!r.blvl || lvlOf(objOf(r.home)) >= r.blvl);
 const PROD_TYPES = Object.keys(RECIPES);
 for (const [k, rs] of Object.entries(RECIPES)) rs.forEach(r => { r.home = k; });
-const CRAFTED = new Set(Object.values(RECIPES).flat().map(r => r.id));
+const CRAFTED = new Set(Object.values(RECIPES).flat().map(r => r.id).filter(id => !CROPS[id]));
 
 // Les véhicules se gagnent en terminant des quêtes (voir QUESTS : veh)
 const VEHICLES = {
@@ -1774,7 +1890,47 @@ const VEHICLES = {
   pickup:       { name: 'Pick-up',        emoji: '🛻', role: 'Apporte l\'aliment de la grange à la mangeoire', action: '🥣 Nourrir', speed: 7 },
   moissonneuse: { name: 'Moissonneuse',   emoji: '🌾', role: 'Récolte toutes les cultures prêtes', action: '✂️ Récolter', speed: 4.5 },
   charrette:    { name: 'Charrette à bœuf', emoji: '🐂', role: 'Récolte les cultures prêtes, lentement et quelques parcelles à la fois', action: '🧺 Récolter', speed: 2.6, noFaults: true },
+  moto:         { name: 'Moto',           emoji: '🏍️', role: 'Pour le plaisir : fais le tour de la ferme à toute vitesse !', action: '🏍️ Faire un tour', speed: 9, noFaults: true, price: 1500, level: 3 },
 };
+// ---------- saisons et fêtes : d'après la vraie date du téléphone ----------
+let dateShift = null; // pour tester : ferme.setDate('2026-10-31')
+const today = () => dateShift ? new Date(dateShift) : new Date();
+const SEASONS = {
+  printemps: { name: 'Printemps', emoji: '🌸', months: [2, 3, 4], tip: 'Tout pousse 10 % plus vite et les pétales volent au vent.' },
+  ete:       { name: 'Été',       emoji: '☀️', months: [5, 6, 7], boost: ['fraise', 'tomate', 'mais'], tip: 'Fraises, tomates et maïs poussent 25 % plus vite.' },
+  automne:   { name: 'Automne',   emoji: '🍂', months: [8, 9, 10], boost: ['citrouille', 'carotte'], tip: 'Citrouilles et carottes poussent 25 % plus vite. Les feuilles tombent.' },
+  hiver:     { name: 'Hiver',     emoji: '❄️', months: [11, 0, 1], tip: 'Il neige ! Les cultures des champs poussent 50 % moins vite. La serre 🪴 produit toute l\'année.' },
+};
+const SEASON_ORDER = ['printemps', 'ete', 'automne', 'hiver'];
+const SEASON_BG = { printemps: '#e3f5d8', ete: '#fff0bf', automne: '#fbdcbc', hiver: '#dfeefb' };
+const seasonOfMonth = m => SEASON_ORDER.find(k => SEASONS[k].months.includes(m));
+const season = () => seasonOfMonth(today().getMonth());
+// combien de fois plus de temps met une culture des champs à pousser, selon la saison
+function cropMul(id) {
+  const s = season();
+  if (s === 'hiver') return 1.5;
+  if (s === 'printemps') return 0.9;
+  return SEASONS[s].boost.includes(id) ? 0.75 : 1;
+}
+// les fêtes : [mois, jour] de début et de fin ; cur = ce qu'on ramasse, spawn = la surprise posée sur la ferme
+const EVENTS = {
+  valentin:  { name: 'Saint-Valentin',   short: 'Valentin',  emoji: '💝', from: [2, 7],   to: [2, 21],  cur: 'lettre',     spawn: 'coeur',    spawnName: 'Ballon cœur',
+    howto: '💝 Des ballons cœurs se posent sur la ferme. Touche-les (ou roule dessus) pour gagner des lettres d\'amour 💌, puis échange-les contre des nounours et des décorations !' },
+  paques:    { name: 'Pâques',           short: 'Pâques',    emoji: '🐣', from: [3, 22],  to: [4, 25],  cur: 'chocolat',   spawn: 'oeuf',     spawnName: 'Œuf caché',
+    howto: '🐣 Des œufs sont cachés partout sur la ferme. Touche-les (ou roule dessus) pour gagner des chocolats 🍫, puis échange-les contre des lapins en peluche et des décorations !' },
+  ete:       { name: 'Fête de la plage', short: 'Plage',     emoji: '🏖️', from: [7, 1],   to: [8, 31],  cur: 'coquillage', spawn: 'chateau',  spawnName: 'Château de sable',
+    howto: '🏖️ Des châteaux de sable apparaissent sur la ferme. Touche-les (ou roule dessus) pour gagner des coquillages 🐚, puis échange-les contre des nounours et des décorations d\'été !' },
+  halloween: { name: 'Halloween',        short: 'Halloween', emoji: '🎃', from: [10, 15], to: [11, 5],  cur: 'bonbon',     spawn: 'lanterne', spawnName: 'Citrouille-lanterne',
+    howto: '🎃 Des citrouilles-lanternes s\'allument sur la ferme. Touche-les (ou roule dessus) pour gagner des bonbons 🍬, puis échange-les contre des nounours et des décorations qui font peur !' },
+  noel:      { name: 'Noël',             short: 'Noël',      emoji: '🎄', from: [12, 1],  to: [1, 6],   cur: 'cadeau',     spawn: 'bonhomme', spawnName: 'Bonhomme de neige',
+    howto: '⛄ Des bonhommes de neige apparaissent sur la ferme. Touche-les (ou roule dessus) pour gagner des cadeaux 🎁, puis échange-les contre des nounours et des décorations de Noël !' },
+};
+const EV_ORDER = ['valentin', 'paques', 'ete', 'halloween', 'noel'];
+const EV_EVERY = 75000; // une nouvelle surprise toutes les 75 s…
+const EV_LUCK = 0.9;    // …avec 9 chances sur 10
+const EV_MAX = 6;
+const MONTHS = ['Janvier', 'Février', 'Mars', 'Avril', 'Mai', 'Juin', 'Juillet', 'Août', 'Septembre', 'Octobre', 'Novembre', 'Décembre'];
+
 const VEH_MAX = 3;
 const vehLvl = id => S.vehicles[id].lvl || 1;
 const vehSpeed = id => VEHICLES[id].speed * (1 + 0.3 * (vehLvl(id) - 1));
@@ -1792,7 +1948,7 @@ const TOOLS = {
 const TOOL_MAX = 3;
 const TOOL_UPG = { 2: { coins: 60, pierre: 6, lingotFer: 2 }, 3: { coins: 180, lingotFer: 5, lingotOr: 1 } };
 const toolLvl = id => S.tools[id] || 1;
-const VEH_ORDER = ['tracteur', 'citerne', 'pickup', 'moissonneuse', 'charrette'];
+const VEH_ORDER = ['tracteur', 'citerne', 'pickup', 'moissonneuse', 'charrette', 'moto'];
 const cartCap = () => [6, 10, 15][vehLvl('charrette') - 1]; // parcelles récoltées par voyage
 const FAULTS = {
   pneu:     { name: 'Pneu crevé',         emoji: '🛞', cost: 15 },
@@ -1874,6 +2030,25 @@ const OBJ = {
   manege:      { name: 'Manège de chevaux',   emoji: '🎠', size: [5.6, 5.6], breakable: true, price: 1500, mat: { bois: 15, lingotFer: 4 }, level: 7, shop: 'loisir', fun: 12, desc: 'Les chevaux tournent en musique. Visiteurs : +12 🪙 par minute.' },
   grandeRoue:  { name: 'Grande roue',         emoji: '🎡', size: [7.6, 3.4], breakable: true, price: 3000, mat: { lingotFer: 12 }, level: 8, shop: 'loisir', fun: 25, desc: 'On voit toute la ferme d\'en haut ! Visiteurs : +25 🪙 par minute.' },
   montagnesRusses: { name: 'Montagnes russes', emoji: '🎢', size: [11, 4.8], breakable: true, price: 6000, mat: { lingotFer: 20, brique: 20 }, level: 9, shop: 'loisir', fun: 50, desc: 'Le wagon monte, descend et fait le tour ! Visiteurs : +50 🪙 par minute.' },
+  serre:       { name: 'Serre',           emoji: '🪴', size: [5.4, 4.4], unique: true, breakable: true, price: 450, mat: { bois: 8, pierre: 10 }, level: 4, shop: 'bat', desc: 'Sous le verre il fait toujours chaud : le jardinier fait pousser tomates, fraises, poivrons, concombres, melons et ananas toute l\'année, même en hiver ❄️.' },
+  // boutiques des fêtes (on paie avec ce qu'on a ramassé pendant la fête)
+  nounoursNoel: { name: 'Nounours de Noël', emoji: '🧸', size: [1.4, 1.4], breakable: true, price: 0, mat: { cadeau: 15 }, level: 1, shop: 'event', ev: 'noel', desc: 'Un gros nounours avec son bonnet et son écharpe.' },
+  sapinNoel: { name: 'Sapin de Noël', emoji: '🎄', size: [2.4, 2.4], breakable: true, price: 0, mat: { cadeau: 25 }, level: 1, shop: 'event', ev: 'noel', desc: 'Des boules qui brillent, une étoile et des cadeaux au pied.' },
+  bonhommeDeco: { name: 'Bonhomme de neige', emoji: '⛄', size: [1.4, 1.4], breakable: true, price: 0, mat: { cadeau: 10 }, level: 1, shop: 'event', ev: 'noel', desc: 'Il ne fond jamais, même en été !' },
+  traineau: { name: 'Traîneau', emoji: '🛷', size: [1.6, 2.6], breakable: true, price: 0, mat: { cadeau: 40 }, level: 1, shop: 'event', ev: 'noel', desc: 'Le traîneau rempli de cadeaux.' },
+  nounoursHalloween: { name: 'Nounours sorcier', emoji: '🧸', size: [1.4, 1.4], breakable: true, price: 0, mat: { bonbon: 15 }, level: 1, shop: 'event', ev: 'halloween', desc: 'Un nounours avec un chapeau de sorcière.' },
+  citrouilleGeante: { name: 'Citrouille géante', emoji: '🎃', size: [2.6, 2.6], breakable: true, price: 0, mat: { bonbon: 20 }, level: 1, shop: 'event', ev: 'halloween', desc: 'Une énorme citrouille-lanterne qui scintille.' },
+  fantome: { name: 'Fantôme', emoji: '👻', size: [1.4, 1.4], breakable: true, price: 0, mat: { bonbon: 12 }, level: 1, shop: 'event', ev: 'halloween', desc: 'Un petit fantôme qui flotte. Bouh !' },
+  chaudron: { name: 'Chaudron de sorcière', emoji: '🧪', size: [1.6, 1.6], breakable: true, price: 0, mat: { bonbon: 30 }, level: 1, shop: 'event', ev: 'halloween', desc: 'Une potion verte qui bouillonne sur le feu.' },
+  lapinPeluche: { name: 'Lapin en peluche', emoji: '🐰', size: [1.4, 1.4], breakable: true, price: 0, mat: { chocolat: 15 }, level: 1, shop: 'event', ev: 'paques', desc: 'Un grand lapin tout doux.' },
+  oeufGeant: { name: 'Œuf géant', emoji: '🥚', size: [1.8, 1.8], breakable: true, price: 0, mat: { chocolat: 25 }, level: 1, shop: 'event', ev: 'paques', desc: 'Un œuf de Pâques décoré, grand comme toi.' },
+  panierOeufs: { name: 'Panier d\'œufs', emoji: '🧺', size: [1.4, 1.4], breakable: true, price: 0, mat: { chocolat: 12 }, level: 1, shop: 'event', ev: 'paques', desc: 'Un panier plein d\'œufs colorés.' },
+  nounoursPlage: { name: 'Nounours à la plage', emoji: '🧸', size: [1.4, 1.4], breakable: true, price: 0, mat: { coquillage: 15 }, level: 1, shop: 'event', ev: 'ete', desc: 'Avec ses lunettes de soleil et sa bouée.' },
+  palmier: { name: 'Palmier', emoji: '🌴', size: [2, 2], breakable: true, price: 0, mat: { coquillage: 25 }, level: 1, shop: 'event', ev: 'ete', desc: 'Un air de vacances, avec des noix de coco.' },
+  bouee: { name: 'Bouée', emoji: '🛟', size: [1.4, 1.4], breakable: true, price: 0, mat: { coquillage: 10 }, level: 1, shop: 'event', ev: 'ete', desc: 'Une bouée rouge et blanche.' },
+  nounoursCoeur: { name: 'Nounours câlin', emoji: '🧸', size: [1.4, 1.4], breakable: true, price: 0, mat: { lettre: 15 }, level: 1, shop: 'event', ev: 'valentin', desc: 'Un nounours rose qui tient un cœur.' },
+  archeCoeurs: { name: 'Arche de cœurs', emoji: '💕', size: [3.4, 0.8], breakable: true, price: 0, mat: { lettre: 30 }, level: 1, shop: 'event', ev: 'valentin', desc: 'Une arche couverte de cœurs.' },
+  fleursCoeur: { name: 'Massif en cœur', emoji: '💐', size: [2, 2], breakable: true, price: 0, mat: { lettre: 12 }, level: 1, shop: 'event', ev: 'valentin', desc: 'Des fleurs plantées en forme de cœur.' },
   enclos:     { name: 'Enclos',              emoji: '🐑', size: [8, 7], breakable: true, price: 200, mat: { bois: 6 }, level: 2, shop: 'amenag', group: 'enclos', desc: 'Un enclos de plus (6 animaux), avec mangeoire et abreuvoir, pour séparer tes animaux. Touche-le pour y mettre des animaux.' },
 };
 for (const k of PROD_TYPES) OBJ[k].lvlMax = 6; // les ateliers montent jusqu'au niveau 6
@@ -2315,6 +2490,7 @@ function defaultState() {
     prod: Object.fromEntries(PROD_TYPES.map(k => [k, { jobs: [] }])),
     layout: {}, // décalage du champ, de l'enclos et de la mare : { pen: { dx, dz }, … }
     playTime: 0, // secondes de jeu (pour le cadran « Jour N »)
+    ev: { items: [], next: 0, u: 1, got: {} }, // fêtes : surprises posées sur la ferme
   };
 }
 // nettoie une sauvegarde venue de l'extérieur : seulement des données simples, sans caractères HTML ni clés spéciales
@@ -2353,6 +2529,10 @@ function migrate(s) {
   if (!s.tplan || typeof s.tplan !== 'object') s.tplan = {};
   if (!s.islands || typeof s.islands !== 'object') s.islands = {};
   if (typeof s.playTime !== 'number' || !isFinite(s.playTime) || s.playTime < 0) s.playTime = 0;
+  if (!s.ev || typeof s.ev !== 'object' || !Array.isArray(s.ev.items)) s.ev = d.ev;
+  s.ev.items = s.ev.items.filter(e => e && Object.hasOwn(EVENTS, e.ev) && isFinite(e.x) && isFinite(e.z) && isFinite(e.u)).slice(0, EV_MAX);
+  s.ev.u = Math.max(Number(s.ev.u) || 1, ...s.ev.items.map(e => e.u + 1));
+  if (!s.ev.got || typeof s.ev.got !== 'object') s.ev.got = {};
   const empty = () => ({ unlocked: false, crop: null, plantedAt: 0, watered: false, sprinkler: false });
   if (s.plots.length === 36) {
     // très ancien champ 6×6 : il garde ses parcelles au milieu du champ d'aujourd'hui
@@ -3036,7 +3216,10 @@ function openMainMenu() {
     <div class="btns"><button class="btn grey" data-players="1">👥 Joueurs</button></div></div>`;
   const tutoRow = `<div class="mrow"><div class="ico">📖</div><div class="info"><b>Tutoriel</b><small>Revoir les explications du jeu, étape par étape.</small></div>
     <div class="btns"><button class="btn grey" data-tuto="1">📖 Revoir</button></div></div>`;
-  openModal('⚙️ Menu', plRow + fullRow + saveRow + accRow + instRow + tutoRow + langRow, async d => {
+  const calRow = `<div class="mrow"><div class="ico">📅</div><div class="info"><b>Calendrier</b><small>Les saisons et les fêtes de l'année.</small></div>
+    <div class="btns"><button class="btn grey" data-cal="1">📅 Voir</button></div></div>`;
+  openModal('⚙️ Menu', plRow + fullRow + saveRow + accRow + instRow + calRow + tutoRow + langRow, async d => {
+    if (d.cal) return openCalendar();
     if (d.tuto) { closeModal(); return runTutorial(0); }
     if (d.players) return openPlayers();
     if (d.install) return installGame();
@@ -4531,6 +4714,214 @@ const BUILD = {
   },
 };
 
+
+// ---------- fêtes : nounours, décorations, surprises ; serre ----------
+const EV_RING = new THREE.TorusGeometry(1, 0.28, 8, 22);
+const EV_ARC = new THREE.TorusGeometry(1.01, 0.29, 8, 6, Math.PI / 4);
+const EV_HALF = new THREE.TorusGeometry(1, 0.06, 6, 14, Math.PI);
+const HEART_GEO = (() => {
+  const s = new THREE.Shape();
+  s.moveTo(0, -0.5);
+  s.bezierCurveTo(-0.15, -0.35, -0.55, -0.1, -0.55, 0.15);
+  s.bezierCurveTo(-0.55, 0.45, -0.2, 0.55, 0, 0.3);
+  s.bezierCurveTo(0.2, 0.55, 0.55, 0.45, 0.55, 0.15);
+  s.bezierCurveTo(0.55, -0.1, 0.15, -0.35, 0, -0.5);
+  return new THREE.ExtrudeGeometry(s, { depth: 0.22, bevelEnabled: true, bevelThickness: 0.08, bevelSize: 0.07, bevelSegments: 3, curveSegments: 10 }).translate(0, 0, -0.11);
+})();
+// un nounours en peluche, habillé selon la fête
+function teddy(fur, acc) {
+  const light = new THREE.Color(fur).lerp(new THREE.Color(0xfff0dc), 0.45).getHex(), dk = 0x2a1a10;
+  const g = grp(
+    part(G.sph, fur, [0, 0.5, 0], [0.42, 0.48, 0.38]), part(G.sph, light, [0, 0.47, 0.25], [0.26, 0.3, 0.16]),
+    part(G.sph, fur, [0, 1.12, 0.02], 0.34), part(G.sph, light, [0, 1.05, 0.29], [0.15, 0.11, 0.1]),
+    part(G.sph, dk, [0, 1.1, 0.38], [0.055, 0.04, 0.04]), part(G.sph, dk, [-0.12, 1.2, 0.29], 0.04), part(G.sph, dk, [0.12, 1.2, 0.29], 0.04),
+    part(G.sph, fur, [-0.4, 0.62, 0.08], [0.13, 0.26, 0.13], [0, 0, 0.7]), part(G.sph, fur, [0.4, 0.62, 0.08], [0.13, 0.26, 0.13], [0, 0, -0.7]),
+    part(G.sph, fur, [-0.22, 0.13, 0.22], [0.15, 0.13, 0.24]), part(G.sph, fur, [0.22, 0.13, 0.22], [0.15, 0.13, 0.24]),
+    part(G.sph, light, [-0.22, 0.13, 0.43], [0.1, 0.09, 0.04]), part(G.sph, light, [0.22, 0.13, 0.43], [0.1, 0.09, 0.04]));
+  if (acc === 'lapin') {
+    for (const x of [-0.13, 0.13]) g.add(part(G.sph, fur, [x, 1.6, 0], [0.09, 0.32, 0.06], [0, 0, x * 1.2]), part(G.sph, 0xf2a6b8, [x, 1.6, 0.04], [0.05, 0.24, 0.03], [0, 0, x * 1.2]));
+    g.add(part(G.sph, 0xffffff, [0, 0.35, -0.38], 0.12));
+  } else g.add(part(G.sph, fur, [-0.26, 1.4, 0], [0.12, 0.12, 0.07]), part(G.sph, fur, [0.26, 1.4, 0], [0.12, 0.12, 0.07]));
+  if (acc === 'noel') g.add(part(G.cone, 0xd9302a, [0, 1.6, -0.03], [0.3, 0.42, 0.3], [-0.25, 0, 0]), part(G.cyl, 0xffffff, [0, 1.38, 0.01], [0.33, 0.08, 0.33]),
+    part(G.sph, 0xffffff, [0, 1.8, -0.1], 0.08), part(EV_RING, 0x3a8a3a, [0, 0.86, 0], [0.3, 0.3, 0.45], [Math.PI / 2, 0, 0]));
+  if (acc === 'halloween') g.add(part(G.cyl, 0x2a1f3a, [0, 1.42, 0], [0.48, 0.03, 0.48]), part(G.cone, 0x2a1f3a, [0, 1.74, -0.04], [0.26, 0.62, 0.26], [-0.15, 0, 0]),
+    part(G.cyl, 0xf08a1a, [0, 1.48, 0], [0.27, 0.06, 0.27]));
+  if (acc === 'plage') g.add(part(G.box, 0x111111, [0, 1.2, 0.31], [0.36, 0.08, 0.03]), part(G.box, 0x111111, [-0.1, 1.2, 0.32], [0.13, 0.1, 0.02]), part(G.box, 0x111111, [0.1, 1.2, 0.32], [0.13, 0.1, 0.02]),
+    part(EV_RING, 0xff6a3a, [0, 0.5, 0], [0.48, 0.48, 0.5], [Math.PI / 2, 0, 0]));
+  if (acc === 'coeur') g.add(part(HEART_GEO, 0xe8304a, [0, 0.62, 0.42], 0.42));
+  g.scale.setScalar(1.25);
+  return g;
+}
+function snowman() {
+  const W = 0xf4f8fb, K = 0x222222, but = y => Math.sqrt(Math.max(0, 0.36 * 0.36 - (y - 1.1) ** 2));
+  return grp(part(G.sph, W, [0, 0.45, 0], 0.5), part(G.sph, W, [0, 1.1, 0], 0.36), part(G.sph, W, [0, 1.6, 0], 0.26),
+    part(G.cone, 0xf07a1a, [0, 1.6, 0.34], [0.05, 0.25, 0.05], [Math.PI / 2, 0, 0]),
+    part(G.sph, K, [-0.09, 1.68, 0.22], 0.035), part(G.sph, K, [0.09, 1.68, 0.22], 0.035),
+    ...[0.98, 1.12, 1.26].map(y => part(G.sph, K, [0, y, but(y)], 0.035)),
+    part(G.cyl, K, [0, 1.84, 0], [0.3, 0.04, 0.3]), part(G.cyl, K, [0, 2.0, 0], [0.2, 0.3, 0.2]), part(G.cyl, 0xc0392b, [0, 1.9, 0], [0.205, 0.06, 0.205]),
+    part(EV_RING, 0xd9443a, [0, 1.38, 0], [0.26, 0.26, 0.4], [Math.PI / 2, 0, 0]), part(G.box, 0xd9443a, [0.14, 1.22, 0.2], [0.09, 0.28, 0.04], [0, 0, 0.2]),
+    part(G.cyl, 0x6b4a2a, [-0.5, 1.2, 0], [0.025, 0.6, 0.025], [0, 0, 1.0]), part(G.cyl, 0x6b4a2a, [0.5, 1.2, 0], [0.025, 0.6, 0.025], [0, 0, -1.0]));
+}
+function jackLantern() {
+  const glow = glowMat(0xffc040);
+  return grp(part(G.sph, 0xe8731a, [0, 0.42, 0], [0.55, 0.42, 0.55]), part(G.sph, 0xd9661a, [0, 0.42, 0], [0.6, 0.38, 0.42]), part(G.sph, 0xd9661a, [0, 0.42, 0], [0.42, 0.38, 0.6]),
+    part(G.cyl, 0x4a6a2a, [0, 0.88, 0], [0.06, 0.18, 0.06], [0.2, 0, 0.1]),
+    part(G.box, glow, [-0.18, 0.55, 0.5], [0.13, 0.13, 0.05], [0, 0, 0.78]), part(G.box, glow, [0.18, 0.55, 0.5], [0.13, 0.13, 0.05], [0, 0, 0.78]),
+    part(G.box, glow, [0, 0.42, 0.55], [0.07, 0.07, 0.04], [0, 0, 0.78]), part(G.box, glow, [0, 0.27, 0.51], [0.36, 0.07, 0.05]),
+    part(G.box, glow, [-0.1, 0.32, 0.52], [0.06, 0.06, 0.05]), part(G.box, glow, [0.1, 0.32, 0.52], [0.06, 0.06, 0.05]));
+}
+const EGG_COLS = [[0xf7a8c8, 0xffffff], [0xa8d8f7, 0xffd23a], [0xc8f0a0, 0xe86aa8], [0xfff09a, 0x8a6ad0], [0xd8b8f8, 0x3ab0a0]];
+function easterEgg(k = 0) {
+  const [c1, c2] = EGG_COLS[k % EGG_COLS.length];
+  return grp(part(G.sph, c1, [0, 0.45, 0], [0.32, 0.45, 0.32]), part(EV_RING, c2, [0, 0.45, 0], [0.31, 0.31, 0.3], [Math.PI / 2, 0, 0]),
+    part(EV_RING, c2, [0, 0.64, 0], [0.25, 0.25, 0.25], [Math.PI / 2, 0, 0]), part(EV_RING, c2, [0, 0.26, 0], [0.26, 0.26, 0.25], [Math.PI / 2, 0, 0]));
+}
+function sandCastle() {
+  const Y = 0xe6cf94, Y2 = 0xd9bf80;
+  return grp(part(G.cyl, Y, [0, 0.12, 0], [0.8, 0.24, 0.8]), part(G.box, Y, [0, 0.42, 0], [0.7, 0.36, 0.7]),
+    ...[[-0.35, -0.35], [0.35, -0.35], [-0.35, 0.35], [0.35, 0.35]].flatMap(([x, z]) => [part(G.cyl, Y, [x, 0.5, z], [0.15, 0.6, 0.15]), part(G.cone, Y2, [x, 0.92, z], [0.17, 0.25, 0.17])]),
+    part(G.cyl, Y2, [0, 0.75, 0], [0.2, 0.3, 0.2]), part(G.cyl, 0x888888, [0, 1.05, 0], [0.015, 0.6, 0.015]), part(G.box, 0xe53935, [0.1, 1.25, 0], [0.2, 0.12, 0.01]),
+    part(G.sph, 0xf6c6c0, [0.6, 0.05, 0.55], [0.12, 0.05, 0.09]), part(G.sph, 0xfff0e0, [-0.55, 0.05, 0.6], [0.09, 0.05, 0.12]));
+}
+function heartBalloon() {
+  const h = part(HEART_GEO, 0xe8304a, [0, 1.9, 0], 0.75);
+  const g = grp(part(G.cyl, 0xdddddd, [0, 0.95, 0], [0.012, 1.9, 0.012]), h, part(G.box, 0xf2a0b8, [0, 0.1, 0], [0.3, 0.2, 0.3]));
+  g.refs = { h };
+  return g;
+}
+// la surprise de chaque fête, posée sur la ferme
+const EV_SPAWN = { bonhomme: snowman, lanterne: jackLantern, oeuf: () => easterEgg(Math.floor(Math.random() * 5)), chateau: sandCastle, coeur: heartBalloon };
+
+Object.assign(BUILD, {
+  // serre : armature blanche, verre, tables de culture et le jardinier
+  serre() {
+    const glass = new THREE.MeshStandardMaterial({ color: 0xcfeeff, transparent: true, opacity: 0.3, roughness: 0.1, metalness: 0.1, depthWrite: false, side: THREE.DoubleSide });
+    const F = 0xf4f4f0, W = 4.6, D = 3.4, H = 2.1, cz = -0.5, y0 = 0.3, th = Math.atan2(1, D / 2), L = Math.hypot(1, D / 2);
+    const worker = makeWorker({ shirt: 0x4a8a4a, pants: 0x3a4a6a, apron: 0x8a6a3a, hat: 'cap' });
+    worker.group.position.set(0, 0, 1.9);
+    const marker = makeSprite('🪴', 1.3); marker.position.y = 4.4;
+    const g = grp(tb('stone', 0xa49b8a, [W + 0.2, y0, D + 0.2], [0, y0 / 2, cz]),
+      part(G.box, glass, [0, y0 + H / 2, cz], [W, H, D]),
+      part(G.box, glass, [0, y0 + H + 0.5, cz + D / 4], [W, 0.03, L], [th, 0, 0]), part(G.box, glass, [0, y0 + H + 0.5, cz - D / 4], [W, 0.03, L], [-th, 0, 0]),
+      part(G.box, F, [0, y0 + H + 1, cz], [W + 0.1, 0.08, 0.08]),
+      part(G.box, F, [0, y0 + 0.9, cz + D / 2 + 0.01], [0.9, 1.8, 0.04]), part(G.box, glass, [0, y0 + 0.9, cz + D / 2 + 0.03], [0.8, 1.7, 0.02]),
+      worker.group, marker);
+    for (const x of [-W / 2, -W / 6, W / 6, W / 2]) {
+      for (const s of [-1, 1]) g.add(part(G.box, F, [x, y0 + H / 2, cz + s * D / 2], [0.08, H, 0.08]), part(G.box, F, [x, y0 + H + 0.5, cz + s * D / 4], [0.07, 0.07, L], [s * th, 0, 0]));
+      g.add(part(G.box, F, [x, y0 + H, cz], [0.07, 0.07, D]));
+    }
+    for (const s of [-1, 1]) g.add(part(G.box, F, [0, y0 + H, cz + s * D / 2], [W, 0.08, 0.08]), part(G.box, F, [0, y0 + 0.05, cz + s * D / 2], [W, 0.1, 0.1]));
+    const FR = [0xd9302a, 0xf2c230, 0xe85a9a, 0xf08a1a];
+    [-1.55, -0.5, 0.55, 1.6].forEach((x, i) => [cz - 0.95, cz + 0.55].forEach((z, j) => {
+      g.add(tb('plank', 0x6b4a2a, [0.9, 0.45, 0.55], [x, y0 + 0.23, z]), part(G.sph, 0x4f9a3a, [x, y0 + 0.65, z], [0.42, 0.28, 0.26]));
+      for (let k = 0; k < 3; k++) g.add(part(G.sph, FR[(i + j + k) % 4], [x - 0.25 + k * 0.25, y0 + 0.72, z + 0.2], 0.07));
+    }));
+    g.refs = { worker, marker, markerY: 4.4, work: 'knead', spots: { a: [-1.2, 1.75, Math.PI], b: [1.2, 1.75, Math.PI], idle: [0, 1.9, 0] } };
+    return g;
+  },
+  nounoursNoel: () => teddy(0x9a6a3a, 'noel'),
+  nounoursHalloween: () => teddy(0xc77a30, 'halloween'),
+  lapinPeluche: () => teddy(0xf4f0ea, 'lapin'),
+  nounoursPlage: () => teddy(0xd9a35a, 'plage'),
+  nounoursCoeur: () => teddy(0xf2a0b8, 'coeur'),
+  bonhommeDeco: () => snowman(),
+  sapinNoel() {
+    const g = grp(part(G.cyl, 0x6b4a2a, [0, 0.35, 0], [0.15, 0.7, 0.15]), part(G.cyl, 0xb03a2e, [0, 0.18, 0], [0.42, 0.36, 0.42]));
+    [[1.05, 1.15, 1.2], [0.85, 1.85, 1.0], [0.62, 2.5, 0.85], [0.38, 3.05, 0.65]].forEach(([r, y, h]) => g.add(part(G.cone, 0x2c5a30, [0, y, 0], [r, h, r])));
+    const balls = [], cols = [0xe53935, 0xffd23a, 0x3a8fd0, 0xffffff];
+    for (let k = 0; k < 18; k++) {
+      const y = 0.75 + (k % 6) * 0.42, rr = Math.max(0.15, 1.0 - (y - 0.6) * 0.33), a = k * 2.4;
+      const m = part(G.sph, glowMat(cols[k % 4]), [Math.cos(a) * rr, y, Math.sin(a) * rr], 0.075); balls.push(m); g.add(m);
+    }
+    const star = makeSprite('⭐', 0.7); star.position.y = 3.55; g.add(star);
+    const gifts = [[0.7, 0.5, 0xe53935], [-0.6, 0.6, 0x3a8fd0], [0.1, 0.85, 0xffd23a]];
+    for (const [x, z, c] of gifts) g.add(part(G.box, c, [x, 0.2, z], [0.4, 0.4, 0.4]), part(G.box, 0xffffff, [x, 0.21, z], [0.42, 0.41, 0.08]), part(G.box, 0xffffff, [x, 0.21, z], [0.08, 0.41, 0.42]));
+    g.refs = { anim: () => { balls.forEach((b, k) => { b.material.emissiveIntensity = 0.5 + 0.5 * Math.abs(Math.sin(t * 2 + k)); }); star.scale.setScalar(0.7 + Math.sin(t * 3) * 0.06); } };
+    return g;
+  },
+  traineau() {
+    const R = 0xb8302a, Y = 0xd9b030;
+    const g = grp(part(G.box, R, [0, 0.55, 0], [1.1, 0.35, 2.0]), part(G.box, R, [0, 0.85, -0.8], [1.1, 0.65, 0.35]), part(G.box, Y, [0, 0.74, 0], [1.14, 0.05, 2.04]));
+    for (const x of [-0.5, 0.5]) {
+      g.add(part(G.box, Y, [x, 0.1, 0], [0.07, 0.07, 2.2]), part(EV_HALF, Y, [x, 0.32, 1.1], [0.22, 0.22, 0.4], [0, Math.PI / 2, Math.PI / 2]));
+      for (const z of [-0.65, 0.65]) g.add(part(G.box, Y, [x, 0.27, z], [0.05, 0.35, 0.05]));
+    }
+    for (const [x, z, s, c] of [[-0.2, -0.2, 0.42, 0x3a8a3a], [0.25, 0.1, 0.36, 0x3a8fd0], [-0.15, 0.5, 0.3, 0xffd23a], [0.2, -0.5, 0.3, 0xe85a9a]])
+      g.add(part(G.box, c, [x, 0.72 + s / 2, z], [s, s, s]), part(G.box, 0xffffff, [x, 0.73 + s / 2, z], [s + 0.02, s + 0.01, 0.06]));
+    return g;
+  },
+  citrouilleGeante() {
+    const j = jackLantern(); j.scale.setScalar(2.2);
+    const g = grp(j);
+    const glows = []; j.traverse(m => { if (m.material && m.material.emissive && m.material.emissiveIntensity > 0.5) glows.push(m.material); });
+    g.refs = { anim: () => glows.forEach(m => { m.emissiveIntensity = 0.7 + Math.sin(t * 9) * 0.15 + Math.sin(t * 23) * 0.1; }) };
+    return g;
+  },
+  fantome() {
+    const gm = new THREE.MeshStandardMaterial({ color: 0xf4f4fa, transparent: true, opacity: 0.85, roughness: 0.6 });
+    const body = grp(part(G.sph, gm, [0, 1.3, 0], [0.45, 0.5, 0.45]), part(new THREE.CylinderGeometry(0.45, 0.62, 0.9, 16, 1, true), gm, [0, 0.85, 0]),
+      part(G.sph, 0x222222, [-0.14, 1.38, 0.38], [0.07, 0.1, 0.05]), part(G.sph, 0x222222, [0.14, 1.38, 0.38], [0.07, 0.1, 0.05]), part(G.sph, 0x222222, [0, 1.15, 0.42], [0.08, 0.1, 0.04]),
+      part(G.sph, gm, [-0.5, 1.0, 0.1], [0.1, 0.22, 0.1], [0, 0, 0.8]), part(G.sph, gm, [0.5, 1.0, 0.1], [0.1, 0.22, 0.1], [0, 0, -0.8]));
+    const g = grp(body, part(G.cyl, 0x3a3a3a, [0, 0.02, 0], [0.5, 0.04, 0.5]));
+    g.refs = { anim: () => { body.position.y = 0.25 + Math.sin(t * 1.6) * 0.18; body.rotation.y = Math.sin(t * 0.7) * 0.5; } };
+    return g;
+  },
+  chaudron() {
+    const bub = [];
+    const g = grp(part(G.sph, 0x2a2a2a, [0, 0.62, 0], [0.62, 0.5, 0.62]), part(EV_RING, 0x3a3a3a, [0, 1.0, 0], [0.5, 0.5, 0.5], [Math.PI / 2, 0, 0]),
+      part(G.cyl, glowMat(0x6af03a), [0, 0.98, 0], [0.48, 0.04, 0.48]), part(G.cone, glowMat(0xff8a1a), [0, 0.12, 0], [0.28, 0.32, 0.28]));
+    for (let k = 0; k < 3; k++) { const a = k / 3 * Math.PI * 2; g.add(part(G.cyl, 0x2a2a2a, [Math.cos(a) * 0.4, 0.15, Math.sin(a) * 0.4], [0.05, 0.3, 0.05])); }
+    for (let k = 0; k < 5; k++) { const b = part(G.sph, glowMat(0x9aff6a), [0, 1, 0], 0.07); b.userData.ph = k / 5; bub.push(b); g.add(b); }
+    g.refs = { anim: () => bub.forEach((b, k) => { const f = (t * 0.6 + b.userData.ph) % 1; b.position.set(Math.cos(k * 2.1) * 0.25, 1.0 + f * 0.7, Math.sin(k * 2.1) * 0.25); b.scale.setScalar(0.07 * (1 - f) + 0.02); }) };
+    return g;
+  },
+  oeufGeant() { const e = easterEgg(2); e.scale.setScalar(2.4); return grp(e, part(G.cyl, 0x7ac05a, [0, 0.04, 0], [0.9, 0.08, 0.9])); },
+  panierOeufs() {
+    const g = grp(part(G.cyl, 0xb08a50, [0, 0.25, 0], [0.55, 0.5, 0.55]), part(G.cyl, 0x9a7440, [0, 0.5, 0], [0.57, 0.05, 0.57]), part(EV_HALF, 0x8a6a3a, [0, 0.5, 0], [0.55, 0.7, 0.55]),
+      part(G.cyl, 0x8ad06a, [0, 0.48, 0], [0.5, 0.04, 0.5]));
+    for (let k = 0; k < 5; k++) { const e = easterEgg(k); e.scale.setScalar(0.42); e.position.set(Math.cos(k * 1.3) * 0.25, 0.42, Math.sin(k * 1.3) * 0.25); e.rotation.z = (k - 2) * 0.25; g.add(e); }
+    return g;
+  },
+  palmier() {
+    const g = grp();
+    for (let k = 0; k < 7; k++) g.add(part(G.cyl, 0x8a6a40, [k * k * 0.008, 0.25 + k * 0.48, 0], [0.17 - k * 0.012, 0.5, 0.17 - k * 0.012], [0, 0, -0.03 * k]));
+    const top = [0.4, 3.55];
+    for (let k = 0; k < 7; k++) {
+      const a = k / 7 * Math.PI * 2, lf = grp(part(G.sph, 0x3f8a3a, [0.85, 0, 0], [0.95, 0.05, 0.26]));
+      lf.position.set(top[0], top[1], 0); lf.rotation.set(0, -a, -0.45); g.add(lf);
+    }
+    for (let k = 0; k < 3; k++) g.add(part(G.sph, 0x5a3a1a, [top[0] + Math.cos(k * 2.1) * 0.16, top[1] - 0.18, Math.sin(k * 2.1) * 0.16], 0.13));
+    return g;
+  },
+  bouee() {
+    const ring = grp(part(EV_RING, 0xffffff, [0, 0, 0], 1));
+    for (let k = 0; k < 4; k++) ring.add(part(EV_ARC, 0xe53935, [0, 0, 0], 1, [0, 0, k * Math.PI / 2]));
+    ring.scale.setScalar(0.55); ring.position.y = 0.17; ring.rotation.x = Math.PI / 2;
+    return grp(ring);
+  },
+  archeCoeurs() {
+    const g = grp(part(G.cyl, 0xffffff, [-1.4, 1.0, 0], [0.07, 2.0, 0.07]), part(G.cyl, 0xffffff, [1.4, 1.0, 0], [0.07, 2.0, 0.07]));
+    const hs = [];
+    for (let k = 0; k <= 8; k++) {
+      const a = Math.PI * k / 8, h = part(HEART_GEO, k % 2 ? 0xf27aa0 : 0xe8304a, [-Math.cos(a) * 1.4, 2.0 + Math.sin(a) * 0.9, 0], 0.38);
+      hs.push(h); g.add(h);
+    }
+    g.refs = { anim: () => hs.forEach((h, k) => h.scale.setScalar(0.38 + Math.sin(t * 3 + k) * 0.04)) };
+    return g;
+  },
+  fleursCoeur() {
+    const g = grp(part(HEART_GEO, 0x6a4a2a, [0, 0.08, 0], [1.7, 1.7, 0.5], [-Math.PI / 2, 0, 0]));
+    const cols = [0xe8304a, 0xf27aa0, 0xffffff, 0xd02060];
+    for (let k = 0; k < 26; k++) {
+      const x = (Math.random() - 0.5) * 1.6, z = (Math.random() - 0.5) * 1.5;
+      // dans le cœur (à peu près) : la pointe est vers +z une fois couché
+      if (Math.abs(x) > 0.8 * (1 - Math.max(0, z) / 0.85) || z < -0.75) continue;
+      g.add(part(G.cyl, 0x3f8a3a, [x, 0.3, z], [0.02, 0.4, 0.02]), part(G.sph, cols[k % 4], [x, 0.52, z], 0.11));
+    }
+    return g;
+  },
+});
+
 // =================================================================
 // GESTION DES OBJETS (création, retrait, chemins des véhicules)
 // =================================================================
@@ -5026,7 +5417,7 @@ function plotStatus(p) {
   if (!p.watered) return 'dry';
   return progress(p) >= 1 ? 'ready' : 'grow';
 }
-const progress = p => (now() - p.plantedAt) / (CROPS[p.crop].time * 1000);
+const progress = p => (now() - p.plantedAt) / (CROPS[p.crop].time * 1000 * (p.gm || 1));
 
 const SPOTS3 = [];
 for (const x of [-0.6, 0, 0.6]) for (const z of [-0.6, 0, 0.6]) SPOTS3.push([x, z]);
@@ -5337,7 +5728,7 @@ function animateOx(o, moved, dt) {
 }
 function vehicleModel(id) {
   const g = new THREE.Group(), wheels = [];
-  let cargo = null, reel = null, ox = null, my = 2.6;
+  let cargo = null, reel = null, ox = null, my = 2.6, rider = null;
   const addW = (...a) => { const w = wheel(...a); wheels.push(w); g.add(w); };
   if (id === 'tracteur') {
     g.add(part(G.box, 0x3f6a36, [0, 0.8, 0.2], [0.9, 0.5, 2.2]), part(G.box, 0x3f6a36, [0, 1.15, 0.8], [0.8, 0.4, 1.0]),
@@ -5377,6 +5768,19 @@ function vehicleModel(id) {
     cargo.visible = false; g.add(cargo);
     addW(0.76, 0.6, -0.5, 0.6, 0.12, 0x8a6440, 0x5a4028); addW(-0.76, 0.6, -0.5, 0.6, 0.12, 0x8a6440, 0x5a4028);
     my = 2.5;
+  } else if (id === 'moto') {
+    const R = 0xd9302a, K = 0x222222, C = 0xc8ccd0;
+    g.add(part(G.box, R, [0, 0.78, 0.15], [0.32, 0.26, 0.6]), part(G.box, K, [0, 0.84, -0.36], [0.3, 0.1, 0.55]),
+      part(G.box, C, [0, 0.5, -0.05], [0.26, 0.26, 0.5]), part(G.cyl, C, [0.17, 0.42, -0.5], [0.05, 0.62, 0.05], [Math.PI / 2 - 0.2, 0, 0]),
+      part(G.box, R, [0, 0.74, -0.74], [0.24, 0.1, 0.32]), part(G.box, R, [0, 0.74, 0.8], [0.2, 0.06, 0.3]),
+      part(G.cyl, C, [0, 0.72, 0.64], [0.035, 0.78, 0.035], [-0.4, 0, 0]), part(G.cyl, K, [0, 1.1, 0.48], [0.025, 0.72, 0.025], [0, 0, Math.PI / 2]),
+      part(G.box, R, [0, 0.95, 0.56], [0.26, 0.2, 0.12]), part(G.cyl, glowMat(0xfff2b0), [0, 0.95, 0.63], [0.08, 0.04, 0.08], [Math.PI / 2, 0, 0]));
+    addW(0, 0.36, 0.8, 0.36, 0.12, C); addW(0, 0.36, -0.7, 0.36, 0.14, C);
+    rider = makeWorker({ shirt: 0x2a5aa0, pants: 0x333344, hat: 'helmet' });
+    rider.group.position.set(0, 0.22, -0.3); rider.group.scale.setScalar(0.8);
+    rider.legL.rotation.x = rider.legR.rotation.x = -1.3; rider.armL.rotation.x = rider.armR.rotation.x = -1.15;
+    rider.group.visible = false; g.add(rider.group);
+    my = 2.0;
   } else {
     g.add(part(G.box, 0xb08a2a, [0, 1.4, -0.3], [1.6, 1.4, 2.4]), part(G.box, 0x9ad7ff, [0, 2.45, 0.4], [1.1, 0.8, 0.9]),
           part(G.box, 0xb08a2a, [0, 2.9, 0.4], [1.2, 0.1, 1.0]), part(G.box, 0x8f6e22, [0, 0.55, 1.6], [3, 0.35, 0.7]),
@@ -5387,10 +5791,10 @@ function vehicleModel(id) {
     my = 3.6;
   }
   const marker = makeSprite('🔧', 1); marker.position.y = my; marker.visible = false; g.add(marker);
-  return { group: g, wheels, cargo, reel, ox, marker, markerY: my };
+  return { group: g, wheels, cargo, reel, ox, marker, markerY: my, rider };
 }
 const garageObj = () => objOf('garage');
-const SLOT_X = [-3.6, -1.2, 1.2, 3.6, 7.2]; // la charrette se gare dehors, à droite du garage
+const SLOT_X = [-3.6, -1.2, 1.2, 3.6, 7.2, -4.85]; // la moto, toute fine, se range contre le mur de gauche // la charrette se gare dehors, à droite du garage
 const homeOf = id => local2world(garageObj(), SLOT_X[VEH_ORDER.indexOf(id)], -0.2);
 const exitOf = id => local2world(garageObj(), SLOT_X[VEH_ORDER.indexOf(id)], 4.6);
 const DOORS = { barn: [0, 4.6], tank: [0, 2.9] };
@@ -6017,6 +6421,7 @@ function handPick() {
     }
     if (u.kind === 'animal' || u.kind === 'critter') return 'panier';
     if (u.kind === 'vehicle') return 'cle';
+    if (u.kind === 'evItem') return 'panier';
     return null;
   }
   return null;
@@ -6040,13 +6445,14 @@ function updateHand(dt) {
 }
 
 // ---------- conduire un véhicule (en balade : touche-le) ----------
-const DRIVE_CAM = { tracteur: [6.5, 3.4], citerne: [7.5, 3.8], pickup: [6.5, 3.2], moissonneuse: [8.5, 4.6], charrette: [7, 3.4] };
+const DRIVE_CAM = { tracteur: [6.5, 3.4], citerne: [7.5, 3.8], pickup: [6.5, 3.2], moissonneuse: [8.5, 4.6], charrette: [7, 3.4], moto: [5.6, 3.3] };
 const DRIVE_TIP = {
   tracteur: '🚜 Roule sur les parcelles vides : le tracteur sème la graine choisie.',
   moissonneuse: '🌾 Roule sur les cultures prêtes : la moissonneuse les récolte.',
   citerne: '🚛 Roule sur les parcelles qui ont soif : la citerne les arrose.',
   charrette: '🐂 Roule sur les cultures prêtes : la charrette les ramasse.',
   pickup: '🛻 Balade-toi sur la ferme et les îles !',
+  moto: '🏍️ Vroum ! Maj pour le turbo. Roule sur les surprises des fêtes pour les ramasser !',
 };
 function startDrive(id) {
   const o = vehObjs[id], v = S.vehicles[id];
@@ -6054,6 +6460,7 @@ function startDrive(id) {
   if (o.busy) return toast(`${VEHICLES[id].emoji} est déjà en route !`);
   if (v.faults.length) return toast(`${VEHICLES[id].emoji} est en panne ! Répare-le au garage 🔧`);
   o.driven = true; balade.drive = id; balade.v = 0;
+  if (o.rider) o.rider.group.visible = true;
   balade.x = o.group.position.x; balade.z = o.group.position.z; balade.yaw = o.group.rotation.y - Math.PI;
   document.body.classList.add('driving'); $('driveBtn').classList.remove('hidden');
   updateHouseUI();
@@ -6068,6 +6475,7 @@ function stopDrive(quiet) {
   const [x, z] = walkSpot(balade.x, balade.z); balade.x = x; balade.z = z;
   if (o) {
     o.driven = false;
+    if (o.rider) o.rider.group.visible = false;
     fxBurst(o.group.position.x, 0.6, o.group.position.z, { n: 10, color: 0xcdbb94, size: 0.2, up: 1.5, spread: 1.5, life: 0.8, grav: 1 });
     const [hx, hz] = homeOf(id); o.group.position.set(hx, 0, hz); o.group.rotation.set(0, garageObj().rot * Math.PI / 2, 0);
   }
@@ -6079,7 +6487,8 @@ let driveWorkT = 0, seedWarnAt = 0;
 function driveWork(id, dt) {
   if ((driveWorkT -= dt) > 0) return;
   driveWorkT = 0.1;
-  if (id === 'pickup') return;
+  if (S.ev.items.length) evNear(balade.x, balade.z, 1.8);
+  if (id === 'pickup' || id === 'moto') return;
   for (let i = 0; i < plotGroups.length; i++) {
     const g = plotGroups[i];
     if (Math.abs(g.position.x - balade.x) > 1.0 || Math.abs(g.position.z - balade.z) > 1.0) continue;
@@ -6120,7 +6529,7 @@ function driveMove(dt) {
   o.moved = Math.abs(step);
   if (o.reel) o.reel.rotation.x += dt * Math.abs(balade.v) * 1.2;
   o.bp = (o.bp || 0) + Math.abs(step) * 4.5;
-  g.rotation.x = Math.sin(o.bp) * 0.014; g.rotation.z = -s * Math.min(1, Math.abs(balade.v) / 6) * 0.05;
+  g.rotation.x = Math.sin(o.bp) * 0.014; g.rotation.z = -s * Math.min(1, Math.abs(balade.v) / 6) * (id === 'moto' ? 0.35 : 0.05);
   if (Math.abs(balade.v) > 1 && (o.dustT = (o.dustT || 0) - dt) <= 0) {
     o.dustT = 0.12;
     fxBurst(balade.x + Math.sin(balade.yaw) * 1.4, 0.1, balade.z + Math.cos(balade.yaw) * 1.4, { n: 1, color: 0xcdbb94, size: 0.13, up: 0.5, spread: 0.35, life: 1, grav: -0.15, grow: 1.8 });
@@ -6286,7 +6695,7 @@ function updateHUD() {
   // cadran du jour
   const pt = S.playTime || 0;
   $('dayHand').style.transform = `rotate(${90 + (pt % DAY_LEN) / DAY_LEN * 360}deg)`;
-  hudSet('dayTxt', 'Jour ' + (Math.floor(pt / DAY_LEN) + 1));
+  hudSet('dayTxt', SEASONS[season()].emoji + ' Jour ' + (Math.floor(pt / DAY_LEN) + 1));
   // petites stats
   hudSet('stAnim', S.animals.length);
   hudSet('stIsle', `${ISLANDS.filter(I => S.islands[I.id]).length}/${ISLANDS.length}`);
@@ -6414,6 +6823,7 @@ $('buildBtn').onclick = toggleBuild;
 const ACTIONS = {
   seeds: () => openSeeds(null), barn: openBarn, market: () => openMarket(), orders: openOrders, garage: openGarage, shop: () => openShop(),
   quests: openQuests, furn: openFurnShop, colors: openColors, exit: exitHouse,
+  event: () => openEvent(), cal: () => openCalendar(),
   qHarvest: () => quickHarvest(), qApples: () => tripApples(), isles: openIsles, walk: toggleWalk,
   edAdd, edMove, edRot, edDel, edDone, view: toggleHouseView,
 };
@@ -6441,7 +6851,7 @@ function payCost(c) { for (const [k, q] of Object.entries(c)) { if (k === 'coins
 const costHtml = c => Object.entries(c).map(([k, q]) =>
   `<span class="${haveOf(k) >= q ? 'ok' : ''}">${k === 'coins' ? '🪙' : item(k).emoji} ${k === 'coins' ? q : Math.min(haveOf(k), 999) + '/' + q}</span>`).join('');
 // prix d'achat d'un objet de la boutique (pièces + matériaux)
-const objCost = d => ({ coins: d.price, ...(d.mat || {}) });
+const objCost = d => ({ ...(d.price ? { coins: d.price } : {}), ...(d.mat || {}) });
 const costText = d => Object.entries(objCost(d)).map(([k, q]) => `${q} ${k === 'coins' ? '🪙' : item(k).emoji}`).join(' + ');
 const canAfford = d => hasCost(objCost(d));
 
@@ -6518,10 +6928,10 @@ function toolRows() {
 
 // ---------- Graines ----------
 function openSeeds(plotIndex) {
-  const h = Object.entries(CROPS).map(([id, c]) => {
+  const h = seasonLine() + Object.entries(CROPS).map(([id, c]) => {
       const locked = S.level < c.level;
       return `<div class="row ${locked ? 'locked' : ''}"><div class="ico">${c.emoji}</div>
-        <div class="info"><div class="name">${c.name}</div><div class="sub">⏱ ${fmt(c.time)} · coûte ${c.cost} 🪙 · vaut ${c.value} 🪙</div></div>
+        <div class="info"><div class="name">${c.name}</div><div class="sub">⏱ ${fmt(Math.round(c.time * cropMul(id)))} · coûte ${c.cost} 🪙 · vaut ${c.value} 🪙</div></div>
         ${locked ? `<button class="btn" disabled>Niv ${c.level}</button>` : `<button class="btn" data-seed="${id}" ${S.coins < c.cost ? 'disabled' : ''}>Choisir</button>`}</div>`;
     }).join('');
   openModal('🌱 Graines', h, d => {
@@ -6681,6 +7091,7 @@ function openBarn() {
   h += items.length ? items.map(([id, q]) => {
     const it = item(id);
     if (id === 'aliment') return `<div class="row"><div class="ico">${it.emoji}</div><div class="info"><div class="name">${it.name} × ${q}</div><div class="sub">Le pick-up l'apporte aux animaux (Garage)</div></div></div>`;
+    if (it.ev) return `<div class="row"><div class="ico">${it.emoji}</div><div class="info"><div class="name">${it.name} × ${q}</div><div class="sub">S'échange dans la boutique de la fête 🎉</div></div></div>`;
     return `<div class="row"><div class="ico">${it.emoji}</div><div class="info"><div class="name">${it.name} × ${q}</div><div class="sub">${it.value} 🪙 pièce</div></div>
       <div class="btns"><button class="btn orange" data-sell="${id}" data-n="1">Vendre 1</button><button class="btn" data-sell="${id}" data-n="${q}">Tout (${q * it.value} 🪙)</button></div></div>`;
   }).join('') : '<p>Ta grange est vide. Récolte des cultures !</p>';
@@ -6755,6 +7166,11 @@ function openGarage() {
     (l > 1 && !VEHICLES[id].noFaults ? ' · s\'use moins' : '');
   const h = '<p style="font-size:14px">La charrette à bœuf 🐂 est là dès le début ; les autres véhicules se gagnent en terminant des <b>quêtes</b> 📜. Envoie-en plusieurs en même temps, répare-les, et améliore-les avec le métal de la forge 🔩.</p>' + [...VEH_ORDER].sort((a, b) => S.vehicles[b].owned - S.vehicles[a].owned).map(id => {
     const d = VEHICLES[id], v = S.vehicles[id], o = vehObjs[id];
+    if (!v.owned && d.price) {
+      const lk = S.level < d.level;
+      return `<div class="row ${lk ? 'locked' : ''}"><div class="ico">${d.emoji}</div><div class="info"><div class="name">${d.name}</div><div class="sub">${d.role}</div></div>
+        <button class="btn" data-buyveh="${id}" ${lk || S.coins < d.price ? 'disabled' : ''}>${lk ? 'Niv ' + d.level : d.price + ' 🪙'}</button></div>`;
+    }
     if (!v.owned) {
       const q = vehQuest(id);
       return `<div class="row locked"><div class="ico">${d.emoji}</div><div class="info"><div class="name">🔒 ${d.name}</div><div class="sub">${d.role}</div>
@@ -6780,7 +7196,9 @@ function openGarage() {
       const sc = $('mBody').scrollTop;
       if (!upgradeVehicle(d.vup)) { openGarage(); $('mBody').scrollTop = sc; }
     } else if (d.fix) openAtelier(d.fix);
+    else if (d.buyveh) { buyVehicle(d.buyveh); openGarage(); }
     else if (d.go) {
+      if (d.go === 'moto') { closeModal(); rideMoto(); return; }
       if (d.go === 'tracteur') { if (canUse('tracteur')) openTractorPlan(); return; }
       if (d.go === 'pommes') { tripApples(d.veh); openGarage(); return; }
       ({ citerne: tripWater, pickup: tripFeed, moissonneuse: tripHarvester, charrette: tripCart })[d.go]();
@@ -7024,6 +7442,7 @@ const PROD_TEXT = {
   forge: ['🔥 Le forgeron fond', '🔥 Le forgeron chauffe le minerai avec du charbon dans le four, puis le martèle sur l\'enclume pour faire des lingots.'],
   laiterie: ['🧀 La fromagère prépare', '🧀 Le lait est écrémé pour la crème, la crème est barattée en beurre, le lait caillé devient fromage.'],
   filature: ['🧵 La fileuse prépare', '🧵 La laine est cardée puis filée au rouet, et le fil est tricoté en pulls bien chauds.'],
+  serre: ['🪴 Le jardinier fait pousser', '🪴 Sous le verre il fait chaud toute l\'année : le jardinier arrose (eau du réservoir 💧) et fait pousser fruits et légumes, même en hiver ❄️.'],
   briqueterie: ['🧱 Le briquetier prépare', '🧱 Le briquetier va chercher l\'argile 🏺 à la carrière (il lui faut de l\'eau 💧), puis la moule en briques et en pots, cuits dans le four chauffé au charbon ⚫. Tu trouves aussi de l\'argile en creusant la glaise.'],
 };
 const jobQty = (type, r) => (r.qty || 1) + (type === 'mine' ? toolLvl('pioche') - 1 : 0);
@@ -7785,6 +8204,7 @@ function commitMove() {
       laiterie: '🧀 La fromagère est prête ! Apporte du lait 🥛 pour faire crème, beurre et fromage.',
       filature: '🧵 La fileuse est prête ! Apporte de la laine 🧶.',
       briqueterie: '🧱 Le four est allumé ! Le briquetier va chercher l\'argile 🏺 lui-même ; apporte du charbon ⚫ pour cuire.',
+      serre: '🪴 Le jardinier s\'installe dans la serre ! Touche-la pour faire pousser fruits et légumes toute l\'année.',
       ruche: '🐝 Les abeilles s\'installent ! Le miel 🍯 sera prêt dans quelques minutes.',
       hamster: '🐹 Le hamster s\'installe et commence à courir dans sa roue !',
     };
@@ -7912,7 +8332,7 @@ function plant(i, id) {
 function waterPlot(i, auto = false) {
   const p = S.plots[i];
   if (S.water <= 0) { if (!auto) toast('💧 Réservoir vide ! Touche la mare (+2 💧) ou envoie le camion-citerne (Garage).'); return false; }
-  S.water--; p.watered = true; p.plantedAt = now();
+  S.water--; p.watered = true; p.plantedAt = now(); p.gm = cropMul(p.crop);
   if (!auto) floatText(plotGroups[i].position, '💧');
   questEvent('water');
   // un meilleur arrosoir arrose aussi les parcelles voisines (chacune coûte 1 💧)
@@ -7924,7 +8344,7 @@ function waterPlot(i, auto = false) {
       const rr = r + dr, cc = c + dc, k = plotIdx(f, rr, cc);
       if (rr < 0 || cc < 0 || cc >= GRID || rr >= GRID || S.water <= 0) continue;
       const q = S.plots[k];
-      if (q.crop && !q.watered && plotStatus(q) === 'dry') { S.water--; q.watered = true; q.plantedAt = now(); floatText(plotGroups[k].position, '💧'); }
+      if (q.crop && !q.watered && plotStatus(q) === 'dry') { S.water--; q.watered = true; q.plantedAt = now(); q.gm = cropMul(q.crop); floatText(plotGroups[k].position, '💧'); }
     }
   }
   changed();
@@ -8238,7 +8658,7 @@ function tap(x, y) {
   // seulement les arbres sans action (le pommier, lui, se cueille)
   const isTree = o => { const ty = o && o.userData.kind === 'obj' && objById(o.userData.id)?.type; return !!ty && OBJ[ty].tree && ty !== 'pommier'; };
   if (!buildMode && isTree(hits[0])) {
-    const small = hits.find(o => o.userData.kind === 'critter' || (o.userData.kind === 'obj' && (OBJ[objById(o.userData.id)?.type]?.natural || ['ruche', 'hamster'].includes(objById(o.userData.id)?.type))));
+    const small = hits.find(o => o.userData.kind === 'critter' || o.userData.kind === 'evItem' || (o.userData.kind === 'obj' && (OBJ[objById(o.userData.id)?.type]?.natural || ['ruche', 'hamster'].includes(objById(o.userData.id)?.type))));
     if (small) { hits.splice(hits.indexOf(small), 1); hits.unshift(small); }
   }
   for (const o of hits) {
@@ -8246,7 +8666,8 @@ function tap(x, y) {
     if (u.kind === 'vehicle' && balade.drive === u.id) continue; // celui qu'on conduit
     if (u.kind === 'obj') return objTap(objById(u.id));
     if (u.kind === 'zone') { if (u.zone === 'pond') return pondTap(pts.get(o)); continue; } // la mare donne de l'eau ; le sol de l'enclos : on regarde derrière
-    if (u.kind === 'plot') plotTap(u.i);
+    if (u.kind === 'evItem') evCollect(u.u);
+    else if (u.kind === 'plot') plotTap(u.i);
     else if (u.kind === 'critter') critterTap(u.which);
     else if (u.kind === 'animal') animalTap(u.obj);
     else if (u.kind === 'vehicle') { if (balade.on && !balade.drive) startDrive(u.id); else openGarage(); }
@@ -8639,6 +9060,10 @@ function updateObjects(dt) {
       smokePuffs(r, ps.working);
       r.bricks.visible = ps.ready.length > 0;
       bobMarker(r, true, ps.ready.length ? item(ps.ready[0].r).emoji : '🧱', o.id);
+    } else if (o.type === 'serre') {
+      const ps = prodState('serre');
+      animateWorker(r, ps.working, dt);
+      bobMarker(r, true, ps.ready.length ? item(ps.ready[0].r).emoji : '🪴', o.id);
     } else if (o.type === 'ruche') {
       // les abeilles tournent autour de la ruche en zigzaguant
       for (const b of r.bees) {
@@ -9102,6 +9527,8 @@ function frame(step) {
   safe('bridges', () => updateBridges(dt));
   safe('fx', () => updateFx(dt));
   safe('hand', () => updateHand(dt));
+  safe('ev', () => updateEv(dt));
+  safe('season', () => updateSeasonFx(dt));
   safe('birds', () => updateBirds(dt));
   safe('fish', () => updateFish(dt));
   fires.forEach((f, k) => { f.scale.set(0.2 + Math.sin(t * 13 + k) * 0.03, 0.4 + Math.sin(t * 9 + k) * 0.08, 0.2); });
@@ -9123,7 +9550,273 @@ function funTick() {
   changed();
 }
 let tickN = 0;
+
+// =================================================================
+// SAISONS, CALENDRIER ET FÊTES
+// =================================================================
+const md = d => (d.getMonth() + 1) * 100 + d.getDate();
+function inEvent(E, d) {
+  const x = md(d), a = E.from[0] * 100 + E.from[1], b = E.to[0] * 100 + E.to[1];
+  return a <= b ? x >= a && x <= b : x >= a || x <= b;
+}
+const activeEvent = () => EV_ORDER.find(id => inEvent(EVENTS[id], today())) || null;
+const midnight = d => new Date(d.getFullYear(), d.getMonth(), d.getDate());
+function daysUntil(id) {
+  const E = EVENTS[id], d = midnight(today());
+  let s = new Date(d.getFullYear(), E.from[0] - 1, E.from[1]);
+  if (s < d) s = new Date(d.getFullYear() + 1, E.from[0] - 1, E.from[1]);
+  return Math.round((s - d) / 864e5);
+}
+function daysLeft(id) {
+  const E = EVENTS[id], d = midnight(today());
+  let e = new Date(d.getFullYear(), E.to[0] - 1, E.to[1]);
+  if (e < d) e = new Date(d.getFullYear() + 1, E.to[0] - 1, E.to[1]);
+  return Math.round((e - d) / 864e5) + 1;
+}
+const monthInEvent = (E, m) => { const a = E.from[0] - 1, b = E.to[0] - 1; return a <= b ? m >= a && m <= b : m >= a || m <= b; };
+const dateTxt = ([m, j]) => `${j} ${MONTHS[m - 1].toLowerCase()}`;
+
+// ---------- les couleurs de la saison : herbe, feuilles ----------
+const SEASON_LOOK = {
+  printemps: { grass: 0xffffff, em: 0x000000 },
+  ete:       { grass: 0xfff1c4, em: 0x000000 },
+  automne:   { grass: 0xf0d49c, em: 0x000000, leaves: 'autumn' },
+  hiver:     { grass: 0xe4edf6, em: 0x5a6068, leaves: 'snow' },
+};
+const SAPIN_C = new Set([0x2c4a2a, 0x31522e, 0x375a32, 0x3c6136, 0x42683a]);
+const AUTUMN_C = [0xd9702a, 0xc9452a, 0xe0a030, 0xb8602a];
+let lookSeason = null, lookN = -1;
+function applySeasonLook() {
+  const s = season(), lk = Object.keys(matCache).filter(k => k.startsWith('leaf')), gk = Object.keys(tmatCache).filter(k => k.startsWith('grass:'));
+  if (s === lookSeason && lk.length + gk.length === lookN) return;
+  lookSeason = s; lookN = lk.length + gk.length;
+  const L = SEASON_LOOK[s];
+  for (const k of gk) { const m = tmatCache[k]; if (m.userData.c0 === undefined) m.userData.c0 = m.color.getHex(); m.color.setHex(m.userData.c0).multiply(new THREE.Color(L.grass)); m.emissive.setHex(L.em); }
+  grassMat.color.setHex(L.grass); grassMat.emissive.setHex(L.em);
+  lk.forEach((k, i) => {
+    const m = matCache[k];
+    if (m.userData.c0 === undefined) m.userData.c0 = m.color.getHex();
+    const c0 = m.userData.c0, c = new THREE.Color(c0);
+    if (L.leaves === 'autumn' && !SAPIN_C.has(c0)) c.lerp(new THREE.Color(AUTUMN_C[i % 4]), 0.7);
+    else if (L.leaves === 'snow') c.lerp(new THREE.Color(0xf2f6fa), SAPIN_C.has(c0) ? 0.35 : 0.55);
+    m.color.copy(c);
+  });
+}
+// ---------- neige, feuilles mortes, pétales qui tombent ----------
+const FALL_N = MOBILE ? 350 : 700;
+const fallPos = new Float32Array(FALL_N * 3), fallSeed = new Float32Array(FALL_N);
+for (let i = 0; i < FALL_N; i++) { fallPos[i * 3] = rand(-30, 30); fallPos[i * 3 + 1] = rand(0, 22); fallPos[i * 3 + 2] = rand(-30, 30); fallSeed[i] = Math.random() * 6.28; }
+const fallGeo = new THREE.BufferGeometry();
+fallGeo.setAttribute('position', new THREE.BufferAttribute(fallPos, 3));
+const fallTex = (() => {
+  const c = document.createElement('canvas'); c.width = c.height = 32;
+  const x = c.getContext('2d'), gr = x.createRadialGradient(16, 16, 0, 16, 16, 16);
+  gr.addColorStop(0, '#fff'); gr.addColorStop(0.55, 'rgba(255,255,255,0.9)'); gr.addColorStop(1, 'rgba(255,255,255,0)');
+  x.fillStyle = gr; x.fillRect(0, 0, 32, 32);
+  return new THREE.CanvasTexture(c);
+})();
+const fallMat = new THREE.PointsMaterial({ size: 0.3, map: fallTex, transparent: true, depthWrite: false, color: 0xffffff });
+const fallPts = new THREE.Points(fallGeo, fallMat);
+fallPts.frustumCulled = false; fallPts.visible = false; scene.add(fallPts);
+const FALL = {
+  hiver:     { color: 0xffffff, size: 0.3,  speed: 1.6, sway: 0.6, n: 1 },
+  automne:   { color: 0xd9702a, size: 0.38, speed: 1.2, sway: 1.4, n: 0.35 },
+  printemps: { color: 0xffc0dc, size: 0.26, speed: 0.9, sway: 1.2, n: 0.3 },
+};
+function updateSeasonFx(dt) {
+  const F = FALL[lookSeason];
+  fallPts.visible = !!F && mode === 'farm';
+  if (!fallPts.visible) return;
+  fallMat.color.setHex(F.color); fallMat.size = F.size;
+  const cx = balade.on ? camera.position.x : camFarm.target.x, cz = balade.on ? camera.position.z : camFarm.target.z;
+  const count = Math.floor(FALL_N * F.n);
+  fallGeo.setDrawRange(0, count);
+  for (let i = 0; i < count; i++) {
+    const k = i * 3, sd = fallSeed[i];
+    fallPos[k + 1] -= F.speed * dt * (0.7 + 0.3 * Math.sin(sd));
+    fallPos[k] += Math.sin(t * 0.9 + sd) * F.sway * dt;
+    fallPos[k + 2] += Math.cos(t * 0.7 + sd * 1.3) * F.sway * 0.5 * dt;
+    if (fallPos[k + 1] < 0) { fallPos[k + 1] = 20 + Math.random() * 4; fallPos[k] = cx + rand(-30, 30); fallPos[k + 2] = cz + rand(-30, 30); }
+    if (fallPos[k] - cx > 30) fallPos[k] -= 60; else if (fallPos[k] - cx < -30) fallPos[k] += 60;
+    if (fallPos[k + 2] - cz > 30) fallPos[k + 2] -= 60; else if (fallPos[k + 2] - cz < -30) fallPos[k + 2] += 60;
+  }
+  fallGeo.attributes.position.needsUpdate = true;
+}
+
+// ---------- les surprises des fêtes, posées sur la ferme ----------
+const evMeshes = new Map();
+function evMesh(e) {
+  const E = EVENTS[e.ev], m = EV_SPAWN[E.spawn]();
+  const tag = makeSprite(item(E.cur).emoji, 0.9); tag.position.y = E.spawn === 'coeur' ? 3.0 : 2.5; m.add(tag);
+  m.position.set(e.x, 0, e.z); m.rotation.y = e.ry || 0;
+  m.userData.tag = tag; m.userData.ph = e.u;
+  scene.add(clickable(m, 'evItem', { u: e.u }));
+  m.userData.tag = tag; m.userData.ph = e.u;
+  evMeshes.set(e.u, m);
+  return m;
+}
+function dropEvMesh(u) {
+  const m = evMeshes.get(u);
+  if (!m) return;
+  scene.remove(m);
+  const k = farmClick.indexOf(m); if (k >= 0) farmClick.splice(k, 1);
+  evMeshes.delete(u);
+}
+function syncEvMeshes() {
+  const ids = new Set(S.ev.items.map(e => e.u));
+  for (const u of [...evMeshes.keys()]) if (!ids.has(u)) dropEvMesh(u);
+  for (const e of S.ev.items) if (!evMeshes.has(e.u)) evMesh(e);
+}
+function spawnEv(id) {
+  for (let tries = 0; tries < 12; tries++) {
+    const a = Math.random() * Math.PI * 2, r = rand(5, 23);
+    const [x, z] = walkSpot(Math.cos(a) * r - 2, Math.sin(a) * r);
+    if (S.ev.items.some(e => Math.hypot(e.x - x, e.z - z) < 3) || Math.hypot(x + 3, z + 2) < 1.5) continue;
+    const e = { u: S.ev.u++, ev: id, x: Math.round(x * 10) / 10, z: Math.round(z * 10) / 10, ry: Math.round(Math.random() * 6) };
+    S.ev.items.push(e);
+    const m = evMesh(e);
+    fxBurst(e.x, 0.4, e.z, { n: 12, color: 0xffffff, size: 0.18, up: 2, spread: 1.4, life: 1, grav: 2, glow: true });
+    m.scale.setScalar(0.01); m.userData.grow = 0;
+    return true;
+  }
+  return false;
+}
+let evHelloShown = false;
+function evCollect(u) {
+  const k = S.ev.items.findIndex(e => e.u === u);
+  if (k < 0) return;
+  const e = S.ev.items[k], E = EVENTS[e.ev], cur = item(E.cur), m = evMeshes.get(u);
+  S.ev.items.splice(k, 1);
+  const jack = Math.random() < 0.1, n = jack ? 10 : 2 + Math.floor(Math.random() * 3);
+  S.inv[E.cur] = (S.inv[E.cur] || 0) + n;
+  S.ev.got[e.ev] = (S.ev.got[e.ev] || 0) + 1;
+  if (m) {
+    fxBurst(m.position.x, 0.8, m.position.z, { n: 22, color: jack ? 0xffd23a : 0xffffff, size: 0.2, up: 3, spread: 2, life: 1.1, grav: 3, glow: true });
+    floatText(m.position, `+${n} ${cur.emoji}`);
+  }
+  dropEvMesh(u);
+  addXp(2);
+  if (jack) toast(`🎉 Jackpot ! ${E.spawnName} cachait ${n} ${cur.emoji} !`);
+  else if (!S.ev.got[e.ev + 'Tip']) { S.ev.got[e.ev + 'Tip'] = 1; toast(`${cur.emoji} Échange tes ${cur.name.toLowerCase()} dans la boutique de la fête (bouton ${E.emoji} à gauche) !`); }
+  updateEvButton(activeEvent());
+  changed();
+}
+// en roulant (ou en marchant) sur une surprise, on la ramasse
+function evNear(x, z, r) {
+  for (const e of [...S.ev.items]) if (Math.hypot(e.x - x, e.z - z) < r) evCollect(e.u);
+}
+function evTick() {
+  const id = activeEvent();
+  if (S.ev.items.some(e => e.ev !== id)) { S.ev.items = S.ev.items.filter(e => e.ev === id); syncEvMeshes(); }
+  updateEvButton(id);
+  if (!id) return;
+  const n = now();
+  if (!(S.ev.next > 0) || S.ev.next > n + EV_EVERY * 2) S.ev.next = n;
+  if (n < S.ev.next) return;
+  S.ev.next = n + EV_EVERY;
+  if (!S.ev.items.length) { spawnEv(id); spawnEv(id); }
+  else if (S.ev.items.length < EV_MAX && Math.random() < EV_LUCK) spawnEv(id);
+  if (!evHelloShown && !S.ev.got[id + 'Hello']) {
+    evHelloShown = true; S.ev.got[id + 'Hello'] = 1;
+    setTimeout(() => toast(`${EVENTS[id].emoji} C'est la fête : ${EVENTS[id].name} ! Touche le bouton ${EVENTS[id].emoji} à gauche.`), 1500);
+  }
+  changed();
+}
+function updateEv(dt) {
+  for (const m of evMeshes.values()) {
+    const ph = m.userData.ph || 0;
+    if (m.userData.grow !== undefined && m.userData.grow < 1) { m.userData.grow = Math.min(1, m.userData.grow + dt * 2.5); m.scale.setScalar(easeOutBack(m.userData.grow)); }
+    m.userData.tag.position.y = (m.userData.tag.userData.y0 ??= m.userData.tag.position.y) + Math.sin(t * 3 + ph) * 0.15;
+    if (m.refs && m.refs.h) { m.refs.h.position.y = 1.9 + Math.sin(t * 1.5 + ph) * 0.12; m.refs.h.rotation.y = Math.sin(t * 0.8 + ph) * 0.5; }
+  }
+  if (balade.on && !balade.drive && S.ev.items.length) evNear(balade.x, balade.z, 0.9);
+}
+const easeOutBack = x => { const c = 1.7; return 1 + (c + 1) * Math.pow(x - 1, 3) + c * Math.pow(x - 1, 2); };
+function updateEvButton(id) {
+  const b = $('qEvent');
+  if (!b) return;
+  b.classList.toggle('hidden', !id);
+  if (!id) return;
+  const E = EVENTS[id];
+  b.querySelector('span').textContent = E.emoji;
+  b.dataset.l = E.short;
+  const n = S.ev.items.length, bd = $('qEventN');
+  bd.textContent = n; bd.classList.toggle('hidden', !n);
+}
+
+// ---------- la boutique de la fête ----------
+function openEvent() {
+  const id = activeEvent();
+  if (!id) return openCalendar();
+  const E = EVENTS[id], cur = item(E.cur), have = S.inv[E.cur] || 0, left = daysLeft(id);
+  const h = `<p style="font-size:15px"><b>${E.emoji} ${E.name}</b> · <span>encore ${left} jour(s)</span></p>
+    <p style="font-size:14px">${E.howto}</p>
+    <div class="row"><div class="ico">${cur.emoji}</div><div class="info"><div class="name">${cur.name} : ${have}</div>
+      <div class="sub">Sur la ferme en ce moment : ${S.ev.items.length}</div>
+      <div class="sub">Une nouvelle surprise toutes les 75 secondes environ (9 chances sur 10). Parfois, un jackpot de 10 !</div></div>
+      <button class="btn blue" data-find="1" ${S.ev.items.length ? '' : 'disabled'}>🔎 Trouver</button></div>
+    <h3>🛍️ Boutique de la fête</h3><p style="font-size:13px">Après l'achat, touche le sol pour poser l'objet.</p>` +
+    Object.entries(OBJ).filter(([, d]) => d.shop === 'event' && d.ev === id).map(([type, d]) => objRow(type, d)).join('') +
+    '<div class="btnrow"><button class="btn grey" data-cal="1">📅 Calendrier</button></div>';
+  openModal(`${E.emoji} ${E.name}`, h, d => {
+    if (d.build) { closeModal(); startNewPlacement(d.build); return; }
+    if (d.cal) return openCalendar();
+    if (d.find) {
+      const e = S.ev.items[0];
+      if (!e) return;
+      closeModal();
+      if (balade.on) { const dx = e.x - balade.x, dz = e.z - balade.z; toast(`${E.emoji} La plus proche est à ${Math.round(Math.hypot(dx, dz))} m.`); }
+      else flyTo(e.x, e.z);
+    }
+  });
+}
+// ---------- le calendrier ----------
+function openCalendar() {
+  const d = today(), s = season(), SE = SEASONS[s], ev = activeEvent();
+  let h = `<p style="font-size:15px">📅 <b>${d.getDate()} ${MONTHS[d.getMonth()].toLowerCase()} ${d.getFullYear()}</b></p>
+    <div class="row" style="background:${SEASON_BG[s]}"><div class="ico">${SE.emoji}</div><div class="info"><div class="name">${SE.name}</div><div class="sub">${SE.tip}</div></div></div>`;
+  if (ev) h += `<div class="row"><div class="ico">${EVENTS[ev].emoji}</div><div class="info"><div class="name">${EVENTS[ev].name}</div><div class="sub">C'est la fête en ce moment !</div></div><button class="btn" data-ev="1">🛍️ Voir</button></div>`;
+  h += '<h3>🗓️ L\'année à la ferme</h3><div class="calGrid">' + MONTHS.map((m, k) => {
+    const se = seasonOfMonth(k), evs = EV_ORDER.filter(id => monthInEvent(EVENTS[id], k)).map(id => EVENTS[id].emoji).join('');
+    return `<div class="calM ${k === d.getMonth() ? 'now' : ''}" style="background:${SEASON_BG[se]}"><b>${m}</b><span>${SEASONS[se].emoji}${evs}</span></div>`;
+  }).join('') + '</div><h3>🎉 Les fêtes</h3>' + EV_ORDER.map(id => {
+    const E = EVENTS[id], on = id === ev;
+    return `<div class="row"><div class="ico">${E.emoji}</div><div class="info"><div class="name">${E.name}</div>
+      <div class="sub">Du ${dateTxt(E.from)} au ${dateTxt(E.to)}</div>
+      <div class="sub">${E.spawnName} → ${item(E.cur).emoji} ${item(E.cur).name}</div>
+      <div class="sub"><b>${on ? `🟢 En cours : encore ${daysLeft(id)} jour(s)` : `⏳ Dans ${daysUntil(id)} jour(s)`}</b></div></div></div>`;
+  }).join('') + '<h3>🌦️ Les saisons</h3>' + SEASON_ORDER.map(k => `<div class="row" style="background:${SEASON_BG[k]}"><div class="ico">${SEASONS[k].emoji}</div><div class="info"><div class="name">${SEASONS[k].name}${k === s ? ' ⬅️' : ''}</div><div class="sub">${SEASONS[k].tip}</div></div></div>`).join('') +
+    '<p style="font-size:13px">🪴 La serre (Boutique → Bâtiments) fait pousser des fruits et légumes toute l\'année, même en hiver.</p>';
+  openModal('📅 Calendrier', h, dd => { if (dd.ev) openEvent(); });
+}
+const seasonLine = () => { const s = season(); return `<div class="row" style="background:${SEASON_BG[s]}"><div class="ico">${SEASONS[s].emoji}</div><div class="info"><div class="name">${SEASONS[s].name}</div><div class="sub">${SEASONS[s].tip}</div></div></div>`; };
+
+// ---------- la moto (et l'achat des véhicules qui ne sont pas des récompenses de quête) ----------
+function buyVehicle(id) {
+  const d = VEHICLES[id], v = S.vehicles[id];
+  if (v.owned) return;
+  if (S.level < d.level) return toast(`Débloqué au niveau ${d.level}`);
+  if (S.coins < d.price) return toast(`Il te faut ${d.price} 🪙.`);
+  S.coins -= d.price; v.owned = true;
+  spawnVehicle(id);
+  toast(`${d.emoji} ${d.name} est au garage ! En balade 🚶, touche-la pour monter dessus.`);
+  changed();
+}
+function rideMoto() {
+  if (!canUse('moto')) return;
+  if (mode !== 'farm') return toast('Sors d\'abord de la maison.');
+  const o = vehObjs.moto, p = o.group.position;
+  startWalk({ x: p.x, z: p.z + 2, yaw: 0 });
+  startDrive('moto');
+}
+
+syncEvMeshes();
+applySeasonLook();
+
+$('dayW').onclick = () => safe('cal', openCalendar);
 function tick() {
+  safe('ev', evTick);
+  safe('look', applySeasonLook);
   safe('eat', animalsEat);
   safe('fun', funTick);
   safe('stand', standTick);
@@ -9139,7 +9832,7 @@ setInterval(tick, 1000);
 tick();
 
 // pour déboguer dans la console
-window.ferme = { frame, startDrive, stopDrive, handPick, hand, cleanSave, migrate, stashFarm, stashOf, switchFarmTo, askNewAccount, addXp, chapterDone, fps, balade, startWalk, stopWalk, walkable, room, zoneFits, edRot, edMove, edDel, startZoneMove, getMoving: () => moving, select: s => select(s),
+window.ferme = { setDate: d => { dateShift = d || null; lookN = -1; applySeasonLook(); evTick(); }, openCalendar, openEvent, spawnEv, evCollect, buyVehicle, rideMoto, frame, startDrive, stopDrive, handPick, hand, cleanSave, migrate, stashFarm, stashOf, switchFarmTo, askNewAccount, addXp, chapterDone, fps, balade, startWalk, stopWalk, walkable, room, zoneFits, edRot, edMove, edDel, startZoneMove, getMoving: () => moving, select: s => select(s),
   get S() { return S; }, camFarm, isleViews, scene, vehObjs, objMeshes, animalObjs, findPath,
   enterHouse, exitHouse, tripTractor, openTractorPlan, tripFeed, tripHarvester, tripWater, openAtelier, animalTap,
   toggleBuild, objMenu, startMove, startNewPlacement, moveGhostTo, commitMove, cancelMove, gather, rotateObj,
