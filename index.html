@@ -1286,6 +1286,8 @@ const FERME_LANG = [
 ["🚪 Déconnecté.", "🚪 Signed out.", "🚪 Sessão terminada."],
 ["Ta ferme appartient à ce compte. Si tu te déconnectes, elle part avec lui (en ligne) : le téléphone repart d'une ferme vide, et tu la retrouves en te reconnectant. Un autre compte Google a sa propre ferme.", "Your farm belongs to this account. If you sign out, it goes with it (online): the phone starts from an empty farm, and you get it back by signing in again. Another Google account has its own farm.", "A tua quinta pertence a esta conta. Se saíres, ela vai com a conta (online): o telemóvel recomeça com uma quinta vazia, e recuperas a tua ao voltar a entrar. Outra conta Google tem a sua própria quinta."],
 ["🌱 Recommencer à zéro sur ce compte", "🌱 Start over from zero on this account", "🌱 Recomeçar do zero nesta conta"],
+["Code trop long : ce n'est pas une partie de Ma Ferme.", "Code too long: this isn't a My Farm game.", "Código demasiado longo: não é um jogo da Minha Quinta."],
+["Code abîmé ou trop gros.", "Damaged or too large code.", "Código danificado ou demasiado grande."],
 // ---------- langue ----------
 ["Langue", "Language", "Idioma"],
 ["({})", "({})", "({})"],
@@ -2111,7 +2113,34 @@ function defaultState() {
     playTime: 0, // secondes de jeu (pour le cadran « Jour N »)
   };
 }
+// nettoie une sauvegarde venue de l'extérieur : seulement des données simples, sans caractères HTML ni clés spéciales
+const BAD_CH = /[<>"'`&\\]/g;
+function cleanSave(o, depth = 0) {
+  if (depth > 12) return null;
+  if (typeof o === 'string') return o.replace(BAD_CH, '').slice(0, 300);
+  if (typeof o === 'number') return isFinite(o) ? o : 0;
+  if (typeof o === 'boolean' || o === null) return o;
+  if (Array.isArray(o)) return o.slice(0, 5000).map(v => cleanSave(v, depth + 1));
+  if (typeof o === 'object') {
+    const r = {};
+    for (const k of Object.keys(o)) {
+      if (k === '__proto__' || k === 'constructor' || k === 'prototype') continue;
+      r[k.replace(BAD_CH, '').slice(0, 80)] = cleanSave(o[k], depth + 1);
+    }
+    return r;
+  }
+  return null;
+}
+const toInt = (v, lo, hi, def) => { const n = Math.floor(Number(v)); return isFinite(n) ? Math.min(hi, Math.max(lo, n)) : def; };
 function migrate(s) {
+  s = cleanSave(s) || {};
+  s.level = toInt(s.level, 1, 999, 1); s.coins = toInt(s.coins, 0, 1e12, 0); s.xp = toInt(s.xp, 0, 1e12, 0);
+  if (!Array.isArray(s.plots)) s.plots = [];
+  if (!Array.isArray(s.objects)) s.objects = [];
+  // rien d'inconnu : un objet, un animal ou un meuble qui n'existe pas dans le jeu est retiré (au lieu de tout faire planter)
+  s.objects = s.objects.filter(o => o && Object.hasOwn(OBJ, o.type) && isFinite(o.x) && isFinite(o.z));
+  if (Array.isArray(s.animals)) s.animals = s.animals.filter(a => a && Object.hasOwn(ANIMALS, a.type));
+  if (s.house && Array.isArray(s.house.placed)) s.house.placed = s.house.placed.filter(p => p && Object.hasOwn(FURN, p.type));
   const d = defaultState();
   const hadTools = !!s.tools, hadVeg = !!s.vegInit;
   const grid0 = s.grid; // taille des champs de cette sauvegarde (absente : avant les champs 9×9)
@@ -2347,7 +2376,7 @@ function isNewFarm() { return S.level <= 1 && (S.playTime || 0) < 900; }
 // résumé d'une sauvegarde en ligne { level, coins, play, at }
 function farmInfo(d) {
   if (!d || typeof d.save !== 'string') return null;
-  try { const r = JSON.parse(d.save); return r && r.v === 2 ? { level: r.level | 0, coins: r.coins | 0, play: r.playTime || 0, at: d.savedAt || 0 } : null; } catch (e) { return null; }
+  try { const r = JSON.parse(d.save); return r && r.v === 2 ? { level: r.level | 0, coins: r.coins | 0, play: Number(r.playTime) || 0, at: Number(d.savedAt) || 0 } : null; } catch (e) { return null; }
 }
 // ---------- copies de secours (appli Google) : une par jour, gardées 7 jours, dans users/<id>/backups ----------
 // fermes rangées sur le téléphone, une par compte (copie de sûreté quand on se déconnecte ou change de compte)
@@ -2648,15 +2677,26 @@ async function saveCode() {
   return 'FERME0:' + b64(new TextEncoder().encode(json));
 }
 async function readCode(code) {
-  const m = String(code).replace(/\s+/g, '').match(/^FERME([01]):([A-Za-z0-9+/=]+)$/);
+  code = String(code);
+  if (code.length > 3e6) throw new Error('Code trop long : ce n\'est pas une partie de Ma Ferme.');
+  const m = code.replace(/\s+/g, '').match(/^FERME([01]):([A-Za-z0-9+/=]+)$/);
   if (!m) throw new Error('Ce n\'est pas un code de partie (il commence par FERME).');
   const bytes = unb64(m[2]);
   let json;
   if (m[1] === '1') {
     if (typeof DecompressionStream !== 'function') throw new Error('Cet appareil est trop ancien pour lire ce code : mets à jour ton navigateur.');
-    json = await new Response(new Blob([bytes]).stream().pipeThrough(new DecompressionStream('gzip'))).text();
+    const rd = new Blob([bytes]).stream().pipeThrough(new DecompressionStream('gzip')).getReader(), parts = [];
+    for (let n = 0; ;) {
+      const { done, value } = await rd.read();
+      if (done) break;
+      n += value.length;
+      if (n > 8e6) { rd.cancel().catch(() => {}); throw new Error('Code abîmé ou trop gros.'); }
+      parts.push(value);
+    }
+    json = new TextDecoder().decode(await new Blob(parts).arrayBuffer());
   } else json = new TextDecoder().decode(bytes);
-  const r = JSON.parse(json);
+  if (json.length > 8e6) throw new Error('Code abîmé ou trop gros.');
+  let r; try { r = JSON.parse(json); } catch (e) { throw new Error('Code abîmé ou incomplet : recopie-le en entier.'); }
   if (!r || r.v !== 2 || !Array.isArray(r.plots)) throw new Error('Code abîmé ou incomplet : recopie-le en entier.');
   return r;
 }
@@ -8399,7 +8439,7 @@ setInterval(tick, 1000);
 tick();
 
 // pour déboguer dans la console
-window.ferme = { stashFarm, stashOf, switchFarmTo, askNewAccount, addXp, chapterDone, fps, balade, startWalk, stopWalk, walkable, room, zoneFits, edRot, edMove, edDel, startZoneMove, getMoving: () => moving, select: s => select(s),
+window.ferme = { cleanSave, migrate, stashFarm, stashOf, switchFarmTo, askNewAccount, addXp, chapterDone, fps, balade, startWalk, stopWalk, walkable, room, zoneFits, edRot, edMove, edDel, startZoneMove, getMoving: () => moving, select: s => select(s),
   get S() { return S; }, camFarm, isleViews, scene, vehObjs, objMeshes, animalObjs, findPath,
   enterHouse, exitHouse, tripTractor, openTractorPlan, tripFeed, tripHarvester, tripWater, openAtelier, animalTap,
   toggleBuild, objMenu, startMove, startNewPlacement, moveGhostTo, commitMove, cancelMove, gather, rotateObj,
