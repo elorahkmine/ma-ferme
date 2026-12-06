@@ -238,6 +238,12 @@
   .sbtn span { font-size: 34px; }
   .sbtn.lit { background: #f3d77a; transform: scale(1.06); }
 
+  #coach { position: fixed; left: 50%; bottom: calc(var(--sB) + var(--rb) + 86px); transform: translateX(-50%); width: min(92vw, 420px); background: #fffdf3; color: #2b2b2b; border: 3px solid #e0a82e; border-radius: 18px; padding: 12px 14px; z-index: 9; box-shadow: 0 8px 24px rgba(0,0,0,.28); font-size: 15px; font-weight: 600; line-height: 1.35; animation: cardIn .25s; }
+  #coach h4 { margin: 0 0 4px; font-size: 16.5px; }
+  #coach .cBtns { display: flex; gap: 8px; justify-content: flex-end; align-items: center; margin-top: 10px; }
+  #coach .cBtns small { margin-right: auto; color: #8a7a50; font-weight: 800; }
+  .guideMe { animation: guideP .9s ease-in-out 8 !important; }
+  @keyframes guideP { 50% { box-shadow: 0 0 0 5px #ffd23f, 0 0 24px 10px rgba(255, 200, 40, .9); filter: brightness(1.18); } }
   #toast { position: fixed; left: 50%; bottom: calc(var(--sB) + var(--rb) + 40px); transform: translateX(-50%) translateY(20px); background: rgba(35, 64, 74, .92); color: #fff; border: 2px solid var(--teal); padding: 9px 18px; border-radius: 22px; font-weight: 700; font-size: 15.5px; box-shadow: 0 6px 14px #0005; opacity: 0; transition: all .25s; pointer-events: none; text-align: center; max-width: 90vw; z-index: 20; }
   #toast.show { opacity: 1; transform: translateX(-50%) translateY(0); }
 
@@ -1288,6 +1294,62 @@ const FERME_LANG = [
 ["🌱 Recommencer à zéro sur ce compte", "🌱 Start over from zero on this account", "🌱 Recomeçar do zero nesta conta"],
 ["Code trop long : ce n'est pas une partie de Ma Ferme.", "Code too long: this isn't a My Farm game.", "Código demasiado longo: não é um jogo da Minha Quinta."],
 ["Code abîmé ou trop gros.", "Damaged or too large code.", "Código danificado ou demasiado grande."],
+["💧 Réservoir vide ! Touche la mare (+2 💧) ou envoie le camion-citerne (Garage).","💧 Tank empty! Tap the pond (+2 💧) or send the tanker truck (Garage).","💧 Depósito vazio! Toca no lago (+2 💧) ou envia o camião-cisterna (Garagem)."],
+["👉 Montre-moi","👉 Show me","👉 Mostra-me"],
+["Montre-moi","Show me","Mostra-me"],
+["Touche un champ mûr ✨ pour récolter. Rien ne pousse ? Touche un champ vide et choisis une graine 🌱.","Tap a ripe field ✨ to harvest. Nothing growing? Tap an empty field and pick a seed 🌱.","Toca num campo maduro ✨ para colher. Nada a crescer? Toca num campo vazio e escolhe uma semente 🌱."],
+["Touche une parcelle plantée qui a soif pour l'arroser. Plus d'eau ? Touche la mare : +2 💧 !","Tap a thirsty planted plot to water it. Out of water? Tap the pond: +2 💧!","Toca numa parcela plantada com sede para a regar. Sem água? Toca no lago: +2 💧!"],
+["Ouvre le Garage 🚜 et envoie le tracteur planter.","Open the Garage 🚜 and send the tractor to plant.","Abre a Garagem 🚜 e envia o trator plantar."],
+["Ouvre le Garage 🚜 et envoie le camion-citerne 🚛 chercher de l'eau.","Open the Garage 🚜 and send the tanker truck 🚛 to fetch water.","Abre a Garagem 🚜 e envia o camião-cisterna 🚛 buscar água."],
+["Ouvre le Garage 🚜 et touche 🔧 sur un véhicule.","Open the Garage 🚜 and tap 🔧 on a vehicle.","Abre a Garagem 🚜 e toca em 🔧 num veículo."],
+["Ouvre le Garage 🚜 et touche ⬆️ sur un véhicule.","Open the Garage 🚜 and tap ⬆️ on a vehicle.","Abre a Garagem 🚜 e toca em ⬆️ num veículo."],
+["Ouvre le Garage 🚜 et envoie le pick-up 🛻 remplir la mangeoire.","Open the Garage 🚜 and send the pickup 🛻 to fill the trough.","Abre a Garagem 🚜 e envia a carrinha 🛻 encher a manjedoura."],
+["Touche les rochers, souches, ronces et herbes sur ta ferme.","Tap the rocks, stumps, brambles and weeds on your farm.","Toca nas rochas, cepos, silvas e ervas da tua quinta."],
+["Ouvre les Commandes 📋 et livre celles qui sont prêtes.","Open Orders 📋 and deliver the ones that are ready.","Abre as Encomendas 📋 e entrega as que estão prontas."],
+["Touche ta maison 🏠 pour entrer, puis le bouton Meubles.","Tap your house 🏠 to go in, then the Furniture button.","Toca na tua casa 🏠 para entrar e depois no botão Móveis."],
+["Touche 🏗️ Construire, choisis un arbre, puis 🪓.","Tap 🏗️ Build, pick a tree, then 🪓.","Toca em 🏗️ Construir, escolhe uma árvore e depois 🪓."],
+["Touche 🏗️ Construire, puis glisse un arbre ou un bâtiment.","Tap 🏗️ Build, then drag a tree or a building.","Toca em 🏗️ Construir e arrasta uma árvore ou um edifício."],
+["Touche le stand de vente 🪧 et mets des produits dessus.","Tap the sales stand 🪧 and put products on it.","Toca na banca de venda 🪧 e põe lá produtos."],
+["Ouvre la Boutique 🛒, onglet Animaux.","Open the Shop 🛒, Animals tab.","Abre a Loja 🛒, separador Animais."],
+["Ouvre la Boutique 🛒, onglet Déco.","Open the Shop 🛒, Decor tab.","Abre a Loja 🛒, separador Decoração."],
+["Ouvre la Boutique 🛒, onglet Bâtiments.","Open the Shop 🛒, Buildings tab.","Abre a Loja 🛒, separador Edifícios."],
+["Ouvre la Boutique 🛒, onglet Outils.","Open the Shop 🛒, Tools tab.","Abre a Loja 🛒, separador Ferramentas."],
+["Va voir l'île avec 🧭 Îles, puis touche-la pour l'acheter.","Go see the island with 🧭 Islands, then tap it to buy it.","Vai ver a ilha com 🧭 Ilhas e depois toca nela para a comprar."],
+["Ouvre la Grange 🏚️ et fais de l'aliment au broyeur.","Open the Barn 🏚️ and make feed with the grinder.","Abre o Celeiro 🏚️ e faz ração no triturador."],
+["Touche le bâtiment qui le fabrique et lance la recette.","Tap the building that makes it and start the recipe.","Toca no edifício que o fabrica e inicia a receita."],
+["Construis d'abord le bon bâtiment (Boutique 🛒, onglet Bâtiments).","First build the right building (Shop 🛒, Buildings tab).","Primeiro constrói o edifício certo (Loja 🛒, separador Edifícios)."],
+["Touche tes animaux, ruches ou pommiers quand un produit est prêt.","Tap your animals, beehives or apple trees when a product is ready.","Toca nos teus animais, colmeias ou macieiras quando um produto estiver pronto."],
+["Touche-les sur ta ferme ou sur tes îles pour les ramasser.","Tap them on your farm or your islands to pick them up.","Toca neles na tua quinta ou nas tuas ilhas para os apanhar."],
+["Touche un bâtiment, puis ⬆️ Améliorer.","Tap a building, then ⬆️ Upgrade.","Toca num edifício e depois em ⬆️ Melhorar."],
+["Quand un renard 🦊 s'approche des poules, touche-le vite !","When a fox 🦊 comes near the hens, tap it quickly!","Quando uma raposa 🦊 se aproximar das galinhas, toca-lhe depressa!"],
+["Fais tes autres quêtes et tes récoltes pour gagner de l'expérience ⭐.","Do your other quests and harvests to earn experience ⭐.","Faz as outras missões e colheitas para ganhar experiência ⭐."],
+["Touche la quête pour voir les détails.","Tap the quest to see the details.","Toca na missão para ver os detalhes."],
+["OK 👍","OK 👍","OK 👍"],
+["👀 Regarde ici","👀 Look here","👀 Olha aqui"],
+["👉 Touche le bouton qui brille","👉 Tap the glowing button","👉 Toca no botão que brilha"],
+["💡 Comment faire","💡 How to do it","💡 Como fazer"],
+["Non merci","No thanks","Não, obrigado"],
+["Passer","Skip","Saltar"],
+["Suivant ▶","Next ▶","Seguinte ▶"],
+["C'est parti ! 🚜","Let's go! 🚜","Vamos lá! 🚜"],
+["🌻 Bienvenue à la ferme !","🌻 Welcome to the farm!","🌻 Bem-vindo à quinta!"],
+["Ton blé est presque prêt ! Touche une parcelle pour planter, arroser ou récolter.","Your wheat is almost ready! Tap a plot to plant, water or harvest.","O teu trigo está quase pronto! Toca numa parcela para plantar, regar ou colher."],
+["🎥 La caméra","🎥 The camera","🎥 A câmara"],
+["Glisse un doigt pour te déplacer, pince avec deux doigts pour zoomer.","Slide a finger to move around, pinch with two fingers to zoom.","Desliza um dedo para te deslocares, belisca com dois dedos para fazer zoom."],
+["Clic gauche maintenu : se déplacer. Clic droit : tourner. Molette : zoomer.","Hold left click: move. Right click: rotate. Mouse wheel: zoom.","Clique esquerdo mantido: deslocar. Clique direito: rodar. Roda: zoom."],
+["💧 L'eau","💧 Water","💧 A água"],
+["Arroser utilise l'eau du réservoir (en haut). Touche la mare : +2 gouttes à chaque fois !","Watering uses water from the tank (at the top). Tap the pond: +2 drops each time!","Regar usa a água do depósito (em cima). Toca no lago: +2 gotas de cada vez!"],
+["📜 Ta quête","📜 Your quest","📜 A tua missão"],
+["Ta quête du moment est écrite ici. Touche-la : tu vois comment faire, et le bouton Montre-moi t'emmène au bon endroit.","Your current quest is written here. Tap it: you'll see how to do it, and the Show me button takes you to the right place.","A tua missão atual está escrita aqui. Toca nela: vês como fazer, e o botão Mostra-me leva-te ao sítio certo."],
+["⭐ Les niveaux","⭐ Levels","⭐ Os níveis"],
+["Finis les quêtes ⭐ principales pour passer au niveau suivant et débloquer de nouvelles choses.","Finish the main ⭐ quests to reach the next level and unlock new things.","Termina as missões ⭐ principais para passar ao nível seguinte e desbloquear coisas novas."],
+["🛒 Les boutons","🛒 The buttons","🛒 Os botões"],
+["En bas : Graines, Grange, Boutique et Marché. À droite : Commandes, Garage et Construire.","At the bottom: Seeds, Barn, Shop and Market. On the right: Orders, Garage and Build.","Em baixo: Sementes, Celeiro, Loja e Mercado. À direita: Encomendas, Garagem e Construir."],
+["⚙️ Le menu","⚙️ The menu","⚙️ O menu"],
+["Plein écran, sauvegarde, compte Google, langue et ce tutoriel : tout est ici.","Full screen, save, Google account, language and this tutorial: it's all here.","Ecrã inteiro, gravação, conta Google, idioma e este tutorial: está tudo aqui."],
+["Tutoriel","Tutorial","Tutorial"],
+["Revoir les explications du jeu, étape par étape.","See the game's explanations again, step by step.","Rever as explicações do jogo, passo a passo."],
+["📖 Revoir","📖 Replay","📖 Rever"],
 // ---------- langue ----------
 ["Langue", "Language", "Idioma"],
 ["({})", "({})", "({})"],
@@ -2830,7 +2892,10 @@ function openMainMenu() {
     <div class="btns langs" data-notr>${L.CODES.map(c => `<button class="btn ${c === L.get() ? 'on' : 'grey'}" data-lang="${c}">${c.toUpperCase()} · ${L.NAMES[c]}</button>`).join('')}</div></div>` : '';
   const plRow = IN_FRAME ? '' : `<div class="mrow"><div class="ico">👥</div><div class="info"><b>Joueur : ${escTxt(playerName())}</b><small>Plusieurs personnes sur ce téléphone ? Chacune sa ferme.</small></div>
     <div class="btns"><button class="btn grey" data-players="1">👥 Joueurs</button></div></div>`;
-  openModal('⚙️ Menu', plRow + fullRow + saveRow + accRow + instRow + langRow, async d => {
+  const tutoRow = `<div class="mrow"><div class="ico">📖</div><div class="info"><b>Tutoriel</b><small>Revoir les explications du jeu, étape par étape.</small></div>
+    <div class="btns"><button class="btn grey" data-tuto="1">📖 Revoir</button></div></div>`;
+  openModal('⚙️ Menu', plRow + fullRow + saveRow + accRow + instRow + tutoRow + langRow, async d => {
+    if (d.tuto) { closeModal(); return runTutorial(0); }
     if (d.players) return openPlayers();
     if (d.install) return installGame();
     if (d.share) return shareGame();
@@ -6681,11 +6746,12 @@ function openQuests() {
       ${meter(chN / chq.length * 100, '#e0a82e')}<div class="sub">${chN}/${chq.length} quêtes principales</div></div></div>` : '';
   const h = head + (S.q.active.map((a, j) => {
     const Q = QBYID[a.id], done = a.p >= Q.n, main = Q.ch === S.level;
-    return `<div class="row"${main ? ' style="border-left:4px solid #e0a82e;padding-left:6px"' : ''}><div class="ico">${done ? '✅' : main ? '⭐' : '📜'}</div><div class="info"><div class="name">${main ? '⭐ ' : ''}${Q.t}</div><div class="sub">${Q.d}</div>
+    return `<div class="row"${main ? ' style="border-left:4px solid #e0a82e;padding-left:6px"' : ''}><div class="ico">${done ? '✅' : main ? '⭐' : '📜'}</div><div class="info"><div class="name">${main ? '⭐ ' : ''}${Q.t}</div><div class="sub">${Q.d}</div>${done ? '' : `<div class="sub" style="color:#2f7d4a">💡 ${questHow(Q)}</div>`}
       ${meter(a.p / Q.n * 100)}<div class="sub">${a.p}/${Q.n} · 🎁 ${Q.r[0]} 🪙${Q.r[1] ? ' + ' + Q.r[1] + ' ⭐' : ''}${Q.veh && !S.vehicles[Q.veh].owned ? ` + <b>${VEHICLES[Q.veh].emoji} ${VEHICLES[Q.veh].name}</b>` : ''}</div></div>
-      ${done ? `<button class="btn" data-claim="${j}">Récupérer</button>` : ''}</div>`;
+      ${done ? `<button class="btn" data-claim="${j}">Récupérer</button>` : `<button class="btn grey" data-show="${j}">👉 Montre-moi</button>`}</div>`;
   }).join('') || '<p>Tu as terminé toutes les quêtes ! 🏆</p>') + `<p style="font-size:13px">Quêtes terminées : ${S.q.done.length}/${QUESTS.length}</p>`;
   openModal('📜 Quêtes', h, d => {
+    if (d.show !== undefined) { const s = S.q.active[Number(d.show)]; closeModal(); if (s) questShow(QBYID[s.id]); return; }
     const j = Number(d.claim), a = S.q.active[j];
     if (!a) return;
     const Q = QBYID[a.id];
@@ -6697,6 +6763,125 @@ function openQuests() {
     if (!addXp(Q.r[1])) openQuests();
   });
 }
+
+// ---------- Guide : comment faire chaque quête, et « Montre-moi » ----------
+const GUIDE_BTN = { garage: '#side [data-act=garage]', orders: '#side [data-act=orders]', build: '#buildBtn', shop: '#farmBar [data-act=shop]', barn: '#farmBar [data-act=barn]', quests: '#questTrack' };
+function craftHome(id) { return Object.keys(RECIPES).find(b => RECIPES[b].some(r => r.id === id)); }
+function questHow(Q) {
+  switch (Q.ev) {
+    case 'harvest': return 'Touche un champ mûr ✨ pour récolter. Rien ne pousse ? Touche un champ vide et choisis une graine 🌱.';
+    case 'water': return 'Touche une parcelle plantée qui a soif pour l\'arroser. Plus d\'eau ? Touche la mare : +2 💧 !';
+    case 'tractor': return 'Ouvre le Garage 🚜 et envoie le tracteur planter.';
+    case 'fillTank': return 'Ouvre le Garage 🚜 et envoie le camion-citerne 🚛 chercher de l\'eau.';
+    case 'repair': return 'Ouvre le Garage 🚜 et touche 🔧 sur un véhicule.';
+    case 'upgradeVeh': return 'Ouvre le Garage 🚜 et touche ⬆️ sur un véhicule.';
+    case 'feed': return 'Ouvre le Garage 🚜 et envoie le pick-up 🛻 remplir la mangeoire.';
+    case 'clear': return 'Touche les rochers, souches, ronces et herbes sur ta ferme.';
+    case 'order': return 'Ouvre les Commandes 📋 et livre celles qui sont prêtes.';
+    case 'place': return 'Touche ta maison 🏠 pour entrer, puis le bouton Meubles.';
+    case 'cutTree': return 'Touche 🏗️ Construire, choisis un arbre, puis 🪓.';
+    case 'moveObj': return 'Touche 🏗️ Construire, puis glisse un arbre ou un bâtiment.';
+    case 'standSell': return 'Touche le stand de vente 🪧 et mets des produits dessus.';
+    case 'pet': case 'buyAnimal': return 'Ouvre la Boutique 🛒, onglet Animaux.';
+    case 'buyObj': return 'Ouvre la Boutique 🛒, onglet Déco.';
+    case 'build': return 'Ouvre la Boutique 🛒, onglet Bâtiments.';
+    case 'sprinkler': case 'upgradeTool': return 'Ouvre la Boutique 🛒, onglet Outils.';
+    case 'isle': return 'Va voir l\'île avec 🧭 Îles, puis touche-la pour l\'acheter.';
+    case 'makeFeed': return 'Ouvre la Grange 🏚️ et fais de l\'aliment au broyeur.';
+    case 'craft': return objOf(craftHome(Q.item)) ? 'Touche le bâtiment qui le fabrique et lance la recette.' : 'Construis d\'abord le bon bâtiment (Boutique 🛒, onglet Bâtiments).';
+    case 'collect': return 'Touche tes animaux, ruches ou pommiers quand un produit est prêt.';
+    case 'gather': return 'Touche-les sur ta ferme ou sur tes îles pour les ramasser.';
+    case 'upgradeBat': return 'Touche un bâtiment, puis ⬆️ Améliorer.';
+    case 'fox': return 'Quand un renard 🦊 s\'approche des poules, touche-le vite !';
+    case 'level': return 'Fais tes autres quêtes et tes récoltes pour gagner de l\'expérience ⭐.';
+  }
+  return 'Touche la quête pour voir les détails.';
+}
+// petite bulle d'aide en bas de l'écran (sans bloquer le jeu) ; el = un bouton à faire briller
+let coachEl = null, coachTimer = 0, glowEl = null;
+function glow(el) {
+  if (glowEl) glowEl.classList.remove('guideMe');
+  glowEl = el || null;
+  if (el) { void el.offsetWidth; el.classList.add('guideMe'); }
+}
+function closeCoach() { clearTimeout(coachTimer); if (coachEl) coachEl.remove(); coachEl = null; glow(null); }
+function coach(title, text, el, o = {}) {
+  closeCoach();
+  const c = document.createElement('div'); c.id = 'coach';
+  const h = document.createElement('h4'); h.textContent = title;
+  const p = document.createElement('div'); p.textContent = text;
+  const row = document.createElement('div'); row.className = 'cBtns';
+  if (o.step) { const sm = document.createElement('small'); sm.textContent = o.step; row.append(sm); }
+  const btn = (txt, cls, fn) => { const b = document.createElement('button'); b.className = cls; b.textContent = txt; b.onclick = () => { closeCoach(); if (fn) fn(); }; row.append(b); };
+  if (o.skip) btn(o.skip, 'btn grey');
+  btn(o.ok || 'OK 👍', 'btn', o.next);
+  c.append(h, p, row); document.body.append(c); coachEl = c;
+  glow(el);
+  if (!o.next) coachTimer = setTimeout(closeCoach, 14000);
+}
+// toucher le bouton qui brille ferme la bulle
+addEventListener('pointerdown', e => { if (glowEl && coachEl && !coachEl.dataset.tuto && glowEl.contains(e.target)) setTimeout(closeCoach, 0); }, true);
+function guideTo(pos, txt, g) {
+  if (mode === 'house') exitHouse();
+  flyTo(pos.x, pos.z);
+  setTimeout(() => { floatText(pos, '👇'); if (g) bump(g); }, 800);
+  coach('👀 Regarde ici', txt);
+  return true;
+}
+function guideObj(o, txt) { const g = o && objMeshes.get(o.id); return g ? guideTo(g.position, txt, g) : false; }
+function guideBtn(key, txt) {
+  if (mode === 'house') exitHouse();
+  if (buildMode && key !== 'build') { if (moving) cancelMove(); buildMode = false; selected = null; showSel(); changed(); }
+  coach('👉 Touche le bouton qui brille', txt, document.querySelector(GUIDE_BTN[key]));
+}
+function questShow(Q) {
+  const txt = questHow(Q), ev = Q.ev;
+  const find = fn => S.objects.find(o => objMeshes.has(o.id) && OBJ[o.type] && fn(OBJ[o.type], o));
+  if (ev === 'harvest' || ev === 'water') {
+    let i = S.plots.findIndex(p => plotStatus(p) === (ev === 'harvest' ? 'ready' : 'dry'));
+    if (i < 0 && ev === 'water' && S.water <= 0) return guideTo(pondGroup.position, txt);
+    if (i < 0) i = S.plots.findIndex(p => p.crop); // rien de prêt : on montre ce qui pousse
+    const g = plotGroups[i < 0 ? 0 : i];
+    if (g) return guideTo(g.position, txt);
+  }
+  if (['tractor', 'fillTank', 'repair', 'upgradeVeh', 'feed'].includes(ev)) return guideBtn('garage', txt);
+  if (ev === 'order') return guideBtn('orders', txt);
+  if (ev === 'cutTree' || ev === 'moveObj') return guideBtn('build', txt);
+  if (ev === 'makeFeed') return guideBtn('barn', txt);
+  if (['pet', 'buyAnimal', 'buyObj', 'build', 'sprinkler', 'upgradeTool'].includes(ev)) {
+    shopTab = { buyObj: 'deco', build: 'bat', sprinkler: 'equip', upgradeTool: 'equip' }[ev] || 'animaux'; // la boutique s'ouvrira sur le bon onglet
+    return guideBtn('shop', txt);
+  }
+  if (ev === 'isle' && ISLE[Q.item] && !S.islands[Q.item]) {
+    const I = ISLE[Q.item];
+    if (mode === 'house') exitHouse();
+    flyTo(I.x, I.z); setTimeout(() => islandTap(Q.item), 900);
+    return;
+  }
+  if (ev === 'clear' && guideObj(find(d => d.natural && d.gather && !d.tree), txt)) return;
+  if (ev === 'gather' && guideObj(find(d => d.gather && d.gather.item === Q.item), txt)) return;
+  if (ev === 'standSell' && guideObj(objOf('stand'), txt)) return;
+  if (ev === 'place' && guideObj(objOf('house'), txt)) return;
+  if (ev === 'craft') { if (guideObj(objOf(craftHome(Q.item)), txt)) return; shopTab = 'bat'; return guideBtn('shop', txt); }
+  if (ev === 'collect') {
+    const t = Q.item === 'miel' ? objOf('ruche') : Q.item === 'pomme' ? objOf('pommier') : null;
+    if (t ? guideObj(t, txt) : guideTo(penGroup.position, txt)) return;
+  }
+  if (ev === 'fox') return guideTo(penGroup.position, txt);
+  if (ev === 'level') return guideBtn('quests', txt);
+  coach('💡 Comment faire', txt);
+}
+// le joueur ne fait rien depuis un moment : on lui propose de l'aide pour sa quête (une fois par quête)
+let lastInput = performance.now(), nudged = '';
+addEventListener('pointerdown', () => { lastInput = performance.now(); }, true);
+addEventListener('keydown', () => { lastInput = performance.now(); }, true);
+setInterval(() => {
+  if (performance.now() - lastInput < 40000 || mode !== 'farm' || modalOpen() || buildMode || balade.on || coachEl || !S.tut) return;
+  const a = S.q.active[0], Q = a && QBYID[a.id];
+  if (!Q || a.p >= Q.n || nudged === a.id) return;
+  nudged = a.id; lastInput = performance.now();
+  coach('💡 ' + Q.d, questHow(Q), $('questTrack'), { ok: '👉 Montre-moi', skip: 'Non merci', next: () => questShow(Q) });
+}, 5000);
 
 // ---------- Maison ----------
 // on entre DANS la vraie maison : ses murs extérieurs disparaissent, la pièce apparaît à sa place
@@ -7242,7 +7427,7 @@ function plant(i, id) {
 }
 function waterPlot(i, auto = false) {
   const p = S.plots[i];
-  if (S.water <= 0) { if (!auto) toast('💧 Réservoir vide ! Envoie le camion-citerne (Garage).'); return false; }
+  if (S.water <= 0) { if (!auto) toast('💧 Réservoir vide ! Touche la mare (+2 💧) ou envoie le camion-citerne (Garage).'); return false; }
   S.water--; p.watered = true; p.plantedAt = now();
   if (!auto) floatText(plotGroups[i].position, '💧');
   questEvent('water');
@@ -7555,13 +7740,13 @@ function tap(x, y) {
     if (selected) return select(null);
     return toast('🏗️ Touche ou glisse un bâtiment, un arbre, le champ, l\'enclos ou la mare (✅ Fini pour sortir).');
   }
-  const hits = [];
+  const hits = [], pts = new Map();
   const shown = o => { for (; o; o = o.parent) if (!o.visible) return false; return true; };
   for (const h of ray.intersectObjects(farmClick, true)) {
     if (!shown(h.object)) continue; // une parcelle cachée (île pas achetée) ne se touche pas
     let o = h.object;
     while (o && !o.userData.kind) o = o.parent;
-    if (o && !hits.includes(o)) hits.push(o);
+    if (o && !hits.includes(o)) { hits.push(o); pts.set(o, h.point); }
   }
   // les petites choses (souris, renard, rocher, ronces…) passent avant l'arbre qui les cache
   // seulement les arbres sans action (le pommier, lui, se cueille)
@@ -7573,7 +7758,7 @@ function tap(x, y) {
   for (const o of hits) {
     const u = o.userData;
     if (u.kind === 'obj') return objTap(objById(u.id));
-    if (u.kind === 'zone') continue; // le sol de l'enclos ou la mare : on regarde ce qu'il y a derrière
+    if (u.kind === 'zone') { if (u.zone === 'pond') return pondTap(pts.get(o)); continue; } // la mare donne de l'eau ; le sol de l'enclos : on regarde derrière
     if (u.kind === 'plot') plotTap(u.i);
     else if (u.kind === 'critter') critterTap(u.which);
     else if (u.kind === 'animal') animalTap(u.obj);
@@ -7582,6 +7767,17 @@ function tap(x, y) {
     else if (u.kind === 'island') islandTap(u.isle);
     return;
   }
+}
+
+// toucher la mare : on puise 2 gouttes d'eau pour le réservoir
+function pondTap(p) {
+  if (S.water >= S.tankMax) return toast('Le réservoir est déjà plein ! 💧');
+  const add = Math.min(2, S.tankMax - S.water);
+  S.water += add;
+  const at = p ? p.clone() : pondGroup.position.clone();
+  floatText(at, `+${add} 💧`);
+  fxBurst(at.x, 0.3, at.z, { n: 8, color: 0x7cc8f0, size: 0.09, up: 2.2, spread: 0.8, life: 0.7, grav: 6 });
+  changed();
 }
 
 function resize() {
@@ -8450,6 +8646,7 @@ window.ferme = { cleanSave, migrate, stashFarm, stashOf, switchFarmTo, askNewAcc
   toast, floatText, coinify, updateHUD,
   quickHarvest, tripApples, tripCart, openMarket, spawnPet, standNear, openIsles, flyTo, migrate, plotIdx, GRID, RECIPES, genOrder,
   get moving() { return moving; }, get buildMode() { return buildMode; },
+  questShow, questHow, runTutorial, pondTap, QUESTS,
   screenOf(x, y, z) { const v = new THREE.Vector3(x, y, z).project(camera); return [(v.x + 1) / 2 * innerWidth, (1 - v.y) / 2 * innerHeight]; },
 };
 
@@ -8479,19 +8676,28 @@ if (!IN_FRAME && !flag('fermeSignedIn') && !flag('fermeJustLogin') && !flag('fer
 function showTutorial() {
   if (S.tut) return;
   S.tut = true; save();
-  setTimeout(() => openModal('🌻 Bienvenue à la ferme !',
-    `<p>Ton blé est presque prêt !</p>
-     <p>👆 <b>Touche</b> une parcelle pour planter, <b>arroser 💧</b> ou récolter.<br>
-     🖱️ <b>Clic gauche maintenu</b> : déplacer la caméra · <b>clic droit</b> : la tourner · <b>molette</b> : zoomer.<br>
-     📱 Sur téléphone : glisse et pince.<br>
-     📜 Les <b>quêtes</b> (en bas à gauche) te font gagner tes <b>véhicules</b> 🚜 : la première te donne le tracteur !<br>
-     🗺️ <b>Plan des semis</b> (Garage → Tracteur) : colorie tes parcelles, le tracteur sème la bonne graine dans chacune.<br>
-     🐂 La <b>charrette à bœuf</b> récolte pour toi dès le début · 🏝️ Achète des <b>mini-îles</b> (Boutique → Bâtiments, ou touche-les) pour d'autres champs 9×9.<br>
-     🧭 À gauche de l'écran : 🧺 envoie un véhicule récolter, 🍎 cueillir les pommes, 🧭 va voir une île.<br>
-     🪨 Touche les rochers, souches, ronces et herbes pour les ramasser. 🏗️ <b>Construire</b> : déplacer ou couper arbres et bâtiments.<br>
-     ⛏️ Plus tard : <b>mine</b> et <b>forge</b> pour améliorer tes outils et véhicules, puis moulin, boulangerie, fromagerie…<br>
-     🐹 Adopte des compagnons : le chien chasse les renards, le chat les souris !</p>
-     <button class="btn big" data-ok="1">C'est parti !</button>`, closeModal), 400);
+  setTimeout(() => runTutorial(0), 600);
+}
+function runTutorial(k = 0) {
+  const plot0 = () => { const g = plotGroups[0]; if (g) flyTo(g.position.x, g.position.z); };
+  const ST = [
+    { t: '🌻 Bienvenue à la ferme !', x: 'Ton blé est presque prêt ! Touche une parcelle pour planter, arroser ou récolter.', go: plot0 },
+    { t: '🎥 La caméra', x: MOBILE ? 'Glisse un doigt pour te déplacer, pince avec deux doigts pour zoomer.' : 'Clic gauche maintenu : se déplacer. Clic droit : tourner. Molette : zoomer.' },
+    { t: '💧 L\'eau', x: 'Arroser utilise l\'eau du réservoir (en haut). Touche la mare : +2 gouttes à chaque fois !', el: '#water', go: () => flyTo(pondGroup.position.x, pondGroup.position.z) },
+    { t: '📜 Ta quête', x: 'Ta quête du moment est écrite ici. Touche-la : tu vois comment faire, et le bouton Montre-moi t\'emmène au bon endroit.', el: '#questTrack', go: plot0 },
+    { t: '⭐ Les niveaux', x: 'Finis les quêtes ⭐ principales pour passer au niveau suivant et débloquer de nouvelles choses.', el: '#xptext' },
+    { t: '🛒 Les boutons', x: 'En bas : Graines, Grange, Boutique et Marché. À droite : Commandes, Garage et Construire.', el: '#farmBar' },
+    { t: '⚙️ Le menu', x: 'Plein écran, sauvegarde, compte Google, langue et ce tutoriel : tout est ici.', el: '#menuBtn' },
+  ];
+  const s = ST[k];
+  if (!s) return;
+  if (mode === 'house') exitHouse();
+  if (s.go) safe('tuto', s.go);
+  let el = s.el ? document.querySelector(s.el) : null;
+  if (el && el.id === 'water' || el && el.id === 'xptext') el = el.closest('.ri') || el;
+  const last = k === ST.length - 1;
+  coach(s.t, s.x, el, { step: `${k + 1}/${ST.length}`, ok: last ? "C'est parti ! 🚜" : 'Suivant ▶', skip: last ? null : 'Passer', next: () => last ? glow($('questTrack')) : runTutorial(k + 1) });
+  if (coachEl) coachEl.dataset.tuto = '1';
 }
 </script>
 </body>
