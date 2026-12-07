@@ -356,6 +356,7 @@
   .brP { width: 74px; text-align: right; font-weight: 900; }
   .brB { display: flex; gap: 4px; } .brB button, .brCash button { border: none; border-radius: 10px; background: #2f9e44; color: #fff; padding: 6px 9px; font-size: 12px; }
   .brB button:disabled, .brCash button:disabled { background: #b9bfcc; }
+  .brB button.buy { background: #2f6fd6; } #brPage h3 { margin: 12px 0 2px; font-size: 15px; }
   .brCash { background: #e8f6ea; border-radius: 12px; padding: 8px 10px; margin: 6px 0; font-size: 14px; }
   @media (max-width: 520px) { .brRow svg { display: none; } }
   .cbMenu { text-align: center; padding: 16px; max-width: 640px; }
@@ -370,6 +371,14 @@
   #cbBtns button.off { opacity: .45; } #cbBtns button.on { background: #2f9e44; }
   #cbHurt { position: absolute; inset: 0; pointer-events: none; background: radial-gradient(circle, transparent 45%, #ff000090); opacity: 0; }
   #cbHurt.on { animation: cbHurt .45s; } @keyframes cbHurt { from { opacity: 1; } to { opacity: 0; } }
+  #cbInv { position: absolute; left: 50%; top: 50%; transform: translate(-50%, -50%); width: min(94vw, 460px); max-height: 86vh; overflow: auto; background: #3a3530f2; border: 3px solid #b8b0a0; border-radius: 14px; padding: 10px; touch-action: pan-y; }
+  .cbSlots { display: flex; flex-wrap: wrap; gap: 4px; margin-top: 8px; padding-top: 8px; border-top: 1px solid #ffffff30; }
+  .cbSlot { position: relative; width: 44px; height: 44px; border-radius: 8px; border: 2px solid #ffffff30; background: #00000040; color: #fff; padding: 0; font-size: 22px; }
+  .cbSlot.on { border-color: #7dff5a; background: #7dff5a40; } .cbSlot.empty { background: #00000025; }
+  .cbSlot sub { position: absolute; right: 2px; bottom: 0; font-size: 11px; font-weight: 900; } .cbSlot i { position: absolute; left: 2px; top: 0; font-size: 10px; font-style: normal; font-weight: 900; color: #ffd24a; }
+  .cbCraft { display: flex; align-items: center; gap: 10px; justify-content: center; margin: 8px 0; } .cbGrid { display: grid; gap: 4px; } .cbArrow { font-size: 26px; }
+  .cbBook summary { cursor: pointer; font-weight: 800; padding: 4px 0; } .cbTr small { opacity: .7; font-size: 11px; }
+  .cbBarP { display: inline-block; width: 90px; height: 8px; border-radius: 4px; background: #ffffff30; overflow: hidden; vertical-align: middle; } .cbBarP i { display: block; height: 100%; background: #ff9a3a; }
   #cbTrade { position: absolute; left: 50%; top: 50%; transform: translate(-50%, -50%); width: min(92vw, 420px); max-height: 80vh; overflow: auto; background: #2a1d12f0; border: 3px solid #e8cf6a; border-radius: 16px; padding: 12px; }
   .cbTrHead { display: flex; gap: 8px; align-items: flex-start; } .cbTrHead b { flex: 1; font-size: 14px; } .cbTrHead button { border: none; border-radius: 8px; background: #e0304a; color: #fff; padding: 4px 9px; }
   .cbTr { display: flex; align-items: center; gap: 8px; padding: 7px 0; border-top: 1px solid #ffffff25; } .cbTr span { flex: 1; font-size: 16px; }
@@ -1930,6 +1939,12 @@ const FERME_LANG = [
 ["🌾 Les champs", "🌾 Fields", "🌾 Os campos"], ["🐄 Les enclos", "🐄 Pens", "🐄 Os cercados"], ["Champ de la ferme", "Farm field", "Campo da quinta"], ["Enclos principal", "Main pen", "Cercado principal"],
 ["Serre-tunnel : protégé toute l'année ✅", "Polytunnel: protected all year ✅", "Estufa-túnel: protegido todo o ano ✅"], ["⚠️ Gèle : pousse 50 % moins vite", "⚠️ Freezing: grows 50% slower", "⚠️ Gela: cresce 50 % mais devagar"],
 ["À l'air libre", "Open air", "Ao ar livre"], ["Couvert : à l'abri ✅", "Roofed: sheltered ✅", "Coberto: abrigado ✅"], ["⚠️ Les animaux ont froid : -30 %", "⚠️ The animals are cold: -30%", "⚠️ Os animais têm frio: -30 %"], ["Pas de toit", "No roof", "Sem telhado"],
+["🎒 Inventaire", "🎒 Inventory", "🎒 Inventário"], ["🛠️ Établi", "🛠️ Workbench", "🛠️ Bancada"], ["🔥 Four", "🔥 Furnace", "🔥 Forno"], ["Fabriquer", "Craft", "Fabricar"], ["🔥 Cuire", "🔥 Smelt", "🔥 Cozinhar"], ["📥 Récupérer", "📥 Collect", "📥 Recolher"],
+["Choisis un objet en bas, puis touche une case de la grille. Ou utilise le livre de recettes 📖.", "Pick an item below, then tap a grid cell. Or use the recipe book 📖.", "Escolhe um objeto em baixo e toca numa casa da grelha. Ou usa o livro de receitas 📖."],
+["Acheter", "Buy", "Comprar"], ["🌾 La ferme", "🌾 The farm", "🌾 A quinta"], ["⛏️ Cubeterre (lingots, diamants…)", "⛏️ Cubeterre (ingots, diamonds…)", "⛏️ Cubeterre (lingotes, diamantes…)"],
+["🎮 Cuisiner moi-même (vue FPS)", "🎮 Cook it myself (FPS view)", "🎮 Cozinhar eu mesmo (vista FPS)"], ["🎮 Jouer", "🎮 Play", "🎮 Jogar"],
+["🍞 Pétrir et cuire du pain", "🍞 Knead and bake bread", "🍞 Amassar e cozer pão"], ["🍰 Décorer un gâteau aux fraises", "🍰 Decorate a strawberry cake", "🍰 Decorar um bolo de morango"],
+["🍦 Faire couler une glace dans le cornet", "🍦 Pour ice cream into the cone", "🍦 Encher o cone de gelado"],
 // ---------- langue ----------
 ["Langue", "Language", "Idioma"],
 ["({})", "({})", "({})"],
@@ -7343,7 +7358,8 @@ function interiorModel(type, W, D) {
   const worker = opt => { const w = makeWorker(opt); g.add(w.group); return w; };
   const swing = (w, sp = 5, a = 0.7) => anims.push(() => { w.armR.rotation.x = -0.5 + Math.sin(t * sp) * a; w.armL.rotation.x = -0.3 + Math.sin(t * sp + 1.2) * a * 0.4; });
   const bale = (x, z, y = 0) => tb('thatch', 0xe8c96a, [1.0, 0.5, 0.6], [x, y + 0.25, z]);
-  const sack = (x, z, c = 0xd9c9a0) => part(G.sph, c, [x, 0.3, z], [0.28, 0.34, 0.25]);
+  const sack = (x, z, c = 0xd9c9a0) => grp(part(G.sph, c, [x, 0.27, z], [0.3, 0.36, 0.26]), part(G.cyl, c, [x, 0.5, z], [0.14, 0.12, 0.14]),
+    part(G.cyl, 0x8a5a30, [x, 0.52, z], [0.15, 0.03, 0.15]), part(G.sph, c, [x, 0.6, z], [0.16, 0.08, 0.16]), part(G.box, 0x3a6ab0, [x, 0.28, z + 0.12], [0.18, 0.1, 0.02]));
   const barrel = (x, z, c = 0x8a5a30) => part(G.cyl, tmat('plank', c, [2, 1]), [x, 0.45, z], [0.35, 0.9, 0.35]);
   const shelf = (x, w, side, items) => { // étagère contre un mur de côté (side -1 : gauche, 1 : droite)
     const sx = side * (hw - 0.25);
@@ -8876,6 +8892,7 @@ function openProd(type, tab) {
     return;
   }
   h += `<p style="font-size:14px">${PROD_TEXT[type][1]}</p>`;
+  if (type === 'boulangerie' || type === 'laiterie') h += cookGamesHtml(type);
   h += `<h3>En préparation (${P.jobs.length}/${maxJobs(type)})</h3>`;
   if (!P.jobs.length) h += '<p style="font-size:14px">Rien pour l\'instant. Choisis une recette ci-dessous.</p>';
   P.jobs.forEach(j => {
@@ -8899,6 +8916,7 @@ function openProd(type, tab) {
   h += upgHtml(o);
   openModal(`${b.emoji} ${b.name}${lvlOf(o) > 1 ? ' (niv ' + lvlOf(o) + ')' : ''}`, h, d => {
     if (d.ptab) return openProd(type, d.ptab);
+    if (d.cook) return mgStart(d.cook === 'pain' ? gamePain() : d.cook === 'gateau' ? gameGateau() : gameGlace());
     if (d.upg) { if (upgradeObj(objById(Number(d.upg)))) return; }
     else if (d.collect) { if (collectProd(type)) return; }
     else if (d.make) startJob(type, d.make);
@@ -9458,12 +9476,29 @@ function bourseF(id, ms) {
   const m = ms / 60000;
   return 1 + 0.2 * Math.sin(m / 41 + h) + 0.09 * Math.sin(m / 9.7 + h * 2.3) + 0.04 * Math.sin(m / 2.3 + h);
 }
-const bourseP = (id, ms = Date.now()) => Math.max(1, Math.round(item(id).value * bourseF(id, ms)));
+// les objets de Cubeterre se vendent aussi à la Bourse (ids « cb:… »)
+const CB_VAL = { charbonI: 6, lingotFer: 24, lingotOr: 55, diamant: 240, 4: 3, 7: 1, 13: 1, 12: 4, 17: 9, 15: 22, steak: 12, pI: 90, pD: 800, 20: 10, 19: 5 };
+const cbKey = id => id.slice(3);
+function bItem(id) {
+  if (id.startsWith('cb:')) {
+    const k = cbKey(id), I = cubeInfo(k), sv = pcState().sv;
+    return { name: I.n, emoji: I.e, value: CB_VAL[k], cube: true, have: () => sv.inv[k] || 0, add: n => { sv.inv[k] = (sv.inv[k] || 0) + n; } };
+  }
+  const it = item(id);
+  return { name: it.name, emoji: it.emoji, value: it.value, have: () => S.inv[id] || 0, add: n => { S.inv[id] = (S.inv[id] || 0) + n; } };
+}
+// quand on vend beaucoup d'un coup, le prix baisse un peu (et monte si on achète) ; ça revient tout seul en ~1 h
+function bImpact(id) { const I = S.bImp && S.bImp[id]; return I ? I.v * Math.pow(0.5, (Date.now() - I.t) / 1800000) : 0; }
+function bPush(id, d) { if (!S.bImp) S.bImp = {}; S.bImp[id] = { v: clamp(bImpact(id) + d, -0.35, 0.35), t: Date.now() }; }
+const BOURSE_SPREAD = 1.2; // on achète 20 % plus cher qu'on ne vend, comme dans la vraie vie
+const bourseP = (id, ms = Date.now()) => Math.max(1, Math.round(bItem(id).value * bourseF(id, ms) * (ms >= Date.now() - 1000 ? 1 + bImpact(id) : 1)));
+const bourseBuy = id => Math.max(2, Math.ceil(bourseP(id) * BOURSE_SPREAD));
 function bourseIds() {
   const ids = new Set(MARKET.flatMap(m => m[2]));
   Object.keys(ANIMALS).forEach(a => ids.add(ANIMALS[a].product));
   Object.entries(S.inv || {}).forEach(([k, n]) => { if (n > 0) ids.add(k); });
-  return [...ids].filter(id => { try { return item(id) && item(id).value > 0; } catch (_) { return false; } });
+  const farm = [...ids].filter(id => { try { return item(id) && item(id).value > 0; } catch (_) { return false; } });
+  return [...farm, ...Object.keys(CB_VAL).map(k => 'cb:' + k)];
 }
 function spark(id) {
   const pts = [], now = Date.now();
@@ -9495,7 +9530,8 @@ function wikiDocs() {
     { id: 'sauvegarde', t: '☁️ Sauvegarde', b: 'Menu ☰ → ⚙️ Paramètres → Ma partie : connecte-toi avec Google pour retrouver ta ferme sur tous tes appareils.' },
   ];
   for (const [id, a] of Object.entries(ANIMALS)) D.push({ id: 'a_' + id, t: `${a.emoji} ${a.name}`, b: `Animal de la ferme. Prix : ${a.cost} 🪙, niveau ${a.level}. Produit : ${item(a.product).emoji} ${item(a.product).name} toutes les ${Math.round(a.time / 60)} min environ (s'il a à manger).` });
-  for (const id of bourseIds()) { const it = item(id); D.push({ id: 'p_' + id, t: `${it.emoji} ${it.name}`, b: `Valeur normale : ${it.value} 🪙. Prix à la Bourse en ce moment : ${bourseP(id)} 🪙. Tu en as ${S.inv[id] || 0}.` }); }
+  for (const id of bourseIds()) { const it = bItem(id); D.push({ id: 'p_' + id.replace(':', '_'), t: `${it.emoji} ${it.name}${it.cube ? ' (Cubeterre)' : ''}`, b: `Valeur normale : ${it.value} 🪙. À la Bourse : on le vend ${bourseP(id)} 🪙, on l'achète ${bourseBuy(id)} 🪙. Tu en as ${it.have()}.` }); }
+  D.push({ id: 'craft', t: '⛏️ Cubeterre : fabriquer et miner', b: 'Casse des troncs 🪵 à la main, fais des planches puis un établi 🛠️ (🎒 Inventaire). À l\'établi : pioche en bois, puis en pierre pour le fer 🟠, en fer pour l\'or 🟡 et le diamant 💠. Le four 🔥 (8 pavés) fond le minerai en lingots avec du charbon ⚫. Vends tes lingots et diamants à la Bourse !' });
   for (const [id, o] of Object.entries(OBJ)) if (o.desc) D.push({ id: 'o_' + id, t: `${o.emoji} ${o.name}`, b: o.desc + (o.price ? ` Prix : ${o.price} 🪙.` : '') + (o.level ? ` Niveau ${o.level}.` : '') });
   for (const b of BIZ) D.push({ id: 'b_' + b.id, t: `${b.e} ${b.n}`, b: `Commerce à acheter sur ImmoFerme : ${b.cost.toLocaleString('fr-FR')} 🪙, rapporte ${b.inc} 🪙 par minute et par niveau.` });
   return D;
@@ -9534,15 +9570,18 @@ function browserStart(page, arg) {
   } else if (page === 'news') {
     const day = Math.floor(Date.now() / 3600000);
     h = `<h2>📰 Ferme Info</h2>` + [0, 1, 2, 3, 4].map(k => `<div class="brRes"><b>${NEWS[(day + k * 3) % NEWS.length]}</b><p>Il y a ${k * 2 + 1} h · ${k % 2 ? 'Économie' : 'Insolite'}</p></div>`).join('') +
-      `<div class="brRes"><b>📈 Le marché aujourd'hui</b><p>${bourseIds().slice(0, 4).map(id => { const s = spark(id); return `${item(id).emoji} ${s.up ? '▲' : '▼'} ${s.pct}%`; }).join(' · ')}</p></div>`;
+      `<div class="brRes"><b>📈 Le marché aujourd'hui</b><p>${bourseIds().slice(0, 4).map(id => { const s = spark(id); return `${bItem(id).emoji} ${s.up ? '▲' : '▼'} ${s.pct}%`; }).join(' · ')}</p></div>`;
   } else if (page === 'bourse') {
-    h = coins + `<h2>📈 Bourse de la ferme</h2><p class="brSmall">Les prix bougent tout le temps. Vends quand c'est vert et au-dessus de la valeur normale ! (2 dernières heures)</p><div class="brTable">` +
-      bourseIds().map(id => {
-        const it = item(id), p = bourseP(id), s = spark(id), n = S.inv[id] || 0, good = p > it.value;
-        return `<div class="brRow"><span class="brE">${it.emoji}</span><span class="brN">${it.name}<small>normal ${it.value} · stock ${n}</small></span>${s.svg}
-          <span class="brP" style="color:${s.up ? '#3fdc6a' : '#ff5a6a'}">${p} 🪙<small>${s.up ? '▲' : '▼'} ${s.pct}%${good ? ' 🔥' : ''}</small></span>
-          <span class="brB"><button data-sell="${id}" data-n="1" ${n ? '' : 'disabled'}>Vendre 1</button><button data-sell="${id}" data-n="all" ${n ? '' : 'disabled'}>Tout</button></span></div>`;
-      }).join('') + '</div>';
+    const row = id => {
+      const it = bItem(id), p = bourseP(id), b = bourseBuy(id), s = spark(id), n = it.have(), good = p > it.value;
+      return `<div class="brRow"><span class="brE">${it.emoji}</span><span class="brN">${it.name}<small>normal ${it.value} · stock ${n}</small></span>${s.svg}
+        <span class="brP" style="color:${s.up ? '#3fdc6a' : '#ff5a6a'}">${p} 🪙<small>${s.up ? '▲' : '▼'} ${s.pct}%${good ? ' 🔥' : ''} · achat ${b}</small></span>
+        <span class="brB"><button data-sell="${id}" data-n="1" ${n ? '' : 'disabled'}>Vendre 1</button><button data-sell="${id}" data-n="all" ${n ? '' : 'disabled'}>Tout</button><button class="buy" data-buy="${id}" ${S.coins < b ? 'disabled' : ''}>Acheter</button></span></div>`;
+    };
+    const ids = bourseIds();
+    h = coins + `<h2>📈 Bourse de la ferme</h2><p class="brSmall">Les prix bougent tout le temps (courbe des 2 dernières heures). On achète 20 % plus cher qu'on ne vend, et vendre beaucoup d'un coup fait baisser le prix pendant un moment : vends petit à petit, quand c'est vert !</p>
+      <h3>🌾 La ferme</h3><div class="brTable">${ids.filter(i => !i.startsWith('cb:')).map(row).join('')}</div>
+      <h3>⛏️ Cubeterre (lingots, diamants…)</h3><div class="brTable">${ids.filter(i => i.startsWith('cb:')).map(row).join('')}</div>`;
   } else if (page === 'immo') {
     const B = bizState(), pend = bizPending();
     h = coins + `<h2>🏢 ImmoFerme</h2><p class="brSmall">Achète des commerces : ils te rapportent des pièces chaque minute, même quand tu ne joues pas (jusqu'à 8 h d'attente).</p>
@@ -9558,10 +9597,18 @@ function browserStart(page, arg) {
   P.querySelectorAll('[data-w]').forEach(b => b.onclick = () => browserStart('article', b.dataset.w));
   P.querySelectorAll('[data-bp2]').forEach(b => b.onclick = () => browserStart(b.dataset.bp2));
   P.querySelectorAll('[data-sell]').forEach(b => b.onclick = () => {
-    const id = b.dataset.sell, have = S.inv[id] || 0, n = b.dataset.n === 'all' ? have : Math.min(1, have);
+    const id = b.dataset.sell, it = bItem(id), have = it.have(), n = b.dataset.n === 'all' ? have : Math.min(1, have);
     if (!n) return;
-    const gain = n * bourseP(id); S.inv[id] -= n; S.coins += gain; changed();
-    toast(`📈 Vendu ${n} ${item(id).emoji} pour ${gain} 🪙 !`); browserStart('bourse');
+    // on vend un par un : chaque vente fait un peu baisser le prix
+    let gain = 0; for (let k = 0; k < n; k++) { gain += bourseP(id); bPush(id, -0.006); }
+    it.add(-n); S.coins += gain; changed();
+    toast(`📈 Vendu ${n} ${it.emoji} pour ${gain} 🪙 !`); browserStart('bourse');
+  });
+  P.querySelectorAll('[data-buy]').forEach(b => b.onclick = () => {
+    const id = b.dataset.buy, it = bItem(id), c = bourseBuy(id);
+    if (S.coins < c) return toast('Pas assez de pièces 🪙');
+    S.coins -= c; it.add(1); bPush(id, 0.006); changed();
+    toast(`🛒 Acheté 1 ${it.emoji} ${it.name} pour ${c} 🪙${it.cube ? ' (dans ton inventaire Cubeterre)' : ''}`); browserStart('bourse');
   });
   P.querySelectorAll('[data-biz]').forEach(b => b.onclick = () => {
     const B = bizState(), d = BIZ.find(x => x.id === b.dataset.biz), l = B[d.id] || 0, c = bizCost(d, l);
@@ -9584,9 +9631,48 @@ const CUBE_T = [null,
   { n: 'Tronc', e: '🪵', c: 0xa47c4a, s: 0x6b4423 }, { n: 'Feuilles', e: '🍃', c: 0x3a9a3a, tr: 1, drop: 0 }, { n: 'Sable', e: '🟨', c: 0xe8d38a, sand: 1 },
   { n: 'Planches', e: '🟧', c: 0xc89048 }, { n: 'Brique', e: '🧱', c: 0xb0483a }, { n: 'Neige', e: '⬜', c: 0xf4f8ff },
   { n: 'Bloc RGB', e: '🌈', c: 0xffffff, rgb: 1 }, { n: 'Eau', e: '💧', c: 0x2f78d8, tr: 1, water: 1 }, { n: 'Verre', e: '🪟', c: 0xcfefff, tr: 1 },
-  { n: 'Pavés', e: '◻️', c: 0x707076 }, { n: 'Charbon', e: '⚫', c: 0x4a4a50 }, { n: 'Minerai d\'or', e: '🟡', c: 0xc8a84a },
-  { n: 'Gravier', e: '🔘', c: 0x9a8f86, sand: 1 }];
+  { n: 'Pavés', e: '◻️', c: 0x707076 }, { n: 'Minerai de charbon', e: '⚫', c: 0x46464c, drop: 'charbonI' }, { n: 'Minerai d\'or', e: '🟡', c: 0xd8b84a },
+  { n: 'Gravier', e: '🔘', c: 0x9a8f86, sand: 1 }, { n: 'Minerai de fer', e: '🟠', c: 0xc0906a }, { n: 'Minerai de diamant', e: '💠', c: 0x5fe0e8, drop: 'diamant' },
+  { n: 'Établi', e: '🛠️', c: 0xc89048, s: 0x8a5a30 }, { n: 'Four', e: '🔥', c: 0x6a6a70, s: 0x4a4a50 }];
 const CUBE_BAR = [1, 2, 3, 4, 7, 8, 6, 12, 13, 10];
+// objets qui ne sont pas des blocs (outils, lingots, nourriture…)
+const CUBE_I = {
+  baton: { n: 'Bâton', e: '🥢' }, charbonI: { n: 'Charbon', e: '⚫', fuel: 8 }, lingotFer: { n: 'Lingot de fer', e: '🔩' }, lingotOr: { n: 'Lingot d\'or', e: '🥇' },
+  diamant: { n: 'Diamant', e: '💎' }, gem: { n: 'Rubis', e: '🔴' },
+  pW: { n: 'Pioche en bois', e: '⛏️', tier: 1, tag: 'B' }, pS: { n: 'Pioche en pierre', e: '⛏️', tier: 2, tag: 'P' },
+  pI: { n: 'Pioche en fer', e: '⛏️', tier: 3, tag: 'F' }, pD: { n: 'Pioche en diamant', e: '⛏️', tier: 4, tag: 'D' },
+  meat: { n: 'Viande crue', e: '🍖', f: 3 }, steak: { n: 'Viande cuite', e: '🥩', f: 8 }, bread: { n: 'Pain', e: '🍞', f: 5 }, apple: { n: 'Pomme', e: '🍎', f: 3 },
+};
+const cubeKey = k => /^\d+$/.test(String(k)) ? +k : k;
+const cubeInfo = k => typeof cubeKey(k) === 'number' ? CUBE_T[cubeKey(k)] : CUBE_I[k] || { n: k, e: '❓' };
+const cubeName = k => k === 'coins' ? '🪙' : k === 'golem' ? '🗿 golem' : cubeInfo(k).e;
+// quelle pioche faut-il pour casser un bloc : 1 bois, 2 pierre, 3 fer
+const CUBE_HARD = { 3: 1, 13: 1, 8: 1, 14: 1, 20: 1, 17: 2, 15: 3, 18: 3 };
+const TIER_NAME = ['ta main', 'une pioche en bois', 'une pioche en pierre', 'une pioche en fer', 'une pioche en diamant'];
+// recettes : la forme compte (comme sur une vraie table de fabrication)
+const pickR = (m, out) => ({ g: [[m, m, m], [0, 'baton', 0], [0, 'baton', 0]], out: [out, 1] });
+const CUBE_RECIPES = [
+  { g: [[4]], out: [7, 4] },
+  { g: [[7], [7]], out: ['baton', 4] },
+  { g: [[7, 7], [7, 7]], out: [19, 1] },
+  { g: [[13, 13, 13], [13, 0, 13], [13, 13, 13]], out: [20, 1] },
+  pickR(7, 'pW'), pickR(13, 'pS'), pickR('lingotFer', 'pI'), pickR('diamant', 'pD'),
+  { g: [[2, 6], [6, 2]], out: [8, 4] },
+  { g: [[3, 3], [3, 3]], out: [13, 4] },
+  { g: [[12, 12, 12], [12, 'diamant', 12], [12, 12, 12]], out: [10, 8] },
+];
+// au four : ce qui entre ➜ ce qui sort
+const CUBE_SMELT = { 17: 'lingotFer', 15: 'lingotOr', 6: 12, meat: 'steak', 4: 'charbonI', 13: 3 };
+const CUBE_FUEL = [['charbonI', 8], [7, 1.5], [4, 1.5], ['baton', 0.5]];
+function cubeMatch(grid, s) {
+  let x0 = s, y0 = s, x1 = -1, y1 = -1;
+  for (let y = 0; y < s; y++) for (let x = 0; x < s; x++) if (grid[y * s + x]) { x0 = Math.min(x0, x); y0 = Math.min(y0, y); x1 = Math.max(x1, x); y1 = Math.max(y1, y); }
+  if (x1 < 0) return null;
+  const w = x1 - x0 + 1, h = y1 - y0 + 1;
+  return CUBE_RECIPES.find(R => R.g.length === h && R.g[0].length === w && R.g.every((row, y) => row.every((v, x) => String(v || 0) === String(grid[(y0 + y) * s + x0 + x] || 0)))) || null;
+}
+const recipeNeeds = R => { const n = {}; R.g.flat().forEach(v => { if (v) n[v] = (n[v] || 0) + 1; }); return n; };
+
 const CUBE_FACES = [
   { n: [1, 0, 0], c: [[1, 0, 1], [1, 0, 0], [1, 1, 0], [1, 1, 1]], l: 0.8 }, { n: [-1, 0, 0], c: [[0, 0, 0], [0, 0, 1], [0, 1, 1], [0, 1, 0]], l: 0.8 },
   { n: [0, 1, 0], c: [[0, 1, 1], [1, 1, 1], [1, 1, 0], [0, 1, 0]], l: 1 }, { n: [0, -1, 0], c: [[0, 0, 0], [1, 0, 0], [1, 0, 1], [0, 0, 1]], l: 0.5 },
@@ -9603,10 +9689,9 @@ const CUBE_MEAT = { vache: ['meat', 3], cochon: ['meat', 2], mouton: ['meat', 2]
 const CUBE_HP = { vache: 4, cochon: 3, mouton: 3, poule: 2 };
 // échanges : on donne [quoi, combien] contre [quoi, combien] ; 'coins' = de vraies pièces pour la ferme
 const CUBE_TRADES = [
-  [[2, 16], ['gem', 1]], [[4, 10], ['gem', 1]], [[14, 6], ['gem', 1]], [[15, 2], ['gem', 1]], [['meat', 4], ['gem', 1]], [[13, 24], ['gem', 1]],
+  [[2, 16], ['gem', 1]], [[4, 10], ['gem', 1]], [['charbonI', 6], ['gem', 1]], [['lingotFer', 3], ['gem', 1]], [['diamant', 1], ['gem', 4]], [[13, 24], ['gem', 1]],
   [['gem', 1], ['bread', 3]], [['gem', 2], [10, 8]], [['gem', 2], [12, 16]], [['gem', 1], [7, 20]], [['gem', 3], [8, 16]],
   [['gem', 5], ['coins', 250]], [['gem', 8], ['golem', 1]]];
-const cubeName = k => k === 'gem' ? '💎' : k === 'coins' ? '🪙' : k === 'golem' ? '🗿 golem' : CUBE_FOOD[k] ? CUBE_FOOD[k].e : CUBE_T[k].e;
 function cubeNoise(seed) {
   const h = (x, z) => { let n = Math.imul(x, 374761393) + Math.imul(z, 668265263) + seed * 982451653; n = Math.imul(n ^ (n >>> 13), 1274126177); return ((n ^ (n >>> 16)) >>> 0) / 4294967296; };
   const sm = v => v * v * (3 - 2 * v);
@@ -9632,7 +9717,7 @@ function cubeGen() {
     const h = hm[z * N + x];
     for (let y = 0; y <= h; y++) {
       let v = y === h ? (h <= CUBE_SEA + 1 ? 6 : h >= 25 ? 9 : 1) : y > h - 3 ? (h <= CUBE_SEA + 1 ? 6 : 2) : 3;
-      if (v === 3) { const r = rnd(x * 3.1 + y * 7.7, z * 3.1 - y * 5.3); if (r > 0.93) v = 14; else if (r < 0.02 && y < 8) v = 15; else if (r > 0.9 && r < 0.905) v = 16; }
+      if (v === 3) { const r = rnd(x * 3.1 + y * 7.7, z * 3.1 - y * 5.3); if (r > 0.93) v = 14; else if (r < 0.008 && y < 5) v = 18; else if (r < 0.025 && y < 8) v = 15; else if (r > 0.5 && r < 0.54 && y < h - 4) v = 17; else if (r > 0.9 && r < 0.905) v = 16; }
       w[I(x, y, z)] = v;
     }
     for (let y = h + 1; y <= CUBE_SEA; y++) w[I(x, y, z)] = 11;
@@ -9736,10 +9821,10 @@ function cubePlay(mode) {
   const lockable = !MOBILE && !!document.body.requestPointerLock;
   $('pcOS').className = 'cube';
   $('pcOS').innerHTML = `<div class="cbTop"><b>🧊 ${SURV ? '⚔️ Survie' : '✨ Créatif'}</b><span id="cbHelp">${MOBILE ? 'Gauche : avancer · Droite : regarder' : 'Clique dans le jeu pour diriger avec la souris · ZQSD/WASD : marcher · Espace : sauter · Clic : casser · Clic droit : poser'}</span><button id="pcBack">✖</button></div>
-    <div id="cbCross">+</div>${SURV ? '<div id="cbStats"><span id="cbHp"></span><span id="cbFood"></span><span id="cbGem"></span></div>' : ''}
-    <div id="cbBtns"><button id="cbJump">⬆️</button>${SURV ? '<button id="cbEat">🍖</button>' : '<button id="cbFly">✈️</button><button id="cbDown" class="hidden">⬇️</button>'}<button id="cbBreak">⛏️</button><button id="cbPut">🧱</button></div>
-    <div id="cbBar">${CUBE_BAR.map((b, k) => `<button data-cb="${k}" title="${CUBE_T[b].n}">${CUBE_T[b].e}<sub></sub></button>`).join('')}</div>
-    <div id="cbStick"><i></i></div><div id="cbHurt"></div><div id="cbTrade" class="hidden"></div>`;
+    <div id="cbCross">+</div>${SURV ? '<div id="cbStats"><span id="cbHp"></span><span id="cbFood"></span><span id="cbGem"></span><span id="cbTool"></span></div>' : ''}
+    <div id="cbBtns"><button id="cbInvB">🎒</button><button id="cbJump">⬆️</button>${SURV ? '<button id="cbEat">🍖</button>' : '<button id="cbFly">✈️</button><button id="cbDown" class="hidden">⬇️</button>'}<button id="cbBreak">⛏️</button><button id="cbPut">🧱</button></div>
+    <div id="cbBar"></div>
+    <div id="cbStick"><i></i></div><div id="cbHurt"></div><div id="cbTrade" class="hidden"></div><div id="cbInv" class="hidden"></div>`;
   $('pcBack').onclick = cubeStart;
   const W = cubeGen(), N = CUBE_N, H = CUBE_H, I = W.I, CH = CUBE_CH, NC = N / CH;
   // ciel en dégradé, soleil, nuages
@@ -9882,11 +9967,16 @@ function cubePlay(mode) {
   // ----- survie : vie, faim, inventaire -----
   const hud = () => {
     if (SURV) {
-      $('cbHp').textContent = '❤️ ' + sv.hp; $('cbFood').textContent = '🍗 ' + sv.food; $('cbGem').textContent = '💎 ' + (inv.gem || 0);
-      const nf = (inv.meat || 0) + (inv.bread || 0) + (inv.apple || 0); $('cbEat').dataset.n = nf; $('cbEat').classList.toggle('off', !nf);
+      $('cbHp').textContent = '❤️ ' + sv.hp; $('cbFood').textContent = '🍗 ' + sv.food; $('cbGem').textContent = '🔴 ' + (inv.gem || 0);
+      const nf = (inv.meat || 0) + (inv.steak || 0) + (inv.bread || 0) + (inv.apple || 0); $('cbEat').dataset.n = nf; $('cbEat').classList.toggle('off', !nf);
     }
-    $('pcOS').querySelectorAll('[data-cb]').forEach((b, k) => { const n = inv[CUBE_BAR[k]] || 0; b.querySelector('sub').textContent = SURV ? n : ''; b.classList.toggle('empty', SURV && !n); });
+    const bk = barKeys(); if (cur >= bk.length) cur = Math.max(0, bk.length - 1);
+    $('cbBar').innerHTML = bk.map((b, k) => `<button data-cb="${k}" class="${k === cur ? 'on' : ''}" title="${CUBE_T[b].n}">${CUBE_T[b].e}<sub>${SURV ? inv[b] : ''}</sub></button>`).join('') || '<small style="padding:6px">🎒 vide</small>';
+    $('cbBar').querySelectorAll('[data-cb]').forEach(b => b.onpointerdown = e => { e.stopPropagation(); pick(+b.dataset.cb); });
+    if (SURV) $('cbTool').textContent = tier() ? '⛏️ ' + CUBE_I[['', 'pW', 'pS', 'pI', 'pD'][tier()]].n.replace('Pioche ', '') : '✊';
   };
+  const CUBE_BAR_C = [1, 3, 4, 7, 8, 6, 12, 13, 10, 19, 20];
+  const barKeys = () => SURV ? Object.keys(inv).map(cubeKey).filter(k => typeof k === 'number' && CUBE_T[k] && inv[k] > 0).slice(0, 10) : CUBE_BAR_C;
   const give = (k, n) => { inv[k] = (inv[k] || 0) + n; hud(); changed(); };
   const hurt = d => {
     if (!SURV || d <= 0) return;
@@ -9896,9 +9986,9 @@ function cubePlay(mode) {
   };
   const eat = () => {
     if (sv.food >= 20) return toast('🍗 Tu n\'as plus faim !');
-    const k = ['meat', 'bread', 'apple'].find(f => inv[f] > 0);
+    const k = ['steak', 'bread', 'meat', 'apple'].find(f => inv[f] > 0);
     if (!k) return toast('Rien à manger… Chasse un animal ou échange du pain 🍞 avec un villageois.');
-    inv[k]--; sv.food = Math.min(20, sv.food + CUBE_FOOD[k].f); toast(`${CUBE_FOOD[k].e} Miam !`); hud(); changed();
+    inv[k]--; sv.food = Math.min(20, sv.food + CUBE_I[k].f); toast(`${CUBE_I[k].e} Miam !`); hud(); changed();
   };
   // ----- échanges avec les villageois -----
   const has = ([k, n]) => k === 'coins' || k === 'golem' ? false : !SURV && typeof k === 'number' ? true : (inv[k] || 0) >= n;
@@ -9941,23 +10031,126 @@ function cubePlay(mode) {
     if (!hit) return;
     if (!put) {
       if (hit.c[1] < 1) return toast('Trop dur à casser ! 💎');
-      const v = get(...hit.c); setB(hit.c, 0);
-      if (SURV) { const d = CUBE_T[v].drop === undefined ? v : CUBE_T[v].drop; if (d) give(d, d === 2 && v === 1 ? 1 : 1); else if (v === 5 && Math.random() < 0.12) { give('apple', 1); toast('🍎 Une pomme !'); } }
-    } else if (hit.prev) {
-      const [x, y, z] = hit.prev, b = CUBE_BAR[cur];
+      const v = get(...hit.c), need = CUBE_HARD[v] || 0;
+      if (SURV && tier() < need) return toast(`Il te faut ${TIER_NAME[need]} pour casser : ${CUBE_T[v].e} ${CUBE_T[v].n}.`);
+      setB(hit.c, 0);
+      if (v === 20) { const key = hit.c.join(','), Fu = sv.furn[key]; if (Fu) { if (Fu.n > 0) give0(Fu.in, Fu.n); Object.entries(Fu.out).forEach(([k, n]) => give0(cubeKey(k), n)); delete sv.furn[key]; } }
+      if (SURV) { const d = CUBE_T[v].drop === undefined ? v : CUBE_T[v].drop; if (d) { give(d, 1); if (v === 18) toast('💎 UN DIAMANT !'); } else if (v === 5 && Math.random() < 0.12) { give('apple', 1); toast('🍎 Une pomme !'); } }
+    } else if (get(...hit.c) === 19) return openInv(3);
+    else if (get(...hit.c) === 20) return openInv(3, hit.c.join(','));
+    else if (hit.prev) {
+      const [x, y, z] = hit.prev, b = barKeys()[cur];
+      if (b == null) return toast('🎒 Rien à poser : casse des blocs d\'abord.');
       if (x + 1 > p.x - R && x < p.x + R && z + 1 > p.z - R && z < p.z + R && y + 1 > p.y && y < p.y + PH) return;
       if (SURV && !(inv[b] > 0)) return toast(`Tu n'as plus de ${CUBE_T[b].e} ${CUBE_T[b].n} : casse-en ou échange avec un villageois.`);
       if (setB(hit.prev, b) && SURV) { inv[b]--; hud(); }
     }
   };
+  // ----- inventaire, fabrication (2×2, ou 3×3 à l'établi) et four -----
+  if (!sv.furn || typeof sv.furn !== 'object') sv.furn = {};
+  const FURN_T = 2.5;
+  const give0 = (k, n) => { inv[k] = (inv[k] || 0) + n; };
+  const tier = () => Math.max(0, ...['pW', 'pS', 'pI', 'pD'].filter(k => inv[k] > 0).map(k => CUBE_I[k].tier));
+  let invOpen = null, invT = 0;
+  const closeInv = () => {
+    if (!invOpen) return;
+    invOpen.grid.forEach(k => { if (k) give0(k, 1); });
+    invOpen = null; $('cbInv').classList.add('hidden'); hud(); changed();
+  };
+  const openInv = (size, furnace) => {
+    if (document.pointerLockElement) document.exitPointerLock();
+    closeInv(); $('cbTrade').classList.add('hidden');
+    invOpen = { size, grid: Array(size * size).fill(0), sel: null, furnace };
+    drawInv();
+  };
+  const slot = (k, n, attr, on) => { const I = cubeInfo(k); return `<button class="cbSlot ${on ? 'on' : ''}" ${attr} title="${I.n}"><b>${I.e}</b>${I.tag ? `<i>${I.tag}</i>` : ''}${n != null ? `<sub>${n}</sub>` : ''}</button>`; };
+  const drawInv = () => {
+    const U = invOpen; if (!U) return;
+    const el = $('cbInv'); el.classList.remove('hidden');
+    const keys = SURV ? Object.keys(inv).filter(k => inv[k] > 0) : CUBE_T.map((T, k) => T && !T.water ? k : 0).filter(Boolean);
+    const itemsH = `<div class="cbSlots">${keys.map(k => slot(k, SURV ? inv[k] : null, `data-it="${k}"`, String(U.sel) === String(k))).join('') || '<small>Ton inventaire est vide : casse des troncs 🪵 pour commencer !</small>'}</div>`;
+    let h = `<div class="cbTrHead"><b>${U.furnace ? '🔥 Four' : U.size === 3 ? '🛠️ Établi' : '🎒 Inventaire'}</b><span class="brSmall">${SURV ? '⛏️ ' + (tier() ? TIER_NAME[tier()].replace('une ', '') : 'à mains nues') : 'Créatif : touche un bloc pour le mettre dans ta barre'}</span><button data-x="1">✖</button></div>`;
+    if (U.furnace) {
+      const F = sv.furn[U.furnace];
+      const fuel = CUBE_FUEL.filter(([k]) => inv[k] > 0).map(([k, u]) => `${cubeInfo(k).e} ${inv[k]} (${u} cuisson${u > 1 ? 's' : ''} chacun)`).join(' · ') || 'aucun : il faut du charbon ⚫ ou du bois 🪵';
+      h += `<p class="brSmall">Combustible : ${fuel}</p>`;
+      if (F && F.n > 0) h += `<p>En cours : ${cubeInfo(F.in).e} ➜ ${cubeInfo(CUBE_SMELT[F.in]).e} · encore ${F.n} <span class="cbBarP"><i style="width:${F.p / FURN_T * 100}%"></i></span></p>`;
+      const outs = F ? Object.entries(F.out).filter(([, n]) => n > 0) : [];
+      if (outs.length) h += `<div class="cbTr"><span>Prêt : ${outs.map(([k, n]) => `${n} ${cubeInfo(k).e}`).join(' + ')}</span><button data-take="1">📥 Récupérer</button></div>`;
+      const sm = Object.keys(CUBE_SMELT).filter(k => inv[k] > 0);
+      h += sm.length ? sm.map(k => `<div class="cbTr"><span>${inv[k]} ${cubeInfo(k).e} ${cubeInfo(k).n} ➜ ${cubeInfo(CUBE_SMELT[k]).e} ${cubeInfo(CUBE_SMELT[k]).n}</span><button data-sm="${k}">🔥 Cuire</button></div>`).join('')
+        : '<p class="brSmall">Rien à cuire : du minerai de fer 🟠 ou d\'or 🟡, du sable, de la viande crue, des troncs ou des pavés.</p>';
+    } else if (SURV) {
+      const R = cubeMatch(U.grid, U.size);
+      h += `<div class="cbCraft"><div class="cbGrid" style="grid-template-columns:repeat(${U.size},44px)">${U.grid.map((k, i) => k ? slot(k, null, `data-cell="${i}"`) : `<button class="cbSlot empty" data-cell="${i}"></button>`).join('')}</div>
+        <span class="cbArrow">➜</span>${R ? slot(R.out[0], R.out[1], 'data-res="1"', true) : '<button class="cbSlot empty"></button>'}</div>
+        <p class="brSmall">Choisis un objet en bas, puis touche une case de la grille. Ou utilise le livre de recettes 📖.</p>`;
+      h += `<details class="cbBook"><summary>📖 Recettes${U.size < 3 ? ' (les grandes recettes se font sur un 🛠️ établi)' : ''}</summary>` + CUBE_RECIPES.map((Rc, i) => {
+        const fits = Rc.g.length <= U.size && Rc.g[0].length <= U.size, need = recipeNeeds(Rc), ok = fits && Object.entries(need).every(([k, n]) => (inv[k] || 0) + U.grid.filter(g => String(g) === k).length >= n);
+        return `<div class="cbTr"><span>${Object.entries(need).map(([k, n]) => `${n} ${cubeInfo(k).e}`).join(' + ')} ➜ ${Rc.out[1]} ${cubeInfo(Rc.out[0]).e} <small>${cubeInfo(Rc.out[0]).n}</small></span><button data-rc="${i}" ${ok ? '' : 'disabled'}>${fits ? 'Fabriquer' : '🛠️'}</button></div>`;
+      }).join('') + '</details>';
+    }
+    h += itemsH;
+    el.innerHTML = h;
+    el.querySelector('[data-x]').onclick = closeInv;
+    el.querySelectorAll('[data-it]').forEach(b => b.onclick = () => {
+      const k = cubeKey(b.dataset.it);
+      if (!SURV) { if (typeof k === 'number') { CUBE_BAR_C[cur] = k; hud(); } return drawInv(); }
+      U.sel = String(U.sel) === String(k) ? null : k; drawInv();
+    });
+    el.querySelectorAll('[data-cell]').forEach(b => b.onclick = () => {
+      const i = +b.dataset.cell;
+      if (U.grid[i]) { give0(U.grid[i], 1); U.grid[i] = 0; }
+      else if (U.sel != null && inv[U.sel] > 0) { inv[U.sel]--; U.grid[i] = U.sel; if (!inv[U.sel]) U.sel = null; }
+      drawInv();
+    });
+    const res = el.querySelector('[data-res]');
+    if (res) res.onclick = () => {
+      const R = cubeMatch(U.grid, U.size); if (!R) return;
+      const pat = [...U.grid]; U.grid.fill(0); give0(R.out[0], R.out[1]);
+      pat.forEach((k, i) => { if (k && inv[k] > 0) { inv[k]--; U.grid[i] = k; } }); // on remet la même recette si on a encore de quoi
+      toast(`✨ ${R.out[1]} ${cubeInfo(R.out[0]).e} ${cubeInfo(R.out[0]).n} !`); changed(); drawInv();
+    };
+    el.querySelectorAll('[data-rc]').forEach(b => b.onclick = () => {
+      const Rc = CUBE_RECIPES[+b.dataset.rc];
+      U.grid.forEach((k, i) => { if (k) { give0(k, 1); U.grid[i] = 0; } });
+      const need = recipeNeeds(Rc);
+      if (!Object.entries(need).every(([k, n]) => (inv[k] || 0) >= n)) return drawInv();
+      Object.entries(need).forEach(([k, n]) => { inv[k] -= n; });
+      give0(Rc.out[0], Rc.out[1]); toast(`✨ ${Rc.out[1]} ${cubeInfo(Rc.out[0]).e} ${cubeInfo(Rc.out[0]).n} !`); changed(); drawInv();
+    });
+    el.querySelectorAll('[data-sm]').forEach(b => b.onclick = () => {
+      const k = cubeKey(b.dataset.sm), key = U.furnace;
+      let F = sv.furn[key];
+      if (F && F.n > 0 && String(F.in) !== String(k)) return toast('🔥 Le four est déjà occupé : attends qu\'il ait fini.');
+      let n = inv[k], need = n; const used = {};
+      for (const [fk, u] of CUBE_FUEL) { if (String(fk) === String(k)) continue; while (need > 0 && (inv[fk] || 0) - (used[fk] || 0) > 0) { used[fk] = (used[fk] || 0) + 1; need -= u; } }
+      if (need > 0) n -= Math.ceil(need);
+      if (n <= 0) return toast('🔥 Pas assez de combustible : du charbon ⚫, des planches 🟧 ou des troncs 🪵.');
+      Object.entries(used).forEach(([fk, c]) => { inv[fk] -= c; }); inv[k] -= n;
+      if (!F) F = sv.furn[key] = { in: k, n: 0, p: 0, out: {} };
+      F.in = k; F.n += n; changed(); toast(`🔥 ${n} ${cubeInfo(k).e} au four !`); drawInv();
+    });
+    const take = el.querySelector('[data-take]');
+    if (take) take.onclick = () => { const F = sv.furn[U.furnace]; Object.entries(F.out).forEach(([k, n]) => give0(cubeKey(k), n)); F.out = {}; changed(); drawInv(); };
+  };
+  const smeltTick = dt => {
+    for (const F of Object.values(sv.furn)) {
+      if (!(F.n > 0)) continue;
+      F.p += dt;
+      if (F.p >= FURN_T) { F.p = 0; F.n--; const o = CUBE_SMELT[F.in]; F.out[o] = (F.out[o] || 0) + 1; changed(); }
+    }
+    if (invOpen && invOpen.furnace && (invT += dt) > 0.4) { invT = 0; drawInv(); }
+  };
   const pick = k => { cur = k; $('pcOS').querySelectorAll('[data-cb]').forEach((b, j) => b.classList.toggle('on', j === k)); };
   pick(0); hud();
-  $('pcOS').querySelectorAll('[data-cb]').forEach(b => b.onpointerdown = e => { e.stopPropagation(); pick(+b.dataset.cb); });
+  tapBtnI();
   const tapBtn = (id, f, up) => { const el = $(id); if (!el) return; el.onpointerdown = e => { e.preventDefault(); e.stopPropagation(); f(); }; if (up) { el.onpointerup = el.onpointercancel = el.onpointerleave = up; } };
   tapBtn('cbJump', () => { upHeld = true; if (p.ground && !p.fly) p.vy = 7.6; }, () => { upHeld = false; });
   tapBtn('cbDown', () => { downHeld = true; }, () => { downHeld = false; });
   tapBtn('cbFly', () => { p.fly = !p.fly; p.vy = 0; $('cbDown').classList.toggle('hidden', !p.fly); $('cbFly').classList.toggle('on', p.fly); toast(p.fly ? '✈️ Tu voles ! ⬆️ monter, ⬇️ descendre (Espace / Maj).' : '🦶 Retour au sol.'); });
   tapBtn('cbEat', eat);
+  function tapBtnI() { $('cbInvB').onpointerdown = e => { e.preventDefault(); e.stopPropagation(); invOpen ? closeInv() : openInv(2); }; }
   tapBtn('cbBreak', () => act(false)); tapBtn('cbPut', () => act(true));
   const OS = $('pcOS'), ptr = new Map();
   const turn = (dx, dy, k) => { p.yaw -= dx * k; p.pitch = clamp(p.pitch - dy * k, -1.5, 1.5); };
@@ -9967,7 +10160,7 @@ function cubePlay(mode) {
   document.addEventListener('mousemove', onMouse);
   OS.oncontextmenu = e => e.preventDefault();
   OS.onpointerdown = e => {
-    if (e.target.closest('button') || e.target.closest('#cbTrade')) return;
+    if (e.target.closest('button') || e.target.closest('#cbTrade') || e.target.closest('#cbInv')) return;
     if (e.pointerType === 'mouse' && lockable) {
       if (!locked) { try { const r = OS.requestPointerLock(); if (r && r.catch) r.catch(() => {}); } catch (_) {} }
       else { act(e.button === 2); return; }
@@ -10019,11 +10212,12 @@ function cubePlay(mode) {
     M.g.rotation.y += (((M.yaw - M.g.rotation.y + Math.PI) % (2 * Math.PI) + 2 * Math.PI) % (2 * Math.PI) - Math.PI) * Math.min(1, dt * 6);
   };
   PC.app = {
-    scene: sc, cam, dbg: { p, mobs, talk, get, setB, act, inv, sv, hurt, eat, kill },
-    key(k) { const n = +k; if (n >= 1 && n <= 9) pick(n - 1); if (k === '0') pick(9); if (k === ' ' && p.ground && !p.fly) p.vy = 7.6; if (k === 'e' && SURV) eat(); if (k === 'f' && !SURV) $('cbFly').onpointerdown(new PointerEvent('pointerdown')); },
+    scene: sc, cam, dbg: { p, mobs, talk, get, setB, act, inv, sv, hurt, eat, kill, openInv, closeInv, tier },
+    key(k) { const n = +k; if (n >= 1 && n <= 9) pick(n - 1); if (k === '0') pick(9); if (k === ' ' && p.ground && !p.fly) p.vy = 7.6; if (k === 'e') invOpen ? closeInv() : openInv(2); if (k === 'r' && SURV) eat(); if (k === 'f' && !SURV) $('cbFly').onpointerdown(new PointerEvent('pointerdown')); },
     stop() {
       document.removeEventListener('pointerlockchange', onLock); document.removeEventListener('mousemove', onMouse);
       if (document.pointerLockElement) document.exitPointerLock();
+      closeInv();
       chunks.forEach(ms => ms.forEach(m => m.geometry.dispose())); save();
     },
     update(dt) {
@@ -10062,6 +10256,7 @@ function cubePlay(mode) {
       hit = look();
       sel.visible = !!hit; if (hit) sel.position.set(hit.c[0] + 0.5, hit.c[1] + 0.5, hit.c[2] + 0.5);
       fallT += dt; if (fallT > 0.07) { fallT = 0; fallTick(); }
+      smeltTick(dt);
       if (dirty.size) { dirty.forEach(k => { const [a, b] = k.split(',').map(Number); buildChunk(a, b); }); dirty.clear(); }
       mobs.forEach(M => stepMob(M, dt));
       if (SURV) {
@@ -11929,12 +12124,13 @@ function updateButterflies(dt) {
 // =================================================================
 // ---------- maîtrise (niveaux) des ateliers ----------
 const MET_XP = [0, 40, 100, 180, 280, 400, 550, 720, 900, 1100];
-const MET_NAMES = { forge: ['🔥', 'du forgeron'], barn: ['⚙️', 'du broyeur'], garage: ['🔧', 'du mécanicien'] };
+const MET_NAMES = { forge: ['🔥', 'du forgeron'], barn: ['⚙️', 'du broyeur'], garage: ['🔧', 'du mécanicien'], cuisine: ['👨‍🍳', 'du cuisinier'] };
 function met(id) { S.metier = S.metier || {}; return S.metier[id] = S.metier[id] || { xp: 0 }; }
 function metLvl(id) { const x = met(id).xp; let l = 1; while (l < MET_XP.length && x >= MET_XP[l]) l++; return l; }
 function metPerk(id, l) {
   if (id === 'forge') return ({ 2: 'Tu peux couler de l\'or 🥇 !', 3: 'Épée en or ⚔️ et pioche niveau 4 ⛏️ !', 4: 'Tu peux couler du platine 🥈 !', 5: 'Épée en platine ⚔️ !', 6: 'Pioche niveau 5 ⛏️ !' })[l] || 'Plus d\'expérience à la forge !';
   if (id === 'barn') return `Le broyeur donne +${(l - 1) * 10} % d'aliment !`;
+  if (id === 'cuisine') return 'Tes mains sont plus sûres en cuisine !';
   return `+${5 * l} 🪙 de prime à chaque roue changée !`;
 }
 function metXp(id, n) {
@@ -12441,6 +12637,300 @@ function gameSword(metal) {
   };
 }
 
+// ---------- 👨‍🍳 Mini-jeux de cuisine (boulangerie et laiterie) ----------
+const cookCan = r => Object.entries(r.in).every(([k, q]) => have(k) >= q);
+function cookPay(r) { for (const [k, q] of Object.entries(r.in)) { if (k === 'eau') S.water -= q; else S.inv[k] -= q; } }
+function cookGive(id, sc, xp) {
+  const n = sc >= 85 ? 2 : 1; // un travail parfait donne un produit en plus
+  S.inv[id] = (S.inv[id] || 0) + n;
+  questEvent('craft', id, n); metXp('cuisine', xp * (0.5 + sc / 200)); addXp(item(id).xp * n, true);
+  return n;
+}
+function cookGamesHtml(type) {
+  const L = type === 'laiterie' ? [['glace', '🍦 Faire couler une glace dans le cornet']] : [['pain', '🍞 Pétrir et cuire du pain'], ['gateau', '🍰 Décorer un gâteau aux fraises']];
+  return '<h3>🎮 Cuisiner moi-même (vue FPS)</h3><p style="font-size:14px">Bien réussi (85 % et plus), tu gagnes un produit en plus !</p>' + L.map(([id, t]) => {
+    const r = recipeOf(type, id), ok = r && S.level >= r.level && cookCan(r);
+    const ins = r ? Object.entries(r.in).map(([k, q]) => `${ingEmoji(k)} ${q}`).join(' ') : '';
+    return `<div class="row"><div class="ico">${item(id).emoji}</div><div class="info"><div class="name">${t}</div><div class="sub">${r && S.level < r.level ? '🔒 Niveau ' + r.level : 'Il faut : ' + ins}</div></div><button class="btn blue" data-cook="${id}" ${ok ? '' : 'disabled'}>🎮 Jouer</button></div>`;
+  }).join('') + metHtml('cuisine');
+}
+// un beau sac de farine (toile, col noué, étiquette)
+function mgSack(parent, x, z, label, c = 0xeee4cc) {
+  const s = new THREE.Group(); s.position.set(x, 0, z); parent.add(s);
+  const body = mS(0.26, c, 0, 0.3, 0, { roughness: 1 }, s); body.scale.set(1, 1.25, 0.85);
+  mC(0.1, 0.17, 0.12, c, 0, 0.6, 0, { roughness: 1 }, s);
+  mC(0.105, 0.105, 0.035, 0x8a5a30, 0, 0.63, 0, {}, s);
+  const top = mS(0.12, c, 0, 0.71, 0, { roughness: 1 }, s); top.scale.set(1.1, 0.6, 1.1);
+  mB(0.24, 0.18, 0.01, 0x3a6ab0, 0, 0.32, 0.225, {}, s);
+  const l = mgLabel(label, 0.16, '#000', '#fff'); l.position.set(0, 0.32, 0.25); s.add(l);
+  return s;
+}
+// un œuf bien ovale
+const mgEgg = (p, x, y, z, c = 0xf3e2c6) => { const e = mS(0.045, c, x, y, z, { roughness: 0.6 }, p); e.scale.set(1, 1.3, 1); return e; };
+function cookRoom(wall = 0xf3e3c8) {
+  mT('dalle', 0xc9b79a, [8, 0.1, 8], [0, -0.05, 0]);
+  mT('plaster', wall, [8, 4, 0.2], [0, 2, -2.6]);
+  mT('plaster', wall, [0.2, 4, 8], [-3.2, 2, 0]); mT('plaster', wall, [0.2, 4, 8], [3.2, 2, 0]);
+  mT('plank', 0x6a3a26, [8, 0.15, 8], [0, 3.6, 0]);
+  // le plan de travail
+  mB(3.6, 0.85, 0.9, 0x9a6a40, 0, 0.425, -1.4);
+  mB(3.7, 0.06, 0.95, 0xe8e2d6, 0, 0.88, -1.4, { roughness: 0.4 });
+  // carrelage derrière
+  for (let x = -1.7; x < 1.8; x += 0.3) for (let y = 1.0; y < 1.9; y += 0.3) mB(0.28, 0.28, 0.02, (Math.round(x * 10 + y * 10) % 2) ? 0xffffff : 0xd8eef0, x, y, -2.49);
+}
+const MET_COOK = () => metLvl('cuisine');
+
+// ----- 🍞 le pain : farine + eau, pétrir en rythme, façonner, cuire juste à point -----
+function gamePain() {
+  const r = recipeOf('boulangerie', 'pain');
+  const F = { ph: 'flour', flour: 0, water: 0, kn: 0, mk: 0, dir: 1, score: 100, bake: 0, heat: 0 };
+  const need = 6, zw = 22 + MET_COOK() * 1.5;
+  return {
+    title: '🍞 Le pain du boulanger', bg: 0x3a2a20,
+    build() {
+      cookRoom();
+      // le four à bois en briques
+      mT('brick', 0xa0502e, [1.6, 1.6, 1.0], [2.2, 0.8, -1.9]);
+      F.mouth = mB(0.7, 0.45, 0.05, 0x2a0e04, 2.2, 0.95, -1.38, { emissive: 0xff5a10, emissiveIntensity: 0.3 }); F.mouth.userData.glow = true;
+      mgAct(F.mouth, 'four'); mgHit(F.mouth, 0.5, 'four');
+      F.oven = F.mouth;
+      // planche à pain, sac de farine, cruche
+      mB(0.9, 0.04, 0.55, 0xc8965a, 0, 0.93, -1.35);
+      F.sack = mgSack(MG.scene, -1.3, -1.35, '🌾'); F.sack.position.y = 0.88; mgAct(F.sack, 'farine'); mgHit(F.sack, 0.35, 'farine', 0, 0.35, 0);
+      F.jug = new THREE.Group(); F.jug.position.set(-0.75, 0.91, -1.5); MG.scene.add(F.jug);
+      mC(0.1, 0.13, 0.28, 0x5a8ad0, 0, 0.14, 0, { roughness: 0.3 }, F.jug); mC(0.06, 0.1, 0.06, 0x5a8ad0, 0, 0.31, 0, {}, F.jug);
+      mgAct(F.jug, 'eau'); mgHit(F.jug, 0.35, 'eau', 0, 0.15, 0);
+      // la pâte
+      F.pile = mC(0.02, 0.2, 0.12, 0xf5f0e4, 0, 0.98, -1.35, { roughness: 1 }); F.pile.scale.setScalar(0.001);
+      F.dough = mS(0.17, 0xf0e2c4, 0, 1.03, -1.35, { roughness: 0.9 }); F.dough.visible = false; F.dough.scale.set(1, 0.6, 1);
+      mgAct(F.dough, 'pate');
+      // un panier d'œufs pour le décor
+      mC(0.2, 0.16, 0.12, 0xa0703a, 0.9, 0.97, -1.6);
+      [[0.85, -1.6], [0.95, -1.55], [0.9, -1.68], [0.97, -1.66]].forEach(([x, z], k) => mgEgg(MG.scene, x, 1.07, z, k % 2 ? 0xf3e2c6 : 0xffffff));
+      mgGo(V3(0.4, 1.95, 1.2), V3(0.4, 0.9, -1.45), true);
+      mgSetHi(F.sack);
+      mgSay('1. Touche le sac de farine 2 fois pour verser la farine sur la planche.');
+    },
+    tap(a) {
+      if (F.ph === 'flour' && a === 'farine') {
+        F.flour++; mgTween(F.sack, { scale: V3(1.05, 0.9, 1.05) }, 0.1, () => mgTween(F.sack, { scale: V3(1, 1, 1) }, 0.15));
+        mgBurst(V3(0, 1.1, -1.35), { n: 14, color: 0xffffff, size: 0.03, up: 0.6, spread: 0.3, life: 0.7, glow: false, grav: 2 });
+        F.pile.scale.setScalar(F.flour / 2);
+        if (F.flour >= 2) { F.ph = 'water'; mgSetHi(F.jug); mgSay('2. Touche la cruche pour ajouter l\'eau 💧.'); }
+      } else if (F.ph === 'water' && a === 'eau') {
+        F.ph = 'pouring';
+        mgTween(F.jug, { pos: V3(-0.2, 1.2, -1.35), rot: [0, 0, -1.1] }, 0.5, () => {
+          mgBurst(V3(-0.05, 1.15, -1.35), { n: 12, color: 0x6aaaf0, size: 0.025, up: 0.1, spread: 0.1, life: 0.5, glow: false, grav: 6 });
+          setTimeout(() => { if (!MG.on) return; mgTween(F.jug, { pos: V3(-0.75, 0.91, -1.5), rot: [0, 0, 0] }, 0.5); F.pile.visible = false; F.dough.visible = true; F.ph = 'knead'; mgSetHi(F.dough);
+            mgButtons([{ a: 'petrir', t: '👐 Pétrir', c: 'blue' }]); mgSay(`3. Pétris quand le curseur est dans le vert ! (0/${need})`); mgGo(V3(0, 1.5, -0.4), V3(0, 0.95, -1.35)); }, 500);
+        });
+      } else if (F.ph === 'knead' && a === 'pate') this.knead();
+      else if (F.ph === 'shape' && a === 'pate') {
+        F.ph = 'toOven'; mgTween(F.dough, { scale: V3(2.4, 0.55, 0.55) }, 0.6);
+        F.dough.material.color.setHex(0xf2dcb0);
+        setTimeout(() => { if (!MG.on) return; for (let k = -1; k <= 1; k++) { const c = mB(0.015, 0.02, 0.11, 0xc8a070, k * 0.11, 1.08, -1.35); c.rotation.y = 0.6; F.cuts = (F.cuts || []).concat(c); } }, 600);
+        mgSetHi(F.oven); mgGo(V3(0.8, 1.8, 0.7), V3(1.2, 0.95, -1.45)); mgButtons([{ a: 'four', t: '🔥 Enfourner', c: 'blue' }]); mgSay('5. Une belle baguette ! Touche le four pour l\'enfourner 🔥.');
+      } else if (F.ph === 'toOven' && a === 'four') {
+        F.ph = 'bake'; (F.cuts || []).forEach(c => c.visible = false);
+        mgTween(F.dough, { pos: V3(2.2, 0.85, -1.9) }, 0.7); mgSetHi();
+        mgGo(V3(1.6, 1.3, -0.3), V3(2.2, 0.9, -1.4));
+        mgButtons([{ a: 'sortir', t: '🥖 Sortir du four', c: 'green' }]);
+        mgSay('6. Ça cuit… Sors le pain quand il est bien doré (zone verte), pas brûlé !');
+      } else if (F.ph === 'bake' && a === 'four') this.out();
+    },
+    knead() {
+      if (F.ph !== 'knead') return;
+      MG.swing = 1;
+      const d = Math.abs(F.mk - 50);
+      if (d <= zw / 2) { F.kn++; mgBurst(V3(0, 1.1, -1.35), { n: 6, color: 0xf5f0e4, size: 0.02, glow: false }); }
+      else if (d <= zw) { F.kn++; F.score -= 5; toast('👐 Presque…'); }
+      else { F.score -= 9; toast('👐 Trop tôt ou trop tard !'); }
+      mgTween(F.dough, { scale: V3(1.35, 0.4, 1.2) }, 0.08, () => mgTween(F.dough, { scale: V3(1, 0.6 + F.kn * 0.04, 1) }, 0.18));
+      mgSay(`3. Pétris quand le curseur est dans le vert ! (${F.kn}/${need})`);
+      if (F.kn >= need) { F.ph = 'shape'; mgTiming(null); mgButtons([]); mgSay('4. La pâte est lisse ! Touche-la pour la façonner en baguette.'); }
+    },
+    out() {
+      if (F.ph !== 'bake') return;
+      F.ph = 'end'; mgButtons([]); mgGauge(null);
+      const b = F.bake, sc = clamp(Math.round(F.score - (b < 60 ? (60 - b) * 1.6 : b > 82 ? (b - 82) * 2.5 : 0)), 5, 100);
+      mgTween(F.dough, { pos: V3(0, 1.03, -1.35) }, 0.7);
+      mgGo(V3(0, 1.5, -0.4), V3(0, 0.95, -1.35));
+      if (!cookCan(r)) { mgSay('Il manque de la farine ou de l\'eau !'); return; }
+      cookPay(r); const n = cookGive('pain', sc, 14);
+      mgFinish('🍞 Pain cuit !', `<p style="font-size:50px">🥖</p><p>Qualité <b>${sc} %</b>${b < 60 ? ' (un peu pâle)' : b > 82 ? ' (un peu trop cuit)' : ' (bien doré !)'}</p><p>Tu gagnes <b>${n} ${item('pain').emoji} ${item('pain').name}</b>.</p>` + metHtml('cuisine'));
+    },
+    btn(a) { if (a === 'petrir') this.knead(); else if (a === 'sortir') this.out(); else if (a === 'four') this.tap('four'); },
+    key() { if (F.ph === 'knead') this.knead(); else if (F.ph === 'bake') this.out(); },
+    update(dt) {
+      if (F.ph === 'knead') {
+        F.mk += F.dir * dt * (75 + F.kn * 8); if (F.mk > 100) { F.mk = 100; F.dir = -1; } if (F.mk < 0) { F.mk = 0; F.dir = 1; }
+        mgTiming({ v: F.mk, zone: [50 - zw / 2, 50 + zw / 2] });
+      }
+      if (F.ph === 'bake') {
+        F.bake += dt * 11;
+        mgGauge({ v: F.bake, zone: [60, 82], label: '🔥 cuisson' });
+        const k = clamp(F.bake / 100, 0, 1);
+        F.dough.material.color.setRGB(0.95 - k * 0.55, 0.86 - k * 0.6, 0.7 - k * 0.62);
+        if (Math.random() < dt * 3) mgSteam(V3(2.2, 1.2, -1.35));
+        if (F.bake >= 100) { toast('🔥 Oh non, c\'est brûlé !'); this.out(); }
+      }
+      F.mouth.material.emissiveIntensity = (F.ph === 'bake' ? 0.5 : 0.2) + Math.sin(MG.t * 9) * 0.06;
+    },
+  };
+}
+
+// ----- 🍰 le gâteau : crème au plateau tournant, fraises posées au bon moment -----
+function gameGateau() {
+  const r = recipeOf('boulangerie', 'gateau');
+  const N = 8, F = { ph: 'cream', cream: 0, ang: 0, spots: [], placed: 0, score: 100, miss: 0 };
+  const win = 0.22 + MET_COOK() * 0.01; // tolérance en radians
+  return {
+    title: '🍰 Le gâteau aux fraises', bg: 0x3a2a2e,
+    build() {
+      cookRoom(0xf6dbe4);
+      // le plateau tournant
+      mC(0.42, 0.45, 0.05, 0xcfd6dc, 0, 0.93, -1.3, { metalness: 0.5, roughness: 0.3 });
+      F.turn = new THREE.Group(); F.turn.position.set(0, 0.96, -1.3); MG.scene.add(F.turn);
+      mC(0.36, 0.36, 0.22, 0xe8c07a, 0, 0.11, 0, {}, F.turn); // génoise
+      mC(0.365, 0.365, 0.03, 0xf04a6a, 0, 0.11, 0, {}, F.turn); // couche de confiture
+      F.top = mC(0.37, 0.37, 0.05, 0xfffaf0, 0, 0.245, 0, { roughness: 0.8 }, F.turn); F.top.scale.y = 0.001;
+      F.side = mC(0.372, 0.372, 0.22, 0xfffaf0, 0, 0.11, 0, { roughness: 0.8, transparent: true, opacity: 0 }, F.turn);
+      mgAct(F.turn, 'gateau'); mgHit(F.turn, 0.45, 'gateau', 0, 0.15, 0);
+      // poche à douille et panier de fraises
+      F.bag = new THREE.Group(); F.bag.position.set(-0.9, 1.0, -1.35); MG.scene.add(F.bag);
+      const cone = mC(0.1, 0.02, 0.3, 0xffffff, 0, 0.15, 0, { roughness: 0.6 }, F.bag); cone.rotation.z = 0.3;
+      mgAct(F.bag, 'creme'); mgHit(F.bag, 0.25, 'creme', 0, 0.15, 0);
+      mC(0.22, 0.17, 0.14, 0xa0703a, 0.95, 0.98, -1.4);
+      for (let k = 0; k < 9; k++) { const s = mS(0.05, 0xe02a3a, 0.95 + Math.cos(k) * 0.12, 1.08, -1.4 + Math.sin(k) * 0.1); s.scale.set(1, 1.2, 1); }
+      // les petits ronds de crème où poser les fraises
+      for (let k = 0; k < N; k++) {
+        const a = k * Math.PI * 2 / N, d = mS(0.04, 0xffffff, Math.sin(a) * 0.27, 0.28, Math.cos(a) * 0.27, {}, F.turn);
+        d.visible = false; F.spots.push({ a, d, ok: false });
+      }
+      // la flèche devant : c'est là qu'on pose
+      const ar = mC(0.0, 0.05, 0.1, 0x3fae2a, 0, 1.38, -0.95, { emissive: 0x3fae2a, emissiveIntensity: 0.6 }); ar.rotation.x = Math.PI; ar.userData.glow = true;
+      // des œufs et un sac de farine pour le décor
+      mgSack(MG.scene, -1.55, -1.5, '🌾').position.y = 0.88;
+      [0, 1, 2].forEach(k => mgEgg(MG.scene, 1.4 + k * 0.1, 0.95, -1.15));
+      mgGo(V3(0, 1.75, -0.1), V3(0, 1.0, -1.3), true);
+      mgSetHi(F.bag); mgButtons([{ a: 'creme', t: '🍦 Mettre la crème', c: 'blue' }]);
+      mgSay('1. Recouvre le gâteau de crème : appuie 4 fois sur la poche à douille.');
+    },
+    cream() {
+      if (F.ph !== 'cream') return;
+      F.cream++;
+      mgTween(F.bag, { pos: V3(-0.15, 1.35, -1.3) }, 0.15, () => mgTween(F.bag, { pos: V3(-0.9, 1.0, -1.35) }, 0.25));
+      mgBurst(V3(0, 1.25, -1.3), { n: 8, color: 0xffffff, size: 0.03, up: 0.3, spread: 0.2, glow: false });
+      F.top.scale.y = F.cream / 4; F.side.material.opacity = F.cream / 4;
+      if (F.cream >= 4) {
+        F.side.material.transparent = false;
+        F.spots.forEach(s => s.d.visible = true);
+        F.ph = 'fruit'; mgSetHi(); mgButtons([{ a: 'fraise', t: '🍓 Poser une fraise', c: 'red' }]);
+        mgSay(`2. Le plateau tourne : pose une fraise quand un rond de crème passe sous la flèche verte ! (0/${N})`);
+      }
+    },
+    put() {
+      if (F.ph !== 'fruit') return;
+      // le rond le plus proche de la flèche (devant, côté caméra)
+      let best = null, bd = 9;
+      F.spots.forEach(s => { if (s.ok) return; let d = ((s.a + F.ang) % (Math.PI * 2) + Math.PI * 3) % (Math.PI * 2) - Math.PI; d = Math.abs(d); if (d < bd) { bd = d; best = s; } });
+      MG.swing = 1;
+      if (!best || bd > win * 2) { F.score -= 8; F.miss++; toast('🍓 Raté : attends qu\'un rond passe sous la flèche.');
+        const f = mS(0.05, 0xe02a3a, rand(-0.25, 0.25), 0.27, 0.3, {}, F.turn); f.scale.set(1, 0.7, 1.3); f.rotation.z = 1.2; return; }
+      if (bd > win) { F.score -= 4; toast('🍓 Un peu de travers…'); }
+      best.ok = true; F.placed++;
+      const f = mS(0.055, 0xe02a3a, Math.sin(best.a) * 0.27, 0.33, Math.cos(best.a) * 0.27, { roughness: 0.4 }, F.turn); f.scale.set(1, 1.25, 1);
+      mC(0.03, 0.0, 0.03, 0x3a9a2a, Math.sin(best.a) * 0.27, 0.39, Math.cos(best.a) * 0.27, {}, F.turn).rotation.x = Math.PI;
+      mgBurst(V3(0, 1.3, -1.0), { n: 6, color: 0xff6a8a, size: 0.025 });
+      mgSay(`2. Pose une fraise quand un rond de crème passe sous la flèche verte ! (${F.placed}/${N})`);
+      if (F.placed >= N) {
+        F.ph = 'end'; mgButtons([]);
+        const sc = clamp(Math.round(F.score), 5, 100);
+        const top = mS(0.07, 0xe02a3a, 0, 0.36, 0, {}, F.turn); top.scale.set(1, 1.3, 1);
+        mgGo(V3(0.4, 1.5, -0.5), V3(0, 1.1, -1.3));
+        if (!cookCan(r)) { mgSay('Il manque des ingrédients !'); return; }
+        cookPay(r); const n = cookGive('gateau', sc, 22);
+        mgFinish('🍰 Gâteau décoré !', `<p style="font-size:50px">🍰</p><p>Qualité <b>${sc} %</b>${F.miss ? ` · ${F.miss} fraise${F.miss > 1 ? 's' : ''} tombée${F.miss > 1 ? 's' : ''} à côté` : ' · parfait !'}</p><p>Tu gagnes <b>${n} ${item('gateau').emoji} ${item('gateau').name}</b>.</p>` + metHtml('cuisine'));
+      }
+    },
+    update(dt) { if (F.ph === 'fruit' || F.ph === 'end') { F.ang += dt * (F.ph === 'end' ? 0.6 : 0.9 + F.placed * 0.12); F.turn.rotation.y = F.ang; } },
+    btn(a) { if (a === 'creme') this.cream(); else if (a === 'fraise') this.put(); },
+    key() { if (F.ph === 'cream') this.cream(); else this.put(); },
+    tap(a) { if (a === 'creme') this.cream(); else if (a === 'gateau' && F.ph === 'fruit') this.put(); },
+  };
+}
+
+// ----- 🍦 la glace : tenir le cornet sous la machine et faire couler la glace en spirale -----
+function gameGlace() {
+  const r = recipeOf('laiterie', 'glace');
+  const F = { ph: 'pour', x: 0, drift: 0, fill: 0, spill: 0, layers: [], tgt: 0 };
+  return {
+    title: '🍦 La machine à glace', bg: 0x2a3a44,
+    build() {
+      cookRoom(0xdcefff);
+      // la machine
+      mB(0.9, 1.0, 0.6, 0xf0f4f8, 0, 1.4, -1.7, { metalness: 0.3, roughness: 0.3 });
+      mB(0.9, 0.12, 0.1, 0xf06a9a, 0, 1.75, -1.38);
+      F.nozzle = mC(0.06, 0.03, 0.14, 0xb0b8c0, 0, 0.85, -1.45, { metalness: 0.7 });
+      F.lever = mB(0.05, 0.25, 0.05, 0xe03a5a, 0.18, 1.05, -1.38); mgAct(F.lever, 'levier');
+      const lab = mgLabel('🍓', 0.22, '#000', '#ffd6e4'); lab.position.set(0, 1.5, -1.38); MG.scene.add(lab);
+      // le filet de glace
+      F.stream = mC(0.025, 0.025, 1, 0xffc6d6, 0, 0.6, -1.45, { roughness: 0.7 }); F.stream.visible = false;
+      // le cornet dans ta main
+      F.cone = new THREE.Group(); F.cone.position.set(0, 0.38, -1.45); MG.scene.add(F.cone);
+      const c = mC(0.07, 0.005, 0.22, 0xd8a050, 0, 0, 0, { roughness: 0.9 }, F.cone); c.rotation.x = Math.PI;
+      for (let k = 0; k < 4; k++) mC(0.072 - k * 0.012, 0.072 - k * 0.012, 0.008, 0xb07830, 0, 0.09 - k * 0.05, 0, {}, F.cone);
+      mgGo(V3(0, 1.0, -0.4), V3(0, 0.55, -1.45), true);
+      mgButtons([{ a: 'g', t: '◀', hold: 1 }, { a: 'couler', t: '🍦 Couler (garder appuyé)', c: 'red', hold: 1 }, { a: 'd', t: '▶', hold: 1 }]);
+      mgSay('Garde appuyé sur « Couler » et garde le cornet sous le bec avec ◀ ▶ : ta main tremble un peu ! Remplis sans en mettre à côté.');
+      mgSetHi(F.lever);
+    },
+    update(dt) {
+      if (F.ph !== 'pour') return;
+      // la main bouge toute seule
+      F.tgt += dt; if (F.tgt > 1.1) { F.tgt = 0; F.drift = rand(-0.22, 0.22) * (1 - MET_COOK() * 0.05); }
+      F.x += F.drift * dt;
+      if (mgHeld('g')) F.x -= dt * 0.3; if (mgHeld('d')) F.x += dt * 0.3;
+      F.x = clamp(F.x, -0.45, 0.45);
+      F.cone.position.x = F.x;
+      const pour = mgHeld('couler', 'key', 'levier');
+      F.lever.rotation.x = pour ? -0.6 : 0;
+      F.stream.visible = pour;
+      if (pour) {
+        const top = 0.5 + F.layers.length * 0.03;
+        F.stream.scale.y = Math.max(0.05, 0.78 - top); F.stream.position.y = (0.78 + top) / 2;
+        const off = Math.abs(F.x);
+        if (off < 0.06) {
+          F.fill += dt * 0.32;
+          const want = Math.floor(F.fill * 10);
+          while (F.layers.length < want && F.layers.length < 10) {
+            const k = F.layers.length, rad = 0.075 - k * 0.0065;
+            const l = mgMesh(new THREE.TorusGeometry(rad, 0.026, 8, 20), 0xffc6d6, 0, 0.13 + k * 0.03, 0, { roughness: 0.7 }, F.cone);
+            l.rotation.x = Math.PI / 2; l.rotation.z = k; F.layers.push(l);
+          }
+        } else {
+          F.spill += dt;
+          if (Math.random() < dt * 8) { const d = mS(0.03, 0xffc6d6, 0, 0.04, -1.45 + rand(-0.05, 0.05)); d.position.x = 0; d.scale.set(1.4, 0.3, 1.4); }
+        }
+      }
+      mgGauge({ v: F.fill * 100, zone: [90, 100], label: '🍦 cornet' });
+      if (F.fill >= 1) this.end();
+    },
+    end() {
+      if (F.ph !== 'pour') return;
+      F.ph = 'end'; F.stream.visible = false; mgButtons([]); mgGauge(null);
+      const tip = mgMesh(new THREE.ConeGeometry(0.03, 0.06, 12), 0xffc6d6, 0, 0.45, 0, {}, F.cone);
+      mS(0.022, 0xe02a3a, 0, 0.49, 0, {}, F.cone);
+      mgTween(F.cone, { pos: V3(0, 0.85, -0.9), rot: [0.3, 0, 0] }, 0.8);
+      const sc = clamp(Math.round(100 - F.spill * 22), 5, 100);
+      if (!cookCan(r)) { mgSay('Il manque de la crème, du lait ou des fraises !'); return; }
+      cookPay(r); const n = cookGive('glace', sc, 16);
+      mgFinish('🍦 Glace servie !', `<p style="font-size:50px">🍦</p><p>Qualité <b>${sc} %</b>${F.spill > 0.4 ? ' (un peu de glace par terre…)' : ' · rien à côté, bravo !'}</p><p>Tu gagnes <b>${n} ${item('glace').emoji} ${item('glace').name}</b>.</p>` + metHtml('cuisine'));
+    },
+    btn() {}, tap() {},
+  };
+}
+
 // ---------- ⚙️ Le broyeur de la grange ----------
 function gameGrinder() {
   const F = { speed: 0, prog: 0, hopper: [], jam: 0, jammed: false, unjam: 0, made: 0, ground: 0, clean: true };
@@ -12478,8 +12968,8 @@ function gameGrinder() {
       F.sacks = {};
       [['ble', 0xe8c860, -1.65, -0.9], ['mais', 0xf0d040, -0.98, -0.9]].forEach(([id, c, x, z]) => {
         const s = new THREE.Group(); s.position.set(x, 0, z); MG.scene.add(s);
-        mC(0.25, 0.3, 0.6, 0xcdb78a, 0, 0.3, 0, {}, s);
-        mC(0.22, 0.22, 0.05, c, 0, 0.62, 0, {}, s);
+        const bd = mS(0.28, 0xcdb78a, 0, 0.3, 0, { roughness: 1 }, s); bd.scale.set(1, 1.15, 0.9);
+        mC(0.2, 0.24, 0.08, 0xcdb78a, 0, 0.6, 0, { roughness: 1 }, s); mS(0.19, c, 0, 0.65, 0, {}, s).scale.y = 0.4;
         const l = mgLabel(CROPS[id].emoji, 0.28, '#000', '#fff'); l.position.set(0, 0.95, 0); s.add(l);
         mgAct(s, 'sac_' + id); mgHit(s, 0.33, 'sac_' + id, 0, 0.35, 0); F.sacks[id] = s;
       });
