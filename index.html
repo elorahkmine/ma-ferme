@@ -2527,6 +2527,7 @@ const FURN = {
   coffreJouets: { name: 'Coffre à jouets', emoji: '🧸', price: 55, size: [1, 1] },
   litEnfant: { name: 'Petit lit',   emoji: '🛏️', price: 90,  size: [1, 2] },
   babyfoot: { name: 'Baby-foot',    emoji: '⚽', price: 140, size: [2, 1] },
+  vitrine:  { name: 'Vitrine en verre', emoji: '🏆', price: 150, size: [1, 1] },
   pcGamer:  { name: 'PC Gamer RTX',  emoji: '🖥️', price: 2500, size: [2, 1] },
 };
 const WALL_COLORS = ['#f3e5c8', '#ffd6d6', '#d6ecff', '#d9f2d0', '#efe0ff', '#fff3b0', '#e0e0e0', '#c9a27e'];
@@ -6995,6 +6996,20 @@ function furnModel(type) {
       g.add(part(G.box, 0xb03a48, [0, 0.015, 0], [1.9, 0.03, 1.9]), part(G.box, 0xe0a96d, [0, 0.02, 0], [1.55, 0.03, 1.55]),
             part(G.box, 0xb03a48, [0, 0.025, 0], [1.3, 0.03, 1.3]));
       break;
+    case 'vitrine': { // 🏆 une armoire en verre qui montre ta collection
+      const base = 0x5a3a20, glass = new THREE.MeshStandardMaterial({ color: 0xcfefff, transparent: true, opacity: 0.22, roughness: 0.05, metalness: 0.3, depthWrite: false });
+      g.add(part(G.box, base, [0, 0.12, -0.05], [0.9, 0.24, 0.8]), part(G.box, base, [0, 2.0, -0.05], [0.9, 0.08, 0.8]));
+      [[-0.43, -0.43], [0.43, -0.43], [-0.43, 0.33], [0.43, 0.33]].forEach(([x, z]) => g.add(part(G.box, 0xd8b040, [x, 1.1, z], [0.04, 1.8, 0.04])));
+      const gl = new THREE.Mesh(new THREE.BoxGeometry(0.84, 1.72, 0.74), glass); gl.position.set(0, 1.1, -0.05); g.add(gl);
+      const n = allFurn().filter(f => f.type === 'vitrine').length, my = (vitrineN++) % Math.max(1, n);
+      const items = collShown().slice(my * 9, my * 9 + 9);
+      [0.3, 0.88, 1.46].forEach((y, r) => {
+        g.add(part(G.box, 0xeef8ff, [0, y, -0.05], [0.8, 0.02, 0.7]));
+        for (let k = 0; k < 3; k++) { const it = items[r * 3 + k]; if (!it) continue; const sp = makeSprite(it, 0.3); sp.position.set(-0.26 + k * 0.26, y + 0.19, -0.05); g.add(sp); }
+      });
+      g.add(new THREE.PointLight(0xfff2d0, 0.8, 1.6).translateY(1.9));
+      break;
+    }
     case 'biblio': {
       g.add(part(G.box, wood, [0, 0.9, -0.42], [0.9, 1.8, 0.06]), part(G.box, wood, [0.42, 0.9, -0.27], [0.06, 1.8, 0.35]),
             part(G.box, wood, [-0.42, 0.9, -0.27], [0.06, 1.8, 0.35]));
@@ -7098,8 +7113,9 @@ function fits(type, x0, z0, rot, ignore = -1) {
     return x0 + w <= f.x || f.x + w2 <= x0 || z0 + d <= f.z || f.z + d2 <= z0;
   });
 }
+let vitrineN = 0;
 function rebuildRoom() {
-  furnGroup.clear(); fires = []; pcRGB = []; pcFans = [];
+  vitrineN = 0; furnGroup.clear(); fires = []; pcRGB = []; pcFans = [];
   const R = roomData();
   R.placed.forEach((f, idx) => {
     const g = furnModel(f.type), [w, d] = fsize(f.type, f.rot);
@@ -9230,6 +9246,64 @@ function openProd(type, tab) {
   });
 }
 
+// ---------- 💎 Objets rares : ils apparaissent au hasard sur l'île, on les collectionne dans les vitrines ----------
+const COLL = [
+  ['coquille', '🐚', 'Coquillage nacré', 1], ['trefle', '🍀', 'Trèfle à 4 feuilles', 1], ['plume', '🪶', 'Plume de faisan', 1], ['cle', '🗝️', 'Vieille clé rouillée', 1],
+  ['bille', '🔵', 'Bille en verre', 1], ['etoile', '⭐', 'Étoile de mer', 1], ['champi', '🍄', 'Champignon doré', 1], ['coccinelle', '🐞', 'Coccinelle porte-bonheur', 1],
+  ['boussole', '🧭', 'Boussole de pirate', 2], ['amphore', '🏺', 'Amphore antique', 2], ['parchemin', '📜', 'Parchemin ancien', 2], ['piece', '🪙', 'Pièce antique', 2],
+  ['geode', '💠', 'Géode violette', 2], ['de', '🎲', 'Dé en os', 2], ['medaille', '🎖️', 'Médaille de concours', 2], ['ours', '🧸', 'Vieil ours en peluche', 2],
+  ['fossile', '🦴', 'Fossile', 3], ['dent', '🦖', 'Dent de dinosaure', 3], ['meteorite', '☄️', 'Météorite', 3], ['cristal', '🔮', 'Boule de cristal', 3],
+  ['bague', '💍', 'Bague perdue', 3], ['oeufOr', '🥚', 'Œuf en or', 3], ['couronne', '👑', 'Couronne du roi des vaches', 4], ['ovni', '🛸', 'Mini soucoupe volante', 4],
+].map(([id, e, n, r]) => ({ id, e, n, r }));
+const COLL_R = ['', 'Commun', 'Rare', 'Très rare', 'Légendaire'], COLL_W = [0, 50, 28, 14, 5];
+const collOf = () => (S.coll && typeof S.coll === 'object' ? S.coll : (S.coll = {}));
+const collShown = () => [...COLL.filter(c => collOf()[c.id]).map(c => c.e), ...((S.prints || []).map(p => p.e || '🖨️'))];
+const collOnMap = [];
+function updateColl(dt) {
+  if (mode !== 'farm' || VISIT) return;
+  collOnMap.forEach(g => { g.rotation.y += dt * 1.5; g.position.y = 0.55 + Math.sin(t * 2 + g.id) * 0.12; if (Date.now() - g.userData.born > 15 * 60000) dropColl(g); });
+  if (collOnMap.length >= 2) return;
+  if (!S.collNext) S.collNext = Date.now() + 60000;
+  if (Date.now() < S.collNext) return;
+  S.collNext = Date.now() + (3 + Math.random() * 5) * 60000;
+  spawnColl();
+}
+function spawnColl(force) {
+  let w = Math.random() * COLL.reduce((a, c) => a + COLL_W[c.r], 0), c = COLL[0];
+  for (const q of COLL) { w -= COLL_W[q.r]; if (w <= 0) { c = q; break; } }
+  if (force) c = COLL.find(q => q.id === force) || c;
+  for (let k = 0; k < 30; k++) {
+    const a = Math.random() * 6.28, r = 5 + Math.random() * 24, x = Math.cos(a) * r, z = Math.sin(a) * r;
+    if (!walkable(x, z)) continue;
+    const g = new THREE.Group(), sp = makeSprite(c.e, 0.7); g.add(sp);
+    const glow = new THREE.Mesh(new THREE.RingGeometry(0.3, 0.42, 24), new THREE.MeshBasicMaterial({ color: [0, 0xffffff, 0x6ad0ff, 0xc070ff, 0xffd040][c.r], transparent: true, opacity: 0.7, side: THREE.DoubleSide }));
+    glow.rotation.x = -Math.PI / 2; glow.position.y = -0.5; g.add(glow);
+    g.position.set(x, 0.55, z); scene.add(clickable(g, 'coll', { c: c.id, born: Date.now() })); g.children.forEach(m => m.userData = g.userData); collOnMap.push(g);
+    return g;
+  }
+}
+function dropColl(g) { scene.remove(g); const i = collOnMap.indexOf(g); if (i >= 0) collOnMap.splice(i, 1); const j = farmClick.indexOf(g); if (j >= 0) farmClick.splice(j, 1); }
+function pickColl(g) {
+  const c = COLL.find(q => q.id === g.userData.c); if (!c) return dropColl(g);
+  const C = collOf(), first = !C[c.id]; C[c.id] = (C[c.id] || 0) + 1; stat('coll');
+  dropColl(g); sfx('gift'); vib([20, 30, 40]); if (balade.on) balade.dip = 0.6;
+  achPop({ e: c.e, sub: '💎 Objet rare trouvé !', n: (first ? 'Nouveau ! ' : '') + c.n + ' (' + COLL_R[c.r] + ')' });
+  if (first && !allFurn().some(f => f.type === 'vitrine')) setTimeout(() => toast('🏆 Expose ta collection : achète une Vitrine en verre (maison → meubles) !'), 2500);
+  changed();
+}
+function trophyStart() {
+  const C = collOf(), got = COLL.filter(c => C[c.id]).length, A = Object.keys(S.ach || {}).length;
+  const body = `<div class="trWrap"><div class="achHead"><b>🏆 ${got} / ${COLL.length} objets rares</b><div class="stBar"><i style="width:${Math.round(100 * got / COLL.length)}%"></i></div>
+    <small>Ils apparaissent au hasard sur ton île (ils brillent !). Touche-les pour les ramasser, puis expose-les dans une 🏆 vitrine en verre.</small></div>
+    ${[4, 3, 2, 1].map(r => `<h3>${['', '⚪', '🔵', '🟣', '🟡'][r]} ${COLL_R[r]}</h3><div class="achGrid">${COLL.filter(c => c.r === r).map(c => C[c.id]
+      ? `<div class="achC on"><span>${c.e}</span><b>${c.n}</b><small>trouvé ${C[c.id]} fois</small></div>`
+      : '<div class="achC"><span>❓</span><b>???</b><small>pas encore trouvé</small></div>').join('')}</div>`).join('')}
+    ${(S.prints || []).length ? `<h3>🖨️ Mes impressions 3D</h3><div class="achGrid">${S.prints.map(p => `<div class="achC on"><span>${p.e || '🖨️'}</span><b>${escTxt(p.n || 'Impression')}</b></div>`).join('')}</div>` : ''}
+    <h3>📖 Succès : ${A} / ${ACH.length}</h3><button class="btn" data-tr="ach">📖 Ouvrir le livret de succès</button></div>`;
+  pcFloat('trophy', '🏆 Trophées', body, 640, 520);
+  const W = PC.w.trophy; if (W) W.el.querySelectorAll('[data-tr]').forEach(b => b.onclick = () => openAch());
+}
+
 // ---------- 📖 Livret de succès (pas obligatoire : ça se débloque tout seul en jouant) ----------
 function stat(k, n = 1) { if (!S.st || typeof S.st !== 'object') S.st = {}; S.st[k] = (S.st[k] || 0) + n; }
 const st = k => (S.st && S.st[k]) || 0;
@@ -9286,6 +9360,10 @@ const ACH = [
   // 💻 Le PC
   ['pc', '📈', 'Trader', 'Achète des actions à la Bourse', () => Object.values(S.shares || {}).some(n => n > 0)],
   ['pc', '🏢', 'Investisseur', 'Achète un commerce sur ImmoFerme', () => Object.values(S.biz || {}).some(n => n > 0)],
+  ['fe', '💎', 'Chercheur de trésors', 'Trouve un objet rare sur l\'île', () => COLL.some(c => collOf()[c.id])],
+  ['fe', '🏆', 'Collectionneur', 'Trouve 12 objets rares différents', () => COLL.filter(c => collOf()[c.id]).length >= 12],
+  ['fe', '👑', 'Légende', 'Trouve un objet légendaire', () => COLL.some(c => c.r === 4 && collOf()[c.id])],
+  ['fe', '🪟', 'Musée maison', 'Installe une vitrine en verre', () => allFurn().some(f => f.type === 'vitrine')],
   ['pc', '🐍', 'Serpent RGB', 'Fais 20 points au Serpent RGB', () => (pcState().snake || 0) >= 20],
 ].map(([cat, e, n, d, ok], i) => ({ id: cat + i, cat, e, n, d, ok }));
 const ACH_CAT = { cb: '🧊 Cubeterre', mg: '🎮 Mini-jeux', fe: '🌾 La ferme', pc: '💻 Le PC' };
@@ -9301,8 +9379,8 @@ function achTick() {
   changed();
 }
 function achPop(a) {
-  const el = document.createElement('div'); el.className = 'achPop'; el.innerHTML = `<span>${a.e}</span><div><small>📖 Succès débloqué !</small><b>${a.n}</b></div>`;
-  el.onclick = () => openAch(); document.body.appendChild(el); sfx('gift'); vib(25);
+  const el = document.createElement('div'); el.className = 'achPop'; el.innerHTML = `<span>${a.e}</span><div><small>${a.sub || '📖 Succès débloqué !'}</small><b>${a.n}</b></div>`;
+  el.style.top = 70 + document.querySelectorAll('.achPop').length * 66 + 'px'; el.onclick = () => openAch(); document.body.appendChild(el); sfx('gift'); vib(25);
   setTimeout(() => el.classList.add('out'), 3600); setTimeout(() => el.remove(), 4200);
 }
 function openAch() {
@@ -9746,6 +9824,7 @@ const PC_APPS = {
   notes: ['📝', 'Bloc-notes', () => notesStart()],
   snake: ['🐍', 'Serpent RGB', () => snakeStart()],
   bench: ['🚀', 'Benchmark RTX', () => benchStart()],
+  trophy:['🏆', 'Trophées', () => trophyStart()],
   cube:  ['🧊', 'Cubeterre', () => cubeStart()],
 };
 function pcFloat(id, title, body, w = 560, h = 420) {
@@ -9922,6 +10001,7 @@ function pcDesktop() {
       <button data-pc="notes"><i>📝</i>Bloc-notes<small>Tes notes</small></button>
       <button data-pc="snake"><i>🐍</i>Serpent RGB<small>Record : ${best}</small></button>
       <button data-pc="bench"><i>🚀</i>Benchmark RTX<small>Teste la puissance</small></button>
+      <button data-pc="trophy"><i>🏆</i>Trophées<small>Ta collection</small></button>
       <button data-pc="furn"><i>🔧</i>Déplacer le PC<small>Tourner, ranger…</small></button>
     </div>
     <div class="pcTask">💡 Ouvre plusieurs applis en même temps : elles s'affichent en fenêtres (tire la barre pour les déplacer, coin en bas à droite pour les agrandir). Tu peux même jouer à Cubeterre avec la Bourse ouverte à côté !</div>`;
@@ -12259,6 +12339,7 @@ function tap(x, y) {
     if (u.kind === 'evItem') evCollect(u.u);
     else if (u.kind === 'plot') plotTap(u.i);
     else if (u.kind === 'critter') critterTap(u.which);
+    else if (u.kind === 'coll') { const g = collOnMap.find(q => q.userData === u); if (g) pickColl(g); }
     else if (u.kind === 'snowPile') { const g = snowPiles.find(q => q.userData === u); if (g) pickSnow(g); }
     else if (u.kind === 'animal') animalTap(u.obj);
     else if (u.kind === 'vehicle') { if (balade.on && !balade.drive) startDrive(u.id); else openGarage(); }
@@ -15055,6 +15136,7 @@ function frame(step) {
   safe('critters', () => updateCritters(dt));
   safe('water', updateWater);
   safe('snowPiles', () => updateSnowPiles(dt));
+  safe('coll', () => updateColl(dt));
   safe('sound', () => updateSound(dt));
   safe('clouds', () => updateClouds(dt));
   safe('butterflies', () => updateButterflies(dt));
@@ -15486,7 +15568,7 @@ setInterval(tick, 1000);
 tick();
 
 // pour déboguer dans la console
-window.ferme = { openAch, achTick, openStand, sfxAt, snowPiles, pickSnow, critterTap, critters, startRide, endRide, throwSnow, openFriends, netAvatar, net, visit: () => VISIT, goRoom, openRooms, enterBuilding, leaveBuilding, inside, coverPen, collectGreens, roomData, openAdvent, openAdventDay, calPending, applesReady, setDate: d => { dateShift = d || null; lookN = -1; applySeasonLook(); evTick(); }, openCalendar, openEvent, spawnEv, evCollect, buyVehicle, rideMoto, frame, startDrive, stopDrive, handPick, hand, cleanSave, migrate, stashFarm, stashOf, switchFarmTo, askNewAccount, addXp, chapterDone, fps, balade, startWalk, stopWalk, walkable, room, zoneFits, edRot, edMove, edDel, startZoneMove, getMoving: () => moving, select: s => select(s),
+window.ferme = { spawnColl, pickColl, collOnMap, trophyStart, openAch, achTick, openStand, sfxAt, snowPiles, pickSnow, critterTap, critters, startRide, endRide, throwSnow, openFriends, netAvatar, net, visit: () => VISIT, goRoom, openRooms, enterBuilding, leaveBuilding, inside, coverPen, collectGreens, roomData, openAdvent, openAdventDay, calPending, applesReady, setDate: d => { dateShift = d || null; lookN = -1; applySeasonLook(); evTick(); }, openCalendar, openEvent, spawnEv, evCollect, buyVehicle, rideMoto, frame, startDrive, stopDrive, handPick, hand, cleanSave, migrate, stashFarm, stashOf, switchFarmTo, askNewAccount, addXp, chapterDone, fps, balade, startWalk, stopWalk, walkable, room, zoneFits, edRot, edMove, edDel, startZoneMove, getMoving: () => moving, select: s => select(s),
   get S() { return S; }, camFarm, isleViews, scene, vehObjs, objMeshes, animalObjs, findPath,
   enterHouse, exitHouse, PC, tripTractor, openTractorPlan, tripFeed, tripHarvester, tripWater, openAtelier, animalTap,
   toggleBuild, objMenu, startMove, startNewPlacement, moveGhostTo, commitMove, cancelMove, gather, rotateObj,
