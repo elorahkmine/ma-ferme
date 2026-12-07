@@ -2298,6 +2298,11 @@ const PRODUCTS = {
   lingotOr:   { name: 'Lingot d\'or',     emoji: '🥇', value: 80,  xp: 8 },
   platine:    { name: 'Minerai de platine', emoji: '🔘', value: 40, xp: 5 },
   lingotPlatine: { name: 'Lingot de platine', emoji: '🥈', value: 150, xp: 12 },
+  cuivre:     { name: 'Minerai de cuivre', emoji: '🟠', value: 6,  xp: 1 },
+  lingotCuivre: { name: 'Lingot de cuivre', emoji: '🟧', value: 20, xp: 3 },
+  quartz:     { name: 'Quartz',           emoji: '🤍', value: 25,  xp: 3 },
+  emeraude:   { name: 'Émeraude',         emoji: '💚', value: 200, xp: 12 },
+  diamant:    { name: 'Diamant',          emoji: '💎', value: 260, xp: 15 },
   epeeFer:    { name: 'Épée en fer',      emoji: '🗡️', value: 150, xp: 10 },
   epeeOr:     { name: 'Épée en or',       emoji: '🗡️', value: 380, xp: 20 },
   epeePlatine: { name: 'Épée en platine', emoji: '🗡️', value: 800, xp: 35 },
@@ -3724,7 +3729,7 @@ if ('serviceWorker' in navigator && /(\.web\.app|\.firebaseapp\.com|\.github\.io
   addEventListener('load', () => navigator.serviceWorker.register('sw.js').then(r => { SW_REG = r; }).catch(() => { /* pas grave : le jeu marche sans */ }));
 }
 // 🔄 mises à jour : l'appli installée (ou un onglet resté ouvert) vérifie s'il y a une nouvelle version du jeu
-const BUILD_ID = '2026-12-08a';
+const BUILD_ID = '2026-12-08b';
 let SW_REG = null, updShown = false;
 async function checkUpdate() {
   if (updShown || !/^https?:$/.test(location.protocol) || IN_FRAME) return;
@@ -10490,7 +10495,7 @@ const SHARES = {
   eol: ['Vent du Val (éolien)', '🌬️', 140, 'nrj'], tract: ['Tracteurs Verts', '🚜', 95, 'nrj'], solaire: ['Soleil & Sillons (solaire)', '☀️', 110, 'nrj'],
 };
 // les objets de Cubeterre se vendent aussi à la Bourse (ids « cb:… »)
-const CB_VAL = { cristalA: 420, pG: 160, pA: 2400, 27: 2, 29: 3, 16: 1, charbonI: 6, lingotFer: 24, lingotOr: 55, diamant: 240, gem: 30, 17: 9, 15: 22, 4: 3, 7: 1, 13: 1, 2: 1, 6: 1, 8: 3, 12: 4, 10: 12, meat: 5, steak: 12, pW: 6, pS: 15, pI: 90, pD: 800, 20: 10, 19: 5 };
+const CB_VAL = { lingotCuivre: 14, emeraude: 180, quartz: 20, lingotPlatine: 130, 30: 6, 33: 40, 40: 120, 41: 480, 42: 210, 43: 2100, 44: 1600, 52: 75, 34: 2, 35: 2, 36: 2, 37: 6, 47: 8, 48: 6, 46: 20, 51: 70, pC: 60, pP: 1100, hC: 50, eP: 1300, eE: 1500, cristalA: 420, pG: 160, pA: 2400, 27: 2, 29: 3, 16: 1, charbonI: 6, lingotFer: 24, lingotOr: 55, diamant: 240, gem: 30, 17: 9, 15: 22, 4: 3, 7: 1, 13: 1, 2: 1, 6: 1, 8: 3, 12: 4, 10: 12, meat: 5, steak: 12, pW: 6, pS: 15, pI: 90, pD: 800, 20: 10, 19: 5 };
 const cbKey = id => id.slice(3);
 function bItem(id) {
   if (id.startsWith('st:')) {
@@ -10658,7 +10663,13 @@ const CUBE_T = [null,
   { n: 'Établi', e: '🛠️', c: 0xc89048, s: 0x8a5a30, model: 1 }, { n: 'Four', e: '🔥', c: 0x6a6a70, s: 0x4a4a50, model: 1 },
   { n: 'Porte', e: '🚪', c: 0x9a6a3a, s: 0x7a4a22 }, { n: 'Porte ouverte', e: '🚪', c: 0x9a6a3a, tr: 1, pass: 1, drop: 21 }, { n: 'Lit', e: '🛏️', c: 0xd04040, s: 0xf0e6d0 }, { n: 'Coffre', e: '🧰', c: 0xb07a3a, s: 0x7a5020 },
   { n: 'Établi', e: '🛠️', c: 0xc89048, model: 1, drop: 19 }, { n: 'Argile', e: '🟤', c: 0x9a8070, s: 0x8a7464, drop: 'argileI' },
-  { n: 'Andésite', e: '🩶', c: 0xa4a5ab }, { n: 'Filon d’andésite', e: '🔷', c: 0x6f88a8, drop: 'cristalA' }, { n: 'Andésite polie', e: '⬜', c: 0xbcbdc4, s: 0xa8a9b0 }];
+  { n: 'Andésite', e: '🩶', c: 0xa4a5ab }, { n: 'Filon d’andésite', e: '🔷', c: 0x6f88a8, drop: 'cristalA' }, { n: 'Andésite polie', e: '⬜', c: 0xbcbdc4, s: 0xa8a9b0 },
+  { n: 'Minerai de cuivre', e: '🟠', c: 0xb88060 }, { n: 'Minerai d’émeraude', e: '💚', c: 0x6aa080, drop: 'emeraude' }, { n: 'Minerai de quartz', e: '🤍', c: 0xc8c0b8, drop: 'quartz' }, { n: 'Minerai de platine', e: '🔘', c: 0xb8bcc4 },
+  { n: 'Marbre', e: '⬜', c: 0xeeeef2 }, { n: 'Granit', e: '🟥', c: 0xa86a5a }, { n: 'Basalte', e: '⬛', c: 0x4a4a52, s: 0x3a3a42 },
+  { n: 'Laine blanche', e: '🐑', c: 0xf4f4f0 }, { n: 'Laine rouge', e: '🟥', c: 0xd04040 }, { n: 'Laine verte', e: '🟩', c: 0x4aa04a },
+  { n: 'Bloc de cuivre', e: '🟧', c: 0xd8844a }, { n: 'Bloc d’or', e: '🟨', c: 0xf2c232 }, { n: 'Bloc de fer', e: '⬜', c: 0xdfe4e8 }, { n: 'Bloc de diamant', e: '💎', c: 0x7ef0f4 }, { n: 'Bloc d’émeraude', e: '💚', c: 0x3ad07a },
+  { n: 'Briques de pierre', e: '🧱', c: 0x7e7e86, s: 0x6a6a72 }, { n: 'Bibliothèque', e: '📚', c: 0xc89048, s: 0x8a4a30 }, { n: 'Citrouille', e: '🎃', c: 0x6a8a2a, s: 0xe8901a }, { n: 'Melon', e: '🍈', c: 0x6ab04a, s: 0x4a8a2a },
+  { n: 'Cactus', e: '🌵', c: 0x4a9a3a, s: 0x2f7a2a }, { n: 'Glace', e: '🧊', c: 0xa8d8f4 }, { n: 'Lanterne', e: '🏮', c: 0xffd070, s: 0x5a5a62 }, { n: 'Bloc de quartz', e: '◻️', c: 0xf0ece4 }, { n: 'Briques de marbre', e: '🏛️', c: 0xe4e4ea, s: 0xcfcfd6 }];
 const CUBE_BAR = [1, 2, 3, 4, 7, 8, 6, 12, 13, 10];
 // objets qui ne sont pas des blocs (outils, lingots, nourriture…)
 const CUBE_I = {
@@ -10669,6 +10680,8 @@ const CUBE_I = {
   pI: { n: 'Pioche en fer', e: '⛏️', tier: 3, tag: 'F' }, pD: { n: 'Pioche en diamant', e: '⛏️', tier: 4, tag: 'D' },
   hW: { n: 'Hache en bois', e: '🪓', axe: 1, tag: 'B' }, hS: { n: 'Hache en pierre', e: '🪓', axe: 2, tag: 'P' }, hI: { n: 'Hache en fer', e: '🪓', axe: 3, tag: 'F' },
   eW: { n: 'Épée en bois', e: '🗡️', sword: 2, tag: 'B' }, eS: { n: 'Épée en pierre', e: '🗡️', sword: 3, tag: 'P' }, eI: { n: 'Épée en fer', e: '🗡️', sword: 4, tag: 'F' }, eD: { n: 'Épée en diamant', e: '🗡️', sword: 6, tag: 'D' },
+  lingotCuivre: { n: 'Lingot de cuivre', e: '🟠' }, emeraude: { n: 'Émeraude', e: '💚' }, quartz: { n: 'Quartz', e: '🤍' }, lingotPlatine: { n: 'Lingot de platine', e: '🥈' },
+  pC: { n: 'Pioche en cuivre', e: '⛏️', tier: 2, tag: 'C', fast: 1 }, pP: { n: 'Pioche en platine', e: '⛏️', tier: 4, tag: 'L' }, hC: { n: 'Hache en cuivre', e: '🪓', axe: 2, tag: 'C' }, eP: { n: 'Épée en platine', e: '🗡️', sword: 5, tag: 'L' }, eE: { n: 'Épée d’émeraude', e: '🗡️', sword: 5, tag: 'E' },
   argileI: { n: 'Boule d\'argile', e: '🟤' }, terreCuite: { n: 'Terre cuite', e: '🧱' }, seau: { n: 'Seau', e: '🪣' }, seauEau: { n: 'Seau d\'eau', e: '🌊' },
   meat: { n: 'Viande crue', e: '🍖', f: 3 }, steak: { n: 'Viande cuite', e: '🥩', f: 8 }, bread: { n: 'Pain', e: '🍞', f: 5 }, apple: { n: 'Pomme', e: '🍎', f: 3 },
 };
@@ -10704,7 +10717,7 @@ function cubeIcon(k) {
   else if (k === 23) { poly('#f0e6d0', 4, 22, 24, 12, 44, 22, 24, 32); poly('#d04040', 12, 26, 32, 16, 44, 22, 24, 32); poly('#a03030', 4, 22, 24, 32, 24, 40, 4, 30); poly('#802828', 24, 32, 44, 22, 44, 30, 24, 40); }
   else if (k === 24) { cube(0xb07a3a, 0x9a6a30); R('#3a2a10', 4, 22, 20, 2); poly('#3a2a10', 24, 30, 44, 20, 44, 22, 24, 32); R('#e0c040', 12, 24, 4, 5); }
   else if (T) {
-    const ore = { 14: '#1a1a1a', 15: '#f2c232', 17: '#e8a070', 18: '#6ae8f0', 28: '#9fd0ff' }[k];
+    const ore = { 14: '#1a1a1a', 15: '#f2c232', 17: '#e8a070', 18: '#6ae8f0', 28: '#9fd0ff', 30: '#e8844a', 31: '#3ae07a', 32: '#fffaf0', 33: '#f4f8ff' }[k];
     if (ore) cube(0x8d8d92, 0x7d7d82, ore);
     else if (k === 4) { cube(0xc8a070, 0x6b4423); x.strokeStyle = '#8a6a40'; x.beginPath(); x.ellipse(24, 14, 9, 4.5, 0, 0, 7); x.stroke(); }
     else if (k === 5) cube(0x3a9a3a, 0x2f8a2f, '#5fc05a');
@@ -10713,7 +10726,7 @@ function cubeIcon(k) {
     else if (k === 10) { ['#ff5050', '#ffd040', '#50e070', '#5090ff'].forEach((col, i) => R(col, 8 + i * 8, 14, 8, 26)); }
     else cube(T.c, T.s || T.c, k === 26 ? '#7a6050' : k === 27 ? '#8a8b92' : k === 13 ? '#5a5a60' : k === 16 ? '#6a6058' : k === 1 ? '#7ad05a' : null);
   } else {
-    const I = CUBE_I[k] || {}, head = { B: '#b08048', P: '#8a8a90', F: '#e0e6ea', D: '#5fe0e8', O: '#f2c232', A: '#6f88a8' }[I.tag] || '#999';
+    const I = CUBE_I[k] || {}, head = { B: '#b08048', P: '#8a8a90', F: '#e0e6ea', D: '#5fe0e8', O: '#f2c232', A: '#7a98c0', C: '#d8844a', L: '#e8eef4', E: '#3ad07a' }[I.tag] || '#999';
     const stick = () => { x.strokeStyle = '#7a4a22'; x.lineWidth = 5; x.lineCap = 'round'; x.beginPath(); x.moveTo(12, 40); x.lineTo(34, 14); x.stroke(); };
     if (I.tier) { stick(); x.strokeStyle = head; x.lineWidth = 6; x.beginPath(); x.moveTo(18, 6); x.quadraticCurveTo(36, 4, 44, 22); x.stroke(); }
     else if (I.axe) { stick(); poly(head, 28, 6, 42, 8, 44, 22, 34, 20); }
@@ -10731,7 +10744,7 @@ function cubeIcon(k) {
 }
 const cubeName = k => k === 'coins' ? '🪙' : k === 'golem' ? '🗿 golem' : cubeInfo(k).e;
 // quelle pioche faut-il pour casser un bloc : 1 bois, 2 pierre, 3 fer
-const CUBE_HARD = { 3: 1, 13: 1, 8: 1, 14: 1, 20: 1, 17: 2, 15: 3, 18: 3, 27: 1, 29: 1, 28: 4 };
+const CUBE_HARD = { 3: 1, 13: 1, 8: 1, 14: 1, 20: 1, 17: 2, 15: 3, 18: 3, 27: 1, 29: 1, 28: 4, 30: 2, 31: 3, 32: 2, 33: 4, 34: 1, 35: 1, 36: 1, 40: 2, 41: 3, 42: 2, 43: 3, 44: 3, 45: 1, 52: 1, 53: 1 };
 const TIER_NAME = ['ta main', 'une pioche en bois', 'une pioche en pierre', 'une pioche en fer', 'une pioche en diamant', 'une pioche en andésite'];
 // recettes : la forme compte (comme sur une vraie table de fabrication)
 const pickR = (m, out) => ({ g: [[m, m, m], [0, 'baton', 0], [0, 'baton', 0]], out: [out, 1] });
@@ -10754,12 +10767,19 @@ const CUBE_RECIPES = [
   { g: [[7, 7], [7, 7], [7, 7]], out: [21, 2] },
   { g: [[7, 7, 7], [7, 0, 7], [7, 7, 7]], out: [24, 1] },
   { g: [[7, 7, 7], [4, 0, 4]], out: [23, 1] },
+  pickR('lingotCuivre', 'pC'), pickR('lingotPlatine', 'pP'), axeR('lingotCuivre', 'hC'), swordR('lingotPlatine', 'eP'), swordR('emeraude', 'eE'),
+  ...[['lingotCuivre', 40], ['lingotOr', 41], ['lingotFer', 42], ['diamant', 43], ['emeraude', 44]].flatMap(([m, b]) => [{ g: [[m, m, m], [m, m, m], [m, m, m]], out: [b, 1] }, { g: [[b]], out: [m, 9] }]),
+  { g: [['quartz', 'quartz'], ['quartz', 'quartz']], out: [52, 1] }, { g: [[3, 3], [3, 3]], out: [45, 4] }, { g: [[34, 34], [34, 34]], out: [53, 4] },
+  { g: [[7, 7, 7], ['baton', 'baton', 'baton'], [7, 7, 7]], out: [46, 1] }, { g: [[9, 9], [9, 9]], out: [50, 1] },
+  { g: [[0, 'lingotFer', 0], ['lingotFer', 'charbonI', 'lingotFer'], [0, 'lingotFer', 0]], out: [51, 2] },
+  { g: [[37, 'gem']], out: [38, 1] }, { g: [[37, 'emeraude']], out: [39, 1] },
 ];
 // au four : ce qui entre ➜ ce qui sort
-const CUBE_SMELT = { 17: 'lingotFer', 15: 'lingotOr', 6: 12, meat: 'steak', 4: 'charbonI', 13: 3, argileI: 'terreCuite' };
+const CUBE_SMELT = { 30: 'lingotCuivre', 33: 'lingotPlatine', 34: 52, 17: 'lingotFer', 15: 'lingotOr', 6: 12, meat: 'steak', 4: 'charbonI', 13: 3, argileI: 'terreCuite' };
 // le temps pour casser un bloc (en secondes, à mains nues ou avec le bon outil de base)
 const CUBE_TIME = { 1: 0.75, 2: 0.65, 3: 2.4, 4: 2.2, 5: 0.3, 6: 0.65, 7: 1.8, 8: 2.4, 9: 0.35, 10: 1, 12: 0.45, 13: 2.6, 14: 3, 15: 3.6, 16: 0.75, 17: 3.2, 18: 4.2, 19: 1.8, 20: 2.8, 21: 1.3, 22: 1.3, 23: 0.9, 24: 1.5, 25: 1.8, 26: 0.8, 27: 2.6, 28: 6, 29: 2.6 };
-const CUBE_WOOD = new Set([4, 7, 19, 21, 22, 23, 24, 25]), CUBE_ROCK = new Set([3, 8, 13, 14, 15, 17, 18, 20, 27, 28, 29]);
+const CUBE_WOOD = new Set([4, 7, 19, 21, 22, 23, 24, 25, 46]), CUBE_ROCK = new Set([3, 8, 13, 14, 15, 17, 18, 20, 27, 28, 29, 30, 31, 32, 33, 34, 35, 36, 40, 41, 42, 43, 44, 45, 52, 53]);
+Object.assign(CUBE_TIME, { 30: 3.2, 31: 4.2, 32: 3, 33: 5, 34: 2.4, 35: 2.6, 36: 2.6, 37: 0.6, 38: 0.6, 39: 0.6, 40: 4, 41: 4, 42: 4, 43: 5, 44: 5, 45: 2.6, 46: 1.6, 47: 1, 48: 1, 49: 0.5, 50: 0.5, 51: 0.6, 52: 2.4, 53: 2.4 });
 const isTool = k => !!(CUBE_I[k] && (CUBE_I[k].tier || CUBE_I[k].axe || CUBE_I[k].sword)) || k === 'seau';
 const CUBE_FUEL = [['charbonI', 8], [7, 1.5], [4, 1.5], ['baton', 0.5]];
 function cubeMatch(grid, s) {
@@ -10817,12 +10837,18 @@ function cubeGen() {
       let v = y === h ? (h <= CUBE_SEA + 1 ? 6 : h >= 25 ? 9 : 1) : y > h - 3 ? (h <= CUBE_SEA + 1 ? 6 : 2) : 3;
       if (v === 3) { const r = rnd(x * 3.1 + y * 7.7, z * 3.1 - y * 5.3); if (r > 0.93) v = 14; else if (r < 0.008 && y < 5) v = 18; else if (r < 0.025 && y < 8) v = 15; else if (r > 0.5 && r < 0.54 && y < h - 4) v = 17; else if (r > 0.9 && r < 0.905) v = 16; }
       if (v === 3 && y < h - 3) { if (cv2(x / 6 + 40, z / 6 + y * 0.4) > 0.78) v = 27; else if (cv1(x / 5 + 70, z / 5 + y * 0.5) > 0.86) v = 16; }
+      if (v === 3) { const hh = (((x * 92837111) ^ (y * 689287499) ^ (z * 283923481)) >>> 0) % 1000;
+        if (hh < 7 && y < 12) v = 30; else if (hh < 9 && y < 7) v = 31; else if (hh < 12 && y < 9) v = 32; else if (hh < 13 && y < 5) v = 33;
+        else if (y < h - 3) { const pk = cv2(x / 8 - 90, z / 8 + y * 0.3); if (pk < 0.1) v = 34; else if (pk > 0.9) v = 35; else if (y < 4 && cv1(x / 7 + 33, z / 7) > 0.8) v = 36; } }
       if ((v === 3 || v === 27) && y < 4 && (((x * 73856093) ^ (y * 19349663) ^ (z * 83492791)) >>> 0) % 1000 < 4) v = 28;
       if (y === h && h < CUBE_SEA - 1 && rnd(x * 0.5 + 3, z * 0.5 + 8) > 0.6) v = 16;
       if ((v === 6 || (v === 2 && h <= CUBE_SEA)) && y < h + 1 && y >= h - 2 && rnd(x * 0.37 + 11, z * 0.37 - y) > 0.62) v = 26;
       w[I(x, y, z)] = v;
     }
     for (let y = h + 1; y <= CUBE_SEA; y++) w[I(x, y, z)] = 11;
+    if (h + 1 < H && h > CUBE_SEA) { const tp = w[I(x, h, z)], r2 = rnd(x * 1.71 + 400, z * 1.33 - 200), hh2 = (((x * 7919) ^ (z * 104729)) >>> 0) % 1000;
+      if (tp === 1 && hh2 < 3 && !villages.some(([vx, vz]) => Math.hypot(x - vx, z - vz) < 20)) w[I(x, h + 1, z)] = r2 > 0.5 ? 47 : 48;
+      else if (tp === 6 && hh2 < 12) { w[I(x, h + 1, z)] = 49; if (h + 2 < H && hh2 < 6) w[I(x, h + 2, z)] = 49; } }
     // des grottes sous terre, pour aller miner
     for (let y = 2; y < h - 3; y++) if (cv1(x / 9, z / 9 + y * 0.31) > 0.72 && cv2(x / 11 + y * 0.27, z / 11) > 0.55) w[I(x, y, z)] = 0;
   }
@@ -10925,7 +10951,7 @@ function cubePlay(mode) {
   const SURV = mode === 'survie', sv = pcState().sv, inv = sv.inv;
   const lockable = !MOBILE && !!document.body.requestPointerLock;
   $('pcOS').className = 'cube';
-  $('pcOS').innerHTML = `<div class="cbTop"><b>🧊 ${SURV ? '⚔️ Survie' : '✨ Créatif'}</b><span id="cbHelp">${MOBILE ? 'Gauche : avancer · Droite : regarder' : 'Clique dans le jeu pour diriger avec la souris · ZQSD/WASD : marcher · Espace : sauter · Clic : casser · Clic droit : poser'}</span><button id="cbBourse" title="Vendre et acheter à la Bourse">📈</button><button id="pcBack">✖</button></div>
+  $('pcOS').innerHTML = `<div class="cbTop"><b>🧊 ${SURV ? '⚔️ Survie' : '✨ Créatif'}</b><span id="cbHelp">${MOBILE ? 'Gauche : avancer · Droite : regarder' : 'Clique dans le jeu pour diriger avec la souris · ZQSD/WASD : marcher · Espace : sauter · Clic : casser · Clic droit : poser'}</span><button id="cbLink" title="Échanger avec ta ferme">🚚</button><button id="cbBourse" title="Vendre et acheter à la Bourse">📈</button><button id="pcBack">✖</button></div>
     <div id="cbCross">+</div>${SURV ? '<div id="cbStats"><span id="cbHp"></span><span id="cbFood"></span><span id="cbGem"></span><span id="cbTool"></span></div>' : ''}
     <div id="cbBtns"><button id="cbInvB">🎒</button><button id="cbJump">⬆️</button>${SURV ? '<button id="cbEat">🍖</button><button id="cbDown">🧎</button>' : '<button id="cbFly">✈️</button><button id="cbDown" class="hidden">⬇️</button>'}<button id="cbBreak">⛏️</button><button id="cbPut">🧱</button></div>
     <div id="cbBar"></div>${MOBILE ? '' : `<div id="cbKeys"><kbd>${kbMove()}</kbd> marcher · <kbd>Espace</kbd> sauter · <kbd>Clic</kbd> casser · <kbd>Clic droit</kbd> poser / ouvrir · <kbd>1-9</kbd> barre · <kbd>E</kbd> inventaire · <kbd>Alt</kbd> souris · <kbd>R</kbd> manger</div>`}
@@ -10935,6 +10961,22 @@ function cubePlay(mode) {
   $('pcBack').onclick = cubeStart;
   $('pcOS').addEventListener('pointerdown', () => { if (PC.focus) { PC.focus = null; Object.values(PC.w).forEach(W => W.el.classList.remove('focus')); pwTask(); } }, true);
   setTimeout(pwTask, 50);
+  // ce qui passe de Cubeterre à la ferme (et inversement) : charbon, minerais, lingots, pierres précieuses
+  const LINK = { charbonI: 'charbon', 3: 'pierre', 17: 'fer', 15: 'pepite', 33: 'platine', 30: 'cuivre', lingotFer: 'lingotFer', lingotOr: 'lingotOr', lingotPlatine: 'lingotPlatine', lingotCuivre: 'lingotCuivre', diamant: 'diamant', emeraude: 'emeraude', quartz: 'quartz' };
+  const linkMenu = () => {
+    const T = $('cbTrade'), sv0 = pcState().sv, inv0 = sv0.inv; T.classList.remove('hidden');
+    T.innerHTML = '<div class="cbTrHead"><b>🚚 Le camion de la ferme</b><button data-x="1">✖</button></div><p class="brSmall">Envoie tes minerais et lingots à ta ferme (pour la forge 🔥 et la Bourse 📈), ou fais venir ceux de la ferme ici.</p>' +
+      Object.entries(LINK).map(([c, f]) => { const a = inv0[c] || 0, b = S.inv[f] || 0; return `<div class="cbTr"><span>${cubeName(c)} ${cubeInfo(c).n}<br><small>ici ${a} · ferme ${b} ${item(f).emoji}</small></span><button data-to="f" data-c="${c}" ${a ? '' : 'disabled'}>➜ Ferme</button><button data-to="c" data-c="${c}" ${b ? '' : 'disabled'}>➜ Ici</button></div>`; }).join('');
+    T.querySelector('[data-x]').onclick = () => T.classList.add('hidden');
+    T.querySelectorAll('[data-to]').forEach(b => b.onclick = () => {
+      const c = b.dataset.c, f = LINK[c];
+      if (b.dataset.to === 'f') { const n = inv0[c] || 0; inv0[c] = 0; S.inv[f] = (S.inv[f] || 0) + n; toast(`🚚 ${n} ${item(f).emoji} envoyé(s) à la ferme !`); }
+      else { const n = S.inv[f] || 0; S.inv[f] = 0; inv0[c] = (inv0[c] || 0) + n; toast(`🚚 ${n} ${cubeName(c)} arrivé(s) dans Cubeterre !`); }
+      sfx('coin'); changed(); safe('hud', () => updateHUD()); linkMenu();
+    });
+    if (document.pointerLockElement) document.exitPointerLock();
+  };
+  $('cbLink').onclick = linkMenu;
   $('cbBourse').onclick = () => { if (document.pointerLockElement) document.exitPointerLock(); changed(); browserStart('bourse'); };
   const W = cubeGen(), N = CUBE_N, H = CUBE_H, I = W.I, CH = CUBE_CH, NC = N / CH;
   // ciel en dégradé, soleil, nuages
@@ -11189,7 +11231,7 @@ function cubePlay(mode) {
   };
   const kill = M => {
     sc.remove(M.g); mobs.splice(mobs.indexOf(M), 1);
-    const [k, n] = CUBE_MEAT[M.kind]; give(k, n); toast(`${CUBE_FOOD[k].e} +${n} viande`);
+    const [k, n] = CUBE_MEAT[M.kind]; give(k, n); if (M.kind === 'mouton') give(37, 1); toast(`${CUBE_FOOD[k].e} +${n} viande${M.kind === 'mouton' ? ' · 🐑 +1 laine' : ''}`);
   };
   // 🗿 le golem travaille pour toi : chasser, miner, fabriquer… et il garde tout dans son sac
   const GOLEM_MODES = { suivre: ['🚶', 'Me suivre', 'Il reste à côté de toi.'], chasse: ['⚔️', 'Chasser', 'Il attrape les animaux autour et garde la viande.'], mine: ['⛏️', 'Miner', 'Il creuse en marchant : pierre, charbon, parfois du fer.'], craft: ['🔨', 'Fabriquer', 'Il transforme tes bûches en planches, et tes planches en bâtons.'] };
@@ -11311,8 +11353,8 @@ function cubePlay(mode) {
   if (!sv.furn || typeof sv.furn !== 'object') sv.furn = {};
   const FURN_T = 2.5;
   const give0 = (k, n) => { inv[k] = (inv[k] || 0) + n; };
-  const tier = () => Math.max(0, ...['pW', 'pS', 'pI', 'pD', 'pG', 'pA'].filter(k => inv[k] > 0).map(k => CUBE_I[k].tier));
-  const axeT = () => Math.max(0, ...['hW', 'hS', 'hI'].filter(k => inv[k] > 0).map(k => CUBE_I[k].axe));
+  const tier = () => Math.max(0, ...['pW', 'pS', 'pC', 'pI', 'pD', 'pP', 'pG', 'pA'].filter(k => inv[k] > 0).map(k => CUBE_I[k].tier));
+  const axeT = () => Math.max(0, ...['hW', 'hS', 'hC', 'hI'].filter(k => inv[k] > 0).map(k => CUBE_I[k].axe));
   const breakTime = v => { const b = CUBE_TIME[v] || 1; if (CUBE_WOOD.has(v)) return b / (1 + axeT() * 1.3); if (CUBE_ROCK.has(v)) return b / (1 + tier() * 1.1) * (inv.pG > 0 && tier() <= 3 ? 0.5 : 1); return b / (1 + (tier() || axeT() ? 0.4 : 0)); };
   const brk = { held: false, auto: false, k: null, t: 0, msg: 0 };
   const crackTex = (() => { const L = []; const c = document.createElement('canvas'); c.width = c.height = 64; const x = c.getContext('2d'); let sd = 7; const r = () => (sd = (sd * 16807) % 2147483647) / 2147483647;
@@ -11345,7 +11387,7 @@ function cubePlay(mode) {
   const toolG = new THREE.Group(); toolG.position.set(0, 0.03, -0.08); handG.add(toolG);
   let toolShown = '';
   const showTool = () => {
-    const best = ['pA', 'pD', 'pG', 'pI', 'pS', 'pW', 'hI', 'hS', 'hW'], axes = best.filter(k => CUBE_I[k].axe);
+    const best = ['pA', 'pP', 'pD', 'pG', 'pI', 'pC', 'pS', 'pW', 'hI', 'hC', 'hS', 'hW'], axes = best.filter(k => CUBE_I[k].axe);
     const v = hit && get(...hit.c), want = v && CUBE_WOOD.has(v) ? axes.find(k => inv[k] > 0) : best.find(k => inv[k] > 0 && CUBE_I[k].tier) || axes.find(k => inv[k] > 0);
     const sel = barKeys()[cur];
     const id = crack.visible && SURV ? want || '' : sel == null ? '' : typeof sel === 'number' ? 'b' + sel : isTool(sel) ? sel : 'i:' + sel;
@@ -11362,8 +11404,8 @@ function cubePlay(mode) {
       return;
     }
     if (id === 'seau' || id === 'seauEau') { cy(toolG, 0.07, 0.13, 0x9aa4ad, 0, 0.04, -0.16); if (id === 'seauEau') cy(toolG, 0.065, 0.01, 0x3a9ae0, 0, 0.1, -0.16); return; }
-    const I = CUBE_I[id], tg = I.tag, headC = { B: 0xa8784a, P: 0x8a8a90, F: 0xdfe4e8, D: 0x5fe8ee, O: 0xf2c232, A: 0x7a98c0 }[tg] || 0x999999;
-    const wood = toolMat('wood', 0x8a5a2c), grip = toolMat('wood', 0x5a3a1c), hm = toolMat(tg === 'B' ? 'wood' : tg === 'P' ? 'stone' : tg === 'D' || tg === 'A' ? 'gem' : 'metal', headC), edge = tg === 'B' ? toolMat('wood', 0xc89a62) : toolMat('metal', 0xffffff);
+    const I = CUBE_I[id], tg = I.tag, headC = { B: 0xa8784a, P: 0x8a8a90, F: 0xdfe4e8, D: 0x5fe8ee, O: 0xf2c232, A: 0x7a98c0, C: 0xd8844a, L: 0xe8eef4, E: 0x3ad07a }[tg] || 0x999999;
+    const wood = toolMat('wood', 0x8a5a2c), grip = toolMat('wood', 0x5a3a1c), hm = toolMat(tg === 'B' ? 'wood' : tg === 'P' ? 'stone' : tg === 'D' || tg === 'A' || tg === 'E' ? 'gem' : 'metal', headC), edge = tg === 'B' ? toolMat('wood', 0xc89a62) : toolMat('metal', 0xffffff);
     // tenu bien droit dans le poing, le haut penché vers l'avant (comme une vraie prise en main)
     // tenu à une main : manche en bas à gauche, tête en haut à droite ; la pointe de la pioche vise le bloc, la lame de l'épée bien droite
     toolG.rotation.order = 'ZYX'; toolG.rotation.set(-0.35, -1.3, -0.15); toolG.position.set(-0.1, -0.05, -0.22); toolG.scale.setScalar(0.85); handM.visible = fist.visible = false;
