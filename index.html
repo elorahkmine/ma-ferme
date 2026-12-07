@@ -204,6 +204,10 @@
   /* les raccourcis sont rangés dans le menu (bouton en haut à gauche) ; en balade, seul 🚶 reste à l'écran */
   body:not(.visit) #quick { top: calc(var(--sT) + 50px) !important; bottom: auto !important; left: var(--sL) !important; transform: none !important; flex-direction: row !important; flex-wrap: wrap; width: 244px; gap: 18px 14px !important; padding: 14px 12px 18px; background: #fffdf3f5; border: 3px solid var(--teal); border-radius: 18px; box-shadow: 0 8px 24px #0004; z-index: 8; justify-content: center; }
   body:not(.visit) #quick:not(.open) { display: none; }
+  #lockCross { position: fixed; inset: 0; display: none; pointer-events: none; z-index: 60; align-items: center; justify-content: center; flex-direction: column; }
+  body.locked #lockCross { display: flex; }
+  #lockCross b { font: 900 30px system-ui; color: #fff; text-shadow: 0 0 3px #000, 0 0 2px #000; line-height: 1; }
+  #lockCross small { position: fixed; top: 64px; background: #0008; color: #fff; padding: 4px 10px; border-radius: 10px; font: 700 12px system-ui; }
   #walkTools { position: fixed; left: var(--sL); top: 50%; transform: translateY(-50%); display: none; flex-direction: column; gap: 8px; z-index: 5; }
   body.walking:not(.visit) #walkTools { display: flex; }
   body.walking #quick.open ~ #walkTools { display: none; }
@@ -506,6 +510,7 @@
 </div></div>
 
 <div id="toast"></div>
+<div id="lockCross"><b>+</b><small>🖱️ Échap pour libérer la souris</small></div>
 <div id="walkTools"><button id="wtView">🎥 3e personne</button><button id="wtSky">🦅 Vue du ciel</button><button id="wtFair">🎪 Fête foraine</button></div>
 <div id="pcOS" class="hidden"></div>
 <div id="qArrow"><svg viewBox="0 0 40 40"><path d="M14 2h12v16h9L20 38 5 18h9z" fill="#e02a2a" stroke="#fff" stroke-width="2.5" stroke-linejoin="round"/></svg></div>
@@ -1949,6 +1954,8 @@ const FERME_LANG = [
 ["🍦 Faire couler une glace dans le cornet", "🍦 Pour ice cream into the cone", "🍦 Encher o cone de gelado"],
 ["Fête foraine", "Funfair", "Feira"], ["🎪 Fête foraine", "🎪 Funfair", "🎪 Feira"], ["Chamboule-tout", "Tin can alley", "Derruba-latas"], ["Pêche aux canards", "Hook-a-duck", "Pesca aos patos"],
 ["Fais-le toi-même en vue FPS", "Do it yourself in FPS view", "Faz tu mesmo em vista FPS"], ["🎮 En FPS", "🎮 In FPS", "🎮 Em FPS"],
+["🖱️ Échap pour libérer la souris", "🖱️ Esc to free the mouse", "🖱️ Esc para libertar o rato"],
+["🖱️ Bouge la souris pour regarder autour de toi (clic = agir).", "🖱️ Move the mouse to look around (click = act).", "🖱️ Mexe o rato para olhar à volta (clique = agir)."],
 // ---------- langue ----------
 ["Langue", "Language", "Idioma"],
 ["({})", "({})", "({})"],
@@ -7251,6 +7258,7 @@ function startWalk(at) {
 }
 function stopWalk(quiet) {
   if (!balade.on) return;
+  unlockMouse();
   stopDrive(true);
   leaveBuilding(true);
   balade.ride = null;
@@ -8172,6 +8180,7 @@ function floatText(worldPos, text) {
 
 let modalClick = null, modalKind = null;
 function openModal(title, html, onClick) {
+  if (typeof unlockMouse === 'function') unlockMouse();
   modalKind = null;
   setCoinText($('mTitle'), title);
   $('mBody').innerHTML = coinify(html);
@@ -11154,6 +11163,30 @@ function beginDrag(c) {
   selected = c.zone ? { zone: c.zone } : { obj: c.obj };
   moving.grab = { x: c.point.x - cx, z: c.point.z - cz };
 }
+// 🖱️ souris capturée comme dans Minecraft (ordinateur seulement)
+const CAN_LOCK = !MOBILE && !!document.body.requestPointerLock;
+let unlockT = 0, lockClick = false, freeLook = false;
+// si le navigateur refuse de capturer la souris (dans certains cadres), on regarde quand même en bougeant la souris
+function lockFailed() { if (!freeLook) { freeLook = true; toast('🖱️ Bouge la souris pour regarder autour de toi (clic = agir).'); } }
+function askLock(el) { try { const r = el.requestPointerLock(); if (r && r.catch) r.catch(lockFailed); } catch (er) { lockFailed(); } }
+const locked = () => !!document.pointerLockElement && (document.pointerLockElement === canvas || document.pointerLockElement === $('mgLayer'));
+document.addEventListener('pointerlockchange', () => {
+  const on = locked(); document.body.classList.toggle('locked', on);
+  if (!on) unlockT = performance.now();
+});
+const justUnlocked = () => performance.now() - unlockT < 500;
+function unlockMouse() { if (document.pointerLockElement) document.exitPointerLock(); }
+document.addEventListener('mousemove', e => {
+  if (freeLook && !document.pointerLockElement && e.target === canvas && !e.buttons && !MG.on) { const L = lookObj(); if (L) { L.yaw -= e.movementX * 0.003; L.pitch = clamp(L.pitch - e.movementY * 0.0026, -1.2, 1.2); } return; }
+  if (document.pointerLockElement !== canvas) return;
+  const L = lookObj(); if (!L) return unlockMouse();
+  L.yaw -= e.movementX * 0.0025;
+  L.pitch = clamp(L.pitch - e.movementY * 0.0022, -1.2, 1.2);
+});
+canvas.addEventListener('pointerdown', e => {
+  lockClick = false;
+  if (CAN_LOCK && e.pointerType === 'mouse' && e.button === 0 && lookObj() && !document.pointerLockElement && !MG.on && !freeLook) { lockClick = true; askLock(canvas); }
+});
 canvas.addEventListener('pointermove', e => {
   if (!ptrs.has(e.pointerId)) {
     // souris sans bouton appuyé : l'objet à poser suit le curseur
@@ -11197,7 +11230,7 @@ function endPtr(e) {
       if (e.type === 'pointerup' && moving.valid) commitMove();
       else { cancelMove(); toast('🚫 Pas de place ici : il revient à sa place.'); changed(); }
     });
-  } else if (e.type === 'pointerup' && ptrs.size === 1 && !moved && dragBtn === 0) safe('tap', () => tap(e.clientX, e.clientY));
+  } else if (e.type === 'pointerup' && ptrs.size === 1 && !moved && dragBtn === 0 && !lockClick) safe('tap', () => document.pointerLockElement === canvas ? tap(innerWidth / 2, innerHeight / 2) : tap(e.clientX, e.clientY));
   ptrs.delete(e.pointerId);
   if (ptrs.size < 2) pinchD = 0;
   if (!ptrs.size) canvas.classList.remove('dragging');
@@ -11212,6 +11245,7 @@ addEventListener('keydown', e => {
   const k = e.key.toLowerCase();
   if (moving && k === 'r') { rotateGhost(); return; }
   if (buildMode && !moving && k === 'r' && selObj()) { edRot(); return; }
+  if (k === 'escape' && (document.pointerLockElement || justUnlocked())) return; // Échap libère d'abord la souris
   if (k === 'escape') { if (moving) { cancelMove(); changed(); } else if (buildMode) { edDone(); } else if (balade.ride) endRide(); else if (balade.drive) stopDrive(); else if (balade.on) stopWalk(); return; }
   if (k === 'f' && balade.drive) { stopDrive(); return; }
   if (balade.on && mode === 'farm' && k === 'b') { throwSnow(); return; }
@@ -12248,6 +12282,7 @@ function mgTiming(t) {
 }
 function mgStart(game) {
   if (VISIT) return toast('Chez un ami, on regarde seulement 👀');
+  unlockMouse();
   if (MG.on) mgStop(true);
   closeModal();
   const sc = new THREE.Scene(), bg = new THREE.Color(game.bg || 0x2a2320);
@@ -12268,6 +12303,7 @@ function mgStart(game) {
 }
 function mgStop(quiet) {
   if (!MG.on) return;
+  unlockMouse();
   const g = MG.game;
   MG.on = false;
   document.body.classList.remove('mg');
@@ -12341,9 +12377,26 @@ function mgSetHi(...m) {
 // les commandes : toucher / glisser sur la scène, boutons du bas, clavier
 (() => {
   const L = $('mgLayer'); let p = null;
+  const mgLocked = () => document.pointerLockElement === L;
+  L.addEventListener('mousemove', e => {
+    if (freeLook && MG.on && !e.buttons && !document.pointerLockElement) { MG.look.yaw = clamp(MG.look.yaw - e.movementX * 0.003, -1.1, 1.1); MG.look.pitch = clamp(MG.look.pitch - e.movementY * 0.0026, -0.7, 0.7); }
+  });
+  document.addEventListener('mousemove', e => {
+    if (!mgLocked() || !MG.on) return;
+    MG.look.yaw = clamp(MG.look.yaw - e.movementX * 0.0025, -1.1, 1.1);
+    MG.look.pitch = clamp(MG.look.pitch - e.movementY * 0.0022, -0.7, 0.7);
+  });
+  const C2 = () => [innerWidth / 2, innerHeight / 2];
   L.addEventListener('pointerdown', e => {
     if (!MG.on) return;
     e.preventDefault();
+    if (CAN_LOCK && e.pointerType === 'mouse' && !mgLocked() && $('mgIntro').classList.contains('hidden') && !freeLook) { askLock(L); return; }
+    if (mgLocked()) {
+      const [cx, cy] = C2(), hit = mgPick(cx, cy);
+      p = { id: e.pointerId, x: e.clientX, y: e.clientY, moved: false, yaw: MG.look.yaw, pitch: MG.look.pitch, hit, lock: true };
+      MG.held.add(hit ? hit.act : 'key'); if (!hit) MG.held.add('key');
+      return;
+    }
     p = { id: e.pointerId, x: e.clientX, y: e.clientY, moved: false, yaw: MG.look.yaw, pitch: MG.look.pitch, hit: mgPick(e.clientX, e.clientY) };
     try { L.setPointerCapture(e.pointerId); } catch (er) {}
     if (p.hit) MG.held.add(p.hit.act);
@@ -12357,6 +12410,14 @@ function mgSetHi(...m) {
   const up = (e, cancel) => {
     if (!p || e.pointerId !== p.id) return;
     const was = p; p = null;
+    if (was.lock) {
+      if (was.hit) MG.held.delete(was.hit.act); MG.held.delete('key');
+      if (!MG.on || cancel) return;
+      const [cx, cy] = C2(), h = mgPick(cx, cy);
+      if (h) { MG.reach = 1; if (MG.game.tap) safe('mg', () => MG.game.tap(h.act, h)); }
+      else if (MG.game.key) safe('mg', () => MG.game.key());
+      return;
+    }
     if (was.hit) MG.held.delete(was.hit.act);
     if (!MG.on || cancel || was.moved) return;
     const h = mgPick(e.clientX, e.clientY);
@@ -12383,11 +12444,14 @@ function mgSetHi(...m) {
     if (!MG.on) return;
     e.stopPropagation();
     const k = e.key.toLowerCase();
+    if (k === 'escape' && (document.pointerLockElement || justUnlocked())) return; // Échap libère d'abord la souris
     if (k === 'escape') { mgStop(); toast('Mini-jeu arrêté.'); return; }
+    if (['arrowleft', 'q', 'a'].includes(k)) MG.held.add('g');
+    if (['arrowright', 'd'].includes(k)) MG.held.add('d');
     if (e.repeat) return;
     if (k === ' ' || k === 'enter') { e.preventDefault(); MG.held.add('key'); if (MG.game.key) safe('mg', () => MG.game.key()); }
   }, true);
-  addEventListener('keyup', e => { if (MG.on && (e.key === ' ' || e.key === 'Enter')) MG.held.delete('key'); }, true);
+  addEventListener('keyup', e => { if (!MG.on) return; const k = e.key.toLowerCase(); if (k === ' ' || k === 'enter') MG.held.delete('key'); if (['arrowleft', 'q', 'a'].includes(k)) MG.held.delete('g'); if (['arrowright', 'd'].includes(k)) MG.held.delete('d'); }, true);
 })();
 const mgHeld = (...a) => a.some(x => MG.held.has(x));
 
