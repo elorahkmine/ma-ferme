@@ -2590,6 +2590,7 @@ const OBJ = {
   parasol:     { name: 'Parasol et transats', emoji: '🏖️', size: [2.6, 2.4], breakable: true, price: 60,   level: 6, shop: 'loisir', fun: 1,  desc: 'Pour bronzer au soleil. Visiteurs : +1 🪙 par minute.' },
   balancoire:  { name: 'Balançoire',          emoji: '🧒', size: [3.8, 1.8], breakable: true, price: 150,  mat: { bois: 6 }, level: 6, shop: 'loisir', fun: 2, desc: 'Deux sièges qui se balancent. Visiteurs : +2 🪙 par minute.' },
   trampoline:  { name: 'Trampoline',          emoji: '🤸', size: [3, 3],     breakable: true, price: 250,  level: 6, shop: 'loisir', fun: 3,  desc: 'Ça rebondit ! Visiteurs : +3 🪙 par minute.' },
+  cabane:      { name: 'Cabane en rondins',  emoji: '🛖', size: [3.4, 3.4], unique: true, breakable: true, price: 250, mat: { bois: 12 }, level: 3, shop: 'bat', desc: 'Un chantier : construis toi-même ta cabane ! Pose les rondins, le plancher, cloue tout au marteau et pose le toit (mini-jeu).' },
   toboggan:    { name: 'Toboggan',            emoji: '🛝', size: [3, 5.2],   breakable: true, price: 400,  mat: { bois: 10 }, level: 6, shop: 'loisir', fun: 4, desc: 'Une échelle, une cabane et une grande glissade. Visiteurs : +4 🪙 par minute.' },
   piscine:     { name: 'Piscine',             emoji: '🏊', size: [6, 4.4],   breakable: true, price: 900,  mat: { pierre: 25 }, level: 6, shop: 'loisir', fun: 8, desc: 'Avec un plongeoir, une échelle et un ballon. Visiteurs : +8 🪙 par minute.' },
   glacier:     { name: 'Kiosque à glaces',    emoji: '🍦', size: [2.8, 2.4], breakable: true, price: 600,  mat: { bois: 8 }, level: 7, shop: 'loisir', fun: 6, desc: 'Des glaces pour les visiteurs. Visiteurs : +6 🪙 par minute.' },
@@ -4769,6 +4770,32 @@ function coasterPath() {
   return pts;
 }
 const BUILD = {
+  // 🛖 la cabane en rondins : un chantier tant qu'elle n'est pas construite
+  cabane(o) {
+    const g = new THREE.Group(), barkM = new THREE.MeshStandardMaterial({ color: 0x8a5a30, roughness: 0.9 }), endM = new THREE.MeshStandardMaterial({ color: 0xd8b07a, roughness: 0.8 });
+    const log = (x, y, z, len, alongX) => { const m = new THREE.Mesh(new THREE.CylinderGeometry(0.14, 0.14, len, 10), [barkM, endM, endM]); m.position.set(x, y, z); m.rotation.set(alongX ? 0 : Math.PI / 2, 0, alongX ? Math.PI / 2 : 0); m.castShadow = true; g.add(m); };
+    g.add(tb('stone', 0x9a9284, [3.2, 0.2, 3.2], [0, 0.1, 0]));
+    if (!o.built) {
+      for (let k = 0; k < 6; k++) log(-1.0 + (k % 3) * 0.3, 0.35 + Math.floor(k / 3) * 0.27, 2.0, 2.6, false);
+      g.add(tb('plank', 0xc8a070, [0.9, 0.08, 0.5], [1.2, 0.3, 1.9]));
+      const sign = makeSprite('🔨', 0.9); sign.position.set(0, 1.6, 0); g.add(sign);
+      return g;
+    }
+    g.add(tb('plank', 0xb88a52, [2.9, 0.06, 2.9], [0, 0.23, 0]));
+    for (let r = 0; r < 7; r++) {
+      const y = 0.38 + r * 0.27, off = r % 2 ? 0.14 : 0;
+      log(0, y + off * 0, -1.35, 3.0, true);
+      log(-1.35, y + 0.13, 0, 3.0, false); log(1.35, y + 0.13, 0, 3.0, false);
+      if (r >= 4) log(0, y, 1.35, 3.0, true); else { log(-0.95, y, 1.35, 1.1, true); log(0.95, y, 1.35, 1.1, true); }
+    }
+    g.add(tb('plank', 0x6b4423, [0.75, 1.15, 0.06], [0, 0.85, 1.37]));
+    const roof = (sgn) => { const m = tb('plank', 0x7a4a2a, [3.5, 0.1, 1.9], [0, 2.75, sgn * 0.78]); m.rotation.x = sgn * 0.62; g.add(m); };
+    roof(1); roof(-1);
+    for (const sgn of [-1, 1]) { const tri = new THREE.Mesh(new THREE.CylinderGeometry(0.01, 1.5, 0.95, 3, 1), barkM); tri.rotation.set(0, Math.PI / 2 * 0, 0); tri.scale.set(1, 1, 0.12); tri.position.set(sgn * 1.36, 2.4, 0); tri.rotation.z = 0; tri.rotation.y = Math.PI / 2; g.add(tri); }
+    g.add(tb('stone', 0x8a8478, [0.4, 1.2, 0.4], [0.9, 2.9, -0.6]));
+    g.add(part(G.box, glowMat(0xffd27a), [-0.85, 1.1, 1.38], [0.45, 0.4, 0.03]));
+    return g;
+  },
   // chaumière à colombages sur soubassement de pierre
   house() {
     const W = 6, D = 5, y0 = 0.5, H = 3.0, plaster = 0xeadfc6;
@@ -9430,6 +9457,7 @@ const ACH = [
   ['mg', '🎪', 'Tout tombe !', 'Réussis le chamboule-tout', () => st('mg:cans') >= 1],
   ['mg', '🦆', 'Coin coin', 'Réussis la pêche aux canards', () => st('mg:ducks') >= 1],
   ['mg', '🛞', 'Garagiste', 'Change une roue toi-même', () => st('mg:roue') >= 1],
+  ['mg', '🛖', 'Bâtisseur', 'Construis ta cabane en rondins (rondins, plancher, clous, toit)', () => st('cabane') >= 1],
   ['mg', '🛢️', 'Mécano', 'Fais une vidange', () => st('mg:vidange') >= 1],
   // 🌾 La ferme
   ['fe', '🌾', 'Première récolte', 'Récolte une culture', () => st('ev:harvest') >= 1],
@@ -11669,6 +11697,7 @@ function objTap(o) {
     case 'ruche': return now() >= (o.readyAt || 0) ? collectHoney(o) : openRuche(o);
     case 'serreJardin': return now() >= (o.readyAt || 0) ? collectGreens(o) : openSerreJardin(o);
     case 'hamster': return openHamster(o);
+    case 'cabane': return o.built ? toast('🛖 Ta cabane en rondins, construite de tes mains ! 💪') : mgStart(gameCabane(o));
     case 'enclos': return openPens(o.id);
   }
   if (PROD_TYPES.includes(o.type)) return openProd(o.type);
@@ -14732,6 +14761,66 @@ function gameCans() {
     },
   };
 }
+// 🔨 le chantier de la cabane : rondins, plancher, clous, toit (comme sur un vrai chantier, en plus simple)
+function gameCabane(o) {
+  const F = { st: 0, left: 0, nails: [] }, STEPS = ['🪵 Poser les rondins', '🟫 Poser le plancher', '🔨 Clouer', '🏠 Poser le toit'];
+  const ghost = (w, h, d, x, y, z, rx = 0, rz = 0) => { const m = mB(w, h, d, 0x9fe0ff, x, y, z, { transparent: true, opacity: 0.35, emissive: 0x3aa0ff, emissiveIntensity: 0.4 }); m.rotation.set(rx, 0, rz); return m; };
+  const logMesh = (x, y, z, len, alongX) => { const m = mC(0.09, 0.09, len, 0x8a5a30, x, y, z, { roughness: 0.9 }); m.rotation.set(alongX ? 0 : Math.PI / 2, 0, alongX ? Math.PI / 2 : 0); return m; };
+  const stage = () => {
+    MG.objs.length = 0; F.left = 0;
+    mgSteps(STEPS, F.st);
+    if (F.st === 0) {
+      for (let r = 0; r < 2; r++) [[0, -0.9, true], [0, 0.9, true], [-0.9, 0, false], [0.9, 0, false]].forEach(([x, z, ax]) => {
+        const y = 0.2 + r * 0.19 + (ax ? 0 : 0.09), gh = ghost(ax ? 1.9 : 0.18, 0.18, ax ? 0.18 : 1.9, x, y, z); gh.userData.to = { x, y, z, ax, len: 1.9 }; gh.userData.r = r; mgAct(gh, 'log'); F.left++;
+        if (r) gh.userData.off = true; // la 2e rangée vient après la 1re
+      });
+      mgSay('🪵 Touche les emplacements bleus : chaque rondin vole depuis la pile et se pose. D\'abord la rangée du bas !');
+    } else if (F.st === 1) {
+      for (let k = 0; k < 5; k++) { const gh = ghost(1.7, 0.05, 0.32, 0, 0.14, -0.66 + k * 0.33); gh.userData.k = k; mgAct(gh, 'plank'); F.left++; }
+      mgSay('🟫 Pose les 5 planches du plancher (touche chaque emplacement).');
+    } else if (F.st === 2) {
+      F.nails.forEach(n => { n.userData.hits = 0; mgAct(n, 'nail'); F.left++; });
+      mgHand(g => { mC(0.015, 0.015, 0.28, 0x7a4a22, 0, 0, -0.08, {}, g).rotation.x = Math.PI / 2; mB(0.1, 0.05, 0.05, 0x777780, 0, 0, -0.22, { metalness: 0.6 }, g); });
+      mgSay('🔨 Tape 3 fois sur chaque clou pour l\'enfoncer dans les planches !');
+    } else if (F.st === 3) {
+      [-1, 1].forEach(sg => { const gh = ghost(2.3, 0.06, 1.25, 0, 0.98, sg * 0.5, sg * 0.62); gh.userData.sg = sg; mgAct(gh, 'roof'); F.left++; });
+      mgSay('🏠 Dernière étape : pose les 2 pans du toit !');
+    }
+  };
+  const next = () => {
+    if (--F.left > 0) { if (F.st === 0 && MG.objs.every(m => m.userData.off || m.userData.done)) MG.objs.forEach(m => { m.userData.off = false; }); return; }
+    F.st++; sfx('win'); vib([20, 30]);
+    if (F.st < 4) return setTimeout(() => MG.on && stage(), 700);
+    MG.done = true; o.built = true; S.coins += 150; addXp(20, true); stat('cabane'); changed(); safe('cab', () => rebuildObjMesh(o));
+    setTimeout(() => MG.on && mgFinish('🛖 Cabane terminée !', '<p style="font-size:50px">🛖</p><p>Rondins, plancher, clous et toit : tu as tout construit toi-même !</p><p>Tu gagnes <b>150 🪙</b> et de l\'expérience.</p>'), 900);
+  };
+  return {
+    title: '🔨 Chantier : la cabane en rondins', bg: 0x8ac0e8,
+    build() {
+      mT('grass', 0x6cc04a, [12, 0.1, 12], [0, -0.05, 0]);
+      mB(2.2, 0.1, 2.2, 0x9a9284, 0, 0.05, 0);
+      for (let k = 0; k < 6; k++) logMesh(1.7, 0.1 + Math.floor(k / 3) * 0.18, -0.4 + (k % 3) * 0.2, 1.6, false); // la pile de rondins
+      mB(0.5, 0.3, 0.3, 0xa0703c, -1.7, 0.15, 0.4); // la caisse de clous
+      mgGo(V3(0, 2.0, 2.9), V3(0, 0.3, 0), true);
+      mgHand(g => { mB(0.06, 0.06, 0.2, 0xe8b890, 0, 0, -0.05, {}, g); });
+      stage();
+    },
+    tap(a, h) {
+      const m = h && h.o; if (!m || m.userData.done) return;
+      if (a === 'log') { if (m.userData.off) return mgSay('🪵 Finis d\'abord la rangée du bas !'); m.userData.done = true; MG.objs.splice(MG.objs.indexOf(m), 1); MG.scene.remove(m);
+        const T = m.userData.to, L = logMesh(1.7, 0.4, 0, T.len, T.ax); mgTween(L, { pos: V3(T.x, T.y, T.z) }, 0.45, () => { sfx('chop'); vib(15); }); MG.swing = 1; return next(); }
+      if (a === 'plank') { m.userData.done = true; MG.objs.splice(MG.objs.indexOf(m), 1); MG.scene.remove(m);
+        const P = mB(1.7, 0.05, 0.3, 0xc8a070, -1.7, 0.6, 0.4); mgTween(P, { pos: V3(0, 0.14, -0.66 + m.userData.k * 0.33) }, 0.45, () => sfx('chop'));
+        [-0.6, 0.6].forEach(x => { const n = mC(0.012, 0.012, 0.09, 0xb0b0b8, x, 0.21, -0.66 + m.userData.k * 0.33, { metalness: 0.7 }); n.add(mC(0.025, 0.025, 0.01, 0xb0b0b8, 0, 0.045, 0, { metalness: 0.7 }, n)); F.nails.push(n); });
+        MG.swing = 1; return next(); }
+      if (a === 'nail') { MG.swing = 1; MG.reach = 1; sfx('clang'); vib(20); m.userData.hits++; m.position.y -= 0.025;
+        if (m.userData.hits >= 3) { m.userData.done = true; MG.objs.splice(MG.objs.indexOf(m), 1); next(); } return; }
+      if (a === 'roof') { m.userData.done = true; MG.objs.splice(MG.objs.indexOf(m), 1); MG.scene.remove(m);
+        const R = mB(2.3, 0.06, 1.25, 0x7a4a2a, 1.7, 1.5, 0); R.rotation.x = m.userData.sg * 0.62; mgTween(R, { pos: V3(0, 0.98, m.userData.sg * 0.5) }, 0.5, () => sfx('chop')); return next(); }
+    },
+    quit() { toast('🔨 Chantier en pause : touche la cabane pour reprendre.'); },
+  };
+}
 function gameDucks() {
   const F = { ducks: [], t: 30, got: 0, pts: 0 };
   return {
@@ -15661,7 +15750,7 @@ setInterval(tick, 1000);
 tick();
 
 // pour déboguer dans la console
-window.ferme = { printStart, printTick, spawnColl, pickColl, collOnMap, trophyStart, openAch, achTick, openStand, sfxAt, snowPiles, pickSnow, critterTap, critters, startRide, endRide, throwSnow, openFriends, netAvatar, net, visit: () => VISIT, goRoom, openRooms, enterBuilding, leaveBuilding, inside, coverPen, collectGreens, roomData, openAdvent, openAdventDay, calPending, applesReady, setDate: d => { dateShift = d || null; lookN = -1; applySeasonLook(); evTick(); }, openCalendar, openEvent, spawnEv, evCollect, buyVehicle, rideMoto, frame, startDrive, stopDrive, handPick, hand, cleanSave, migrate, stashFarm, stashOf, switchFarmTo, askNewAccount, addXp, chapterDone, fps, balade, startWalk, stopWalk, walkable, room, zoneFits, edRot, edMove, edDel, startZoneMove, getMoving: () => moving, select: s => select(s),
+window.ferme = { BUILD, scene, gameCabane, mgStart, MG, printStart, printTick, spawnColl, pickColl, collOnMap, trophyStart, openAch, achTick, openStand, sfxAt, snowPiles, pickSnow, critterTap, critters, startRide, endRide, throwSnow, openFriends, netAvatar, net, visit: () => VISIT, goRoom, openRooms, enterBuilding, leaveBuilding, inside, coverPen, collectGreens, roomData, openAdvent, openAdventDay, calPending, applesReady, setDate: d => { dateShift = d || null; lookN = -1; applySeasonLook(); evTick(); }, openCalendar, openEvent, spawnEv, evCollect, buyVehicle, rideMoto, frame, startDrive, stopDrive, handPick, hand, cleanSave, migrate, stashFarm, stashOf, switchFarmTo, askNewAccount, addXp, chapterDone, fps, balade, startWalk, stopWalk, walkable, room, zoneFits, edRot, edMove, edDel, startZoneMove, getMoving: () => moving, select: s => select(s),
   get S() { return S; }, camFarm, isleViews, scene, vehObjs, objMeshes, animalObjs, findPath,
   enterHouse, exitHouse, PC, tripTractor, openTractorPlan, tripFeed, tripHarvester, tripWater, openAtelier, animalTap,
   toggleBuild, objMenu, startMove, startNewPlacement, moveGhostTo, commitMove, cancelMove, gather, rotateObj,
