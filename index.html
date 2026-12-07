@@ -206,6 +206,14 @@
   body:not(.visit) #quick:not(.open) { display: none; }
   #lockCross { position: fixed; inset: 0; display: none; pointer-events: none; z-index: 60; align-items: center; justify-content: center; flex-direction: column; }
   body.locked #lockCross { display: flex; }
+  #altPop { position: fixed; top: 92px; left: 50%; transform: translateX(-50%); z-index: 70; padding: 8px 16px; border-radius: 14px; font: 800 14px system-ui; color: #fff; box-shadow: 0 4px 14px #0006; pointer-events: none; transition: opacity .3s; }
+  #altPop.on { background: #2f9a4aee; } #altPop.off { background: #d07a1aee; } #altPop.hidden { display: block; opacity: 0; }
+  #keyHints { position: fixed; bottom: 76px; left: 50%; transform: translateX(-50%); z-index: 6; background: #000a; color: #fff; padding: 5px 12px; border-radius: 12px; font: 700 12px system-ui; pointer-events: none; white-space: nowrap; max-width: 96vw; overflow: hidden; text-overflow: ellipsis; }
+  #keyHints kbd, #cbKeys kbd { background: #fff; color: #222; border-radius: 5px; padding: 0 5px; font: 800 11px system-ui; box-shadow: 0 2px 0 #999; }
+  #cbKeys { position: absolute; bottom: 62px; left: 50%; transform: translateX(-50%); background: #000a; color: #fff; padding: 4px 10px; border-radius: 10px; font: 700 11px system-ui; white-space: nowrap; max-width: 96%; overflow: hidden; text-overflow: ellipsis; pointer-events: none; }
+  .cbSlots { display: grid !important; grid-template-columns: repeat(9, 1fr); }
+  .cbSlot.empty2 { opacity: .35; }
+  #cbBar button i.n { position: absolute; left: 3px; top: 0; font: 800 9px system-ui; opacity: .8; font-style: normal; }
   #lockCross b { font: 900 30px system-ui; color: #fff; text-shadow: 0 0 3px #000, 0 0 2px #000; line-height: 1; }
   #lockCross small { position: fixed; top: 64px; background: #0008; color: #fff; padding: 4px 10px; border-radius: 10px; font: 700 12px system-ui; }
   #walkTools { position: fixed; left: var(--sL); top: 50%; transform: translateY(-50%); display: none; flex-direction: column; gap: 8px; z-index: 5; }
@@ -527,6 +535,7 @@
 
 <div id="toast"></div>
 <div id="farmHolo" class="hidden"><div class="holoPane"><div class="holoTop"><canvas id="fhMap" width="128" height="128"></canvas><div class="holoInfo" id="fhInfo"></div></div><div class="fhGrid" id="fhGrid"></div></div><div class="holoHand">🫴</div></div>
+<div id="altPop" class="hidden"></div><div id="keyHints" class="hidden"></div>
 <div id="lockCross"><b>+</b><small>🖱️ Échap pour libérer la souris</small></div>
 <div id="walkTools"><button id="wtView">🎥 3e personne</button><button id="wtSky">🦅 Vue du ciel</button><button id="wtFair">🎪 Fête foraine</button><button id="wtInv">🫴 Inventaire (I)</button></div>
 <div id="pcOS" class="hidden"></div>
@@ -1974,6 +1983,8 @@ const FERME_LANG = [
 ["🖱️ Échap pour libérer la souris", "🖱️ Esc to free the mouse", "🖱️ Esc para libertar o rato"],
 ["🖱️ Bouge la souris pour regarder autour de toi (clic = agir).", "🖱️ Move the mouse to look around (click = act).", "🖱️ Mexe o rato para olhar à volta (clique = agir)."],
 ["🫴 Inventaire (I)", "🫴 Inventory (I)", "🫴 Inventário (I)"],
+["Mon clavier", "My keyboard", "O meu teclado"], ["🧭 Automatique", "🧭 Automatic", "🧭 Automático"],
+["🚪 Porte ouverte", "🚪 Door open", "🚪 Porta aberta"], ["🚪 Porte fermée", "🚪 Door closed", "🚪 Porta fechada"], ["🧰 Ce coffre est vide.", "🧰 This chest is empty.", "🧰 Este baú está vazio."],
 // ---------- langue ----------
 ["Langue", "Language", "Idioma"],
 ["({})", "({})", "({})"],
@@ -3724,7 +3735,10 @@ function openMainMenu() {
     <div class="btns"><button class="btn grey" data-tuto="1">📖 Revoir</button></div></div>`;
   const calRow = `<div class="mrow"><div class="ico">📅</div><div class="info"><b>Calendrier</b><small>Les saisons et les fêtes de l'année.</small></div>
     <div class="btns"><button class="btn grey" data-cal="1">📅 Voir</button></div></div>`;
-  openModal('⚙️ Menu', plRow + fullRow + saveRow + accRow + instRow + calRow + tutoRow + langRow, async d => {
+  const kbRow = `<div class="mrow"><div class="ico">⌨️</div><div class="info"><b>Mon clavier</b><small>Pour marcher : ${kbMove()}. Choisis le tien pour que les touches ne se mélangent pas.</small></div>
+    <div class="btns langs">${Object.entries(KB_LAYOUTS).map(([id, [n, sub]]) => `<button class="btn ${id === kbLayout() ? 'on' : 'grey'}" data-kb="${id}" title="${sub}">${n}</button>`).join('')}</div></div>`;
+  openModal('⚙️ Menu', plRow + fullRow + saveRow + accRow + instRow + calRow + tutoRow + kbRow + langRow, async d => {
+    if (d.kb) { try { localStorage.setItem('fermeKb', d.kb); } catch (_) {} keys.clear(); toast(`⌨️ Clavier : ${KB_LAYOUTS[d.kb][0]} · marcher avec ${kbMove()}`); return openMainMenu(); }
     if (d.cal) return openCalendar();
     if (d.tuto) { closeModal(); return runTutorial(0); }
     if (d.players) return openPlayers();
@@ -4340,12 +4354,27 @@ for (let k = 0; k < 34; k++) {
 // Nuages qui dérivent lentement
 const clouds = [];
 for (let k = 0; k < 9; k++) {
-  const c = new THREE.Group(), cm = new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 1, emissive: 0xffffff, emissiveIntensity: 0.25, flatShading: true });
+  const c = new THREE.Group(), cm = new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 1, emissive: 0xffffff, emissiveIntensity: 0.25, flatShading: true, transparent: true, opacity: 0.85, depthWrite: false });
   for (let j = 0; j < 4; j++) { const s = new THREE.Mesh(new THREE.IcosahedronGeometry(1, 1), cm); s.position.set(j * 2.2 - 3.3, Math.random() * 0.8, Math.random() * 1.5); s.scale.setScalar(rand(1.6, 2.6)); c.add(s); }
   c.position.set(rand(-90, 90), rand(26, 36), rand(-90, 60)); c.userData.v = rand(0.6, 1.4);
-  scene.add(c); clouds.push(c);
+  c.userData.m = cm; c.renderOrder = 3; scene.add(c); clouds.push(c);
 }
-function updateClouds(dt) { clouds.forEach(c => { c.position.x += c.userData.v * dt; if (c.position.x > 110) c.position.x = -110; }); }
+// vus du ciel, les nuages deviennent presque transparents quand ils passent devant la ferme ou les îles
+const _cv = new THREE.Vector3();
+function updateClouds(dt) {
+  const sky = !balade.on && mode === 'farm';
+  clouds.forEach(c => {
+    c.position.x += c.userData.v * dt; if (c.position.x > 110) c.position.x = -110;
+    let want = 0.85;
+    if (sky) {
+      // entre la caméra et ce qu'on regarde ? on regarde où le nuage tombe sur l'écran
+      _cv.copy(c.position).project(camera);
+      const center = Math.hypot(_cv.x, _cv.y), d = camera.position.distanceTo(c.position);
+      want = center < 1.3 && d < camera.position.length() + 20 ? 0.16 : 0.5;
+    }
+    const m = c.userData.m; m.opacity += (want - m.opacity) * Math.min(1, dt * 4);
+  });
+}
 // Herbe : des milliers de petites touffes (une seule géométrie, très léger à afficher)
 // (les touffes évitent le champ et la mare : on les recalcule quand on les déplace)
 const grassSpots = [];
@@ -6966,10 +6995,10 @@ function furnBlocks() {
 }
 function fpsMove(dt) {
   let f = 0, s = 0;
-  if (keys.has('arrowup') || keys.has('z') || keys.has('w')) f += 1;
-  if (keys.has('arrowdown') || keys.has('s')) f -= 1;
-  if (keys.has('arrowleft') || keys.has('q') || keys.has('a')) s -= 1;
-  if (keys.has('arrowright') || keys.has('d')) s += 1;
+  if (keys.has('arrowup') || keys.has('fwd')) f += 1;
+  if (keys.has('arrowdown') || keys.has('back')) f -= 1;
+  if (keys.has('arrowleft') || keys.has('left')) s -= 1;
+  if (keys.has('arrowright') || keys.has('right')) s += 1;
   f += -joy.y; s += joy.x;
   const n = Math.hypot(f, s);
   if (n < 0.05) return;
@@ -7225,10 +7254,10 @@ function driveMove(dt) {
   const id = balade.drive, o = vehObjs[id];
   if (!o) { stopDrive(true); return; }
   let f = 0, s = 0;
-  if (keys.has('arrowup') || keys.has('z') || keys.has('w')) f += 1;
-  if (keys.has('arrowdown') || keys.has('s')) f -= 1;
-  if (keys.has('arrowleft') || keys.has('q') || keys.has('a')) s -= 1;
-  if (keys.has('arrowright') || keys.has('d')) s += 1;
+  if (keys.has('arrowup') || keys.has('fwd')) f += 1;
+  if (keys.has('arrowdown') || keys.has('back')) f -= 1;
+  if (keys.has('arrowleft') || keys.has('left')) s -= 1;
+  if (keys.has('arrowright') || keys.has('right')) s += 1;
   f += -joy.y; s += joy.x;
   f = clamp(f, -1, 1); s = clamp(s, -1, 1);
   const max = (vehSpeed(id) + 3) * (keys.has('shift') ? 1.5 : 1);
@@ -7328,10 +7357,10 @@ function walkMove(dt) {
   if (balade.drive) return driveMove(dt);
   if (balade.ride) return; // assis dans un manège
   let f = 0, s = 0;
-  if (keys.has('arrowup') || keys.has('z') || keys.has('w')) f += 1;
-  if (keys.has('arrowdown') || keys.has('s')) f -= 1;
-  if (keys.has('arrowleft') || keys.has('q') || keys.has('a')) s -= 1;
-  if (keys.has('arrowright') || keys.has('d')) s += 1;
+  if (keys.has('arrowup') || keys.has('fwd')) f += 1;
+  if (keys.has('arrowdown') || keys.has('back')) f -= 1;
+  if (keys.has('arrowleft') || keys.has('left')) s -= 1;
+  if (keys.has('arrowright') || keys.has('right')) s += 1;
   f += -joy.y; s += joy.x;
   const n = Math.hypot(f, s);
   if (n < 0.05) return;
@@ -9449,10 +9478,10 @@ addEventListener('keydown', e => {
   if (!PC.on) return;
   const k = e.key.toLowerCase();
   if (k === 'escape') { if (document.pointerLockElement) return; PC.app ? pcDesktop() : pcClose(); }
-  else { pcKeys.add(k); if (PC.app && PC.app.key) safe('pc', () => PC.app.key(k)); }
+  else { pcKeys.add(k); const dd = kbDir(e); if (dd) pcKeys.add(dd); if (PC.app && PC.app.key) safe('pc', () => PC.app.key(k)); }
   e.stopImmediatePropagation(); if (k === ' ' || k === 'alt' || k.startsWith('arrow')) e.preventDefault();
 }, true);
-addEventListener('keyup', e => { if (PC.on) { pcKeys.delete(e.key.toLowerCase()); e.stopImmediatePropagation(); if (e.key === 'Alt') e.preventDefault(); } }, true);
+addEventListener('keyup', e => { if (PC.on) { pcKeys.delete(e.key.toLowerCase()); const dd = kbDir(e); if (dd) pcKeys.delete(dd); e.stopImmediatePropagation(); if (e.key === 'Alt') e.preventDefault(); } }, true);
 addEventListener('blur', () => pcKeys.clear());
 
 // ----- Benchmark RTX (totalement sérieux) -----
@@ -9695,7 +9724,8 @@ const CUBE_T = [null,
   { n: 'Bloc RGB', e: '🌈', c: 0xffffff, rgb: 1 }, { n: 'Eau', e: '💧', c: 0x2f78d8, tr: 1, water: 1 }, { n: 'Verre', e: '🪟', c: 0xcfefff, tr: 1 },
   { n: 'Pavés', e: '◻️', c: 0x707076 }, { n: 'Minerai de charbon', e: '⚫', c: 0x46464c, drop: 'charbonI' }, { n: 'Minerai d\'or', e: '🟡', c: 0xd8b84a },
   { n: 'Gravier', e: '🔘', c: 0x9a8f86, sand: 1 }, { n: 'Minerai de fer', e: '🟠', c: 0xc0906a }, { n: 'Minerai de diamant', e: '💠', c: 0x5fe0e8, drop: 'diamant' },
-  { n: 'Établi', e: '🛠️', c: 0xc89048, s: 0x8a5a30 }, { n: 'Four', e: '🔥', c: 0x6a6a70, s: 0x4a4a50 }];
+  { n: 'Établi', e: '🛠️', c: 0xc89048, s: 0x8a5a30 }, { n: 'Four', e: '🔥', c: 0x6a6a70, s: 0x4a4a50 },
+  { n: 'Porte', e: '🚪', c: 0x9a6a3a, s: 0x7a4a22 }, { n: 'Porte ouverte', e: '🚪', c: 0x9a6a3a, tr: 1, pass: 1, drop: 21 }, { n: 'Lit', e: '🛏️', c: 0xd04040, s: 0xf0e6d0 }, { n: 'Coffre', e: '🧰', c: 0xb07a3a, s: 0x7a5020 }];
 const CUBE_BAR = [1, 2, 3, 4, 7, 8, 6, 12, 13, 10];
 // objets qui ne sont pas des blocs (outils, lingots, nourriture…)
 const CUBE_I = {
@@ -9722,6 +9752,9 @@ const CUBE_RECIPES = [
   { g: [[2, 6], [6, 2]], out: [8, 4] },
   { g: [[3, 3], [3, 3]], out: [13, 4] },
   { g: [[12, 12, 12], [12, 'diamant', 12], [12, 12, 12]], out: [10, 8] },
+  { g: [[7, 7], [7, 7], [7, 7]], out: [21, 2] },
+  { g: [[7, 7, 7], [7, 0, 7], [7, 7, 7]], out: [24, 1] },
+  { g: [[7, 7, 7], [4, 0, 4]], out: [23, 1] },
 ];
 // au four : ce qui entre ➜ ce qui sort
 const CUBE_SMELT = { 17: 'lingotFer', 15: 'lingotOr', 6: 12, meat: 'steak', 4: 'charbonI', 13: 3 };
@@ -9814,7 +9847,8 @@ function cubeGen() {
       for (let k = 0; k <= Math.ceil(D / 2); k++) for (let x = x0 - 1; x <= x0 + W; x++) { set(x, 14 + Hh + k, z0 - 1 + k, 8); set(x, 14 + Hh + k, z0 + D - k, 8); }
       for (let k = 1; k <= Math.ceil(D / 2); k++) for (let z = z0 - 1 + k; z <= z0 + D - k; z++) { set(x0, 14 + Hh + k - 1, z, wall); set(x0 + W - 1, 14 + Hh + k - 1, z, wall); }
       const dz = oz < 0 ? z0 + D - 1 : z0, dx = x0 + 2;
-      set(dx, 14, dz, 0); set(dx, 15, dz, 0);
+      set(dx, 14, dz, 21); set(dx, 15, dz, 21); // une vraie porte qui s'ouvre et se ferme
+      set(x0 + W - 2, 14, z0 + 1, 23); set(x0 + 1, 14, z0 + D - 2, 24); // un lit et un coffre
       set(x0, 15, z0 + 2, 12); set(x0 + W - 1, 15, z0 + 2, 12); set(x0 + 4, 15, oz < 0 ? z0 : z0 + D - 1, 12);
     });
   });
@@ -9887,7 +9921,7 @@ function cubePlay(mode) {
   $('pcOS').innerHTML = `<div class="cbTop"><b>🧊 ${SURV ? '⚔️ Survie' : '✨ Créatif'}</b><span id="cbHelp">${MOBILE ? 'Gauche : avancer · Droite : regarder' : 'Clique dans le jeu pour diriger avec la souris · ZQSD/WASD : marcher · Espace : sauter · Clic : casser · Clic droit : poser'}</span><button id="cbBourse" title="Vendre et acheter à la Bourse">📈</button><button id="pcBack">✖</button></div>
     <div id="cbCross">+</div>${SURV ? '<div id="cbStats"><span id="cbHp"></span><span id="cbFood"></span><span id="cbGem"></span><span id="cbTool"></span></div>' : ''}
     <div id="cbBtns"><button id="cbInvB">🎒</button><button id="cbJump">⬆️</button>${SURV ? '<button id="cbEat">🍖</button>' : '<button id="cbFly">✈️</button><button id="cbDown" class="hidden">⬇️</button>'}<button id="cbBreak">⛏️</button><button id="cbPut">🧱</button></div>
-    <div id="cbBar"></div>
+    <div id="cbBar"></div>${MOBILE ? '' : `<div id="cbKeys"><kbd>${kbMove()}</kbd> marcher · <kbd>Espace</kbd> sauter · <kbd>Clic</kbd> casser · <kbd>Clic droit</kbd> poser / ouvrir · <kbd>1-9</kbd> barre · <kbd>E</kbd> inventaire · <kbd>Alt</kbd> souris · <kbd>R</kbd> manger</div>`}
     <div id="cbStick"><i></i></div><div id="cbHurt"></div><div id="cbTrade" class="hidden"></div>
     <div id="cbHolo" class="hidden"><div class="holoPane"><div class="holoTop"><canvas id="cbMap" width="128" height="128"></canvas><div class="holoInfo" id="cbMapInfo"></div></div><div id="cbInv"></div></div><div class="holoHand">🫴</div></div>`;
   if (MOBILE) $('pcOS').classList.add('touch');
@@ -9915,7 +9949,7 @@ function cubePlay(mode) {
   const wtm = new THREE.MeshBasicMaterial({ vertexColors: true, transparent: true, opacity: 0.7, depthWrite: false, side: THREE.DoubleSide });
   const rgbm = new THREE.MeshBasicMaterial({ color: 0xff00ff });
   const get = (x, y, z) => x < 0 || z < 0 || x >= N || z >= N || y < 0 ? 3 : y >= H ? 0 : W.w[I(x, y, z)];
-  const solidV = v => v && !CUBE_T[v].water;
+  const solidV = v => v && !CUBE_T[v].water && !CUBE_T[v].pass;
   const opaqueV = v => v && !CUBE_T[v].tr;
   const chunks = new Map(), dirty = new Set(), col = new THREE.Color();
   const buildChunk = (cx, cz) => {
@@ -10046,18 +10080,33 @@ function cubePlay(mode) {
       $('cbHp').textContent = '❤️ ' + sv.hp; $('cbFood').textContent = '🍗 ' + sv.food; $('cbGem').textContent = '🔴 ' + (inv.gem || 0);
       const nf = (inv.meat || 0) + (inv.steak || 0) + (inv.bread || 0) + (inv.apple || 0); $('cbEat').dataset.n = nf; $('cbEat').classList.toggle('off', !nf);
     }
+    syncBar();
     const bk = barKeys(); if (cur >= bk.length) cur = Math.max(0, bk.length - 1);
-    $('cbBar').innerHTML = bk.map((b, k) => `<button data-cb="${k}" class="${k === cur ? 'on' : ''}" title="${CUBE_T[b].n}">${CUBE_T[b].e}<sub>${SURV ? inv[b] : ''}</sub></button>`).join('') || '<small style="padding:6px">🎒 vide</small>';
-    $('cbBar').querySelectorAll('[data-cb]').forEach(b => b.onpointerdown = e => { e.stopPropagation(); pick(+b.dataset.cb); });
+    $('cbBar').innerHTML = bk.map((b, k) => b == null ? `<button data-cb="${k}" class="empty ${k === cur ? 'on' : ''}"><i class="n">${k + 1}</i></button>`
+      : `<button data-cb="${k}" class="${k === cur ? 'on' : ''}" title="${cubeInfo(b).n}"><i class="n">${k + 1}</i>${cubeInfo(b).e}<sub>${SURV ? inv[b] : ''}</sub></button>`).join('');
+    $('cbBar').querySelectorAll('[data-cb]').forEach(b => b.onpointerdown = e => {
+      e.stopPropagation();
+      if (SURV && invOpen && invOpen.sel != null) { toBar(+b.dataset.cb, invOpen.sel); invOpen.sel = null; drawInv(); return; }
+      pick(+b.dataset.cb);
+    });
     if (SURV) $('cbTool').textContent = tier() ? '⛏️ ' + CUBE_I[['', 'pW', 'pS', 'pI', 'pD'][tier()]].n.replace('Pioche ', '') : '✊';
   };
   const CUBE_BAR_C = [1, 3, 4, 7, 8, 6, 12, 13, 10, 19, 20];
-  const barKeys = () => SURV ? Object.keys(inv).map(cubeKey).filter(k => typeof k === 'number' && CUBE_T[k] && inv[k] > 0).slice(0, 10) : CUBE_BAR_C;
+  // la barre du bas : 9 cases. Les nouveaux blocs s'y rangent tout seuls, et tu peux y mettre ce que tu veux (établi, four, pioche…)
+  if (SURV && (!Array.isArray(sv.bar) || sv.bar.length !== 9)) sv.bar = Array(9).fill(null);
+  const syncBar = () => {
+    if (!SURV) return;
+    sv.bar = sv.bar.map(k => k != null && inv[k] > 0 ? k : null);
+    Object.keys(inv).map(cubeKey).filter(k => typeof k === 'number' && CUBE_T[k] && inv[k] > 0 && !sv.bar.some(b => String(b) === String(k)))
+      .forEach(k => { const i = sv.bar.indexOf(null); if (i >= 0) sv.bar[i] = k; });
+  };
+  const toBar = (slotN, k) => { sv.bar = sv.bar.map(b => String(b) === String(k) ? null : b); sv.bar[slotN] = k; toast(`${cubeInfo(k).e} ${cubeInfo(k).n} ➜ case ${slotN + 1} de la barre`); hud(); changed(); };
+  const barKeys = () => SURV ? sv.bar : CUBE_BAR_C;
   const give = (k, n) => { inv[k] = (inv[k] || 0) + n; hud(); changed(); };
   const hurt = d => {
     if (!SURV || d <= 0) return;
     sv.hp = Math.max(0, sv.hp - d); $('cbHurt').classList.remove('on'); void $('cbHurt').offsetWidth; $('cbHurt').classList.add('on');
-    if (!sv.hp) { toast('💀 Tu es tombé dans les pommes ! Tu te réveilles au village.'); sv.hp = 20; sv.food = 20; p.x = home.x; p.z = home.z; p.vy = 0; dropAt(); }
+    if (!sv.hp) { toast('💀 Tu es tombé dans les pommes ! Tu te réveilles au village.'); sv.hp = 20; sv.food = 20; if (sv.spawn) { p.x = sv.spawn[0] + 0.5; p.z = sv.spawn[2] + 0.5; } else { p.x = home.x; p.z = home.z; } p.vy = 0; dropAt(); }
     hud(); changed();
   };
   const eat = () => {
@@ -10112,11 +10161,27 @@ function cubePlay(mode) {
       setB(hit.c, 0);
       if (v === 20) { const key = hit.c.join(','), Fu = sv.furn[key]; if (Fu) { if (Fu.n > 0) give0(Fu.in, Fu.n); Object.entries(Fu.out).forEach(([k, n]) => give0(cubeKey(k), n)); delete sv.furn[key]; } }
       if (SURV) { const d = CUBE_T[v].drop === undefined ? v : CUBE_T[v].drop; if (d) { give(d, 1); if (v === 18) toast('💎 UN DIAMANT !'); } else if (v === 5 && Math.random() < 0.12) { give('apple', 1); toast('🍎 Une pomme !'); } }
+    } else if (get(...hit.c) === 21 || get(...hit.c) === 22) {
+      const v = get(...hit.c), to = v === 21 ? 22 : 21, [x, y, z] = hit.c;
+      setB(hit.c, to); for (const dy of [-1, 1]) if (get(x, y + dy, z) === v) setB([x, y + dy, z], to);
+      return toast(to === 22 ? '🚪 Porte ouverte' : '🚪 Porte fermée');
+    } else if (get(...hit.c) === 23) {
+      sv.spawn = [hit.c[0], hit.c[1] + 1, hit.c[2]]; changed();
+      return toast('🛏️ Bonne nuit ! Si tu tombes dans les pommes, tu te réveilleras ici.');
+    } else if (get(...hit.c) === 24) {
+      const key = hit.c.join(','); sv.chests = sv.chests || {};
+      if (sv.chests[key]) return toast('🧰 Ce coffre est vide.');
+      sv.chests[key] = 1;
+      const loot = [['bread', 1, 3], ['apple', 1, 3], ['charbonI', 2, 6], ['lingotFer', 1, 3], ['baton', 2, 5], [7, 3, 8], ['gem', 1, 2], ['steak', 1, 2], ['lingotOr', 1, 1], ['diamant', 1, 1]];
+      const got = [];
+      for (let n = 0; n < 3; n++) { const L = loot[Math.floor(Math.random() * (Math.random() < 0.15 ? loot.length : loot.length - 2))], q = L[1] + Math.floor(Math.random() * (L[2] - L[1] + 1)); give0(L[0], q); got.push(`${q} ${cubeInfo(L[0]).e}`); }
+      hud(); changed(); return toast(`🧰 Dans le coffre : ${got.join(' + ')} !`);
     } else if (get(...hit.c) === 19) return openInv(3);
     else if (get(...hit.c) === 20) return openInv(3, hit.c.join(','));
     else if (hit.prev) {
       const [x, y, z] = hit.prev, b = barKeys()[cur];
-      if (b == null) return toast('🎒 Rien à poser : casse des blocs d\'abord.');
+      if (b == null) return toast('🎒 Case vide : choisis un bloc dans la barre du bas (touches 1 à 9).');
+      if (typeof b !== 'number') return CUBE_I[b] && CUBE_I[b].f ? eat() : toast(`${cubeInfo(b).e} ${cubeInfo(b).n} : ce n'est pas un bloc à poser.`);
       if (x + 1 > p.x - R && x < p.x + R && z + 1 > p.z - R && z < p.z + R && y + 1 > p.y && y < p.y + PH) return;
       if (SURV && !(inv[b] > 0)) return toast(`Tu n'as plus de ${CUBE_T[b].e} ${CUBE_T[b].n} : casse-en ou échange avec un villageois.`);
       if (setB(hit.prev, b) && SURV) { inv[b]--; hud(); }
@@ -10178,7 +10243,8 @@ function cubePlay(mode) {
     const U = invOpen; if (!U) return;
     const el = $('cbInv'); $('cbHolo').classList.remove('hidden');
     const keys = SURV ? Object.keys(inv).filter(k => inv[k] > 0) : CUBE_T.map((T, k) => T && !T.water ? k : 0).filter(Boolean);
-    const itemsH = `<div class="cbSlots">${keys.map(k => slot(k, SURV ? inv[k] : null, `data-it="${k}"`, String(U.sel) === String(k))).join('') || '<small>Ton inventaire est vide : casse des troncs 🪵 pour commencer !</small>'}</div>`;
+    const nSl = Math.max(36, Math.ceil(keys.length / 9) * 9);
+    const itemsH = `<p class="brSmall">🎒 Inventaire (${keys.length}/${nSl})${SURV ? ' · choisis un objet puis touche une case de la barre du bas (ou 1 à 9) pour l\'y ranger' : ''}</p><div class="cbSlots">${keys.map(k => slot(k, SURV ? inv[k] : null, `data-it="${k}"`, String(U.sel) === String(k))).join('')}${'<button class="cbSlot empty2"></button>'.repeat(nSl - keys.length)}</div>`;
     let h = `<div class="cbTrHead"><b>${U.furnace ? '🔥 Four' : U.size === 3 ? '🛠️ Établi' : '🎒 Inventaire'}</b><span class="brSmall">${SURV ? '⛏️ ' + (tier() ? TIER_NAME[tier()].replace('une ', '') : 'à mains nues') : 'Créatif : touche un bloc pour le mettre dans ta barre'}</span><button data-x="1">✖</button></div>`;
     if (U.furnace) {
       const F = sv.furn[U.furnace];
@@ -10324,7 +10390,7 @@ function cubePlay(mode) {
   };
   PC.app = {
     scene: sc, cam, dbg: { p, mobs, talk, get, setB, act, inv, sv, hurt, eat, kill, openInv, closeInv, tier },
-    key(k) { const n = +k; if (n >= 1 && n <= 9) pick(n - 1); if (k === '0') pick(9); if (k === ' ' && p.ground && !p.fly) p.vy = 7.6; if (k === 'e') invOpen ? closeInv() : openInv(2, null, true); if (k === 'alt' && invOpen) setAlt(!$('pcOS').classList.contains('cbAlt')); if (k === 'r' && SURV) eat(); if (k === 'f' && !SURV) $('cbFly').onpointerdown(new PointerEvent('pointerdown')); },
+    key(k) { const n = +k; if (n >= 1 && n <= 9 && SURV && invOpen && invOpen.sel != null) { toBar(n - 1, invOpen.sel); invOpen.sel = null; drawInv(); return; } if (k === 'alt' && !invOpen) { if (document.pointerLockElement) { document.exitPointerLock(); altPop(false); } else if (lockable) { try { const r = OS.requestPointerLock(); if (r && r.catch) r.catch(() => {}); } catch (_) {} altPop(true); } return; } if (n >= 1 && n <= 9) pick(n - 1); if (k === '0') pick(9); if (k === ' ' && p.ground && !p.fly) p.vy = 7.6; if (k === 'e') invOpen ? closeInv() : openInv(2, null, true); if (k === 'alt' && invOpen) { const on = !$('pcOS').classList.contains('cbAlt'); setAlt(on); altPop(!on, on ? '🖱️ Souris LIBRE : clique dans l\'inventaire pour fabriquer · Alt pour reprendre' : '🎯 Regard à la souris ACTIVÉ · Alt pour fabriquer'); } if (k === 'r' && SURV) eat(); if (k === 'f' && !SURV) $('cbFly').onpointerdown(new PointerEvent('pointerdown')); },
     stop() {
       document.removeEventListener('pointerlockchange', onLock); document.removeEventListener('mousemove', onMouse);
       if (document.pointerLockElement) document.exitPointerLock();
@@ -10334,10 +10400,10 @@ function cubePlay(mode) {
     update(dt) {
       cam.aspect = innerWidth / innerHeight; cam.updateProjectionMatrix();
       let fx = mv.x, fz = mv.y;
-      if (pcKeys.has('z') || pcKeys.has('w') || pcKeys.has('arrowup')) fz -= 1;
-      if (pcKeys.has('s') || pcKeys.has('arrowdown')) fz += 1;
-      if (pcKeys.has('q') || pcKeys.has('a') || pcKeys.has('arrowleft')) fx -= 1;
-      if (pcKeys.has('d') || pcKeys.has('arrowright')) fx += 1;
+      if (pcKeys.has('fwd') || pcKeys.has('arrowup')) fz -= 1;
+      if (pcKeys.has('back') || pcKeys.has('arrowdown')) fz += 1;
+      if (pcKeys.has('left') || pcKeys.has('arrowleft')) fx -= 1;
+      if (pcKeys.has('right') || pcKeys.has('arrowright')) fx += 1;
       const inWater = CUBE_T[get(Math.floor(p.x), Math.floor(p.y + 0.5), Math.floor(p.z))]?.water;
       const wantUp = pcKeys.has(' ') || upHeld, wantDown = pcKeys.has('shift') || downHeld;
       if (!p.fly && wantUp && (p.ground || inWater)) p.vy = inWater ? 3.5 : 7.6;
@@ -11176,6 +11242,8 @@ const camHouse = { target: new THREE.Vector3(), dist: 11, theta: 0.7, phi: 0.75 
 const cam = () => mode === 'farm' ? camFarm : camHouse;
 const clampDist = d => mode === 'farm' ? clamp(d, 10, 60) : clamp(d, 6, 18);
 function updateCamera() {
+  if (!balade.on || $('farmHolo').classList.contains('hidden')) fhT++;
+  if ((fhT & 15) === 0) { const show = !!lookObj() && !MOBILE && !MG.on && !PC.on && !modalOpen(); $('keyHints').classList.toggle('hidden', !show); if (show) $('keyHints').innerHTML = keyHintsHtml(); }
   if (balade.on && !$('farmHolo').classList.contains('hidden') && (fhT += 1) % 12 === 0) safe('holo', () => drawFarmHolo(fhT % 120 === 0));
   if (mode === 'house') return fpsCamera();
   if (balade.on) return walkCamera();
@@ -11262,7 +11330,7 @@ document.addEventListener('pointerlockchange', () => {
 const justUnlocked = () => performance.now() - unlockT < 500;
 function unlockMouse() { if (document.pointerLockElement) document.exitPointerLock(); }
 document.addEventListener('mousemove', e => {
-  if (freeLook && !document.pointerLockElement && e.target === canvas && !e.buttons && !MG.on) { const L = lookObj(); if (L) { L.yaw -= e.movementX * 0.003; L.pitch = clamp(L.pitch - e.movementY * 0.0026, -1.2, 1.2); } return; }
+  if (freeLook && !lookPaused && !document.pointerLockElement && e.target === canvas && !e.buttons && !MG.on) { const L = lookObj(); if (L) { L.yaw -= e.movementX * 0.003; L.pitch = clamp(L.pitch - e.movementY * 0.0026, -1.2, 1.2); } return; }
   if (document.pointerLockElement !== canvas) return;
   const L = lookObj(); if (!L) return unlockMouse();
   L.yaw -= e.movementX * 0.0025;
@@ -11324,6 +11392,30 @@ canvas.addEventListener('pointerup', endPtr);
 canvas.addEventListener('pointercancel', endPtr);
 canvas.addEventListener('wheel', e => { e.preventDefault(); if (lookObj()) return; cam().dist = clampDist(cam().dist * (1 + e.deltaY * 0.001)); }, { passive: false });
 
+// ⌨️ le clavier : chacun choisit le sien (Réglages), pour que les touches ne se mélangent pas
+const KB_LAYOUTS = { auto: ['🧭 Automatique', 'selon la place des touches'], azerty: ['🇫🇷 AZERTY', 'Z Q S D'], qwerty: ['🇬🇧 QWERTY', 'W A S D'], qwertz: ['🇩🇪 QWERTZ', 'W A S D'] };
+function kbLayout() { try { return localStorage.getItem('fermeKb') || 'auto'; } catch (_) { return 'auto'; } }
+function kbDir(e) {
+  const L = kbLayout();
+  if (L === 'auto') return { KeyW: 'fwd', KeyA: 'left', KeyS: 'back', KeyD: 'right' }[e.code] || null;
+  return (L === 'azerty' ? { z: 'fwd', q: 'left', s: 'back', d: 'right' } : { w: 'fwd', a: 'left', s: 'back', d: 'right' })[(e.key || '').toLowerCase()] || null;
+}
+function kbMove() { const L = kbLayout(); return L === 'azerty' ? 'Z Q S D' : L === 'auto' ? 'Z Q S D / W A S D' : 'W A S D'; }
+// la touche Alt : regarder avec la souris ⟷ souris libre (avec un petit message pour savoir où on en est)
+let lookPaused = false;
+function altPop(on, txt) {
+  const P = $('altPop'); P.textContent = txt || (on ? '🎯 Regard à la souris ACTIVÉ · Alt pour libérer la souris' : '🖱️ Souris LIBRE : tu peux cliquer partout · Alt pour regarder avec la souris');
+  P.className = on ? 'on' : 'off'; clearTimeout(altPop.t); altPop.t = setTimeout(() => P.classList.add('hidden'), 2600);
+}
+function farmAlt() {
+  if (document.pointerLockElement === canvas) { unlockMouse(); lookPaused = true; altPop(false); }
+  else if (freeLook) { lookPaused = !lookPaused; altPop(!lookPaused); }
+  else { lookPaused = false; askLock(canvas); altPop(true); }
+}
+function keyHintsHtml() {
+  const k = t => `<kbd>${t}</kbd>`;
+  return `${k(kbMove())} marcher · ${k('Maj')} courir · ${k('Clic')} ${balade.on ? 'agir' : 'toucher'} · ${k('Alt')} ${document.pointerLockElement ? 'libérer la souris' : 'regarder à la souris'}${balade.on ? ` · ${k('I')} inventaire · ${k('B')} boule de neige` : ''} · ${k('Échap')} quitter`;
+}
 const keys = new Set();
 addEventListener('keydown', e => {
   if (modalOpen()) return;
@@ -11334,21 +11426,22 @@ addEventListener('keydown', e => {
   if (k === 'escape') { if (moving) { cancelMove(); changed(); } else if (buildMode) { edDone(); } else if (balade.ride) endRide(); else if (balade.drive) stopDrive(); else if (balade.on) stopWalk(); return; }
   if (k === 'f' && balade.drive) { stopDrive(); return; }
   if (balade.on && mode === 'farm' && k === 'b') { throwSnow(); return; }
+  if (k === 'alt' && lookObj()) { e.preventDefault(); farmAlt(); return; }
   if (balade.on && mode === 'farm' && k === 'i') { toggleFarmHolo(); return; }
   if (balade.on && mode === 'farm' && (k === 'e' || k === ' ')) { e.preventDefault(); safe('tap', () => tap(innerWidth / 2, innerHeight / 2)); return; }
-  keys.add(k);
+  keys.add(k); const dd = kbDir(e); if (dd) keys.add(dd);
 });
-addEventListener('keyup', e => keys.delete(e.key.toLowerCase()));
+addEventListener('keyup', e => { keys.delete(e.key.toLowerCase()); const dd = kbDir(e); if (dd) keys.delete(dd); if (e.key === 'Alt') e.preventDefault(); });
 addEventListener('blur', () => keys.clear());
 function keyboardCam(dt) {
   if (mode === 'house') { if (fps.view === 'fps') fpsMove(dt); return; } // dans la maison, les touches font marcher
   if (balade.on) { if (buildMode || moving) stopWalk(true); else { walkMove(dt); return; } } // poser un objet : retour à la vue du ciel
   const sp = 900 * dt;
   let dx = 0, dy = 0;
-  if (keys.has('arrowleft') || keys.has('q') || keys.has('a')) dx += sp;
-  if (keys.has('arrowright') || keys.has('d')) dx -= sp;
-  if (keys.has('arrowup') || keys.has('z') || keys.has('w')) dy += sp;
-  if (keys.has('arrowdown') || keys.has('s')) dy -= sp;
+  if (keys.has('arrowleft') || keys.has('left')) dx += sp;
+  if (keys.has('arrowright') || keys.has('right')) dx -= sp;
+  if (keys.has('arrowup') || keys.has('fwd')) dy += sp;
+  if (keys.has('arrowdown') || keys.has('back')) dy -= sp;
   if (dx || dy) pan(dx, dy);
 }
 
@@ -12465,7 +12558,7 @@ function mgSetHi(...m) {
   const L = $('mgLayer'); let p = null;
   const mgLocked = () => document.pointerLockElement === L;
   L.addEventListener('mousemove', e => {
-    if (freeLook && MG.on && !e.buttons && !document.pointerLockElement) { MG.look.yaw = clamp(MG.look.yaw - e.movementX * 0.003, -1.1, 1.1); MG.look.pitch = clamp(MG.look.pitch - e.movementY * 0.0026, -0.7, 0.7); }
+    if (freeLook && !lookPaused && MG.on && !e.buttons && !document.pointerLockElement) { MG.look.yaw = clamp(MG.look.yaw - e.movementX * 0.003, -1.1, 1.1); MG.look.pitch = clamp(MG.look.pitch - e.movementY * 0.0026, -0.7, 0.7); }
   });
   document.addEventListener('mousemove', e => {
     if (!mgLocked() || !MG.on) return;
@@ -12532,12 +12625,13 @@ function mgSetHi(...m) {
     const k = e.key.toLowerCase();
     if (k === 'escape' && (document.pointerLockElement || justUnlocked())) return; // Échap libère d'abord la souris
     if (k === 'escape') { mgStop(); toast('Mini-jeu arrêté.'); return; }
-    if (['arrowleft', 'q', 'a'].includes(k)) MG.held.add('g');
-    if (['arrowright', 'd'].includes(k)) MG.held.add('d');
+    if (k === 'alt') { e.preventDefault(); if (document.pointerLockElement) { unlockMouse(); altPop(false); } else if (freeLook) { lookPaused = !lookPaused; altPop(!lookPaused); } else { askLock($('mgLayer')); altPop(true); } return; }
+    if (k === 'arrowleft' || kbDir(e) === 'left') MG.held.add('g');
+    if (k === 'arrowright' || kbDir(e) === 'right') MG.held.add('d');
     if (e.repeat) return;
     if (k === ' ' || k === 'enter') { e.preventDefault(); MG.held.add('key'); if (MG.game.key) safe('mg', () => MG.game.key()); }
   }, true);
-  addEventListener('keyup', e => { if (!MG.on) return; const k = e.key.toLowerCase(); if (k === ' ' || k === 'enter') MG.held.delete('key'); if (['arrowleft', 'q', 'a'].includes(k)) MG.held.delete('g'); if (['arrowright', 'd'].includes(k)) MG.held.delete('d'); }, true);
+  addEventListener('keyup', e => { if (!MG.on) return; const k = e.key.toLowerCase(); if (k === ' ' || k === 'enter') MG.held.delete('key'); if (k === 'arrowleft' || kbDir(e) === 'left') MG.held.delete('g'); if (k === 'arrowright' || kbDir(e) === 'right') MG.held.delete('d'); if (k === 'alt') e.preventDefault(); }, true);
 })();
 const mgHeld = (...a) => a.some(x => MG.held.has(x));
 
@@ -14051,7 +14145,7 @@ function evMesh(e) {
   m.position.set(e.x, 0, e.z); m.rotation.y = e.ry || 0;
   m.userData.tag = tag; m.userData.ph = e.u;
   scene.add(clickable(m, 'evItem', { u: e.u }));
-  m.userData.tag = tag; m.userData.ph = e.u;
+  m.userData.tag = tag; m.userData.ph = e.u; m.userData.kind = E.spawn; m.userData.dir = (e.ry || 0) + Math.PI / 2;
   evMeshes.set(e.u, m);
   return m;
 }
@@ -14123,9 +14217,33 @@ function evTick() {
   }
   changed();
 }
+const snowTrail = [];
 function updateEv(dt) {
+  for (let i = snowTrail.length - 1; i >= 0; i--) { const s = snowTrail[i]; s.userData.life -= dt; if (s.userData.life < 5) s.scale.multiplyScalar(1 - dt * 0.4); if (s.userData.life <= 0) { scene.remove(s); snowTrail.splice(i, 1); } }
   for (const m of evMeshes.values()) {
-    const ph = m.userData.ph || 0;
+    const ph = m.userData.ph || 0, kind = m.userData.kind, grown = m.userData.grow === undefined || m.userData.grow >= 1;
+    // ils se promènent tout doucement sur la ferme
+    if ((kind === 'bonhomme' || kind === 'lanterne') && grown) {
+      const e = S.ev.items.find(x => x.u === ph);
+      if (e) {
+        const sp = (kind === 'bonhomme' ? 0.32 : 0.45) * dt * (kind === 'lanterne' && m.position.y < 0.03 ? 0.2 : 1);
+        let nx = e.x + Math.sin(m.userData.dir) * sp, nz = e.z + Math.cos(m.userData.dir) * sp;
+        if (Math.hypot(nx + 2, nz) > 24 || Math.random() < dt * 0.05) { m.userData.dir += Math.PI * (0.6 + Math.random() * 0.8); nx = e.x; nz = e.z; }
+        e.x = nx; e.z = nz; m.position.x = nx; m.position.z = nz;
+        m.rotation.y += (((m.userData.dir - m.rotation.y + Math.PI) % (2 * Math.PI) + 2 * Math.PI) % (2 * Math.PI) - Math.PI) * Math.min(1, dt * 3);
+        if (kind === 'bonhomme') {
+          m.rotation.z = Math.sin(t * 5 + ph) * 0.07; // il se dandine
+          m.userData.trail = (m.userData.trail || 0) + sp;
+          if (m.userData.trail > 0.9) { m.userData.trail = 0; const p = part(G.sph, 0xfbfdff, [nx + rand(-0.15, 0.15), 0.03, nz + rand(-0.15, 0.15)], [rand(0.45, 0.7), 0.13, rand(0.45, 0.7)]); p.userData.life = 90; scene.add(p); snowTrail.push(p); if (snowTrail.length > 60) scene.remove(snowTrail.shift()); }
+        } else {
+          // la citrouille saute, s'écrase un peu en retombant, et rebondit
+          const h = Math.abs(Math.sin(t * 3.2 + ph));
+          m.position.y = h * 0.55;
+          const sq = h < 0.15 ? 1 - (0.15 - h) * 1.6 : 1 + h * 0.06;
+          m.scale.set(1 / Math.sqrt(sq), sq, 1 / Math.sqrt(sq));
+        }
+      }
+    }
     if (m.userData.grow !== undefined && m.userData.grow < 1) { m.userData.grow = Math.min(1, m.userData.grow + dt * 2.5); m.scale.setScalar(easeOutBack(m.userData.grow)); }
     m.userData.tag.position.y = (m.userData.tag.userData.y0 ??= m.userData.tag.position.y) + Math.sin(t * 3 + ph) * 0.15;
     if (m.refs && m.refs.h) { m.refs.h.position.y = 1.9 + Math.sin(t * 1.5 + ph) * 0.12; m.refs.h.rotation.y = Math.sin(t * 0.8 + ph) * 0.5; }
