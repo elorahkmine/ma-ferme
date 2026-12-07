@@ -161,6 +161,10 @@
   @media (max-width: 400px) { :root { --rb: 40px; } #stats { bottom: calc(var(--sB) + 80px); } }
   @media (max-height: 460px) { :root { --rb: 42px; } #side { gap: 12px; top: calc(var(--sT) + 52px); transform: none; } #stats { flex-direction: row; } #questTrack { top: calc(var(--sT) + 54px); left: calc(var(--sL) + 52px); } }
   #joy { position: fixed; left: max(18px, env(safe-area-inset-left)); bottom: calc(max(12px, env(safe-area-inset-bottom)) + 92px); width: 124px; height: 124px; border-radius: 50%; background: radial-gradient(circle, #ffffff33 0 40%, #23404a55 41%); border: 3px solid #ffffffaa; touch-action: none; z-index: 6; }
+  #dpad { position: fixed; left: max(14px, env(safe-area-inset-left)); bottom: calc(max(12px, env(safe-area-inset-bottom)) + 86px); width: 150px; height: 150px; z-index: 6; touch-action: none; }
+  #dpad button { position: absolute; width: 52px; height: 52px; border-radius: 12px; border: 2px solid #ffffffcc; background: #23404acc; color: #fff; font-size: 22px; touch-action: none; }
+  #dpad button.on { background: #3fae8acc; }
+  #dpad [data-dp="0,-1"] { left: 49px; top: 0; } #dpad [data-dp="0,1"] { left: 49px; bottom: 0; } #dpad [data-dp="-1,0"] { left: 0; top: 49px; } #dpad [data-dp="1,0"] { right: 0; top: 49px; }
   #joy i { position: absolute; left: 50%; top: 50%; width: 54px; height: 54px; margin: -27px 0 0 -27px; border-radius: 50%; background: radial-gradient(circle at 50% 30%, #ffffff, #bfe9dc 75%); border: 2px solid var(--teal); box-shadow: 0 3px 8px #0005; pointer-events: none; }
   #aim { position: fixed; left: 50%; top: 50%; width: 14px; height: 14px; margin: -7px 0 0 -7px; border-radius: 50%; border: 2px solid #fff; box-shadow: 0 0 0 1px #0006, inset 0 0 0 1px #0006; pointer-events: none; z-index: 5; }
   #quick .rbtn.on { background: radial-gradient(circle at 50% 30%, #fff6d0, #ffd76a 75%); border-color: #d9a21a; }
@@ -539,7 +543,7 @@
   <button data-act="edDone"><span>✅</span>Fini</button>
 </div>
 <!-- maison à la première personne : joystick (téléphone) ou aide clavier (ordinateur) -->
-<div id="joy" class="hidden"><i></i></div>
+<div id="joy" class="hidden"><i></i></div><div id="dpad" class="hidden"><button data-dp="0,-1">▲</button><button data-dp="-1,0">◀</button><button data-dp="1,0">▶</button><button data-dp="0,1">▼</button></div>
 <div id="aim" class="hidden"></div>
 <button id="driveBtn" class="hidden">🚪 Descendre du véhicule</button>
 <button id="snowBtn" class="hidden" data-act="snow">❄️ Boule de neige</button>
@@ -3780,7 +3784,10 @@ function openMainMenu() {
     <div class="btns"><button class="btn grey" data-cal="1">📅 Voir</button></div></div>`;
   const kbRow = `<div class="mrow"><div class="ico">⌨️</div><div class="info"><b>Mon clavier</b><small>Pour marcher : ${kbMove()}. Choisis le tien pour que les touches ne se mélangent pas.</small></div>
     <div class="btns langs">${Object.entries(KB_LAYOUTS).map(([id, [n, sub]]) => `<button class="btn ${id === kbLayout() ? 'on' : 'grey'}" data-kb="${id}" title="${sub}">${n}</button>`).join('')}</div></div>`;
-  openModal('⚙️ Menu', plRow + fullRow + saveRow + accRow + instRow + calRow + tutoRow + kbRow + langRow, async d => {
+  const tmRow = `<div class="mrow"><div class="ico">📱</div><div class="info"><b>Se déplacer au doigt (tactile)</b><small>Molette : glisse vers le haut pour avancer. Croix : 4 flèches à appuyer.</small></div>
+    <div class="btns langs"><button class="btn ${touchMode() === 'joy' ? 'on' : 'grey'}" data-tm="joy">🕹️ Molette</button><button class="btn ${touchMode() === 'pad' ? 'on' : 'grey'}" data-tm="pad">✚ Croix</button></div></div>`;
+  openModal('⚙️ Menu', plRow + fullRow + saveRow + accRow + instRow + calRow + tutoRow + kbRow + tmRow + langRow, async d => {
+    if (d.tm) { try { localStorage.setItem('fermeTouch', d.tm); } catch (_) {} joy.x = joy.y = 0; updateHouseUI(); toast(d.tm === 'pad' ? '✚ Croix directionnelle' : '🕹️ Molette : glisse vers le haut pour avancer'); return openMainMenu(); }
     if (d.kb) { try { localStorage.setItem('fermeKb', d.kb); } catch (_) {} keys.clear(); toast(`⌨️ Clavier : ${KB_LAYOUTS[d.kb][0]} · marcher avec ${kbMove()}`); return openMainMenu(); }
     if (d.cal) return openCalendar();
     if (d.tuto) { closeModal(); return runTutorial(0); }
@@ -4319,6 +4326,32 @@ function clickable(obj, kind, extra = {}) { obj.userData = { kind, ...extra }; f
 // Près des îles, l'eau devient turquoise (lagon peu profond), puis bleu profond au large.
 const TIME_U = { value: 0 }; // horloge partagée par les shaders (vagues, vent dans l'herbe)
 const waterGeo = new THREE.PlaneGeometry(260, 260, 70, 70);
+const WATER_GLSL = `
+  float wRip(vec2 p, float t) { return sin(p.x * 1.7 + t * 1.3) * 0.5 + sin(p.y * 2.1 - t * 1.1) * 0.5 + sin((p.x + p.y) * 3.3 + t * 2.0) * 0.25; }
+  float wCaus(vec2 p, float t) { vec2 q = p; float c = 0.0; for (int i = 0; i < 4; i++) { q += vec2(sin(q.y * 1.3 + t * 0.7 + float(i)), cos(q.x * 1.1 - t * 0.6)); c += 0.4 / (1.0 + abs(sin(q.x + q.y)) * 7.0); } return c; }
+  vec3 waterFx(vec3 col, vec2 p, float t, float k) {
+    float r = wRip(p * 1.2, t);
+    col *= 0.9 + 0.12 * r;
+    float c = wCaus(p * 0.7, t * 0.8);
+    col += vec3(0.5, 0.82, 0.92) * pow(c, 2.2) * 0.45 * k;
+    float sp = pow(max(0.0, sin(p.x * 6.7 + t * 3.1) * sin(p.y * 5.9 - t * 2.3) * sin((p.x - p.y) * 4.1 + t)), 18.0);
+    col += vec3(1.0, 0.98, 0.9) * sp * 0.9 * k;
+    return col;
+  }`;
+// à poser sur n'importe quel matériau d'eau (la mare, l'eau de Cubeterre, les mini-jeux)
+function waterify(mat, k = 1, scale = 1) {
+  const prev = mat.onBeforeCompile;
+  mat.onBeforeCompile = (sh, r) => {
+    if (prev) prev(sh, r);
+    sh.uniforms.uTimeW = TIME_U;
+    sh.vertexShader = 'varying vec3 vWPw;\n' + sh.vertexShader.replace('#include <begin_vertex>', '#include <begin_vertex>\nvWPw = (modelMatrix * vec4(transformed, 1.0)).xyz;');
+    sh.fragmentShader = 'uniform float uTimeW; varying vec3 vWPw;\n' + WATER_GLSL + sh.fragmentShader.replace('#include <color_fragment>', `#include <color_fragment>
+      diffuseColor.rgb = waterFx(diffuseColor.rgb, vWPw.xz * ${scale.toFixed(2)}, uTimeW, ${k.toFixed(2)});`);
+  };
+  mat.customProgramCacheKey = () => 'water' + k + '_' + scale;
+  mat.needsUpdate = true;
+  return mat;
+}
 const waterMat = new THREE.MeshStandardMaterial({ color: 0x2d6c88, roughness: 0.28, metalness: 0.15, flatShading: true });
 waterMat.onBeforeCompile = sh => {
   sh.uniforms.uTime = TIME_U;
@@ -4331,7 +4364,7 @@ waterMat.onBeforeCompile = sh => {
     `#include <begin_vertex>
     transformed.z += sin(position.x * 0.18 + uTime * 1.3) * 0.18 + cos(position.y * 0.22 + uTime * 1.1) * 0.16;
     vWXZ = (modelMatrix * vec4(transformed, 1.0)).xz;`);
-  sh.fragmentShader = `uniform float uTime; uniform vec3 uMain; uniform vec3 uIsles[${ISLANDS.length}];
+  sh.fragmentShader = `uniform float uTime; uniform vec3 uMain;` + WATER_GLSL + ` uniform vec3 uIsles[${ISLANDS.length}];
     uniform vec3 uDeep; uniform vec3 uLagoon; uniform vec3 uShore; varying vec2 vWXZ;
     float mainSD(vec2 p) { vec2 q = abs(p) - (uMain.xy - uMain.z); return length(max(q, 0.0)) + min(max(q.x, q.y), 0.0) - uMain.z; }
     float isleSD(vec2 p, vec3 I) { vec2 a = abs(p - I.xy) / I.z; a = a * a * a; return pow(max(dot(a, a), 1e-6), 1.0 / 6.0) * I.z - I.z; }
@@ -4343,7 +4376,7 @@ waterMat.onBeforeCompile = sh => {
     vec3 wc = mix(uDeep, uLagoon, lag);
     wc = mix(wc, uShore, near * 0.45);
     wc += lag * 0.05 * (0.5 + 0.5 * sin(dSh * 1.3 - uTime * 1.6)); // petites vagues qui arrivent vers la plage
-    diffuseColor.rgb = wc;`);
+    diffuseColor.rgb = waterFx(wc, vWXZ * 0.45, uTime, 0.55 + lag * 0.6);`);
 };
 const water = new THREE.Mesh(waterGeo, waterMat);
 water.rotation.x = -Math.PI / 2; water.position.y = -0.45; water.receiveShadow = true;
@@ -4485,7 +4518,7 @@ scene.add(fieldDeco);
 // Mare : eau sombre, bord de pierres, roseaux, ponton (tout est dans un groupe qu'on peut déplacer)
 const POND0 = { x: -4, z: 12 };
 const pondGroup = grp(
-  part(G.cyl, new THREE.MeshStandardMaterial({ color: 0x3b7488, roughness: 0.12, metalness: 0.2 }), [0, 0.03, 0], [3.2, 0.06, 2.6]),
+  part(G.cyl, waterify(new THREE.MeshStandardMaterial({ color: 0x3b7488, roughness: 0.12, metalness: 0.2 }), 1, 1.6), [0, 0.03, 0], [3.2, 0.06, 2.6]),
   part(G.cyl, tmat('dirt', 0xc8b89a, [3, 3]), [0, 0.01, 0], [3.7, 0.04, 3.1]),
   tb('plank', 0x7a5a3a, [1.4, 0.1, 1.2], [0, 0.15, -2.7]));
 for (let k = 0; k < 34; k++) {
@@ -7031,6 +7064,16 @@ let housePlacing = null;
 const EYE = 1.75, P_R = 0.32; // hauteur des yeux et « épaisseur » du joueur (en cases de la pièce)
 const fps = { x: 0, z: 3.1, yaw: 0, pitch: -0.08, view: 'fps' }; // yaw 0 : on regarde vers le fond de la pièce
 const joy = { x: 0, y: 0, id: null };
+function touchMode() { try { return localStorage.getItem('fermeTouch') || 'joy'; } catch (_) { return 'joy'; } }
+setTimeout(() => {
+  const held = new Map();
+  const upd = () => { let x = 0, y = 0; for (const [a, b] of held.values()) { x += a; y += b; } joy.x = clamp(x, -1, 1); joy.y = clamp(y, -1, 1); };
+  document.querySelectorAll('#dpad [data-dp]').forEach(b => {
+    const d = b.dataset.dp.split(',').map(Number);
+    b.onpointerdown = e => { e.preventDefault(); e.stopPropagation(); b.setPointerCapture(e.pointerId); held.set(e.pointerId, d); b.classList.add('on'); upd(); };
+    b.onpointerup = b.onpointercancel = e => { held.delete(e.pointerId); b.classList.remove('on'); upd(); };
+  });
+}, 0);
 // rectangles des meubles qui bloquent le passage (les tapis, non)
 function furnBlocks() {
   return roomData().placed.filter(f => !FURN[f.type].floor).map(f => { const [w, d] = fsize(f.type, f.rot); return { x1: -4 + f.x, x2: -4 + f.x + w, z1: -4 + f.z, z2: -4 + f.z + d }; })
@@ -7096,7 +7139,9 @@ function toggleHouseView() {
 }
 function updateHouseUI() {
   const walking = balade.on && mode === 'farm', inFps = (mode === 'house' && fps.view === 'fps') || walking;
-  $('joy').classList.toggle('hidden', !inFps || !MOBILE);
+  const pad = touchMode() === 'pad';
+  $('joy').classList.toggle('hidden', !inFps || !MOBILE || pad);
+  $('dpad').classList.toggle('hidden', !inFps || !MOBILE || !pad);
   $('crossHelp').classList.toggle('hidden', !inFps || MOBILE);
   $('crossHelp').innerHTML = walking && balade.drive ? '⌨️ Z / S : avancer, reculer · Q / D : tourner · Maj : turbo · F ou Échap : descendre'
     : walking ? '⌨️ <b>Z Q S D</b> : marcher · <b>Maj</b> : courir · 🖱️ glisser : regarder · clic ou <b>E</b> : agir · <b>Échap</b> : vue du ciel'
@@ -9690,6 +9735,7 @@ function pcWin(title, body) {
   $('pcBack').onclick = pcDesktop;
 }
 function pcFrame(dt) {
+  TIME_U.value = t;
   keys.clear(); joy.x = joy.y = 0;
   for (const W of Object.values(PC.w)) if (W.app && W.app.update && !W.el.classList.contains('min')) safe('pc', () => W.app.update(dt));
   if ((t * 2 | 0) !== pcFrame.tk) { pcFrame.tk = t * 2 | 0; if ((pcFrame.tk & 15) === 0) pwTask(); }
@@ -10189,7 +10235,7 @@ function cubePlay(mode) {
   const cam = new THREE.PerspectiveCamera(72, innerWidth / innerHeight, 0.05, 120);
   const opq = new THREE.MeshBasicMaterial({ vertexColors: true });
   const trm = new THREE.MeshBasicMaterial({ vertexColors: true, transparent: true, opacity: 0.5, depthWrite: false, side: THREE.DoubleSide });
-  const wtm = new THREE.MeshBasicMaterial({ vertexColors: true, transparent: true, opacity: 0.7, depthWrite: false, side: THREE.DoubleSide });
+  const wtm = waterify(new THREE.MeshBasicMaterial({ vertexColors: true, transparent: true, opacity: 0.72, depthWrite: false, side: THREE.DoubleSide }), 0.9, 0.8);
   const rgbm = new THREE.MeshBasicMaterial({ color: 0xff00ff });
   const get = (x, y, z) => x < 0 || z < 0 || x >= N || z >= N || y < 0 ? 3 : y >= H ? 0 : W.w[I(x, y, z)];
   const solidV = v => v && !CUBE_T[v].water && !CUBE_T[v].pass;
@@ -11721,7 +11767,7 @@ document.addEventListener('mousemove', e => {
 });
 canvas.addEventListener('pointerdown', e => {
   lockClick = false;
-  if (CAN_LOCK && e.pointerType === 'mouse' && e.button === 0 && lookObj() && !document.pointerLockElement && !MG.on && !freeLook) { lockClick = true; askLock(canvas); }
+  if (CAN_LOCK && e.pointerType === 'mouse' && e.button === 0 && lookObj() && !document.pointerLockElement && !MG.on && !freeLook && !lookPaused) { lockClick = true; askLock(canvas); }
 });
 canvas.addEventListener('pointermove', e => {
   if (!ptrs.has(e.pointerId)) {
@@ -11743,6 +11789,7 @@ canvas.addEventListener('pointermove', e => {
     // à la première personne (maison ou balade) : glisser = tourner la tête
     const L = lookObj();
     if (L) {
+      if (e.pointerType === 'mouse' && lookPaused) return; // curseur libre (Alt) : la vue reste fixe
       L.yaw -= (cur.x - prev.x) * 0.005;
       L.pitch = clamp(L.pitch - (cur.y - prev.y) * 0.004, -1.2, 1.2);
       return;
@@ -11791,6 +11838,7 @@ function altPop(on, txt) {
   P.className = on ? 'on' : 'off'; clearTimeout(altPop.t); altPop.t = setTimeout(() => P.classList.add('hidden'), 2600);
 }
 function farmAlt() {
+  if (MOBILE) return;
   if (document.pointerLockElement === canvas) { unlockMouse(); lookPaused = true; altPop(false); }
   else if (freeLook) { lookPaused = !lookPaused; altPop(!lookPaused); }
   else { lookPaused = false; askLock(canvas); altPop(true); }
@@ -12896,6 +12944,7 @@ function mgPick(x, y) {
   return null;
 }
 function mgUpdate(dt) {
+  TIME_U.value = t;
   MG.t += dt;
   const g = MG.game;
   if (g.update) g.update(dt);
@@ -14178,7 +14227,7 @@ function gameDucks() {
       mT('grass', 0x6cc04a, [10, 0.1, 10], [0, -0.05, 0]);
       // le bassin rond où tournent les canards
       mC(1.3, 1.35, 0.6, 0xe85a9a, 0, 0.3, -1.4);
-      mC(1.15, 1.15, 0.02, 0x3a9ae0, 0, 0.55, -1.4, { roughness: 0.2, metalness: 0.2 });
+      waterify(mC(1.15, 1.15, 0.02, 0x3a9ae0, 0, 0.55, -1.4, { roughness: 0.2, metalness: 0.2 }).material, 1, 4);
       for (let k = 0; k < 10; k++) {
         const d = new THREE.Group(); MG.scene.add(d);
         mS(0.09, 0xffd020, 0, 0.06, 0, {}, d).scale.set(1.2, 0.8, 1);
