@@ -53,6 +53,17 @@ service cloud.firestore {
         && request.resource.data.t is number
         && (!('s' in request.resource.data) || (request.resource.data.s is list && request.resource.data.s.size() == 7));
     }
+    // Cubeterre à plusieurs (console) : position et derniers blocs posés de chaque joueur, chacun n'écrit que le sien
+    match /cube/{host}/p/{pid} {
+      allow read: if request.auth != null;
+      allow delete: if request.auth != null && request.auth.uid == pid;
+      allow create, update: if request.auth != null && request.auth.uid == pid
+        && request.resource.data.keys().hasOnly(['n', 'x', 'y', 'z', 'w', 't', 'e'])
+        && request.resource.data.n is string && request.resource.data.n.size() <= 24
+        && request.resource.data.x is number && request.resource.data.y is number && request.resource.data.z is number
+        && request.resource.data.w is number && request.resource.data.t is number
+        && request.resource.data.e is list && request.resource.data.e.size() <= 150;
+    }
     // tout le reste est fermé
     match /{document=**} {
       allow read, write: if false;
