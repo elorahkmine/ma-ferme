@@ -7170,7 +7170,7 @@ function updateHouseUI() {
   $('crossHelp').innerHTML = walking && balade.drive ? '⌨️ Z / S : avancer, reculer · Q / D : tourner · Maj : turbo · F ou Échap : descendre'
     : walking ? '⌨️ <b>Z Q S D</b> : marcher · <b>Maj</b> : courir · 🖱️ glisser : regarder · clic ou <b>E</b> : agir · <b>Échap</b> : vue du ciel'
     : '⌨️ <b>Z Q S D</b> ou flèches : marcher · 🖱️ glisser : regarder · clic : un meuble · 🚪 marche dans une porte : pièce suivante';
-  $('aim').classList.toggle('hidden', !inFps || (walking && !!balade.drive));
+  $('aim').classList.toggle('hidden', MOBILE || !inFps || (walking && !!balade.drive));
   $('snowBtn').classList.toggle('hidden', !(walking && !balade.drive && !balade.ride && snowy()));
   $('qWalk').classList.toggle('on', walking);
   document.body.classList.toggle('walking', walking);
@@ -12031,6 +12031,18 @@ function tap(x, y) {
     while (o && !o.userData.kind) o = o.parent;
     if (o && !hits.includes(o)) { hits.push(o); pts.set(o, h.point); }
   }
+  if (MOBILE && balade.on && !buildMode && !tap.retry && !hits.some(o => o.userData.kind !== 'zone')) {
+    tap.retry = true;
+    try {
+      for (const r of [35, 70]) for (let a = 0; a < 8; a++) {
+        const px = x + Math.cos(a * Math.PI / 4) * r, py = y + Math.sin(a * Math.PI / 4) * r;
+        setRay(px, py);
+        if (ray.intersectObjects(farmClick, true).some(h => { let o = h.object; while (o && !o.userData.kind) o = o.parent; return o && o.userData.kind !== 'zone' && h.distance < 9; })) return tap(px, py);
+      }
+      if (x !== innerWidth / 2 || y !== innerHeight / 2) return tap(innerWidth / 2, innerHeight / 2);
+    } finally { tap.retry = false; }
+    setRay(x, y);
+  }
   // les petites choses (souris, renard, rocher, ronces…) passent avant l'arbre qui les cache
   // seulement les arbres sans action (le pommier, lui, se cueille)
   const isTree = o => { const ty = o && o.userData.kind === 'obj' && objById(o.userData.id)?.type; return !!ty && OBJ[ty].tree && ty !== 'pommier'; };
@@ -13079,7 +13091,13 @@ function mgUpdate(dt) {
     MG.cam.rotation.set(MG.pitch, MG.yaw, 0, 'YXZ');
   }
   // l'objet à toucher clignote doucement
-  const pulse = 0.22 + 0.14 * Math.sin(MG.t * 6);
+  const pulse = 0.3 + 0.3 * Math.sin(MG.t * 6);
+  const auto = !(MG.hi && MG.hi.length);
+  if (auto) {
+    const pa = 0.12 + 0.12 * Math.sin(MG.t * 5);
+    MG.objs.forEach(o => { let off = false; for (let q = o; q; q = q.parent) if (q.userData.off || !q.visible) off = true; o.traverse(x => { if (x.isMesh && x.material.emissive && x.material.visible !== false && !x.userData.glow) { x.material.emissive.setHex(0xffd060); x.material.emissiveIntensity = off ? 0 : pa; x.userData.autoHi = 1; } }); });
+    MG.autoHi = true;
+  } else if (MG.autoHi) { MG.autoHi = false; MG.objs.forEach(o => o.traverse(x => { if (x.userData.autoHi && x.material.emissive) x.material.emissiveIntensity = 0; })); }
   (MG.hi || []).forEach(m => m.traverse(x => { if (x.isMesh && x.material.emissive && x.material.visible !== false && !x.userData.glow) { x.material.emissive.setHex(0xffd060); x.material.emissiveIntensity = pulse; } }));
   for (let i = MG.tweens.length - 1; i >= 0; i--) {
     const w = MG.tweens[i]; w.t = Math.min(1, w.t + dt / w.dur);
