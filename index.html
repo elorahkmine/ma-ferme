@@ -293,6 +293,43 @@
   #qArrow svg { width: 100%; height: 100%; animation: qBob .8s ease-in-out infinite alternate; }
   @keyframes qBob { to { transform: translateY(9px); } }
   #qTag { position: fixed; z-index: 9; pointer-events: none; display: none; transform: translate(-50%, -100%); background: #d82a2a; color: #fff; font-weight: 800; font-size: 13px; padding: 3px 9px; border-radius: 10px; border: 2px solid #fff; white-space: nowrap; box-shadow: 0 3px 6px #0005; }
+  body.pcMode > :not(#pcOS):not(canvas):not(#toast) { visibility: hidden !important; }
+  #pcOS { position: fixed; inset: 0; z-index: 35; color: #fff; font: 700 14px system-ui, sans-serif; user-select: none; -webkit-user-select: none; touch-action: none; }
+  #pcOS.desk, #pcOS.win { background: radial-gradient(circle at 30% 20%, #6a1bb0, #12002a 60%), #12002a; display: flex; flex-direction: column; }
+  #pcOS button { font: inherit; cursor: pointer; }
+  .pcTop, .pcBar, .cbTop { display: flex; align-items: center; gap: 10px; padding: 8px 12px; background: #000a; border-bottom: 2px solid #ff4fd8; }
+  .pcTop span, .cbTop span { flex: 1; font-size: 12px; opacity: .8; }
+  .pcBar b { flex: 1; }
+  .pcTop button, .pcBar button, .cbTop button { border: none; border-radius: 10px; background: #e0304a; color: #fff; padding: 6px 12px; }
+  .pcIcons { flex: 1; display: flex; flex-wrap: wrap; gap: 14px; justify-content: center; align-content: center; padding: 14px; }
+  .pcIcons button { width: 150px; padding: 14px 8px; border-radius: 16px; border: 2px solid #ffffff40; background: #ffffff18; color: #fff; display: flex; flex-direction: column; align-items: center; gap: 4px; backdrop-filter: blur(4px); }
+  .pcIcons button:hover { border-color: #7dff5a; }
+  .pcIcons i { font-style: normal; font-size: 40px; }
+  .pcIcons small { font-size: 11px; opacity: .75; }
+  .pcTask { padding: 6px 12px; font-size: 11px; background: #000a; text-align: center; }
+  .pcBody { flex: 1; display: flex; align-items: center; justify-content: center; overflow: auto; }
+  .bench { text-align: center; }
+  #bFps { font-size: 64px; font-weight: 900; }
+  .bBar { width: 260px; height: 14px; border-radius: 7px; background: #ffffff30; margin: 10px auto; overflow: hidden; }
+  .bBar i { display: block; height: 100%; background: linear-gradient(90deg, #ff4fd8, #7dff5a); width: 0; }
+  .snake { display: flex; flex-direction: column; align-items: center; gap: 8px; }
+  #snC { width: min(80vw, 58vh); height: min(80vw, 58vh); border: 3px solid #ff4fd8; border-radius: 8px; touch-action: none; }
+  .snPad { display: flex; flex-direction: column; align-items: center; gap: 4px; }
+  .snPad div { display: flex; gap: 48px; }
+  .snPad button { font-size: 22px; width: 52px; height: 44px; border-radius: 12px; border: none; background: #ffffff25; }
+  @media (orientation: landscape) and (max-height: 520px) { .snake { flex-direction: row; } }
+  #pcOS.cube { background: transparent; }
+  .cbTop { position: absolute; top: 0; left: 0; right: 0; }
+  #cbCross { position: absolute; left: 50%; top: 50%; transform: translate(-50%, -50%); font-size: 28px; font-weight: 400; text-shadow: 0 0 3px #000; pointer-events: none; }
+  #cbBar { position: absolute; bottom: 10px; left: 50%; transform: translateX(-50%); display: flex; gap: 3px; background: #0008; padding: 4px; border-radius: 10px; }
+  #cbBar button { width: 38px; height: 38px; border-radius: 8px; border: 2px solid transparent; background: #ffffff20; font-size: 20px; padding: 0; }
+  #cbBar button.on { border-color: #fff; background: #ffffff55; }
+  #cbBtns { position: absolute; right: 12px; bottom: 64px; display: flex; flex-direction: column; gap: 10px; }
+  #cbBtns button { width: 58px; height: 58px; border-radius: 50%; border: 3px solid #fff; background: #0007; font-size: 26px; }
+  #cbStick { position: absolute; width: 100px; height: 100px; border-radius: 50%; background: #ffffff30; border: 2px solid #ffffff80; display: none; pointer-events: none; }
+  #cbStick.on { display: block; }
+  #cbStick i { position: absolute; left: 30px; top: 30px; width: 40px; height: 40px; border-radius: 50%; background: #fffc; }
+  @media (max-width: 560px) { #cbBar button { width: 30px; height: 30px; font-size: 16px; } .cbTop span { display: none; } }
   .guideMe { animation: guideP .9s ease-in-out 8 !important; }
   @keyframes guideP { 50% { box-shadow: 0 0 0 5px #ffd23f, 0 0 24px 10px rgba(255, 200, 40, .9); filter: brightness(1.18); } }
   #toast { position: fixed; left: 50%; bottom: calc(var(--sB) + var(--rb) + 40px); transform: translateX(-50%) translateY(20px); background: rgba(35, 64, 74, .92); color: #fff; border: 2px solid var(--teal); padding: 9px 18px; border-radius: 22px; font-weight: 700; font-size: 15.5px; box-shadow: 0 6px 14px #0005; opacity: 0; transition: all .25s; pointer-events: none; text-align: center; max-width: 90vw; z-index: 20; }
@@ -413,6 +450,7 @@
 </div></div>
 
 <div id="toast"></div>
+<div id="pcOS" class="hidden"></div>
 <div id="qArrow"><svg viewBox="0 0 40 40"><path d="M14 2h12v16h9L20 38 5 18h9z" fill="#e02a2a" stroke="#fff" stroke-width="2.5" stroke-linejoin="round"/></svg></div>
 <div id="qTag"></div>
 
@@ -1819,6 +1857,14 @@ const FERME_LANG = [
 ["+{} 🪙 de prime à chaque roue changée !", "+{} 🪙 bonus for every wheel changed!", "+{} 🪙 de prémio por cada roda mudada!"],
 ["🎯 Suivre", "🎯 Track", "🎯 Seguir"], ["👆 Touche ici !", "👆 Tap here!", "👆 Toca aqui!"],
 ["Inviter", "Invite", "Convidar"], ["Paramètres", "Settings", "Definições"], ["Inviter un ami à jouer", "Invite a friend to play", "Convidar um amigo para jogar"], ["Menu : raccourcis, amis, paramètres", "Menu: shortcuts, friends, settings", "Menu: atalhos, amigos, definições"],
+["PC Gamer RTX", "RTX Gaming PC", "PC Gamer RTX"], ["⏻ Éteindre", "⏻ Shut down", "⏻ Desligar"],
+["Construis ton monde en blocs", "Build your world out of blocks", "Constrói o teu mundo em blocos"], ["Record : {}", "Best: {}", "Recorde: {}"],
+["Teste la puissance", "Test the power", "Testa a potência"], ["Déplacer le PC", "Move the PC", "Mover o PC"], ["Tourner, ranger…", "Rotate, store…", "Rodar, guardar…"],
+["Score : {}", "Score: {}", "Pontos: {}"], ["Perdu ! Touche pour rejouer", "Game over! Tap to replay", "Perdeste! Toca para jogar"],
+["🧊 Bienvenue dans Cubeterre ! Casse ⛏️ et pose 🧱 des blocs pour construire ce que tu veux.", "🧊 Welcome to Cubeterre! Break ⛏️ and place 🧱 blocks to build whatever you want.", "🧊 Bem-vindo a Cubeterre! Parte ⛏️ e põe 🧱 blocos para construíres o que quiseres."],
+["Gauche : avancer · Droite : regarder", "Left: move · Right: look", "Esquerda: andar · Direita: olhar"],
+["ZQSD/WASD : marcher · Espace : sauter · Glisser : regarder · Clic : casser · Clic droit : poser", "WASD: walk · Space: jump · Drag: look · Click: break · Right-click: place", "WASD: andar · Espaço: saltar · Arrastar: olhar · Clique: partir · Clique direito: pôr"],
+["Trop dur à casser ! 💎", "Too hard to break! 💎", "Demasiado duro para partir! 💎"],
 // ---------- langue ----------
 ["Langue", "Language", "Idioma"],
 ["({})", "({})", "({})"],
@@ -2278,6 +2324,7 @@ const FURN = {
   coffreJouets: { name: 'Coffre à jouets', emoji: '🧸', price: 55, size: [1, 1] },
   litEnfant: { name: 'Petit lit',   emoji: '🛏️', price: 90,  size: [1, 2] },
   babyfoot: { name: 'Baby-foot',    emoji: '⚽', price: 140, size: [2, 1] },
+  pcGamer:  { name: 'PC Gamer RTX',  emoji: '🖥️', price: 2500, size: [2, 1] },
 };
 const WALL_COLORS = ['#f3e5c8', '#ffd6d6', '#d6ecff', '#d9f2d0', '#efe0ff', '#fff3b0', '#e0e0e0', '#c9a27e'];
 const FLOOR_COLORS = ['#b07a4a', '#8a5a2b', '#d8b78a', '#7d7d7d', '#e8e2d6', '#5c3b25'];
@@ -6506,7 +6553,7 @@ const ROOMS = {
   chambre: { name: 'Chambre', emoji: '🛏️', doors: { e: 'salon', n: 'enfant' }, wall: '#d6ecff', floor: '#d8b78a',
     furn: [['lit', 1, 0, 0], ['lampe', 0, 0, 0], ['armoire', 5, 0, 0], ['tapis', 1, 3, 0], ['fauteuil', 6, 6, 0], ['plante', 0, 7, 0]] },
   jeux:    { name: 'Salle de jeux', emoji: '🎲', doors: { o: 'salon' }, wall: '#d9f2d0', floor: '#b07a4a',
-    furn: [['tele', 3, 0, 0], ['tapis', 3, 1, 0], ['canape', 3, 3, 2], ['babyfoot', 5, 6, 0], ['coffreJouets', 7, 0, 0], ['biblio', 0, 0, 0]] },
+    furn: [['tele', 3, 0, 0], ['tapis', 3, 1, 0], ['canape', 3, 3, 2], ['babyfoot', 5, 6, 0], ['coffreJouets', 7, 0, 0], ['biblio', 0, 0, 0], ['pcGamer', 5, 0, 0]] },
   bain:    { name: 'Salle de bain', emoji: '🛁', doors: { e: 'cuisine' }, wall: '#e0e0e0', floor: '#e8e2d6',
     furn: [['baignoire', 0, 0, 0], ['lavabo', 3, 0, 0], ['toilettes', 5, 0, 0], ['tapis', 2, 3, 0], ['plante', 0, 7, 0]] },
   enfant:  { name: 'Chambre d\'enfant', emoji: '🧸', doors: { s: 'chambre' }, wall: '#ffd6d6', floor: '#d8b78a',
@@ -6583,7 +6630,7 @@ function doorZone(x0, z0, w, d) {
 function goRoom(id, from) {
   if (!ROOMS[id] || mode !== 'house') return;
   housePlacing = null;
-  curRoom = id; buildWalls(); rebuildRoom();
+  curRoom = id; if (id === 'jeux') safe('pc', pcGive); buildWalls(); rebuildRoom();
   const P = { s: [0, 3.0, 0], n: [0, -3.0, Math.PI], e: [3.0, 0, Math.PI / 2], o: [-3.0, 0, -Math.PI / 2] }[from] || [0, 0.5, 0];
   Object.assign(fps, { x: P[0], z: P[1], yaw: P[2], pitch: -0.08 });
   keys.clear(); joy.x = joy.y = 0;
@@ -6734,6 +6781,7 @@ function furnModel(type) {
       { const star = makeSprite('⭐', 0.35); star.position.set(0, 1.15, -0.86); g.add(star); }
       g.add(part(G.sph, 0xa0703c, [-0.2, 0.6, -0.6], 0.12), part(G.sph, 0xa0703c, [-0.2, 0.75, -0.6], 0.08));
       break;
+    case 'pcGamer': pcModel(g); break;
     case 'babyfoot':
       g.add(part(G.box, 0x3fae2a, [0, 0.8, 0], [1.6, 0.06, 0.8]), part(G.box, wood, [0, 0.86, 0.42], [1.7, 0.16, 0.06]),
             part(G.box, wood, [0, 0.86, -0.42], [1.7, 0.16, 0.06]), part(G.box, wood, [0.82, 0.86, 0], [0.06, 0.16, 0.9]), part(G.box, wood, [-0.82, 0.86, 0], [0.06, 0.16, 0.9]),
@@ -6760,7 +6808,7 @@ function fits(type, x0, z0, rot, ignore = -1) {
   });
 }
 function rebuildRoom() {
-  furnGroup.clear(); fires = [];
+  furnGroup.clear(); fires = []; pcRGB = []; pcFans = [];
   const R = roomData();
   R.placed.forEach((f, idx) => {
     const g = furnModel(f.type), [w, d] = fsize(f.type, f.rot);
@@ -9081,6 +9129,378 @@ setInterval(() => {
   coach('💡 ' + Q.d, questHow(Q), $('questTrack'), { ok: '👉 Montre-moi', skip: 'Non merci', next: () => questShow(Q) });
 }, 5000);
 
+// ---------- PC gamer de la salle de jeux ----------
+// un ordinateur ridiculement puissant : bureau FermOS, Cubeterre (jeu de blocs en 3D), Serpent RGB et un benchmark
+const PC = { on: false, app: null, idx: -1 };
+let pcRGB = [], pcFans = [];
+function pcState() { if (!S.pc || typeof S.pc !== 'object') S.pc = {}; if (!S.pc.e || typeof S.pc.e !== 'object') S.pc.e = {}; return S.pc; }
+function pcScreenTex() {
+  const c = document.createElement('canvas'); c.width = 256; c.height = 144;
+  const x = c.getContext('2d'), g = x.createLinearGradient(0, 0, 256, 144);
+  g.addColorStop(0, '#12002a'); g.addColorStop(0.5, '#3a0a6a'); g.addColorStop(1, '#00304a');
+  x.fillStyle = g; x.fillRect(0, 0, 256, 144);
+  x.font = '900 34px system-ui, sans-serif'; x.textAlign = 'center';
+  x.fillStyle = '#7dff5a'; x.fillText('RTX ON', 128, 68);
+  x.font = '800 15px system-ui, sans-serif'; x.fillStyle = '#fff'; x.fillText('9090 Ti SUPER ULTRA', 128, 98);
+  x.fillStyle = '#ff4fd8'; x.fillText('99999 FPS', 128, 122);
+  const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; return t;
+}
+function pcModel(g) {
+  const rgb = () => { const m = new THREE.MeshBasicMaterial({ color: 0xff00ff, toneMapped: false }); pcRGB.push(m); return m; };
+  const blk = 0x1b1b22, dark = 0x2a2a33;
+  // bureau gamer noir avec bande RGB
+  g.add(part(G.box, blk, [0, 0.74, -0.08], [1.9, 0.06, 0.78]), part(G.box, rgb(), [0, 0.7, 0.31], [1.9, 0.03, 0.02]));
+  for (const x of [-0.88, 0.88]) g.add(part(G.box, dark, [x, 0.36, -0.08], [0.06, 0.72, 0.7]), part(G.box, rgb(), [x, 0.36, 0.28], [0.065, 0.7, 0.02]));
+  // la tour : vitre, 3 ventilateurs qui tournent, carte graphique énorme
+  const tx = 0.68;
+  g.add(part(G.box, blk, [tx, 1.16, -0.18], [0.36, 0.78, 0.6]), part(G.box, rgb(), [tx, 1.56, -0.18], [0.37, 0.02, 0.61]));
+  const glass = new THREE.MeshBasicMaterial({ color: 0x88ccff, transparent: true, opacity: 0.18 });
+  g.add(part(G.box, glass, [tx - 0.185, 1.16, -0.18], [0.01, 0.72, 0.56]));
+  g.add(part(G.box, 0x111111, [tx, 1.02, -0.2], [0.2, 0.12, 0.46]), part(G.box, rgb(), [tx - 0.1, 1.02, -0.2], [0.01, 0.04, 0.44]));
+  for (const y of [0.9, 1.16, 1.42]) {
+    const f = new THREE.Group(); f.position.set(tx, y, 0.125);
+    f.add(part(G.cyl, rgb(), [0, 0, 0], [0.13, 0.02, 0.13], [Math.PI / 2, 0, 0]));
+    for (let k = 0; k < 3; k++) f.add(part(G.box, 0x333333, [0, 0, 0.012], [0.22, 0.045, 0.01], [0, 0, k * Math.PI / 3]));
+    g.add(f); pcFans.push(f);
+  }
+  // 2 écrans
+  const scr = new THREE.MeshBasicMaterial({ map: pcScreenTex(), toneMapped: false });
+  for (const [x, r] of [[-0.55, 0.18], [0.05, -0.12]]) {
+    const m = new THREE.Group(); m.position.set(x, 0, -0.3); m.rotation.y = r;
+    m.add(part(G.box, blk, [0, 1.15, 0], [0.62, 0.38, 0.04]), part(G.box, scr, [0, 1.15, 0.022], [0.58, 0.34, 0.005]),
+      part(G.box, dark, [0, 0.9, -0.02], [0.05, 0.3, 0.05]), part(G.box, dark, [0, 0.78, 0], [0.24, 0.02, 0.16]),
+      part(G.box, rgb(), [0, 1.15, -0.025], [0.5, 0.28, 0.01]));
+    g.add(m);
+  }
+  // clavier et souris RGB, tapis, casque, canette
+  g.add(part(G.box, 0x15151a, [-0.25, 0.775, 0.08], [0.6, 0.02, 0.2]), part(G.box, rgb(), [-0.25, 0.79, 0.08], [0.56, 0.01, 0.16]),
+    part(G.box, 0x222230, [0.25, 0.775, 0.1], [0.35, 0.005, 0.28]), part(G.sph, rgb(), [0.25, 0.79, 0.1], [0.04, 0.025, 0.06]),
+    part(G.cyl, 0x2fd44a, [-0.78, 0.84, -0.1], [0.04, 0.14, 0.04]),
+    part(G.cyl, blk, [0.35, 0.92, -0.32], [0.01, 0.3, 0.01]), part(G.sph, rgb(), [0.35, 1.1, -0.32], [0.1, 0.1, 0.05]));
+  const tag = makeSprite('🔥', 0.3); tag.position.set(tx, 1.75, -0.18); g.add(tag);
+}
+function pcAnim(dt) {
+  if (!pcRGB.length) return;
+  pcRGB.forEach((m, k) => m.color.setHSL((t * 0.25 + k * 0.07) % 1, 1, 0.55));
+  pcFans.forEach(f => { f.rotation.z += dt * 18; });
+}
+// le PC arrive tout seul dans la salle de jeux (même pour les parties déjà commencées)
+function pcGive() {
+  const P = pcState();
+  if (P.given) return;
+  const R = houseRooms().jeux;
+  if (!R) return;
+  P.given = 1;
+  if (allFurn().some(f => f.type === 'pcGamer') || S.house.storage.pcGamer) return;
+  const prev = curRoom; curRoom = 'jeux';
+  let spot = fits('pcGamer', 5, 0, 0) ? [5, 0] : null;
+  for (let z = 0; z < 7 && !spot; z++) for (let x = 0; x < 7 && !spot; x++) if (fits('pcGamer', x, z, 0)) spot = [x, z];
+  curRoom = prev;
+  if (spot) R.placed.push({ type: 'pcGamer', x: spot[0], z: spot[1], rot: 0 });
+  else S.house.storage.pcGamer = (S.house.storage.pcGamer || 0) + 1;
+  changed();
+}
+
+// ----- le bureau FermOS -----
+function pcOpen(idx) {
+  if (VISIT) return toast('Chez un ami, on regarde seulement 👀');
+  closeModal();
+  PC.on = true; PC.idx = idx; keys.clear(); joy.x = joy.y = 0;
+  document.body.classList.add('pcMode');
+  $('pcOS').classList.remove('hidden');
+  pcDesktop();
+}
+function pcClose() {
+  pcStopApp();
+  PC.on = false;
+  document.body.classList.remove('pcMode');
+  $('pcOS').classList.add('hidden');
+  resize(); changed();
+}
+function pcDesktop() {
+  pcStopApp();
+  const best = pcState().snake || 0;
+  $('pcOS').className = 'desk';
+  $('pcOS').innerHTML = `<div class="pcTop"><b>🖥️ FermOS 11 Ultra</b><span>RTX 9090 Ti SUPER · 4096 Go de RAM · 🌡️ 12 °C</span><button id="pcOff">⏻ Éteindre</button></div>
+    <div class="pcIcons">
+      <button data-pc="cube"><i>🧊</i>Cubeterre<small>Construis ton monde en blocs</small></button>
+      <button data-pc="snake"><i>🐍</i>Serpent RGB<small>Record : ${best}</small></button>
+      <button data-pc="bench"><i>🚀</i>Benchmark RTX<small>Teste la puissance</small></button>
+      <button data-pc="furn"><i>🔧</i>Déplacer le PC<small>Tourner, ranger…</small></button>
+    </div>
+    <div class="pcTask">🟢 Ventilos : 9000 tr/min · 💡 RGB : MAXIMUM · 📶 Wi-Fi de la grange</div>`;
+  $('pcOff').onclick = pcClose;
+  $('pcOS').querySelectorAll('[data-pc]').forEach(b => b.onclick = () => {
+    const a = b.dataset.pc;
+    if (a === 'cube') cubeStart();
+    else if (a === 'snake') snakeStart();
+    else if (a === 'bench') benchStart();
+    else if (a === 'furn') { const i = PC.idx; pcClose(); furnMenu(i); }
+  });
+}
+function pcStopApp() {
+  const A = PC.app; PC.app = null;
+  if (A && A.stop) safe('pc', A.stop);
+}
+function pcWin(title, body) {
+  $('pcOS').className = 'win';
+  $('pcOS').innerHTML = `<div class="pcBar"><b>${title}</b><button id="pcBack">✖</button></div><div class="pcBody">${body}</div>`;
+  $('pcBack').onclick = pcDesktop;
+}
+function pcFrame(dt) {
+  keys.clear(); joy.x = joy.y = 0;
+  const A = PC.app;
+  if (A && A.update) A.update(dt);
+  if (A && A.scene) { renderer.render(A.scene, A.cam); return true; }
+  return false;
+}
+// clavier du PC : on le garde pour nous (la ferme ne bouge pas pendant qu'on joue)
+const pcKeys = new Set();
+addEventListener('keydown', e => {
+  if (!PC.on) return;
+  const k = e.key.toLowerCase();
+  if (k === 'escape') { PC.app ? pcDesktop() : pcClose(); }
+  else { pcKeys.add(k); if (PC.app && PC.app.key) safe('pc', () => PC.app.key(k)); }
+  e.stopImmediatePropagation(); if (k === ' ' || k.startsWith('arrow')) e.preventDefault();
+}, true);
+addEventListener('keyup', e => { if (PC.on) { pcKeys.delete(e.key.toLowerCase()); e.stopImmediatePropagation(); } }, true);
+addEventListener('blur', () => pcKeys.clear());
+
+// ----- Benchmark RTX (totalement sérieux) -----
+function benchStart() {
+  pcWin('🚀 Benchmark RTX', `<div class="bench"><div id="bFps">0</div><div>FPS</div><div class="bBar"><i id="bBar"></i></div><p id="bTxt">Préchauffage des 47 ventilateurs…</p></div>`);
+  let p = 0;
+  const lines = ['Préchauffage des 47 ventilateurs…', 'Activation du ray tracing sur les poules…', 'Calcul de chaque brin d\'herbe en 8K…', 'Overclocking du tracteur…', 'La carte graphique demande une augmentation…'];
+  PC.app = {
+    update(dt) {
+      p = Math.min(1, p + dt / 6);
+      const el = $('bFps'); if (!el) return;
+      el.textContent = Math.round(p * p * 999999).toLocaleString('fr-FR');
+      el.style.color = `hsl(${(t * 200) % 360},100%,60%)`;
+      $('bBar').style.width = p * 100 + '%';
+      $('bTxt').textContent = p < 1 ? lines[Math.min(lines.length - 1, Math.floor(p * lines.length))] : `✅ Résultat : ton PC est ${8470 + Math.round(S.coins % 1000)} % plus puissant que celui de la NASA.`;
+    }
+  };
+}
+
+// ----- Serpent RGB -----
+function snakeStart() {
+  pcWin('🐍 Serpent RGB', `<div class="snake"><div id="snSc">Score : 0</div><canvas id="snC" width="400" height="400"></canvas>
+    <div class="snPad"><button data-d="0,-1">⬆️</button><div><button data-d="-1,0">⬅️</button><button data-d="1,0">➡️</button></div><button data-d="0,1">⬇️</button></div></div>`);
+  const N = 20, C = $('snC'), x = C.getContext('2d');
+  let sn = [[10, 10], [9, 10], [8, 10]], dir = [1, 0], nd = [1, 0], food = [15, 10], acc = 0, score = 0, dead = false;
+  const turn = d => { if (d[0] !== -dir[0] || d[1] !== -dir[1]) nd = d; };
+  const place = () => { do food = [Math.floor(Math.random() * N), Math.floor(Math.random() * N)]; while (sn.some(s => s[0] === food[0] && s[1] === food[1])); };
+  $('pcOS').querySelectorAll('[data-d]').forEach(b => b.onpointerdown = e => { e.preventDefault(); if (dead) return snakeStart(); turn(b.dataset.d.split(',').map(Number)); });
+  let sx = 0, sy = 0;
+  C.onpointerdown = e => { sx = e.clientX; sy = e.clientY; if (dead) snakeStart(); };
+  C.onpointerup = e => { const dx = e.clientX - sx, dy = e.clientY - sy; if (Math.hypot(dx, dy) > 20) turn(Math.abs(dx) > Math.abs(dy) ? [Math.sign(dx), 0] : [0, Math.sign(dy)]); };
+  const draw = () => {
+    x.fillStyle = '#0b0b14'; x.fillRect(0, 0, 400, 400);
+    x.font = '18px system-ui'; x.textAlign = 'center'; x.textBaseline = 'middle'; x.fillText('🍎', food[0] * 20 + 10, food[1] * 20 + 11);
+    sn.forEach((s, k) => { x.fillStyle = `hsl(${(t * 120 + k * 18) % 360},100%,55%)`; x.fillRect(s[0] * 20 + 1, s[1] * 20 + 1, 18, 18); });
+    if (dead) { x.fillStyle = '#000a'; x.fillRect(0, 150, 400, 100); x.fillStyle = '#fff'; x.font = '900 26px system-ui'; x.fillText('Perdu ! Touche pour rejouer', 200, 200); }
+  };
+  PC.app = {
+    key(k) {
+      const m = { arrowup: [0, -1], z: [0, -1], w: [0, -1], arrowdown: [0, 1], s: [0, 1], arrowleft: [-1, 0], q: [-1, 0], a: [-1, 0], arrowright: [1, 0], d: [1, 0] }[k];
+      if (m) turn(m); else if (dead && (k === ' ' || k === 'enter')) snakeStart();
+    },
+    update(dt) {
+      if (!$('snC')) return;
+      if (!dead) {
+        acc += dt;
+        const step = Math.max(0.06, 0.14 - score * 0.003);
+        while (acc > step) {
+          acc -= step; dir = nd;
+          const h = [sn[0][0] + dir[0], sn[0][1] + dir[1]];
+          if (h[0] < 0 || h[1] < 0 || h[0] >= N || h[1] >= N || sn.some(s => s[0] === h[0] && s[1] === h[1])) {
+            dead = true; const P = pcState();
+            if (score > (P.snake || 0)) { P.snake = score; changed(); toast(`🏆 Nouveau record au Serpent RGB : ${score} !`); }
+            break;
+          }
+          sn.unshift(h);
+          if (h[0] === food[0] && h[1] === food[1]) { score++; $('snSc').textContent = 'Score : ' + score; place(); } else sn.pop();
+        }
+      }
+      draw();
+    }
+  };
+}
+
+// ----- Cubeterre : un monde en blocs à casser et à poser -----
+const CUBE_N = 40, CUBE_H = 24;
+const CUBE_T = [null,
+  { n: 'Herbe', e: '🟩', c: 0x5cb83c }, { n: 'Terre', e: '🟫', c: 0x8a5a32 }, { n: 'Pierre', e: '🪨', c: 0x8d8d92 },
+  { n: 'Tronc', e: '🪵', c: 0x6b4423 }, { n: 'Feuilles', e: '🍃', c: 0x2e8b3a }, { n: 'Sable', e: '🟨', c: 0xe8d38a },
+  { n: 'Planches', e: '🟧', c: 0xc89048 }, { n: 'Brique', e: '🧱', c: 0xb0483a }, { n: 'Neige', e: '⬜', c: 0xf4f8ff },
+  { n: 'Bloc RGB', e: '🌈', c: 0xff00ff, rgb: true }];
+const CUBE_BAR = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10];
+function cubeGen() {
+  const N = CUBE_N, H = CUBE_H, w = new Uint8Array(N * H * N);
+  const I = (x, y, z) => (y * N + z) * N + x;
+  const hgt = (x, z) => Math.round(7 + Math.sin(x * 0.21) * 2.2 + Math.cos(z * 0.17) * 2.4 + Math.sin((x + z) * 0.09) * 3);
+  for (let x = 0; x < N; x++) for (let z = 0; z < N; z++) {
+    const h = hgt(x, z);
+    for (let y = 0; y <= h; y++) w[I(x, y, z)] = y === h ? (h <= 5 ? 6 : h >= 12 ? 9 : 1) : y > h - 3 ? 2 : 3;
+  }
+  // des arbres (toujours les mêmes)
+  for (let k = 0; k < 26; k++) {
+    const x = 3 + (k * 17 + 5) % (N - 6), z = 3 + (k * 29 + 11) % (N - 6), h = hgt(x, z);
+    if (h <= 5 || h >= 12 || Math.abs(x - N / 2) < 3 && Math.abs(z - N / 2) < 3) continue;
+    for (let y = 1; y <= 4; y++) w[I(x, h + y, z)] = 4;
+    for (let dx = -2; dx <= 2; dx++) for (let dz = -2; dz <= 2; dz++) for (let dy = 3; dy <= 5; dy++) {
+      if (Math.abs(dx) + Math.abs(dz) + Math.max(0, dy - 4) * 2 > 3) continue;
+      const i = I(x + dx, h + dy, z + dz); if (!w[i]) w[i] = 5;
+    }
+  }
+  // les blocs que tu as changés (sauvegardés)
+  for (const [k, v] of Object.entries(pcState().e)) { const i = +k; if (i >= 0 && i < w.length) w[i] = v; }
+  return { w, I, hgt };
+}
+function cubeStart() {
+  pcStopApp();
+  $('pcOS').className = 'cube';
+  $('pcOS').innerHTML = `<div class="cbTop"><b>🧊 Cubeterre</b><span id="cbHelp">${MOBILE ? 'Gauche : avancer · Droite : regarder' : 'ZQSD/WASD : marcher · Espace : sauter · Glisser : regarder · Clic : casser · Clic droit : poser'}</span><button id="pcBack">✖</button></div>
+    <div id="cbCross">+</div>
+    <div id="cbBtns"><button id="cbJump">⬆️</button><button id="cbBreak">⛏️</button><button id="cbPut">🧱</button></div>
+    <div id="cbBar">${CUBE_BAR.map((b, k) => `<button data-cb="${k}" title="${CUBE_T[b].n}">${CUBE_T[b].e}</button>`).join('')}</div>
+    <div id="cbStick"><i></i></div>`;
+  $('pcBack').onclick = pcDesktop;
+  const W = cubeGen(), N = CUBE_N, H = CUBE_H, I = W.I;
+  const sc = new THREE.Scene(); sc.background = new THREE.Color(0x8fd3ff); sc.fog = new THREE.Fog(0x8fd3ff, 22, 46);
+  sc.add(new THREE.HemisphereLight(0xffffff, 0x445533, 0.7));
+  const sun = new THREE.DirectionalLight(0xffffff, 1.3); sun.position.set(0.5, 1, 0.3); sc.add(sun);
+  const cam = new THREE.PerspectiveCamera(72, innerWidth / innerHeight, 0.05, 80);
+  const geo = new THREE.BoxGeometry(1, 1, 1);
+  const mats = CUBE_T.map(T => T && (T.rgb ? new THREE.MeshBasicMaterial({ color: T.c }) : new THREE.MeshLambertMaterial({ color: T.c })));
+  let meshes = [];
+  const get = (x, y, z) => x < 0 || z < 0 || x >= N || z >= N || y < 0 ? 3 : y >= H ? 0 : W.w[I(x, y, z)];
+  const rebuild = () => {
+    meshes.forEach(m => { sc.remove(m); m.dispose(); }); meshes = [];
+    const lists = CUBE_T.map(() => []);
+    for (let y = 0; y < H; y++) for (let z = 0; z < N; z++) for (let x = 0; x < N; x++) {
+      const v = W.w[I(x, y, z)]; if (!v) continue;
+      if (get(x + 1, y, z) && get(x - 1, y, z) && get(x, y + 1, z) && get(x, y - 1, z) && get(x, y, z + 1) && get(x, y, z - 1) && y > 0) continue;
+      lists[v].push(x, y, z);
+    }
+    const M = new THREE.Matrix4(), col = new THREE.Color();
+    lists.forEach((L, v) => {
+      if (!v || !L.length) return;
+      const im = new THREE.InstancedMesh(geo, mats[v], L.length / 3);
+      for (let k = 0; k < L.length; k += 3) {
+        M.makeTranslation(L[k] + 0.5, L[k + 1] + 0.5, L[k + 2] + 0.5); im.setMatrixAt(k / 3, M);
+        const s = 0.9 + ((L[k] * 73 + L[k + 1] * 37 + L[k + 2] * 19) % 11) / 55; im.setColorAt(k / 3, col.setRGB(s, s, s));
+      }
+      sc.add(im); meshes.push(im);
+    });
+  };
+  rebuild();
+  const sel = new THREE.LineSegments(new THREE.EdgesGeometry(new THREE.BoxGeometry(1.01, 1.01, 1.01)), new THREE.LineBasicMaterial({ color: 0x000000 }));
+  sc.add(sel);
+  const p = { x: N / 2 + 0.5, y: W.hgt(N / 2, N / 2) + 1.05, z: N / 2 + 0.5, vy: 0, yaw: 0.8, pitch: -0.1, ground: false };
+  // on apparaît sur une colline d'herbe (avec de la vue), posé sur le dessus même si tu as construit ici
+  let bx = N / 2, bz = N / 2, bh = -1;
+  for (let x = 6; x < N - 6; x += 2) for (let z = 6; z < N - 6; z += 2) { const h = W.hgt(x, z); if (h <= 10 && h > bh && !W.w[I(x, h + 1, z)]) { bh = h; bx = x; bz = z; } }
+  p.x = bx + 0.5; p.z = bz + 0.5; p.yaw = Math.atan2(-(N / 2 - p.x), -(N / 2 - p.z)); p.pitch = -0.35;
+  for (let y = H - 2; y > 0; y--) if (W.w[I(bx, y, bz)]) { p.y = y + 1.05; break; }
+  let cur = 0, hit = null, mv = { x: 0, y: 0 };
+  const R = 0.3, PH = 1.7;
+  const solid = (x, y, z) => get(Math.floor(x), Math.floor(y), Math.floor(z)) !== 0;
+  const coll = (x, y, z) => {
+    for (let bx = Math.floor(x - R); bx <= Math.floor(x + R); bx++) for (let bz = Math.floor(z - R); bz <= Math.floor(z + R); bz++)
+      for (let by = Math.floor(y); by <= Math.floor(y + PH); by++) if (get(bx, by, bz)) return true;
+    return false;
+  };
+  const look = () => {
+    const d = new THREE.Vector3(-Math.sin(p.yaw) * Math.cos(p.pitch), Math.sin(p.pitch), -Math.cos(p.yaw) * Math.cos(p.pitch));
+    const o = new THREE.Vector3(p.x, p.y + 1.55, p.z);
+    let last = null;
+    for (let s = 0; s < 6; s += 0.04) {
+      const q = o.clone().addScaledVector(d, s), c = [Math.floor(q.x), Math.floor(q.y), Math.floor(q.z)];
+      if (last && c[0] === last[0] && c[1] === last[1] && c[2] === last[2]) continue;
+      if (c[1] >= 0 && solid(q.x, q.y, q.z) && c[0] >= 0 && c[2] >= 0 && c[0] < N && c[2] < N) return { c, prev: last };
+      last = c;
+    }
+    return null;
+  };
+  const setB = (c, v) => {
+    if (c[1] < 1 || c[1] >= H || c[0] < 0 || c[2] < 0 || c[0] >= N || c[2] >= N) return false;
+    const i = I(...c); W.w[i] = v;
+    const E = pcState().e;
+    if (Object.keys(E).length < 6000 || i in E) { E[i] = v; changed(); }
+    rebuild(); return true;
+  };
+  const act = put => {
+    if (!hit) return;
+    if (!put) { if (hit.c[1] < 1) return toast('Trop dur à casser ! 💎'); setB(hit.c, 0); }
+    else if (hit.prev) {
+      const [x, y, z] = hit.prev;
+      if (x + 1 > p.x - R && x < p.x + R && z + 1 > p.z - R && z < p.z + R && y + 1 > p.y && y < p.y + PH) return; // pas dans ta tête
+      setB(hit.prev, CUBE_BAR[cur]);
+    }
+  };
+  const pick = k => { cur = k; $('pcOS').querySelectorAll('[data-cb]').forEach((b, j) => b.classList.toggle('on', j === k)); };
+  pick(0);
+  $('pcOS').querySelectorAll('[data-cb]').forEach(b => b.onpointerdown = e => { e.stopPropagation(); pick(+b.dataset.cb); });
+  const tapBtn = (id, f) => { $(id).onpointerdown = e => { e.preventDefault(); e.stopPropagation(); f(); }; };
+  tapBtn('cbJump', () => { if (p.ground) p.vy = 7.6; });
+  tapBtn('cbBreak', () => act(false)); tapBtn('cbPut', () => act(true));
+  // toucher / souris : à gauche on marche (joystick), ailleurs on regarde ; un petit clic casse, clic droit pose
+  const OS = $('pcOS'), ptr = new Map();
+  OS.oncontextmenu = e => e.preventDefault();
+  OS.onpointerdown = e => {
+    if (e.target.closest('button')) return;
+    const stick = MOBILE && e.clientX < innerWidth * 0.4;
+    ptr.set(e.pointerId, { x: e.clientX, y: e.clientY, sx: e.clientX, sy: e.clientY, stick, btn: e.button, moved: 0 });
+    if (stick) { const s = $('cbStick'); s.style.left = e.clientX - 50 + 'px'; s.style.top = e.clientY - 50 + 'px'; s.classList.add('on'); }
+  };
+  OS.onpointermove = e => {
+    const q = ptr.get(e.pointerId); if (!q) return;
+    const dx = e.clientX - q.x, dy = e.clientY - q.y; q.x = e.clientX; q.y = e.clientY;
+    q.moved += Math.abs(dx) + Math.abs(dy);
+    if (q.stick) {
+      let ax = (e.clientX - q.sx) / 45, ay = (e.clientY - q.sy) / 45; const l = Math.hypot(ax, ay); if (l > 1) { ax /= l; ay /= l; }
+      mv = { x: ax, y: ay }; $('cbStick').firstChild.style.transform = `translate(${ax * 30}px,${ay * 30}px)`;
+    } else { p.yaw -= dx * 0.006; p.pitch = clamp(p.pitch - dy * 0.006, -1.5, 1.5); }
+  };
+  const up = e => {
+    const q = ptr.get(e.pointerId); if (!q) return; ptr.delete(e.pointerId);
+    if (q.stick) { mv = { x: 0, y: 0 }; $('cbStick').classList.remove('on'); $('cbStick').firstChild.style.transform = ''; }
+    else if (q.moved < 8 && e.type === 'pointerup') act(q.btn === 2);
+  };
+  OS.onpointerup = up; OS.onpointercancel = up;
+  let rgbT = 0;
+  PC.app = {
+    scene: sc, cam,
+    key(k) { const n = +k; if (n >= 1 && n <= 9) pick(n - 1); if (k === '0') pick(9); if (k === ' ' && p.ground) p.vy = 7.6; },
+    stop() { meshes.forEach(m => m.dispose()); geo.dispose(); mats.forEach(m => m && m.dispose()); save(); },
+    update(dt) {
+      cam.aspect = innerWidth / innerHeight; cam.updateProjectionMatrix();
+      let fx = mv.x, fz = mv.y;
+      if (pcKeys.has('z') || pcKeys.has('w') || pcKeys.has('arrowup')) fz -= 1;
+      if (pcKeys.has('s') || pcKeys.has('arrowdown')) fz += 1;
+      if (pcKeys.has('q') || pcKeys.has('a') || pcKeys.has('arrowleft')) fx -= 1;
+      if (pcKeys.has('d') || pcKeys.has('arrowright')) fx += 1;
+      if (pcKeys.has(' ') && p.ground) p.vy = 7.6;
+      const sp = 4.3 * dt, c = Math.cos(p.yaw), s = Math.sin(p.yaw);
+      const dx = (fx * c + fz * s) * sp, dz = (-fx * s + fz * c) * sp;
+      if (!coll(p.x + dx, p.y, p.z)) p.x += dx;
+      if (!coll(p.x, p.y, p.z + dz)) p.z += dz;
+      p.vy -= 22 * dt; const ny = p.y + p.vy * dt;
+      if (coll(p.x, ny, p.z)) { if (p.vy < 0) { p.ground = true; p.y = Math.max(p.y, Math.floor(ny) + 1); } p.vy = 0; }
+      else { p.y = ny; p.ground = false; }
+      if (p.y < -5) { p.y = W.hgt(Math.floor(p.x), Math.floor(p.z)) + 3; p.vy = 0; }
+      cam.position.set(p.x, p.y + 1.55, p.z);
+      cam.rotation.set(p.pitch, p.yaw, 0, 'YXZ');
+      hit = look();
+      sel.visible = !!hit; if (hit) sel.position.set(hit.c[0] + 0.5, hit.c[1] + 0.5, hit.c[2] + 0.5);
+      rgbT += dt; mats[10].color.setHSL((rgbT * 0.3) % 1, 1, 0.55);
+    }
+  };
+  toast('🧊 Bienvenue dans Cubeterre ! Casse ⛏️ et pose 🧱 des blocs pour construire ce que tu veux.');
+}
+
 // ---------- Maison ----------
 // on entre DANS la vraie maison : ses murs extérieurs disparaissent, la pièce apparaît à sa place
 function houseMesh() { const h = objOf('house'); return h ? objMeshes.get(h.id) : null; }
@@ -9942,7 +10362,7 @@ function tap(x, y) {
     for (const h of ray.intersectObjects(furnGroup.children, true)) {
       let o = h.object;
       while (o && o.userData.kind !== 'furn') o = o.parent;
-      if (o) return furnMenu(o.userData.idx);
+      if (o) return roomData().placed[o.userData.idx]?.type === 'pcGamer' ? pcOpen(o.userData.idx) : furnMenu(o.userData.idx);
     }
     return;
   }
@@ -11660,7 +12080,7 @@ function frame(step) {
   const dt = step || Math.min(clock.getDelta(), 0.1); // reste fluide même sur un PC lent
   t += dt;
   // chaque partie est protégée : une erreur ne fige plus le jeu
-  safe('keys', () => keyboardCam(dt));
+  if (!PC.on) safe('keys', () => keyboardCam(dt));
   safe('fly', () => flyCam(dt));
   safe('camera', updateCamera);
   safe('sun', () => updateSunShadow(cam().target));
@@ -11682,7 +12102,9 @@ function frame(step) {
   safe('qarrow', updateQArrow);
   safe('birds', () => updateBirds(dt));
   safe('fish', () => updateFish(dt));
+  safe('pcanim', () => pcAnim(dt));
   fires.forEach((f, k) => { f.scale.set(0.2 + Math.sin(t * 13 + k) * 0.03, 0.4 + Math.sin(t * 9 + k) * 0.08, 0.2); });
+  if (PC.on) { let r = false; safe('pc', () => { r = pcFrame(dt); }); if (r) return; }
   if (MG.on) { safe('mg', () => mgUpdate(dt)); if (MG.on) { renderer.render(MG.scene, MG.cam); return; } }
   renderer.render(scene, camera);
 }
