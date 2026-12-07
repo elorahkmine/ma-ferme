@@ -165,6 +165,16 @@
   #aim { position: fixed; left: 50%; top: 50%; width: 14px; height: 14px; margin: -7px 0 0 -7px; border-radius: 50%; border: 2px solid #fff; box-shadow: 0 0 0 1px #0006, inset 0 0 0 1px #0006; pointer-events: none; z-index: 5; }
   #quick .rbtn.on { background: radial-gradient(circle at 50% 30%, #fff6d0, #ffd76a 75%); border-color: #d9a21a; }
   body.walking #quick .rbtn:not(#qWalk), body.walking #dayW, body.walking #stats { display: none; }
+  #snowBtn { position: fixed; right: calc(var(--sR, 0px) + 14px); bottom: calc(var(--sB) + var(--rb) + 34px); z-index: 6; border: 2px solid #fff; background: linear-gradient(#7cc4ee, #3a8fd0); color: #fff; font: 800 15px inherit; font-family: inherit; padding: 10px 16px; border-radius: 999px; box-shadow: var(--hudSh); cursor: pointer; text-shadow: 0 1px 1px #0006; }
+  #splat { position: fixed; inset: 0; pointer-events: none; z-index: 7; opacity: 0;
+    background: radial-gradient(circle at 42% 46%, #fff 0 11%, transparent 12%), radial-gradient(circle at 57% 55%, #fffffff2 0 8%, transparent 9%), radial-gradient(circle at 50% 38%, #ffffffd8 0 14%, transparent 15%), radial-gradient(circle at 35% 60%, #ffffffc0 0 6%, transparent 7%); }
+  #splat.on { animation: splat 1.8s ease-out; }
+  @keyframes splat { 0% { opacity: 1; transform: scale(0.85); } 55% { opacity: 0.9; } 100% { opacity: 0; transform: scale(1.12) translateY(30px); } }
+  #visitBar { display: none; }
+  body.visit #visitBar { display: flex; }
+  body.visit #houseBar:not(.hidden) ~ #visitBar { display: none; }
+  body.visit #farmBar, body.visit #side, body.visit #questTrack, body.visit #quick .rbtn:not(#qWalk):not(#qFriends), body.visit #menuBtn, body.visit #syncBtn, body.visit #acctBtn,
+  body.visit #houseBar [data-act=furn], body.visit #houseBar [data-act=colors] { display: none !important; }
   @media (max-height: 460px) { body.walking #quick { left: auto; right: calc(var(--sL) + var(--rb) + 22px); } }
   #crossHelp { position: fixed; left: 50%; transform: translateX(-50%); bottom: calc(var(--sB) + var(--rb) + 30px); background: #23404acc; color: #fff; padding: 5px 12px; border-radius: 999px; font-size: 13.5px; pointer-events: none; white-space: nowrap; }
   .badge { position: absolute; top: -8px; right: -6px; background: radial-gradient(circle at 35% 35%, #ff5a4a, #d4281c); color: #fff; font-style: normal; font-weight: 800; border-radius: 999px; min-width: 18px; height: 18px; padding: 0 4px; display: flex; align-items: center; justify-content: center; font-size: 11px; border: 2px solid #fff; box-shadow: 0 1px 3px #0004; animation: pop 1s infinite; }
@@ -309,6 +319,7 @@
   <button id="qEvent" class="rbtn lbl hidden" data-act="event" data-l="Fête" title="La fête du moment : surprises et boutique"><span>🎉</span><i id="qEventN" class="badge hidden">0</i></button>
   <button id="qIsles" class="rbtn lbl" data-act="isles" data-l="Îles" title="Aller sur une île"><span>🧭</span></button>
   <button id="qWalk" class="rbtn lbl" data-act="walk" data-l="Balade" title="Se promener sur la ferme (vue à la première personne)"><span>🚶</span></button>
+  <button id="qFriends" class="rbtn lbl" data-act="friends" data-l="Amis" title="Amis : visiter leurs fermes"><span>👥</span></button>
 </div>
 <!-- en bas à gauche : le jour qui passe ; en bas à droite : tes animaux, îles et bâtiments -->
 <div id="dayW"><div id="dial"><i id="dayHand"></i></div><div id="dayTxt" class="hud">Jour 1</div></div>
@@ -332,6 +343,8 @@
 <div id="joy" class="hidden"><i></i></div>
 <div id="aim" class="hidden"></div>
 <button id="driveBtn" class="hidden">🚪 Descendre du véhicule</button>
+<button id="snowBtn" class="hidden" data-act="snow">❄️ Boule de neige</button>
+<div id="splat"></div>
 <div id="crossHelp" class="hidden">⌨️ <b>Z Q S D</b> ou flèches : marcher · 🖱️ glisser : regarder · clic : un meuble</div>
 <div id="houseBar" class="bar hidden">
   <button data-act="view" id="viewBtn"><span>🗺️</span><b id="viewTxt">Plan</b></button>
@@ -339,6 +352,12 @@
   <button data-act="furn"><span>🛋️</span>Meubles</button>
   <button data-act="colors"><span>🎨</span>Couleurs</button>
   <button data-act="exit"><span>🚪</span>Sortir</button>
+</div>
+<div id="visitBar" class="bar">
+  <button data-act="walk"><span>🚶</span>Balade</button>
+  <button data-act="snow"><span>❄️</span>Neige</button>
+  <button data-act="friends"><span>🏡</span><b id="visitName" data-notr>Ami</b></button>
+  <button data-act="home"><span>🏠</span>Rentrer</button>
 </div>
 
 <div id="modal" class="hidden"><div class="card">
@@ -1600,6 +1619,61 @@ const FERME_LANG = [
 ["🏠 Couvrir ({} 🪙 + {} 🪵)","🏠 Cover ({} 🪙 + {} 🪵)","🏠 Cobrir ({} 🪙 + {} 🪵)"],
 ["Il faut {} 🪙 et {} 🪵 pour couvrir l'enclos.","You need {} 🪙 and {} 🪵 to cover the pen.","Precisas de {} 🪙 e {} 🪵 para cobrir o cercado."],
 ["🏠 Enclos couvert ! Les animaux sont à l'abri et produisent 10 % plus vite.","🏠 Pen covered! The animals are sheltered and produce 10% faster.","🏠 Cercado coberto! Os animais estão abrigados e produzem 10% mais depressa."],
+["Amis","Friends","Amigos"],
+["Les visites chez les amis marchent dans l'appli :","Visiting friends works in the app:","As visitas aos amigos funcionam na app:"],
+[", connecté avec Google.",", signed in with Google.",", com sessão Google."],
+["Tu es chez","You're at","Estás em casa de"],
+[". Promène-toi 🚶, monte dans les manèges 🎡 et lance des boules de neige ❄️ !",". Walk around 🚶, hop on the rides 🎡 and throw snowballs ❄️!",". Passeia 🚶, anda nas diversões 🎡 e atira bolas de neve ❄️!"],
+["Ton code ami :","Your friend code:","O teu código de amigo:"],
+["👋 En ce moment sur ta ferme :","👋 On your farm right now:","👋 Agora na tua quinta:"],
+["Neige","Snow","Neve"],
+["Rentrer","Go home","Voltar"],
+["❄️ Boule de neige","❄️ Snowball","❄️ Bola de neve"],
+["{} C'est parti ! Glisse pour regarder autour. Touche l'écran (ou Échap) pour descendre.","{} Here we go! Drag to look around. Tap the screen (or Esc) to get off.","{} Lá vamos nós! Arrasta para olhar à volta. Toca no ecrã (ou Esc) para sair."],
+["🎉 Quel tour ! On remonte quand tu veux.","🎉 What a ride! Hop back on whenever you like.","🎉 Que volta! Volta a subir quando quiseres."],
+["❄️ Pas de neige en ce moment : les boules de neige, c'est en hiver !","❄️ No snow right now: snowballs are for winter!","❄️ Não há neve agora: as bolas de neve são no inverno!"],
+["❄️ {} touché !","❄️ {} hit!","❄️ {} atingido!"],
+["❄️ Pouf !","❄️ Poof!","❄️ Puf!"],
+["❄️ {} t'a eu avec une boule de neige !","❄️ {} got you with a snowball!","❄️ {} acertou-te com uma bola de neve!"],
+["❄️ Touché !","❄️ Hit!","❄️ Acertaram-te!"],
+["Un code ami a 6 lettres ou chiffres.","A friend code has 6 letters or digits.","Um código de amigo tem 6 letras ou números."],
+["😄 C'est ton propre code !","😄 That's your own code!","😄 É o teu próprio código!"],
+["Cet ami est déjà dans ta liste.","This friend is already in your list.","Este amigo já está na tua lista."],
+["🤔 Aucun joueur avec ce code. Vérifie les lettres.","🤔 No player with this code. Check the letters.","🤔 Nenhum jogador com este código. Verifica as letras."],
+["👥 {} est ton ami ! Tu peux visiter sa ferme.","👥 {} is your friend! You can visit their farm.","👥 {} é teu amigo! Podes visitar a quinta."],
+["📶 Impossible de vérifier le code : {}","📶 Couldn't check the code: {}","📶 Impossível verificar o código: {}"],
+["🚜 En route pour la ferme de {}…","🚜 On the way to {}'s farm…","🚜 A caminho da quinta de {}…"],
+["📶 Le serveur ne répond pas. Réessaie.","📶 The server isn't answering. Try again.","📶 O servidor não responde. Tenta de novo."],
+["🔒 {} n'a pas encore partagé sa ferme : il doit ouvrir 👥 Amis une fois.","🔒 {} hasn't shared their farm yet: they need to open 👥 Friends once.","🔒 {} ainda não partilhou a quinta: tem de abrir 👥 Amigos uma vez."],
+["Pas assez de place sur cet appareil pour la visite.","Not enough space on this device for the visit.","Sem espaço suficiente neste aparelho para a visita."],
+["📶 Visite impossible : {}","📶 Visit not possible: {}","📶 Visita impossível: {}"],
+["🏠 Retour chez toi…","🏠 Going home…","🏠 A voltar para casa…"],
+["👥 Amis","👥 Friends","👥 Amigos"],
+["👥 En visite","👥 Visiting","👥 De visita"],
+["Rien de ce que tu fais ici n'est gardé : la ferme de ton ami ne change pas, et la tienne t'attend.","Nothing you do here is kept: your friend's farm doesn't change, and yours is waiting for you.","Nada do que fazes aqui é guardado: a quinta do teu amigo não muda, e a tua está à tua espera."],
+["🏠 Rentrer chez moi","🏠 Go home","🏠 Voltar para casa"],
+["Pour avoir des amis et visiter leurs fermes, connecte-toi avec Google : ⚙️ Menu → ☁️ Ma partie.","To have friends and visit their farms, sign in with Google: ⚙️ Menu → ☁️ My game.","Para teres amigos e visitares as quintas deles, inicia sessão com o Google: ⚙️ Menu → ☁️ O meu jogo."],
+["⏳ Création de ton code ami…","⏳ Creating your friend code…","⏳ A criar o teu código de amigo…"],
+["📶 Impossible de créer ton code ami. Réessaie plus tard.","📶 Couldn't create your friend code. Try again later.","📶 Impossível criar o teu código de amigo. Tenta mais tarde."],
+["Code {}","Code {}","Código {}"],
+["🚜 Visiter","🚜 Visit","🚜 Visitar"],
+["Donne ce code à tes amis : ils pourront visiter ta ferme.","Give this code to your friends: they'll be able to visit your farm.","Dá este código aos teus amigos: vão poder visitar a tua quinta."],
+["📋 Copier","📋 Copy","📋 Copiar"],
+["🏷️ Nom de ta ferme","🏷️ Your farm's name","🏷️ Nome da tua quinta"],
+["➕ Ajouter un ami","➕ Add a friend","➕ Adicionar um amigo"],
+["Ajouter","Add","Adicionar"],
+["👥 Mes amis ({})","👥 My friends ({})","👥 Os meus amigos ({})"],
+["Pas encore d'amis : ajoute le code d'un ami.","No friends yet: add a friend's code.","Ainda sem amigos: adiciona o código de um amigo."],
+["Les visiteurs peuvent se promener, monter dans tes manèges et lancer des boules de neige, mais ne peuvent rien prendre ni casser.","Visitors can walk around, ride your rides and throw snowballs, but can't take or break anything.","Os visitantes podem passear, andar nas tuas diversões e atirar bolas de neve, mas não podem levar nem partir nada."],
+["📋 Code copié !","📋 Code copied!","📋 Código copiado!"],
+["Ton code : {}","Your code: {}","O teu código: {}"],
+["🏷️ Nom enregistré !","🏷️ Name saved!","🏷️ Nome guardado!"],
+["👋 {} est là aussi !","👋 {} is here too!","👋 {} também está cá!"],
+["👋 {} te rend visite !","👋 {} is visiting you!","👋 {} está a visitar-te!"],
+["📶 Pas de réseau : tu visites quand même, mais les autres ne te voient pas.","📶 No network: you can still visit, but others can't see you.","📶 Sem rede: visitas na mesma, mas os outros não te veem."],
+["🏡 Bienvenue chez {} ! Promène-toi 🚶, monte dans les manèges 🎡, lance des boules de neige ❄️.","🏡 Welcome to {}'s! Walk around 🚶, hop on the rides 🎡, throw snowballs ❄️.","🏡 Bem-vindo a casa de {}! Passeia 🚶, anda nas diversões 🎡, atira bolas de neve ❄️."],
+["{} {} de {} : entre en marchant dans la porte !","{} {} of {}: walk into the door to go in!","{} {} de {}: entra caminhando pela porta!"],
+["👀 En visite : promène-toi, monte dans les manèges et lance des boules de neige !","👀 Visiting: walk around, hop on the rides and throw snowballs!","👀 De visita: passeia, anda nas diversões e atira bolas de neve!"],
 // ---------- langue ----------
 ["Langue", "Language", "Idioma"],
 ["({})", "({})", "({})"],
@@ -2605,6 +2679,13 @@ function migrate(s) {
     if (!r || typeof r !== 'object' || !Array.isArray(r.placed)) delete s.house.rooms[k];
     else r.placed = r.placed.filter(p => p && Object.hasOwn(FURN, p.type) && Number.isInteger(p.x) && Number.isInteger(p.z));
   }
+  if (s.social && typeof s.social === 'object') {
+    const so = s.social;
+    so.friends = (Array.isArray(so.friends) ? so.friends : []).filter(x => x && typeof x.uid === 'string' && typeof x.code === 'string')
+      .map(x => ({ uid: x.uid.slice(0, 64), code: x.code.slice(0, 6), name: String(x.name || '').slice(0, 20) }));
+    if (typeof so.code !== 'string' || !/^[A-Z0-9]{6}$/.test(so.code)) delete so.code;
+    so.name = typeof so.name === 'string' ? so.name.slice(0, 20) : '';
+  } else delete s.social;
   const d = defaultState();
   const hadTools = !!s.tools, hadVeg = !!s.vegInit;
   const grid0 = s.grid; // taille des champs de cette sauvegarde (absente : avant les champs 9×9)
@@ -2707,9 +2788,23 @@ function migrate(s) {
   s.placing = null;
   return s;
 }
+// En visite chez un ami (?visite=1), on charge SA ferme (reçue en ligne) et on ne sauvegarde plus rien du tout :
+// aucune ferme de cet appareil ne peut être écrasée (garde-fou jusque dans localStorage).
+const VISIT = (() => {
+  try {
+    if (!/[?&]visite=1/.test(location.search)) return null;
+    const v = JSON.parse(sessionStorage.getItem('fermeVisite'));
+    return v && typeof v.uid === 'string' && typeof v.save === 'string' ? v : null;
+  } catch (e) { return null; }
+})();
+if (VISIT) {
+  const set0 = Storage.prototype.setItem, rm0 = Storage.prototype.removeItem;
+  Storage.prototype.setItem = function (k, v) { if (this === localStorage && /^maFerme/.test(k)) return; return set0.call(this, k, v); };
+  Storage.prototype.removeItem = function (k) { if (this === localStorage && /^maFerme/.test(k)) return; return rm0.call(this, k); };
+}
 let S = null;
-try { S = JSON.parse(localStorage.getItem(KEY)); } catch (e) { S = null; }
-S = S && S.v === 2 ? migrate(S) : defaultState();
+if (VISIT) { try { const r = JSON.parse(VISIT.save); S = r && r.v === 2 ? migrate(r) : null; } catch (e) { S = null; } }
+if (!S) { try { S = JSON.parse(localStorage.getItem(KEY)); } catch (e) { S = null; } S = S && S.v === 2 ? migrate(S) : defaultState(); }
 const BOOT_SAVED_AT = S.savedAt || 0; // heure de la dernière sauvegarde de cet appareil avant ce lancement
 
 // =================================================================
@@ -3070,7 +3165,8 @@ function cloudListen() {
   }, e => syncShow('err', 'Synchro interrompue : ' + errText(e) + '. Recharge la page pour la relancer.'));
   setTimeout(() => cloudPush(), 3000); // première copie en ligne (ou mise à jour si cet appareil était en avance)
 }
-{
+if (VISIT) { cloud.reloading = true; visitBoot(); }
+else {
   // au démarrage, on attend (un peu) la partie en ligne pour reprendre la plus récente
   let veil = null;
   // on n'attend la partie en ligne que si le joueur a un compte (page Claude, ou appli déjà connectée à Google)
@@ -3085,9 +3181,10 @@ function cloudListen() {
   if (waitOnline) useRemote(await withTimeout(conn, 12000));
   if (veil) veil.remove();
   // si la connexion a été lente, elle continue en arrière-plan : la synchro démarre dès qu'elle est prête
-  conn.then(() => cloudListen());
+  conn.then(() => { cloudListen(); setTimeout(netHome, 1500); });
 }
 async function cloudPush(force) {
+  if (VISIT) return false;
   if (force) for (let k = 0; k < 60 && cloud.busy; k++) await new Promise(r => setTimeout(r, 250)); // un envoi est en cours : on l'attend
   if (cloud.busy && force && Date.now() - (cloud.busySince || 0) > 15000) cloud.busy = false; // envoi resté bloqué (réseau coupé)
   if (!cloud.doc || cloud.busy || cloud.reloading || cloud.choosing) return false;
@@ -3421,6 +3518,7 @@ addEventListener('keydown', e => { if (e.key && e.key.toLowerCase() === 'f' && !
 
 let canSave = true;
 function save() {
+  if (VISIT) return; // chez un ami : rien n'est jamais sauvegardé
   if (cloud.reloading) return; // on recharge la partie de l'autre appareil : ne pas l'écraser
   S.savedAt = Date.now();
   try { localStorage.setItem(KEY, JSON.stringify(S)); }
@@ -4389,7 +4487,7 @@ const BUILD = {
       const st = grp(...[-0.25, 0.25].map(a => part(G.cyl, 0x555555, [a, -0.85, 0], [0.015, 1.7, 0.015])), part(G.box, x < 0 ? 0xd9443a : 0x3a7fd0, [0, -1.72, 0], [0.6, 0.06, 0.32]));
       st.position.set(x, 2.3, 0); g.add(st); seats.push(st);
     }
-    g.refs = { anim: () => seats.forEach((st, k) => { st.rotation.x = Math.sin(t * 2.2 + k * 1.7) * 0.45; }) };
+    g.refs = { seats, anim: () => seats.forEach((st, k) => { st.rotation.x = Math.sin(t * 2.2 + k * 1.7) * 0.45; }) };
     return g;
   },
   trampoline() {
@@ -4463,7 +4561,7 @@ const BUILD = {
       horses.push(h);
     }
     g.add(spin);
-    g.refs = { anim: dt => { spin.rotation.y -= dt * 0.7; horses.forEach((h, k) => { h.position.y = 1.0 + Math.sin(t * 3 + k * 1.3) * 0.2; }); } };
+    g.refs = { horses, anim: dt => { spin.rotation.y -= dt * 0.7; horses.forEach((h, k) => { h.position.y = 1.0 + Math.sin(t * 3 + k * 1.3) * 0.2; }); } };
     return g;
   },
   grandeRoue() {
@@ -4482,7 +4580,7 @@ const BUILD = {
       cab.position.set(Math.cos(a) * R, Math.sin(a) * R, 0); wheel.add(cab); cabs.push(cab);
     }
     g.add(wheel);
-    g.refs = { anim: dt => { wheel.rotation.z += dt * 0.22; cabs.forEach(c => { c.rotation.z = -wheel.rotation.z; }); } };
+    g.refs = { cabs, anim: dt => { wheel.rotation.z += dt * 0.22; cabs.forEach(c => { c.rotation.z = -wheel.rotation.z; }); } };
     return g;
   },
   montagnesRusses() {
@@ -4499,9 +4597,9 @@ const BUILD = {
       ...[[-0.15, 0.3], [0.15, 0.3], [-0.15, -0.3], [0.15, -0.3]].map(([x, z]) => part(G.sph, 0xf2c9a0, [x, 0.55, z], 0.12)));
     cart.rotation.order = 'YXZ'; g.add(cart);
     let u = 0;
-    g.refs = { anim: dt => {
+    g.refs = { cart, laps: 0, anim: dt => {
       const N = pts.length, i = Math.floor(u) % N, a = pts[i], b = pts[(i + 1) % N], fr = u - Math.floor(u);
-      u = (u + dt * (5 + (3.7 - a.y) * 1.6)) % N;
+      { const nu = u + dt * (5 + (3.7 - a.y) * 1.6); if (nu >= N) g.refs.laps++; u = nu % N; }
       cart.position.lerpVectors(a, b, fr); cart.position.y += 0.06;
       const dx = b.x - a.x, dy = b.y - a.y, dz = b.z - a.z;
       cart.rotation.set(-Math.atan2(dy, Math.hypot(dx, dz)), Math.atan2(dx, dz), 0);
@@ -6588,6 +6686,7 @@ function updateHouseUI() {
     : walking ? '⌨️ <b>Z Q S D</b> : marcher · <b>Maj</b> : courir · 🖱️ glisser : regarder · clic ou <b>E</b> : agir · <b>Échap</b> : vue du ciel'
     : '⌨️ <b>Z Q S D</b> ou flèches : marcher · 🖱️ glisser : regarder · clic : un meuble · 🚪 marche dans une porte : pièce suivante';
   $('aim').classList.toggle('hidden', !walking);
+  $('snowBtn').classList.toggle('hidden', !(walking && !balade.drive && !balade.ride && snowy()));
   $('qWalk').classList.toggle('on', walking);
   document.body.classList.toggle('walking', walking);
   $('viewBtn').querySelector('span').textContent = fps.view === 'fps' ? '🗺️' : '👀';
@@ -6700,7 +6799,7 @@ function handPick() {
   return null;
 }
 function updateHand(dt) {
-  const on = balade.on && mode === 'farm' && !balade.drive;
+  const on = balade.on && mode === 'farm' && !balade.drive && !balade.ride;
   HAND.visible = on;
   if (!on) return;
   if ((hand.pickT -= dt) <= 0) {
@@ -6835,6 +6934,7 @@ function stopWalk(quiet) {
   if (!balade.on) return;
   stopDrive(true);
   leaveBuilding(true);
+  balade.ride = null;
   balade.on = false;
   joy.x = joy.y = 0; keys.clear();
   // la vue du ciel revient au-dessus de l'endroit où l'on s'est promené, tournée dans le même sens
@@ -6847,6 +6947,7 @@ function stopWalk(quiet) {
 const toggleWalk = () => balade.on ? stopWalk() : startWalk();
 function walkMove(dt) {
   if (balade.drive) return driveMove(dt);
+  if (balade.ride) return; // assis dans un manège
   let f = 0, s = 0;
   if (keys.has('arrowup') || keys.has('z') || keys.has('w')) f += 1;
   if (keys.has('arrowdown') || keys.has('s')) f -= 1;
@@ -6869,6 +6970,7 @@ function walkMove(dt) {
 }
 function walkCamera() {
   if (balade.drive) return driveCamera();
+  if (balade.ride) return rideCamera();
   camera.position.set(balade.x, WALK_EYE + Math.sin(balade.bob) * 0.04, balade.z);
   camera.rotation.set(balade.pitch, balade.yaw, 0, 'YXZ');
   camFarm.target.set(balade.x, 0, balade.z); // l'ombre du soleil et le reste suivent le joueur
@@ -7191,6 +7293,349 @@ function coverPen(id) {
   addXp(5); changed();
 }
 
+
+// =================================================================
+// MANÈGES : en balade, touche un manège pour monter dedans (aussi chez un ami)
+// =================================================================
+const V3 = (x, y, z) => new THREE.Vector3(x, y, z);
+const RIDES = {
+  grandeRoue:       { dur: 29, seat: g => g.refs.cabs[0], off: [0, -0.64, 0] },
+  manege:           { dur: 18, seat: g => g.refs.horses[0], off: [0, 0.8, 0], follow: true },
+  montagnesRusses:  { laps: true, seat: g => g.refs.cart, off: [0, 0.85, 0.1], follow: true },
+  balancoire:       { dur: 12, seat: g => g.refs.seats[0], off: [0, -0.95, 0] },
+  toboggan:         { dur: 3.4, path: k => k < 0.3 ? [0, 3.1, -1.6] : (s => [0, 3.1 + (1.15 - 3.1) * s, -1.35 + (2.7 + 1.35) * s])(((k - 0.3) / 0.7) ** 1.6), face: true },
+  trampoline:       { dur: 8, path: (k, r) => [0, 2.2 + Math.abs(Math.sin(r.t * 3.2)) * 1.8, 0] },
+  chateauGonflable: { dur: 8, path: (k, r) => [0, 2.2 + Math.abs(Math.sin(r.t * 4)) * 1.1, 0] },
+};
+function startRide(o) {
+  const g = objMeshes.get(o.id), R = RIDES[o.type];
+  if (!g || !R || mode !== 'farm') return;
+  if (buildMode) toggleBuild();
+  if (!balade.on) { const [x, z] = local2world(o, 0, OBJ[o.type].size[1] / 2 + 1.5); startWalk({ x, z, yaw: o.rot * Math.PI / 2 }); }
+  if (!balade.on) return;
+  stopDrive(true); leaveBuilding(true);
+  balade.ride = { o, g, R, t: 0, laps: (g.refs && g.refs.laps) || 0, yaw0: balade.yaw };
+  if (R.follow) { balade.yaw = Math.PI; balade.pitch = -0.1; }
+  else if (R.face) { balade.yaw = o.rot * Math.PI / 2 + Math.PI; balade.pitch = -0.25; }
+  keys.clear(); joy.x = joy.y = 0;
+  updateHouseUI();
+  toast(`${OBJ[o.type].emoji} C'est parti ! Glisse pour regarder autour. Touche l'écran (ou Échap) pour descendre.`);
+}
+function endRide(quiet) {
+  const r = balade.ride;
+  if (!r) return;
+  balade.ride = null;
+  const o = r.o, [x, z] = walkSpot(...local2world(o, 0, OBJ[o.type].size[1] / 2 + 1.2));
+  Object.assign(balade, { x, z, yaw: o.rot * Math.PI / 2 + Math.PI, pitch: -0.12 });
+  updateHouseUI();
+  if (!quiet) toast('🎉 Quel tour ! On remonte quand tu veux.');
+}
+function ridePos(r) {
+  const R = r.R;
+  if (R.path) return r.g.localToWorld(V3(...R.path(Math.min(1, r.t / R.dur), r)));
+  return R.seat(r.g).localToWorld(V3(...R.off));
+}
+function updateRide(dt) {
+  const r = balade.ride;
+  if (!r) return;
+  if (!objById(r.o.id) || objMeshes.get(r.o.id) !== r.g) return endRide(true);
+  r.t += dt;
+  if (r.R.laps ? (r.g.refs.laps > r.laps || r.t > 60) : r.t > r.R.dur) endRide();
+}
+function rideCamera() {
+  const r = balade.ride, p = ridePos(r);
+  camera.position.copy(p);
+  if (r.R.follow) {
+    const q = r.R.seat(r.g).getWorldQuaternion(new THREE.Quaternion());
+    camera.quaternion.copy(q).multiply(new THREE.Quaternion().setFromEuler(new THREE.Euler(balade.pitch, balade.yaw, 0, 'YXZ')));
+  } else camera.rotation.set(balade.pitch, balade.yaw, 0, 'YXZ');
+  balade.x = p.x; balade.z = p.z;
+  camFarm.target.set(p.x, 0, p.z);
+}
+
+// =================================================================
+// BOULES DE NEIGE (en balade, quand il y a de la neige)
+// =================================================================
+const SNOW_GEO = new THREE.SphereGeometry(0.13, 10, 8), SNOW_MAT = new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 0.7 });
+const balls = [], snowRay = new THREE.Raycaster();
+let lastThrow = 0;
+function snowy() { try { return season() === 'hiver'; } catch (e) { return false; } }
+function throwSnow() {
+  if (mode !== 'farm') return;
+  if (!snowy()) return toast('❄️ Pas de neige en ce moment : les boules de neige, c\'est en hiver !');
+  if (!balade.on) { startWalk(); return; }
+  if (balade.drive) return;
+  if (Date.now() - lastThrow < 450) return;
+  lastThrow = Date.now();
+  const dir = new THREE.Vector3(); camera.getWorldDirection(dir);
+  dir.y += 0.15; dir.normalize().multiplyScalar(15);
+  const p = camera.position.clone().addScaledVector(dir, 0.03); p.y -= 0.2;
+  spawnBall(p, dir, net.uid || 'moi', true);
+  hand.swing = 1;
+  if (net.uid) { net.seq = (net.seq + 1) % 1e6; net.throw = [p.x, p.y, p.z, dir.x, dir.y, dir.z].map(v => Math.round(v * 100) / 100).concat(net.seq); net.force = true; }
+}
+function spawnBall(p, v, from, mine, name) {
+  const m = new THREE.Mesh(SNOW_GEO, SNOW_MAT); m.position.copy(p); m.castShadow = true;
+  scene.add(m); balls.push({ m, v: v.clone(), from, mine, name, life: 4 });
+}
+function updateBalls(dt) {
+  for (let i = balls.length - 1; i >= 0; i--) {
+    const b = balls[i], P = b.m.position, prev = P.clone();
+    b.v.y -= 9.8 * dt; P.addScaledVector(b.v, dt); b.life -= dt;
+    let hit = P.y < 0.08 || b.life < 0;
+    // un autre joueur
+    if (!hit) for (const [uid, a] of net.others) {
+      if (uid === b.from || !a.group.visible) continue;
+      const q = a.group.position;
+      if (Math.hypot(P.x - q.x, P.z - q.z) < 0.45 && P.y > q.y && P.y < q.y + 2) { hit = true; a.hit = 0.6; if (b.mine) { floatText(q.clone(), `❄️ ${a.n} touché !`); } break; }
+    }
+    // moi
+    if (!hit && !b.mine && balade.on) {
+      const c = camera.position;
+      if (Math.hypot(P.x - c.x, P.z - c.z) < 0.5 && P.y < c.y + 0.3 && P.y > c.y - 1.8) { hit = true; snowSplat(b.name); }
+    }
+    // le décor, les animaux, les bâtiments
+    if (!hit) {
+      const d = P.clone().sub(prev), len = d.length();
+      if (len > 0) {
+        snowRay.set(prev, d.normalize()); snowRay.far = len; snowRay.camera = camera;
+        for (const h of snowRay.intersectObjects(farmClick, true)) {
+          let o = h.object, vis = true;
+          for (let q = o; q; q = q.parent) if (!q.visible) { vis = false; break; }
+          if (!vis) continue;
+          while (o && !o.userData.kind) o = o.parent;
+          if (o && o.userData.kind === 'zone') continue; // le sol de l'enclos, la mare : on passe
+          hit = true; P.copy(h.point);
+          if (o && (o.userData.kind === 'animal' || o.userData.kind === 'critter')) { bump(o, 1.6); if (b.mine) floatText(h.point.clone(), '❄️ Pouf !'); }
+          break;
+        }
+      }
+    }
+    if (hit) {
+      fxBurst(P.x, Math.max(0.1, P.y), P.z, { n: 12, color: 0xffffff, size: 0.09, up: 1.6, spread: 1.2, life: 0.7, grav: 6 });
+      scene.remove(b.m); balls.splice(i, 1);
+    }
+  }
+}
+function snowSplat(name) {
+  const d = $('splat'); d.classList.remove('on'); void d.offsetWidth; d.classList.add('on');
+  toast(name ? `❄️ ${name} t'a eu avec une boule de neige !` : '❄️ Touché !');
+}
+
+// =================================================================
+// AMIS ET VISITES (appli Google : https://ma-ferme-8b3d1.web.app)
+// Chaque joueur a un code ami. Sa ferme est partagée (en lecture seule) dans farms/<id> ;
+// les joueurs présents sur une ferme écrivent leur position dans rooms/<ferme>/p/<id> :
+// on les voit marcher, monter dans les manèges et lancer des boules de neige.
+// En visite, rien de la ferme visitée n'est sauvegardé, et la ferme du visiteur n'est jamais touchée.
+// =================================================================
+const net = { uid: null, room: null, unsub: null, others: new Map(), last: 0, lastKey: '', seq: 0, throw: null, force: false, pubAt: 0, idle: null, seen: new Set() };
+const CODE_CH = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
+const AV_COLORS = [0xe53935, 0x3a8fd0, 0x4caf50, 0xf2c230, 0x8e44ad, 0xf08a1a, 0x16a3a0, 0xe85a9a];
+function soc() {
+  if (!S.social || typeof S.social !== 'object') S.social = {};
+  const s = S.social;
+  if (!Array.isArray(s.friends)) s.friends = [];
+  if (typeof s.name !== 'string') s.name = '';
+  return s;
+}
+const cleanName = v => String(v || '').replace(/[<>"'&]/g, '').replace(/\s+/g, ' ').trim().slice(0, 20);
+const myName = () => soc().name || (soc().code ? 'Ferme ' + soc().code : 'Fermier');
+const colorOf = uid => { let h = 0; for (const c of String(uid)) h = (h * 31 + c.charCodeAt(0)) | 0; return AV_COLORS[Math.abs(h) % AV_COLORS.length]; };
+const netReady = () => !!(fb && net.uid);
+// code ami : 6 lettres, réservé une fois pour toutes dans codes/<CODE>
+async function ensureCode() {
+  const s = soc();
+  if (s.code || !netReady() || VISIT) return s.code || null;
+  for (let k = 0; k < 5; k++) {
+    let c = ''; for (let i = 0; i < 6; i++) c += CODE_CH[Math.floor(Math.random() * CODE_CH.length)];
+    try { await fb.fs.setDoc(fb.fs.doc(fb.db, 'codes', c), { uid: net.uid }); s.code = c; save(); return c; }
+    catch (e) { /* déjà pris : on en tire un autre */ }
+  }
+  return null;
+}
+// la ferme partagée (ce que voient les amis en visite), envoyée au plus toutes les 2 minutes
+async function publishFarm(force) {
+  if (VISIT || !netReady() || !soc().code) return;
+  if (!force && Date.now() - net.pubAt < 120000) return;
+  net.pubAt = Date.now();
+  try { await fb.fs.setDoc(fb.fs.doc(fb.db, 'farms', net.uid), { name: myName(), code: soc().code, level: S.level | 0, save: JSON.stringify(S), at: Date.now() }); }
+  catch (e) { net.pubAt = Date.now() - 60000; }
+}
+async function addFriend(code) {
+  code = String(code || '').toUpperCase().replace(/[^A-Z0-9]/g, '');
+  if (code.length !== 6) return toast('Un code ami a 6 lettres ou chiffres.');
+  if (code === soc().code) return toast('😄 C\'est ton propre code !');
+  if (soc().friends.some(f => f.code === code)) return toast('Cet ami est déjà dans ta liste.');
+  try {
+    const c = await withTimeout(fb.fs.getDoc(fb.fs.doc(fb.db, 'codes', code)), 10000);
+    if (!c || !c.exists()) return toast('🤔 Aucun joueur avec ce code. Vérifie les lettres.');
+    const uid = c.data().uid;
+    const f = await withTimeout(fb.fs.getDoc(fb.fs.doc(fb.db, 'farms', uid)), 10000);
+    const d = f && f.exists() ? f.data() : null;
+    soc().friends.push({ uid, code, name: cleanName(d && d.name) || 'Ferme ' + code });
+    if (soc().friends.length > 30) soc().friends.shift();
+    save(); toast(`👥 ${soc().friends.at(-1).name} est ton ami ! Tu peux visiter sa ferme.`);
+    openFriends();
+  } catch (e) { toast('📶 Impossible de vérifier le code : ' + errText(e)); }
+}
+async function visitFriend(fr) {
+  if (!netReady()) return;
+  toast(`🚜 En route pour la ferme de ${fr.name}…`);
+  try {
+    const f = await withTimeout(fb.fs.getDoc(fb.fs.doc(fb.db, 'farms', fr.uid)), 12000);
+    if (!f) return toast('📶 Le serveur ne répond pas. Réessaie.');
+    if (!f.exists() || typeof f.data().save !== 'string') return toast(`🔒 ${fr.name} n'a pas encore partagé sa ferme : il doit ouvrir 👥 Amis une fois.`);
+    const d = f.data();
+    if (!VISIT) save(); // ta ferme est bien rangée avant de partir
+    try { sessionStorage.setItem('fermeVisite', JSON.stringify({ uid: fr.uid, name: cleanName(d.name) || fr.name, save: d.save })); }
+    catch (e) { return toast('Pas assez de place sur cet appareil pour la visite.'); }
+    await netLeave();
+    location.href = location.pathname + '?visite=1';
+  } catch (e) { toast('📶 Visite impossible : ' + errText(e)); }
+}
+async function goHome() {
+  toast('🏠 Retour chez toi…');
+  await netLeave();
+  try { sessionStorage.removeItem('fermeVisite'); } catch (e) { /* rien */ }
+  location.href = location.pathname;
+}
+function openFriends() {
+  if (IN_FRAME) return openModal('👥 Amis', `<p>Les visites chez les amis marchent dans l'appli : <b>ma-ferme-8b3d1.web.app</b>, connecté avec Google.</p>`);
+  if (VISIT) return openModal('👥 En visite', `<p>Tu es chez <b>${escTxt(VISIT.name)}</b>. Promène-toi 🚶, monte dans les manèges 🎡 et lance des boules de neige ❄️ !</p>
+    <p style="font-size:13px">Rien de ce que tu fais ici n'est gardé : la ferme de ton ami ne change pas, et la tienne t'attend.</p>
+    <div class="btnrow"><button class="btn" data-home="1">🏠 Rentrer chez moi</button></div>`, d => { if (d.home) goHome(); });
+  if (!netReady()) return openModal('👥 Amis', `<p>Pour avoir des amis et visiter leurs fermes, connecte-toi avec Google : ⚙️ Menu → ☁️ Ma partie.</p>`);
+  const s = soc();
+  if (!s.code) { openModal('👥 Amis', '<p>⏳ Création de ton code ami…</p>'); ensureCode().then(c => { if (c) { publishFarm(true); openFriends(); } else toast('📶 Impossible de créer ton code ami. Réessaie plus tard.'); }); return; }
+  publishFarm();
+  const here = [...net.others.values()].filter(a => Date.now() - a.t < 120000).map(a => escTxt(a.n));
+  const rows = s.friends.map((f, i) => `<div class="row"><div class="ico">🧑‍🌾</div><div class="info"><div class="name">${escTxt(f.name)}</div><div class="sub">Code ${f.code}</div></div>
+    <div class="btns"><button class="btn" data-visit="${i}">🚜 Visiter</button><button class="btn grey" data-del="${i}">✖</button></div></div>`).join('');
+  const h = `<div class="row guideMe"><div class="ico">🎫</div><div class="info"><div class="name">Ton code ami : <b data-notr style="font-size:20px;letter-spacing:2px">${s.code}</b></div>
+      <div class="sub">Donne ce code à tes amis : ils pourront visiter ta ferme.</div></div><button class="btn blue" data-copy="1">📋 Copier</button></div>
+    <h3>🏷️ Nom de ta ferme</h3>
+    <div class="btnrow"><input id="frName" maxlength="20" value="${escTxt(myName())}" style="flex:1;font:inherit;padding:8px;border-radius:10px;border:2px solid #d8c9a8"><button class="btn" data-name="1">✔️</button></div>
+    <h3>➕ Ajouter un ami</h3>
+    <div class="btnrow"><input id="frCode" maxlength="6" placeholder="CODE" style="flex:1;font:inherit;padding:8px;border-radius:10px;border:2px solid #d8c9a8;text-transform:uppercase;letter-spacing:2px"><button class="btn" data-add="1">Ajouter</button></div>
+    <h3>👥 Mes amis (${s.friends.length})</h3>${rows || '<p style="font-size:13px">Pas encore d\'amis : ajoute le code d\'un ami.</p>'}
+    ${here.length ? `<p>👋 En ce moment sur ta ferme : <b>${here.join(', ')}</b></p>` : ''}
+    <p style="font-size:13px">Les visiteurs peuvent se promener, monter dans tes manèges et lancer des boules de neige, mais ne peuvent rien prendre ni casser.</p>`;
+  openModal('👥 Amis', h, d => {
+    if (d.copy) { navigator.clipboard?.writeText(s.code).then(() => toast('📋 Code copié !'), () => toast('Ton code : ' + s.code)); return; }
+    if (d.name) { const v = cleanName($('frName').value); if (v) { s.name = v; save(); publishFarm(true); toast('🏷️ Nom enregistré !'); } return; }
+    if (d.add) return addFriend($('frCode').value);
+    if (d.visit) { const f = s.friends[+d.visit]; if (f) visitFriend(f); return; }
+    if (d.del) { s.friends.splice(+d.del, 1); save(); openFriends(); }
+  });
+}
+// ---------- les autres joueurs présents sur la ferme ----------
+function nameSprite(txt) {
+  const c = document.createElement('canvas'); c.width = 256; c.height = 64;
+  const g = c.getContext('2d'); g.font = '700 30px sans-serif';
+  const w = Math.min(250, g.measureText(txt).width + 26);
+  g.fillStyle = 'rgba(40,28,16,0.72)'; g.beginPath(); g.roundRect ? g.roundRect((256 - w) / 2, 8, w, 48, 18) : g.rect((256 - w) / 2, 8, w, 48); g.fill();
+  g.fillStyle = '#fff'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText(txt, 128, 33);
+  const sp = new THREE.Sprite(new THREE.SpriteMaterial({ map: new THREE.CanvasTexture(c), depthTest: false, toneMapped: false }));
+  sp.scale.set(2, 0.5, 1); sp.renderOrder = 5;
+  return sp;
+}
+function netAvatar(uid, d) {
+  let a = net.others.get(uid);
+  if (!a) {
+    const col = colorOf(uid), w = makeWorker({ shirt: col, pants: 0x3a4a6a, hat: 'cap' });
+    const label = nameSprite(cleanName(d.n) || 'Ami'); label.position.y = 2.35; w.group.add(label);
+    w.group.position.set(+d.x || 0, 0, +d.z || 0); scene.add(w.group);
+    a = { ...w, label, n: cleanName(d.n) || 'Ami', hit: 0, step: 0, s: Array.isArray(d.s) ? d.s[6] : null };
+    net.others.set(uid, a);
+    if (Date.now() - (+d.t || 0) < 60000 && !net.seen.has(uid)) { net.seen.add(uid); toast(VISIT ? `👋 ${a.n} est là aussi !` : `👋 ${a.n} te rend visite !`); }
+  }
+  Object.assign(a, { tx: +d.x || 0, tz: +d.z || 0, th: +d.h || 0, ty: +d.y || 0, t: +d.t || 0, w: !!d.w });
+  if (cleanName(d.n) && cleanName(d.n) !== a.n) { a.n = cleanName(d.n); a.group.remove(a.label); a.label = nameSprite(a.n); a.label.position.y = 2.35; a.group.add(a.label); }
+  // une boule de neige lancée : on la rejoue ici
+  if (Array.isArray(d.s) && d.s.length === 7 && d.s[6] !== a.s) {
+    a.s = d.s[6];
+    if (Date.now() - a.t < 4000) spawnBall(V3(d.s[0], d.s[1], d.s[2]), V3(d.s[3], d.s[4], d.s[5]), uid, false, a.n);
+  }
+}
+function netDrop(uid) { const a = net.others.get(uid); if (a) { scene.remove(a.group); net.others.delete(uid); } }
+function netStart() {
+  const host = VISIT ? VISIT.uid : net.uid;
+  if (!fb || !net.uid || !host || net.room === host) return;
+  net.room = host;
+  try {
+    net.unsub = fb.fs.onSnapshot(fb.fs.collection(fb.db, 'rooms', host, 'p'), snap => {
+      snap.docChanges().forEach(ch => {
+        if (ch.doc.id === net.uid) return;
+        if (ch.type === 'removed') return netDrop(ch.doc.id);
+        const d = ch.doc.data();
+        if (Date.now() - (+d.t || 0) > 120000) return netDrop(ch.doc.id);
+        netAvatar(ch.doc.id, d);
+      });
+    }, () => {});
+  } catch (e) { net.room = null; }
+}
+async function netLeave() {
+  if (!netReady() || !net.room) return;
+  try { if (net.unsub) net.unsub(); } catch (e) { /* rien */ }
+  try { await withTimeout(fb.fs.deleteDoc(fb.fs.doc(fb.db, 'rooms', net.room, 'p', net.uid)), 3000); } catch (e) { /* rien */ }
+  net.room = null;
+}
+function presencePos() {
+  if (balade.on && mode === 'farm') { net.idle = { x: camera.position.x, z: camera.position.z }; return { x: camera.position.x, z: camera.position.z, h: camera.position.y, y: balade.ride && balade.ride.R.follow ? 0 : balade.yaw, w: 1 }; }
+  if (!net.idle) { const h = objOf('house'); const [x, z] = h ? local2world(h, 0, 4.5) : [0, 6]; net.idle = { x, z }; }
+  return { ...net.idle, h: WALK_EYE, y: 0, w: 0 };
+}
+function netTick(dt) {
+  // les autres : ils glissent vers leur dernière position, les jambes bougent quand ils marchent
+  const now = Date.now();
+  for (const [uid, a] of net.others) {
+    if (now - a.t > 120000) { netDrop(uid); continue; }
+    const g = a.group, dx = a.tx - g.position.x, dz = a.tz - g.position.z, dist = Math.hypot(dx, dz);
+    const k = Math.min(1, dt * 4);
+    g.position.x += dx * k; g.position.z += dz * k;
+    g.position.y += (Math.max(0, a.th - WALK_EYE) - g.position.y) * k;
+    let dy = a.ty - g.rotation.y; dy = Math.atan2(Math.sin(dy), Math.cos(dy)); g.rotation.y += dy * k;
+    a.step += dist > 0.05 ? dt * 9 : 0;
+    a.legL.rotation.x = Math.sin(a.step) * 0.5; a.legR.rotation.x = -Math.sin(a.step) * 0.5;
+    if (a.hit > 0) { a.hit -= dt; g.scale.setScalar(1 + Math.sin(a.hit * 20) * 0.08); } else g.scale.setScalar(1);
+  }
+  updateBalls(dt);
+  updateRide(dt);
+  if (!netReady() || !net.room) return;
+  // on ne dit où on est que si quelqu'un peut nous voir (en visite, ou un ami est sur notre ferme)
+  const anyone = [...net.others.values()].some(a => now - a.t < 120000);
+  if (!VISIT && !anyone && !net.throw) return;
+  const p = presencePos(), key = [p.x, p.z, p.h, p.y].map(v => v.toFixed(1)).join();
+  if (!(net.force || (key !== net.lastKey && now - net.last > 1000) || now - net.last > 20000)) return;
+  net.force = false; net.last = now; net.lastKey = key;
+  const doc = { n: myName(), x: +p.x.toFixed(2), z: +p.z.toFixed(2), h: +p.h.toFixed(2), y: +p.y.toFixed(2), w: p.w, t: now };
+  if (net.throw) { doc.s = net.throw; net.throw = null; }
+  fb.fs.setDoc(fb.fs.doc(fb.db, 'rooms', net.room, 'p', net.uid), doc).catch(() => {});
+}
+// visite : on se connecte seulement pour être vu (aucune sauvegarde, ni ici ni en ligne)
+async function visitBoot() {
+  document.body.classList.add('visit');
+  $('visitName').textContent = VISIT.name;
+  const f = await withTimeout(fbLoad(), 12000);
+  if (!f) return toast('📶 Pas de réseau : tu visites quand même, mais les autres ne te voient pas.');
+  const user = await new Promise(r => { const off = f.au.onAuthStateChanged(f.auth, u => { off(); r(u); }); });
+  if (!user) return;
+  net.uid = user.uid; netStart();
+  setTimeout(() => toast(`🏡 Bienvenue chez ${VISIT.name} ! Promène-toi 🚶, monte dans les manèges 🎡, lance des boules de neige ❄️.`), 800);
+}
+// la ferme visitée : on regarde, on se promène, on monte dans les manèges… mais on ne touche à rien
+function visitTap(o) {
+  const d = o && OBJ[o.type];
+  if (!d) return;
+  if (RIDES[o.type]) return startRide(o);
+  if (o.type === 'house') return enterHouse();
+  if (WALK_IN.includes(o.type) && balade.on) return toast(`${d.emoji} ${d.name} de ${VISIT.name} : entre en marchant dans la porte !`);
+  toast(`${d.emoji} ${d.name} de ${VISIT.name}`);
+}
+
+// à la maison, connecté : on partage sa ferme et on voit qui vient la visiter
+function netHome() { try { if (!VISIT && fb && cloud.uid) { net.uid = cloud.uid; netStart(); if (soc().code) publishFarm(true); } } catch (e) { /* rien */ } }
 // qui regarde quand on glisse le doigt : le joueur dans la maison, ou en balade
 const lookObj = () => balade.on && mode === 'farm' ? balade : mode === 'house' && fps.view === 'fps' ? fps : null;
 
@@ -7421,6 +7866,7 @@ $('buildBtn').onclick = toggleBuild;
 const ACTIONS = {
   seeds: () => openSeeds(null), barn: openBarn, market: () => openMarket(), orders: openOrders, garage: openGarage, shop: () => openShop(),
   quests: openQuests, furn: openFurnShop, colors: openColors, exit: exitHouse, rooms: () => openRooms(),
+  friends: () => openFriends(), snow: () => throwSnow(), home: () => goHome(),
   event: () => openEvent(), cal: () => openCalendar(),
   qHarvest: () => quickHarvest(), qApples: () => tripApples(), isles: openIsles, walk: toggleWalk,
   edAdd, edMove, edRot, edDel, edDone, view: toggleHouseView,
@@ -8588,6 +9034,7 @@ function commitZone() {
 function objTap(o) {
   if (!o) return;
   if (buildMode) return select({ obj: o.id });
+  if (VISIT) return visitTap(o);
   bump(objMeshes.get(o.id), 0.7); // le bâtiment touché sursaute un peu
   switch (o.type) {
     case 'house': return enterHouse();
@@ -8603,6 +9050,7 @@ function objTap(o) {
   }
   if (PROD_TYPES.includes(o.type)) return openProd(o.type);
   if (OBJ[o.type].natural) return gather(o);
+  if (RIDES[o.type]) return startRide(o);
   if (OBJ[o.type].fun) return toast(`${OBJ[o.type].emoji} ${OBJ[o.type].name} : les visiteurs paient ${OBJ[o.type].fun} 🪙 par minute !`);
   return toast(`${OBJ[o.type].emoji} ${OBJ[o.type].name} — appuie sur 🏗️ pour le déplacer ou le couper.`);
 }
@@ -9202,8 +9650,9 @@ addEventListener('keydown', e => {
   const k = e.key.toLowerCase();
   if (moving && k === 'r') { rotateGhost(); return; }
   if (buildMode && !moving && k === 'r' && selObj()) { edRot(); return; }
-  if (k === 'escape') { if (moving) { cancelMove(); changed(); } else if (buildMode) { edDone(); } else if (balade.drive) stopDrive(); else if (balade.on) stopWalk(); return; }
+  if (k === 'escape') { if (moving) { cancelMove(); changed(); } else if (buildMode) { edDone(); } else if (balade.ride) endRide(); else if (balade.drive) stopDrive(); else if (balade.on) stopWalk(); return; }
   if (k === 'f' && balade.drive) { stopDrive(); return; }
+  if (balade.on && mode === 'farm' && k === 'b') { throwSnow(); return; }
   if (balade.on && mode === 'farm' && (k === 'e' || k === ' ')) { e.preventDefault(); safe('tap', () => tap(innerWidth / 2, innerHeight / 2)); return; }
   keys.add(k);
 });
@@ -9222,6 +9671,7 @@ function keyboardCam(dt) {
 }
 
 function tap(x, y) {
+  if (balade.ride) return endRide();
   if (balade.on) hand.swing = 1;
   setRay(x, y);
   if (mode === 'house') {
@@ -9236,6 +9686,7 @@ function tap(x, y) {
       if (o) return goRoom(o.userData.to, OPP[o.userData.side]);
       break;
     }
+    if (VISIT) return; // chez un ami : on regarde ses meubles, on n'y touche pas
     for (const h of ray.intersectObjects(furnGroup.children, true)) {
       let o = h.object;
       while (o && o.userData.kind !== 'furn') o = o.parent;
@@ -9270,6 +9721,15 @@ function tap(x, y) {
   if (!buildMode && isTree(hits[0])) {
     const small = hits.find(o => o.userData.kind === 'critter' || o.userData.kind === 'evItem' || (o.userData.kind === 'obj' && (OBJ[objById(o.userData.id)?.type]?.natural || ['ruche', 'hamster'].includes(objById(o.userData.id)?.type))));
     if (small) { hits.splice(hits.indexOf(small), 1); hits.unshift(small); }
+  }
+  if (VISIT) { // chez un ami : bâtiments et manèges seulement
+    for (const o of hits) {
+      const u = o.userData;
+      if (u.kind === 'obj') return objTap(objById(u.id));
+      if (u.kind === 'zone') continue;
+      return toast('👀 En visite : promène-toi, monte dans les manèges et lance des boules de neige !');
+    }
+    return;
   }
   for (const o of hits) {
     const u = o.userData;
@@ -10140,6 +10600,7 @@ function frame(step) {
   safe('ev', () => updateEv(dt));
   safe('season', () => updateSeasonFx(dt));
   if (inside.o) safe('inside', () => updateInside(dt));
+  safe('net', () => netTick(dt));
   safe('birds', () => updateBirds(dt));
   safe('fish', () => updateFish(dt));
   fires.forEach((f, k) => { f.scale.set(0.2 + Math.sin(t * 13 + k) * 0.03, 0.4 + Math.sin(t * 9 + k) * 0.08, 0.2); });
@@ -10510,6 +10971,7 @@ applySeasonLook();
 $('dayW').onclick = () => safe('cal', openCalendar);
 function tick() {
   mainPenRoof.visible = !!S.penRoof;
+  if (!VISIT && net.uid) publishFarm();
   safe('ev', evTick);
   safe('look', applySeasonLook);
   safe('eat', animalsEat);
@@ -10527,7 +10989,7 @@ setInterval(tick, 1000);
 tick();
 
 // pour déboguer dans la console
-window.ferme = { goRoom, openRooms, enterBuilding, leaveBuilding, inside, coverPen, collectGreens, roomData, openAdvent, openAdventDay, calPending, applesReady, setDate: d => { dateShift = d || null; lookN = -1; applySeasonLook(); evTick(); }, openCalendar, openEvent, spawnEv, evCollect, buyVehicle, rideMoto, frame, startDrive, stopDrive, handPick, hand, cleanSave, migrate, stashFarm, stashOf, switchFarmTo, askNewAccount, addXp, chapterDone, fps, balade, startWalk, stopWalk, walkable, room, zoneFits, edRot, edMove, edDel, startZoneMove, getMoving: () => moving, select: s => select(s),
+window.ferme = { startRide, endRide, throwSnow, openFriends, netAvatar, net, visit: () => VISIT, goRoom, openRooms, enterBuilding, leaveBuilding, inside, coverPen, collectGreens, roomData, openAdvent, openAdventDay, calPending, applesReady, setDate: d => { dateShift = d || null; lookN = -1; applySeasonLook(); evTick(); }, openCalendar, openEvent, spawnEv, evCollect, buyVehicle, rideMoto, frame, startDrive, stopDrive, handPick, hand, cleanSave, migrate, stashFarm, stashOf, switchFarmTo, askNewAccount, addXp, chapterDone, fps, balade, startWalk, stopWalk, walkable, room, zoneFits, edRot, edMove, edDel, startZoneMove, getMoving: () => moving, select: s => select(s),
   get S() { return S; }, camFarm, isleViews, scene, vehObjs, objMeshes, animalObjs, findPath,
   enterHouse, exitHouse, tripTractor, openTractorPlan, tripFeed, tripHarvester, tripWater, openAtelier, animalTap,
   toggleBuild, objMenu, startMove, startNewPlacement, moveGhostTo, commitMove, cancelMove, gather, rotateObj,
@@ -10544,7 +11006,7 @@ window.ferme = { goRoom, openRooms, enterBuilding, leaveBuilding, inside, coverP
 
 // Lien d'invitation (💌 Partager) : la personne invitée commence une ferme neuve, sans compte.
 // Si ce téléphone a déjà une ferme (celle de celui qui a envoyé le lien), on demande au lieu de mélanger.
-if (/[?&]invite=1/.test(location.search) && !IN_FRAME) {
+if (!VISIT && /[?&]invite=1/.test(location.search) && !IN_FRAME) {
   try { history.replaceState(null, '', location.pathname); } catch (e) { /* rien */ }
   if (isNewFarm() && !flag('fermeSignedIn')) flag('fermeNewOk', true);
   else setTimeout(() => openModal('🎁 Lien d\'invitation', `<p>Ce lien sert à inviter quelqu'un à jouer sur <b>son propre téléphone</b> : là-bas, il commence une ferme toute neuve, sans compte.</p>
@@ -10556,7 +11018,7 @@ if (/[?&]invite=1/.test(location.search) && !IN_FRAME) {
 }
 // Appli : ferme toute neuve et pas connecté à Google → on propose d'abord de récupérer sa ferme
 // (si le téléphone a perdu sa copie, le drapeau « fermeNewOk » a disparu avec elle : la question revient)
-if (!IN_FRAME && !flag('fermeSignedIn') && !flag('fermeJustLogin') && !flag('fermeNewOk') && isNewFarm()) {
+if (!VISIT && !IN_FRAME && !flag('fermeSignedIn') && !flag('fermeJustLogin') && !flag('fermeNewOk') && isNewFarm()) {
   setTimeout(() => openModal('👋 Tu as déjà une ferme ?',
     `<p>Si tu as déjà joué avec ton compte Google (sur cet appareil ou un autre), connecte-toi : ta ferme revient tout de suite.</p>
      <div class="btnrow" style="flex-direction:column"><button class="btn" data-login="1">🔐 Se connecter avec Google</button>
@@ -10564,7 +11026,7 @@ if (!IN_FRAME && !flag('fermeSignedIn') && !flag('fermeJustLogin') && !flag('fer
     if (d.login) { googleLogin(); return; }
     if (d.fresh) { flag('fermeNewOk', true); closeModal(); showTutorial(); }
   }), 500);
-} else showTutorial();
+} else if (!VISIT) showTutorial();
 function showTutorial() {
   if (S.tut) return;
   S.tut = true; save();
