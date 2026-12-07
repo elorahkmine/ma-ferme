@@ -464,6 +464,14 @@
   #cbBar img.cbIc { width: 28px; height: 28px; }
   .cbSlot[data-name]:hover::after, #cbBar button[data-name]:hover::after { content: attr(data-name); position: absolute; left: 50%; bottom: calc(100% + 6px); transform: translateX(-50%); background: #111e; color: #fff; padding: 4px 8px; border-radius: 7px; font: 700 12px system-ui; white-space: nowrap; z-index: 20; pointer-events: none; border: 1px solid #ffe36f88; }
   #cbBar button { position: relative; }
+  .p3 { display: flex; gap: 12px; padding: 8px; flex-wrap: wrap; color: #eee; } .p3L { flex: 1 1 250px; } .p3R { flex: 0 0 260px; display: flex; flex-direction: column; gap: 6px; }
+  .p3Lay { display: flex; align-items: center; justify-content: center; gap: 10px; margin-bottom: 6px; } .p3Lay button, .p3Btns button { background: #2a3a4a; color: #fff; border: 1px solid #4a6a8a; border-radius: 8px; padding: 4px 10px; cursor: pointer; }
+  #p3Grid { display: grid; grid-template-columns: repeat(8, 1fr); gap: 2px; background: #111a22; padding: 4px; border-radius: 8px; touch-action: none; aspect-ratio: 1; max-width: 280px; margin: auto; }
+  #p3Grid i { background-color: #26323e; border-radius: 3px; cursor: crosshair; }
+  .p3Pal { display: flex; flex-wrap: wrap; gap: 4px; justify-content: center; margin: 8px 0; } .p3Pal button { width: 26px; height: 26px; border-radius: 6px; border: 2px solid #0006; cursor: pointer; font-size: 13px; padding: 0; }
+  .p3Pal button.on { border-color: #ffe36f; transform: scale(1.15); } .p3Btns { display: flex; flex-wrap: wrap; gap: 4px; justify-content: center; } .p3Btns button { font-size: 11px; }
+  #p3C { background: radial-gradient(#3a4a5a, #141c24); border-radius: 10px; width: 260px; height: 230px; } #p3N { padding: 6px; border-radius: 8px; border: 1px solid #4a6a8a; background: #1a2530; color: #fff; }
+  .p3Go { background: linear-gradient(#4ad08a, #2a9a5a); color: #fff; border: 0; border-radius: 10px; padding: 9px; font-weight: 800; cursor: pointer; } .p3Go:disabled { opacity: .6; } #p3Job { font-size: 12px; text-align: center; opacity: .85; }
   .achPop { position: fixed; left: 50%; top: 70px; transform: translateX(-50%); z-index: 60; display: flex; gap: 10px; align-items: center; background: linear-gradient(135deg, #fff6d8, #ffd77a); color: #4a2c00; border: 3px solid #fff; border-radius: 16px; padding: 8px 16px 8px 10px; box-shadow: 0 6px 20px #0005; animation: achIn .4s ease-out; cursor: pointer; transition: opacity .5s, transform .5s; }
   .achPop span { font-size: 34px; } .achPop small { display: block; font-size: 11px; opacity: .8; } .achPop b { font-size: 15px; }
   .achPop.out { opacity: 0; transform: translate(-50%, -20px); }
@@ -7005,7 +7013,7 @@ function furnModel(type) {
       const items = collShown().slice(my * 9, my * 9 + 9);
       [0.3, 0.88, 1.46].forEach((y, r) => {
         g.add(part(G.box, 0xeef8ff, [0, y, -0.05], [0.8, 0.02, 0.7]));
-        for (let k = 0; k < 3; k++) { const it = items[r * 3 + k]; if (!it) continue; const sp = makeSprite(it, 0.3); sp.position.set(-0.26 + k * 0.26, y + 0.19, -0.05); g.add(sp); }
+        for (let k = 0; k < 3; k++) { const it = items[r * 3 + k]; if (!it) continue; if (it.v) { const m = voxGroup(it.v, 0.034); m.position.set(-0.26 + k * 0.26, y + 0.012, -0.05); m.rotation.y = 0.5; g.add(m); continue; } const sp = makeSprite(it, 0.3); sp.position.set(-0.26 + k * 0.26, y + 0.19, -0.05); g.add(sp); }
       });
       g.add(new THREE.PointLight(0xfff2d0, 0.8, 1.6).translateY(1.9));
       break;
@@ -9257,7 +9265,7 @@ const COLL = [
 ].map(([id, e, n, r]) => ({ id, e, n, r }));
 const COLL_R = ['', 'Commun', 'Rare', 'Très rare', 'Légendaire'], COLL_W = [0, 50, 28, 14, 5];
 const collOf = () => (S.coll && typeof S.coll === 'object' ? S.coll : (S.coll = {}));
-const collShown = () => [...COLL.filter(c => collOf()[c.id]).map(c => c.e), ...((S.prints || []).map(p => p.e || '🖨️'))];
+const collShown = () => [...COLL.filter(c => collOf()[c.id]).map(c => c.e), ...((S.prints || []).map(p => p))];
 const collOnMap = [];
 function updateColl(dt) {
   if (mode !== 'farm' || VISIT) return;
@@ -9291,6 +9299,87 @@ function pickColl(g) {
   if (first && !allFurn().some(f => f.type === 'vitrine')) setTimeout(() => toast('🏆 Expose ta collection : achète une Vitrine en verre (maison → meubles) !'), 2500);
   changed();
 }
+// ---------- 🖨️ Fermo3D : modélise en petits cubes, puis imprime en 3D ----------
+const VX = 8, VOX_COL = [0, 0xe53935, 0xff9800, 0xf2c12e, 0x43a047, 0x1e88e5, 0x8e44ad, 0xf5f5f5, 0x3a3a3a, 0x8a5a30, 0xff8ab0];
+const voxGeo = new THREE.BoxGeometry(1, 1, 1), voxMats = {};
+function voxGroup(v, size, upTo = 99) {
+  const g = new THREE.Group(), o = (VX - 1) / 2;
+  for (let y = 0; y < VX && y < upTo; y++) for (let z = 0; z < VX; z++) for (let x = 0; x < VX; x++) {
+    const c = +v[(y * VX + z) * VX + x]; if (!c) continue;
+    const m = new THREE.Mesh(voxGeo, voxMats[c] || (voxMats[c] = new THREE.MeshStandardMaterial({ color: VOX_COL[c], roughness: 0.55 })));
+    m.scale.setScalar(size); m.position.set((x - o) * size, (y + 0.5) * size, (z - o) * size); g.add(m);
+  }
+  return g;
+}
+const PR = { v: '0'.repeat(VX * VX * VX).split(''), y: 0, col: 1, ren: null, sc: null, cam: null, mdl: null, dirty: true, ang: 0 };
+const PRINT_COST = n => 40 + n * 2, PRINT_T = n => Math.max(8, Math.round(n * 0.6));
+function printStart() {
+  const body = `<div class="p3"><div class="p3L"><div class="p3Lay"><button data-p3="dn">▼</button><b id="p3Y"></b><button data-p3="up">▲</button></div>
+    <div id="p3Grid"></div><div class="p3Pal">${VOX_COL.map((c, i) => `<button data-col="${i}" style="background:${i ? '#' + c.toString(16).padStart(6, '0') : '#fff'}">${i ? '' : '🧽'}</button>`).join('')}</div>
+    <div class="p3Btns"><button data-p3="fill">🪣 Remplir l'étage</button><button data-p3="copy">📋 Copier l'étage du dessous</button><button data-p3="clear">🗑️ Tout effacer</button></div></div>
+    <div class="p3R"><canvas id="p3C" width="260" height="230"></canvas><input id="p3N" maxlength="20" placeholder="Nom de ta création…"><button id="p3P" class="p3Go"></button><div id="p3Job"></div></div></div>`;
+  pcFloat('print', '🖨️ Fermo3D', body, 640, 470);
+  const W = PC.w.print, el = W.el;
+  if (!PR.ren) { PR.ren = new THREE.WebGLRenderer({ antialias: true, alpha: true }); PR.sc = new THREE.Scene(); PR.sc.add(new THREE.HemisphereLight(0xffffff, 0x445566, 1.6)); const dl = new THREE.DirectionalLight(0xffffff, 1.2); dl.position.set(3, 5, 2); PR.sc.add(dl);
+    PR.cam = new THREE.PerspectiveCamera(35, 260 / 230, 0.1, 50); PR.sc.add(new THREE.Mesh(new THREE.CylinderGeometry(2.6, 2.6, 0.1, 32), new THREE.MeshStandardMaterial({ color: 0x2a3340 }))).position.y = -0.05; }
+  const cv = $('p3C'), ctx = cv.getContext('2d');
+  const grid = $('p3Grid');
+  const draw = () => {
+    $('p3Y').textContent = `Étage ${PR.y + 1} / ${VX}`;
+    grid.innerHTML = '';
+    for (let z = 0; z < VX; z++) for (let x = 0; x < VX; x++) {
+      const b = document.createElement('i'), c = +PR.v[(PR.y * VX + z) * VX + x], under = PR.y ? +PR.v[((PR.y - 1) * VX + z) * VX + x] : 0;
+      b.style.background = c ? '#' + VOX_COL[c].toString(16).padStart(6, '0') : under ? '#' + VOX_COL[under].toString(16).padStart(6, '0') + '40' : '';
+      b.dataset.i = (PR.y * VX + z) * VX + x; grid.appendChild(b);
+    }
+    el.querySelectorAll('[data-col]').forEach(b => b.classList.toggle('on', +b.dataset.col === PR.col));
+    const n = PR.v.filter(c => c !== '0').length, job = S.printJob;
+    $('p3P').textContent = job ? '⏳ Impression en cours…' : `🖨️ Imprimer (${PRINT_COST(n)} 🪙 · ${PRINT_T(n)} s)`; $('p3P').disabled = !!job || !n;
+    PR.dirty = true;
+  };
+  let painting = false;
+  const paint = e => { const t2 = e.target.closest('#p3Grid i'); if (!t2) return; PR.v[+t2.dataset.i] = String(PR.col); draw(); };
+  grid.onpointerdown = e => { painting = true; paint(e); }; grid.onpointerover = e => { if (painting) paint(e); };
+  addEventListener('pointerup', () => { painting = false; });
+  el.querySelectorAll('[data-col]').forEach(b => b.onclick = () => { PR.col = +b.dataset.col; draw(); });
+  el.querySelectorAll('[data-p3]').forEach(b => b.onclick = () => {
+    const a = b.dataset.p3, L = PR.y * VX * VX;
+    if (a === 'up') PR.y = Math.min(VX - 1, PR.y + 1); if (a === 'dn') PR.y = Math.max(0, PR.y - 1);
+    if (a === 'fill') for (let k = 0; k < VX * VX; k++) PR.v[L + k] = String(PR.col);
+    if (a === 'copy' && PR.y) for (let k = 0; k < VX * VX; k++) PR.v[L + k] = PR.v[L - VX * VX + k];
+    if (a === 'clear') PR.v.fill('0');
+    draw();
+  });
+  const nm = $('p3N'); nm.onkeydown = e => e.stopPropagation(); nm.onkeyup = e => e.stopPropagation();
+  $('p3P').onclick = () => {
+    const n = PR.v.filter(c => c !== '0').length, c = PRINT_COST(n);
+    if (!n || S.printJob) return; if (S.coins < c) return toast('Pas assez de pièces pour le filament 🪙');
+    S.coins -= c; S.printJob = { v: PR.v.join(''), n: cleanName(nm.value) || 'Ma création', t0: Date.now(), dur: PRINT_T(n) * 1000 };
+    sfx('click'); changed(); draw(); toast('🖨️ Impression lancée ! Regarde-la se construire couche par couche.');
+  };
+  W.app = { update(dt) {
+    PR.ang += dt * 0.6; const job = S.printJob;
+    const k = job ? Math.min(1, (Date.now() - job.t0) / job.dur) : 1, layers = job ? Math.floor(k * VX) + 1 : 99;
+    const key = (job ? job.v : PR.v.join('')) + layers;
+    if (PR.dirty || PR.key !== key) { PR.dirty = false; PR.key = key; if (PR.mdl) PR.sc.remove(PR.mdl); PR.mdl = voxGroup(job ? job.v : PR.v.join(''), 0.5, layers); PR.sc.add(PR.mdl); }
+    PR.cam.position.set(Math.sin(PR.ang) * 9, 6, Math.cos(PR.ang) * 9); PR.cam.lookAt(0, 1.6, 0);
+    PR.ren.setSize(260, 230, false); PR.ren.render(PR.sc, PR.cam); ctx.clearRect(0, 0, 260, 230); ctx.drawImage(PR.ren.domElement, 0, 0);
+    if (job) { ctx.fillStyle = '#fff'; ctx.font = 'bold 13px system-ui'; ctx.fillText(`🖨️ ${Math.round(k * 100)} %`, 8, 18); }
+    const jb = $('p3Job'); if (jb) jb.textContent = job ? `« ${job.n} » : couche ${Math.min(VX, layers)} / ${VX}` : (S.prints || []).length ? `${S.prints.length} création(s) dans tes vitrines 🏆` : '';
+    if (!job && $('p3P').disabled && PR.v.some(c => c !== '0')) draw();
+  } };
+  draw();
+}
+// l'impression continue même fenêtre fermée
+function printTick() {
+  const j = S.printJob; if (!j || Date.now() - j.t0 < j.dur) return;
+  if (!S.prints) S.prints = [];
+  S.prints.push({ n: j.n, e: '🖨️', v: j.v }); if (S.prints.length > 40) S.prints.shift();
+  S.printJob = null; stat('print'); changed();
+  achPop({ e: '🖨️', sub: '🖨️ Impression terminée !', n: j.n + ' → dans tes vitrines' });
+  if (mode === 'house') safe('room', rebuildRoom);
+}
+setInterval(() => safe('print', printTick), 1000);
 function trophyStart() {
   const C = collOf(), got = COLL.filter(c => C[c.id]).length, A = Object.keys(S.ach || {}).length;
   const body = `<div class="trWrap"><div class="achHead"><b>🏆 ${got} / ${COLL.length} objets rares</b><div class="stBar"><i style="width:${Math.round(100 * got / COLL.length)}%"></i></div>
@@ -9364,6 +9453,8 @@ const ACH = [
   ['fe', '🏆', 'Collectionneur', 'Trouve 12 objets rares différents', () => COLL.filter(c => collOf()[c.id]).length >= 12],
   ['fe', '👑', 'Légende', 'Trouve un objet légendaire', () => COLL.some(c => c.r === 4 && collOf()[c.id])],
   ['fe', '🪟', 'Musée maison', 'Installe une vitrine en verre', () => allFurn().some(f => f.type === 'vitrine')],
+  ['pc', '🖨️', 'Créateur 3D', 'Imprime ta première création avec Fermo3D', () => st('print') >= 1],
+  ['pc', '🎨', 'Artiste du filament', 'Imprime 5 créations en 3D', () => st('print') >= 5],
   ['pc', '🐍', 'Serpent RGB', 'Fais 20 points au Serpent RGB', () => (pcState().snake || 0) >= 20],
 ].map(([cat, e, n, d, ok], i) => ({ id: cat + i, cat, e, n, d, ok }));
 const ACH_CAT = { cb: '🧊 Cubeterre', mg: '🎮 Mini-jeux', fe: '🌾 La ferme', pc: '💻 Le PC' };
@@ -9825,6 +9916,7 @@ const PC_APPS = {
   snake: ['🐍', 'Serpent RGB', () => snakeStart()],
   bench: ['🚀', 'Benchmark RTX', () => benchStart()],
   trophy:['🏆', 'Trophées', () => trophyStart()],
+  print: ['🖨️', 'Fermo3D', () => printStart()],
   cube:  ['🧊', 'Cubeterre', () => cubeStart()],
 };
 function pcFloat(id, title, body, w = 560, h = 420) {
@@ -10002,6 +10094,7 @@ function pcDesktop() {
       <button data-pc="snake"><i>🐍</i>Serpent RGB<small>Record : ${best}</small></button>
       <button data-pc="bench"><i>🚀</i>Benchmark RTX<small>Teste la puissance</small></button>
       <button data-pc="trophy"><i>🏆</i>Trophées<small>Ta collection</small></button>
+      <button data-pc="print"><i>🖨️</i>Fermo3D<small>Modélise et imprime</small></button>
       <button data-pc="furn"><i>🔧</i>Déplacer le PC<small>Tourner, ranger…</small></button>
     </div>
     <div class="pcTask">💡 Ouvre plusieurs applis en même temps : elles s'affichent en fenêtres (tire la barre pour les déplacer, coin en bas à droite pour les agrandir). Tu peux même jouer à Cubeterre avec la Bourse ouverte à côté !</div>`;
@@ -15568,7 +15661,7 @@ setInterval(tick, 1000);
 tick();
 
 // pour déboguer dans la console
-window.ferme = { spawnColl, pickColl, collOnMap, trophyStart, openAch, achTick, openStand, sfxAt, snowPiles, pickSnow, critterTap, critters, startRide, endRide, throwSnow, openFriends, netAvatar, net, visit: () => VISIT, goRoom, openRooms, enterBuilding, leaveBuilding, inside, coverPen, collectGreens, roomData, openAdvent, openAdventDay, calPending, applesReady, setDate: d => { dateShift = d || null; lookN = -1; applySeasonLook(); evTick(); }, openCalendar, openEvent, spawnEv, evCollect, buyVehicle, rideMoto, frame, startDrive, stopDrive, handPick, hand, cleanSave, migrate, stashFarm, stashOf, switchFarmTo, askNewAccount, addXp, chapterDone, fps, balade, startWalk, stopWalk, walkable, room, zoneFits, edRot, edMove, edDel, startZoneMove, getMoving: () => moving, select: s => select(s),
+window.ferme = { printStart, printTick, spawnColl, pickColl, collOnMap, trophyStart, openAch, achTick, openStand, sfxAt, snowPiles, pickSnow, critterTap, critters, startRide, endRide, throwSnow, openFriends, netAvatar, net, visit: () => VISIT, goRoom, openRooms, enterBuilding, leaveBuilding, inside, coverPen, collectGreens, roomData, openAdvent, openAdventDay, calPending, applesReady, setDate: d => { dateShift = d || null; lookN = -1; applySeasonLook(); evTick(); }, openCalendar, openEvent, spawnEv, evCollect, buyVehicle, rideMoto, frame, startDrive, stopDrive, handPick, hand, cleanSave, migrate, stashFarm, stashOf, switchFarmTo, askNewAccount, addXp, chapterDone, fps, balade, startWalk, stopWalk, walkable, room, zoneFits, edRot, edMove, edDel, startZoneMove, getMoving: () => moving, select: s => select(s),
   get S() { return S; }, camFarm, isleViews, scene, vehObjs, objMeshes, animalObjs, findPath,
   enterHouse, exitHouse, PC, tripTractor, openTractorPlan, tripFeed, tripHarvester, tripWater, openAtelier, animalTap,
   toggleBuild, objMenu, startMove, startNewPlacement, moveGhostTo, commitMove, cancelMove, gather, rotateObj,
