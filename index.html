@@ -238,6 +238,7 @@
   #walkBar button { position: relative; width: 52px; height: 52px; border-radius: 10px; border: 2px solid #ffffff40; background: #ffffff22; color: #fff; font-size: 22px; line-height: 1; cursor: pointer; display: flex; flex-direction: column; align-items: center; justify-content: center; padding: 0; }
   #walkBar button.on { border-color: #ffe36f; background: #ffe36f44; }
   #walkBar small { font: 700 9px system-ui; margin-top: 2px; } #walkBar i { position: absolute; left: 4px; top: 2px; font: 800 9px system-ui; font-style: normal; opacity: .8; }
+  body.noCur canvas { cursor: none; }
   #walkTools { position: fixed; left: var(--sL); top: 50%; transform: translateY(-50%); display: none; flex-direction: column; gap: 8px; z-index: 5; }
   body.walking:not(.visit) #walkTools { display: flex; }
   body.walking #quick.open ~ #walkTools { display: none; }
@@ -2537,7 +2538,11 @@ const FURN = {
   babyfoot: { name: 'Baby-foot',    emoji: '⚽', price: 140, size: [2, 1] },
   vitrine:  { name: 'Vitrine en verre', emoji: '🏆', price: 150, size: [1, 1] },
   pcGamer:  { name: 'PC Gamer RTX',  emoji: '🖥️', price: 2500, size: [2, 1] },
+  imprimante3d: { name: 'Imprimante 3D', emoji: '🖨️', price: 350, size: [1, 1] },
 };
+// les rayons de la boutique de meubles
+const FURN_CAT = { chambre: ['🛏️ Chambre', ['lit', 'litEnfant', 'armoire', 'bureau', 'chaise', 'lampe', 'coffreJouets', 'tapis', 'plante']], jeux: ['🎮 Salle de jeu', ['pcGamer', 'imprimante3d', 'vitrine', 'babyfoot', 'tele', 'canape']], cuisine: ['🍳 Cuisine & salle de bain', ['cuisiniere', 'evier', 'frigo', 'table', 'baignoire', 'lavabo', 'toilettes']], salon: ['🛋️ Salon & déco', null] };
+const furnCatOf = id => Object.keys(FURN_CAT).find(c => FURN_CAT[c][1] && FURN_CAT[c][1].includes(id)) || 'salon';
 const WALL_COLORS = ['#f3e5c8', '#ffd6d6', '#d6ecff', '#d9f2d0', '#efe0ff', '#fff3b0', '#e0e0e0', '#c9a27e'];
 const FLOOR_COLORS = ['#b07a4a', '#8a5a2b', '#d8b78a', '#7d7d7d', '#e8e2d6', '#5c3b25'];
 
@@ -3719,7 +3724,7 @@ if ('serviceWorker' in navigator && /(\.web\.app|\.firebaseapp\.com|\.github\.io
   addEventListener('load', () => navigator.serviceWorker.register('sw.js').then(r => { SW_REG = r; }).catch(() => { /* pas grave : le jeu marche sans */ }));
 }
 // 🔄 mises à jour : l'appli installée (ou un onglet resté ouvert) vérifie s'il y a une nouvelle version du jeu
-const BUILD_ID = '2026-12-07d';
+const BUILD_ID = '2026-12-08a';
 let SW_REG = null, updShown = false;
 async function checkUpdate() {
   if (updShown || !/^https?:$/.test(location.protocol) || IN_FRAME) return;
@@ -7101,6 +7106,18 @@ function furnModel(type) {
       g.add(part(G.box, 0xb03a48, [0, 0.015, 0], [1.9, 0.03, 1.9]), part(G.box, 0xe0a96d, [0, 0.02, 0], [1.55, 0.03, 1.55]),
             part(G.box, 0xb03a48, [0, 0.025, 0], [1.3, 0.03, 1.3]));
       break;
+    case 'imprimante3d': { // 🖨️ l'imprimante : le cadre, la buse, et ta création qui monte couche par couche
+      const frame = 0x2a2f38, acc = 0xff7a1a;
+      g.add(part(G.box, frame, [0, 0.4, 0], [0.8, 0.8, 0.7]), part(G.box, 0x3a4250, [0, 0.82, 0], [0.7, 0.04, 0.6]));
+      [[-0.37, -0.32], [0.37, -0.32], [-0.37, 0.32], [0.37, 0.32]].forEach(([x, z]) => g.add(part(G.box, frame, [x, 1.25, z], [0.05, 0.9, 0.05])));
+      g.add(part(G.box, frame, [0, 1.7, 0], [0.8, 0.05, 0.7]), part(G.box, acc, [0, 1.45, 0], [0.74, 0.04, 0.05]), part(G.box, 0xc0c4cc, [0.1, 1.38, 0], [0.08, 0.12, 0.08]));
+      g.add(part(G.box, 0x111111, [0.25, 0.55, 0.36], [0.2, 0.14, 0.01]), part(G.box, acc, [0.25, 0.55, 0.362], [0.16, 0.1, 0.005]));
+      const j = S.printJob, rd = S.printReady;
+      if (j || rd) { const k = j ? Math.min(1, (Date.now() - j.t0) / j.dur) : 1, m = voxGroup((j || rd).v, 0.06, j ? Math.floor(k * VX) + 1 : 99); m.position.y = 0.84; g.add(m); }
+      if (rd) { const sp = makeSprite('✨', 0.35); sp.position.y = 1.95; g.add(sp); }
+      g.add(new THREE.PointLight(0xffd0a0, 0.6, 1.4).translateY(1.5));
+      break;
+    }
     case 'vitrine': { // 🏆 une armoire en verre qui montre ta collection
       const base = 0x5a3a20, glass = new THREE.MeshStandardMaterial({ color: 0xcfefff, transparent: true, opacity: 0.22, roughness: 0.05, metalness: 0.3, depthWrite: false });
       g.add(part(G.box, base, [0, 0.12, -0.05], [0.9, 0.24, 0.8]), part(G.box, base, [0, 2.0, -0.05], [0.9, 0.08, 0.8]));
@@ -7403,6 +7420,8 @@ const hp = (...a) => { const m = part(...a); m.castShadow = false; return m; };
   handItems.secateur = grp(hp(G.box, 0xd03a3a, [-0.03, -0.06, 0], [0.03, 0.14, 0.03], [0, 0, 0.25]), hp(G.box, 0xd03a3a, [0.03, -0.06, 0], [0.03, 0.14, 0.03], [0, 0, -0.25]), hp(G.box, 0xd0d6da, [-0.01, 0.07, 0], [0.025, 0.14, 0.015], [0, 0, -0.18]), hp(G.box, 0xd0d6da, [0.01, 0.07, 0], [0.025, 0.14, 0.015], [0, 0, 0.18]));
   const key = makeSprite('🔑', 0.18); key.castShadow = false;
   handItems.cle = grp(key);
+  // la hache et la pioche : tranchant vers l'avant (vers ce qu'on frappe), tête en haut à droite
+  handItems.hache.rotation.set(-0.35, 1.5, 0); handItems.pioche.rotation.set(-0.35, 1.5, 0);
   for (const k in handItems) { handItems[k].visible = false; HAND.add(handItems[k]); }
 }
 const hand = { cur: null, pop: 1, swing: 0, pickT: 0, force: 'main' };
@@ -7437,6 +7456,7 @@ function handPick() {
 function updateHand(dt) {
   const on = balade.on && mode === 'farm' && !balade.drive && !balade.ride;
   HAND.visible = on && !balade.tp;
+  document.body.classList.toggle('noCur', on && freeLook && !lookPaused);
   if (!on) return;
   if ((hand.pickT -= dt) <= 0) {
     hand.pickT = 0.15;
@@ -7558,6 +7578,7 @@ function startWalk(at) {
   if (moving) cancelMove();
   if (buildMode) toggleBuild();
   camFly = null;
+  lookPaused = false; if (CAN_LOCK && !freeLook) askLock(canvas);
   const c = camFarm, p = at || { x: c.target.x, z: c.target.z, yaw: c.theta };
   const [x, z] = walkSpot(p.x, p.z);
   Object.assign(balade, { on: true, x, z, yaw: p.yaw, pitch: -0.12, bob: 0 });
@@ -7628,7 +7649,7 @@ function drawFarmHolo(full) {
   ISLANDS.forEach(I => isle(I.x, I.z, I.H * 0.9, S.islands[I.id] ? '#6cc04a' : '#8a9a80', I.name.replace(/^Île (de la |des |du |de l'|d')?/, '').slice(0, 7)));
   // toi : une flèche qui montre où tu regardes
   const [a, b] = P(balade.x, balade.z);
-  g.save(); g.translate(a, b); g.rotate(-balade.yaw + Math.PI);
+  g.save(); g.translate(a, b); g.rotate(-balade.yaw);
   g.fillStyle = '#fff'; g.strokeStyle = '#000'; g.lineWidth = 1.5; g.beginPath(); g.moveTo(0, -7); g.lineTo(5, 5); g.lineTo(0, 2); g.lineTo(-5, 5); g.closePath(); g.fill(); g.stroke(); g.restore();
   // l'île la plus proche
   let best = null, bd = 1e9; ISLANDS.forEach(I => { const d = Math.hypot(I.x - balade.x, I.z - balade.z) - I.H; if (d < bd) { bd = d; best = I; } });
@@ -9411,11 +9432,24 @@ function voxGroup(v, size, upTo = 99) {
   return g;
 }
 const PR = { v: '0'.repeat(VX * VX * VX).split(''), y: 0, col: 1, ren: null, sc: null, cam: null, mdl: null, dirty: true, ang: 0 };
+// des modèles tout prêts pour démarrer (on peut les modifier ensuite)
+const P3_TPL = name => {
+  const v = '0'.repeat(VX * VX * VX).split(''), put = (x, y, z, c) => { if (x >= 0 && y >= 0 && z >= 0 && x < VX && y < VX && z < VX) v[(y * VX + z) * VX + x] = String(c); };
+  const box = (x0, y0, z0, x1, y1, z1, c) => { for (let y = y0; y <= y1; y++) for (let z = z0; z <= z1; z++) for (let x = x0; x <= x1; x++) put(x, y, z, c); };
+  if (name === 'coeur') { const H = ['0110110', '1111111', '1111111', '0111110', '0011100', '0001000']; H.forEach((r, k) => [...r].forEach((ch, x) => { if (ch === '1') { put(x, 6 - k, 3, 1); put(x, 6 - k, 4, 1); } })); }
+  if (name === 'maison') { box(1, 0, 1, 6, 3, 6, 7); box(2, 0, 1, 5, 2, 1, 0); box(3, 0, 1, 4, 1, 1, 9); for (let k = 0; k < 4; k++) box(1 + k, 4 + k, 1, 6 - k, 4 + k, 6, 1); }
+  if (name === 'sapin') { box(3, 0, 3, 4, 1, 4, 9); for (let k = 0; k < 5; k++) box(1 + Math.floor(k / 1.6), 2 + k, 1 + Math.floor(k / 1.6), 6 - Math.floor(k / 1.6), 2 + k, 6 - Math.floor(k / 1.6), 4); put(3, 7, 3, 3); }
+  if (name === 'champi') { box(3, 0, 3, 4, 3, 4, 7); box(1, 4, 1, 6, 5, 6, 1); box(2, 6, 2, 5, 6, 5, 1); put(2, 5, 1, 7); put(5, 6, 3, 7); put(1, 5, 4, 7); }
+  if (name === 'epee') { box(3, 0, 3, 4, 1, 4, 9); box(1, 2, 3, 6, 2, 4, 3); box(3, 3, 3, 4, 7, 4, 7); }
+  if (name === 'cochon') { box(1, 1, 2, 6, 4, 5, 10); box(0, 2, 3, 0, 3, 4, 10); put(-1, 0, 0, 0); for (const [x, z] of [[1, 2], [6, 2], [1, 5], [6, 5]]) put(x, 0, z, 10); put(0, 3, 2, 8); put(0, 3, 5, 8); }
+  return v;
+};
 const PRINT_COST = n => 40 + n * 2, PRINT_T = n => Math.max(8, Math.round(n * 0.6));
 function printStart() {
   const body = `<div class="p3"><div class="p3L"><div class="p3Lay"><button data-p3="dn">▼</button><b id="p3Y"></b><button data-p3="up">▲</button></div>
     <div id="p3Grid"></div><div class="p3Pal">${VOX_COL.map((c, i) => `<button data-col="${i}" style="background:${i ? '#' + c.toString(16).padStart(6, '0') : '#fff'}">${i ? '' : '🧽'}</button>`).join('')}</div>
-    <div class="p3Btns"><button data-p3="fill">🪣 Remplir l'étage</button><button data-p3="copy">📋 Copier l'étage du dessous</button><button data-p3="clear">🗑️ Tout effacer</button></div></div>
+    <div class="p3Btns"><button data-p3="fill">🪣 Remplir l'étage</button><button data-p3="copy">📋 Copier l'étage du dessous</button><button data-p3="clear">🗑️ Tout effacer</button><button data-p3="mir">↔️ Miroir : <b id="p3Mir">non</b></button></div>
+    <div class="p3Btns">Modèles : <button data-tpl="coeur">❤️</button><button data-tpl="maison">🏠</button><button data-tpl="sapin">🌲</button><button data-tpl="champi">🍄</button><button data-tpl="epee">🗡️</button><button data-tpl="cochon">🐷</button></div></div>
     <div class="p3R"><canvas id="p3C" width="260" height="230"></canvas><input id="p3N" maxlength="20" placeholder="Nom de ta création…"><button id="p3P" class="p3Go"></button><div id="p3Job"></div></div></div>`;
   pcFloat('print', '🖨️ Fermo3D', body, 640, 470);
   const W = PC.w.print, el = W.el;
@@ -9437,7 +9471,7 @@ function printStart() {
     PR.dirty = true;
   };
   let painting = false;
-  const paint = e => { const t2 = e.target.closest('#p3Grid i'); if (!t2) return; PR.v[+t2.dataset.i] = String(PR.col); draw(); };
+  const paint = e => { const t2 = e.target.closest('#p3Grid i'); if (!t2) return; const i = +t2.dataset.i; PR.v[i] = String(PR.col); if (PR.mir) { const x = i % VX; PR.v[i - x + (VX - 1 - x)] = String(PR.col); } draw(); };
   grid.onpointerdown = e => { painting = true; paint(e); }; grid.onpointerover = e => { if (painting) paint(e); };
   addEventListener('pointerup', () => { painting = false; });
   el.querySelectorAll('[data-col]').forEach(b => b.onclick = () => { PR.col = +b.dataset.col; draw(); });
@@ -9447,14 +9481,18 @@ function printStart() {
     if (a === 'fill') for (let k = 0; k < VX * VX; k++) PR.v[L + k] = String(PR.col);
     if (a === 'copy' && PR.y) for (let k = 0; k < VX * VX; k++) PR.v[L + k] = PR.v[L - VX * VX + k];
     if (a === 'clear') PR.v.fill('0');
+    if (a === 'mir') { PR.mir = !PR.mir; $('p3Mir').textContent = PR.mir ? 'oui' : 'non'; }
     draw();
   });
+  el.querySelectorAll('[data-tpl]').forEach(b => b.onclick = () => { PR.v = P3_TPL(b.dataset.tpl); PR.y = 0; nm.value = b.title || ''; draw(); toast('✏️ Modèle chargé : change les couleurs ou ajoute des cubes, puis imprime !'); });
   const nm = $('p3N'); nm.onkeydown = e => e.stopPropagation(); nm.onkeyup = e => e.stopPropagation();
   $('p3P').onclick = () => {
     const n = PR.v.filter(c => c !== '0').length, c = PRINT_COST(n);
-    if (!n || S.printJob) return; if (S.coins < c) return toast('Pas assez de pièces pour le filament 🪙');
+    if (!n || S.printJob) return; if (S.printReady) return toast('🖨️ Va d\'abord chercher ta dernière impression sur l\'imprimante 3D !');
+    if (!allFurn().some(f => f.type === 'imprimante3d')) return toast('🖨️ Il te faut une imprimante 3D : achète-la (Meubles ➜ 🎮 Salle de jeu) et pose-la dans la maison.');
+    if (S.coins < c) return toast('Pas assez de pièces pour le filament 🪙');
     S.coins -= c; S.printJob = { v: PR.v.join(''), n: cleanName(nm.value) || 'Ma création', t0: Date.now(), dur: PRINT_T(n) * 1000 };
-    sfx('click'); changed(); draw(); toast('🖨️ Impression lancée ! Regarde-la se construire couche par couche.');
+    sfx('click'); changed(); draw(); toast('🖨️ Envoyé à l\'imprimante 3D ! Elle se construit couche par couche dans la maison.');
   };
   W.app = { update(dt) {
     PR.ang += dt * 0.6; const job = S.printJob;
@@ -9470,12 +9508,15 @@ function printStart() {
   draw();
 }
 // l'impression continue même fenêtre fermée
+let printLay = -1;
 function printTick() {
-  const j = S.printJob; if (!j || Date.now() - j.t0 < j.dur) return;
+  const j = S.printJob;
+  if (j && mode === 'house') { const L = Math.floor(Math.min(1, (Date.now() - j.t0) / j.dur) * VX); if (L !== printLay) { printLay = L; safe('room', rebuildRoom); } }
+  if (!j || Date.now() - j.t0 < j.dur) return;
   if (!S.prints) S.prints = [];
-  S.prints.push({ n: j.n, e: '🖨️', v: j.v }); if (S.prints.length > 40) S.prints.shift();
+  S.printReady = { n: j.n, v: j.v };
   S.printJob = null; stat('print'); changed();
-  achPop({ e: '🖨️', sub: '🖨️ Impression terminée !', n: j.n + ' → dans tes vitrines' });
+  achPop({ e: '🖨️', sub: '🖨️ Impression terminée !', n: j.n + ' → va la chercher sur l\'imprimante' });
   if (mode === 'house') safe('room', rebuildRoom);
 }
 setInterval(() => safe('print', printTick), 1000);
@@ -10059,7 +10100,8 @@ function pcScreenTex() {
   x.fillStyle = '#ff4fd8'; x.fillText('99999 FPS', 128, 122);
   const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; return t;
 }
-function pcModel(g) {
+function pcModel(g0) {
+  const g = new THREE.Group(); g.position.z = 0.14; g0.add(g);
   const rgb = () => { const m = new THREE.MeshBasicMaterial({ color: 0xff00ff, toneMapped: false }); pcRGB.push(m); return m; };
   const blk = 0x1b1b22, dark = 0x2a2a33;
   // bureau gamer noir avec bande RGB
@@ -10080,7 +10122,7 @@ function pcModel(g) {
   // 2 écrans
   const scr = new THREE.MeshBasicMaterial({ map: pcScreenTex(), toneMapped: false });
   for (const [x, r] of [[-0.55, 0.18], [0.05, -0.12]]) {
-    const m = new THREE.Group(); m.position.set(x, 0, -0.3); m.rotation.y = r;
+    const m = new THREE.Group(); m.position.set(x, 0, -0.12); m.rotation.y = r;
     m.add(part(G.box, blk, [0, 1.15, 0], [0.62, 0.38, 0.04]), part(G.box, scr, [0, 1.15, 0.022], [0.58, 0.34, 0.005]),
       part(G.box, dark, [0, 0.9, -0.02], [0.05, 0.3, 0.05]), part(G.box, dark, [0, 0.78, 0], [0.24, 0.02, 0.16]),
       part(G.box, rgb(), [0, 1.15, -0.025], [0.5, 0.28, 0.01]));
@@ -10092,6 +10134,12 @@ function pcModel(g) {
     part(G.cyl, 0x2fd44a, [-0.78, 0.84, -0.1], [0.04, 0.14, 0.04]),
     part(G.cyl, blk, [0.35, 0.92, -0.32], [0.01, 0.3, 0.01]), part(G.sph, rgb(), [0.35, 1.1, -0.32], [0.1, 0.1, 0.05]));
   const tag = makeSprite('🔥', 0.3); tag.position.set(tx, 1.75, -0.18); g.add(tag);
+  // 🪑 la chaise gamer, tirée devant le bureau
+  const ch = new THREE.Group(); ch.position.set(-0.25, 0, 0.75); ch.rotation.y = Math.PI + 0.15; g.add(ch);
+  ch.add(part(G.cyl, dark, [0, 0.25, 0], [0.04, 0.4, 0.04]), part(G.box, blk, [0, 0.48, 0], [0.5, 0.08, 0.5]), part(G.box, rgb(), [0, 0.53, 0], [0.4, 0.02, 0.4]),
+    part(G.box, blk, [0, 0.9, -0.23], [0.48, 0.8, 0.08]), part(G.box, rgb(), [0, 0.95, -0.185], [0.08, 0.6, 0.01]), part(G.box, blk, [0, 1.36, -0.22], [0.3, 0.16, 0.1]),
+    part(G.box, dark, [0.26, 0.64, 0], [0.05, 0.05, 0.36]), part(G.box, dark, [-0.26, 0.64, 0], [0.05, 0.05, 0.36]));
+  for (let k = 0; k < 5; k++) { const a = k * 1.2566; ch.add(part(G.box, dark, [Math.sin(a) * 0.16, 0.05, Math.cos(a) * 0.16], [0.05, 0.04, 0.3], [0, a, 0])); }
 }
 function pcAnim(dt) {
   if (!pcRGB.length) return;
@@ -11272,7 +11320,7 @@ function cubePlay(mode) {
   const crackMat = new THREE.MeshBasicMaterial({ map: crackTex[0], transparent: true, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -2 });
   const crack = new THREE.Mesh(new THREE.BoxGeometry(1.004, 1.004, 1.004), crackMat); crack.visible = false; sc.add(crack);
   const chips = [];
-  const chip = (c, v) => { for (let k = 0; k < 3; k++) { const m = new THREE.Mesh(new THREE.BoxGeometry(0.08, 0.08, 0.08), lam(CUBE_T[v].c)); m.position.set(c[0] + 0.5 + rand(-0.4, 0.4), c[1] + 0.6 + rand(-0.3, 0.4), c[2] + 0.5 + rand(-0.4, 0.4)); m.userData.v = new THREE.Vector3(rand(-1.5, 1.5), rand(1, 3), rand(-1.5, 1.5)); m.userData.l = 0.6; sc.add(m); chips.push(m); } };
+  const chip = (c, v) => { for (let k = 0; k < 3; k++) { const sz = 0.05 + Math.random() * 0.07, m = new THREE.Mesh(new THREE.BoxGeometry(sz, sz, sz), lam(Math.random() < 0.3 && CUBE_T[v].s ? CUBE_T[v].s : CUBE_T[v].c)); m.position.set(c[0] + 0.5 + rand(-0.4, 0.4), c[1] + 0.6 + rand(-0.3, 0.4), c[2] + 0.5 + rand(-0.4, 0.4)); m.userData.v = new THREE.Vector3(rand(-1.5, 1.5), rand(1, 3), rand(-1.5, 1.5)); m.userData.l = 0.6; sc.add(m); chips.push(m); } };
   // la main qui tient l'outil et qui frappe
   const handG = new THREE.Group(); cam.add(handG); sc.add(cam); handG.add(new THREE.PointLight(0xffffff, 0.6, 2)); handG.position.set(0.32, -0.3, -0.5);
   const handM = new THREE.Mesh(new THREE.BoxGeometry(0.1, 0.1, 0.32), lam(0xe8b890)); handM.position.set(0, -0.02, 0.06); handG.add(handM);
@@ -11302,7 +11350,7 @@ function cubePlay(mode) {
     const sel = barKeys()[cur];
     const id = crack.visible && SURV ? want || '' : sel == null ? '' : typeof sel === 'number' ? 'b' + sel : isTool(sel) ? sel : 'i:' + sel;
     if (id === toolShown) return; toolShown = id; handG.userData.pop = 0;
-    toolG.clear(); toolG.rotation.set(0, 0, 0); toolG.position.set(0, 0.03, -0.08); toolG.scale.setScalar(1); handM.visible = fist.visible = true; if (!id) return;
+    toolG.clear(); toolG.rotation.order = 'XYZ'; toolG.rotation.set(0, 0, 0); toolG.position.set(0, 0.03, -0.08); toolG.scale.setScalar(1); handM.visible = fist.visible = true; if (!id) return;
     if (id[0] === 'b' && CUBE_T[+id.slice(1)].model) {
       const v = +id.slice(1), m = makeModel(v, -9990, 1, -9990); sc.remove(m); furnModels.delete('-9990,1,-9990');
       const sz = v === 20 ? 0.12 : 0.17; m.scale.setScalar(sz); m.position.set(0, -0.05, -0.17); m.rotation.y = -0.6; toolG.add(m); return;
@@ -11317,7 +11365,8 @@ function cubePlay(mode) {
     const I = CUBE_I[id], tg = I.tag, headC = { B: 0xa8784a, P: 0x8a8a90, F: 0xdfe4e8, D: 0x5fe8ee, O: 0xf2c232, A: 0x7a98c0 }[tg] || 0x999999;
     const wood = toolMat('wood', 0x8a5a2c), grip = toolMat('wood', 0x5a3a1c), hm = toolMat(tg === 'B' ? 'wood' : tg === 'P' ? 'stone' : tg === 'D' || tg === 'A' ? 'gem' : 'metal', headC), edge = tg === 'B' ? toolMat('wood', 0xc89a62) : toolMat('metal', 0xffffff);
     // tenu bien droit dans le poing, le haut penché vers l'avant (comme une vraie prise en main)
-    toolG.rotation.set(-0.25, -0.55, 0.72); toolG.position.set(-0.03, -0.01, -0.24); toolG.scale.setScalar(0.85); handM.visible = fist.visible = false;
+    // tenu à une main : manche en bas à gauche, tête en haut à droite ; la pointe de la pioche vise le bloc, la lame de l'épée bien droite
+    toolG.rotation.order = 'ZYX'; toolG.rotation.set(-0.35, -1.3, -0.15); toolG.position.set(-0.1, -0.05, -0.22); toolG.scale.setScalar(0.85); handM.visible = fist.visible = false;
     if (I.sword) {
       bx(toolG, 0.03, 0.12, 0.03, grip, 0, -0.01, 0); bx(toolG, 0.04, 0.035, 0.04, toolMat('metal', 0xc8a040), 0, -0.085, 0); // poignée + pommeau
       bx(toolG, 0.16, 0.03, 0.045, toolMat('metal', tg === 'B' ? 0x6a4422 : 0x707880), 0, 0.065, 0); // la garde
@@ -11627,7 +11676,7 @@ function cubePlay(mode) {
           const T = breakTime(v), was = brk.t; brk.t += dt;
           if (Math.floor(was / 0.22) !== Math.floor(brk.t / 0.22)) { chip(hit.c, v); sfx('tick'); }
           crack.visible = true; crack.position.set(hit.c[0] + 0.5, hit.c[1] + 0.5, hit.c[2] + 0.5); crackMat.map = crackTex[Math.min(7, Math.floor(brk.t / T * 8))];
-          if (brk.t >= T) { for (let q = 0; q < 4; q++) chip(hit.c, v); sfx('breakB'); act(false); brk.k = null; brk.t = 0; brk.auto = false; crack.visible = false; }
+          if (brk.t >= T) { for (let q = 0; q < 7; q++) chip(hit.c, v); sfx('breakB'); act(false); brk.k = null; brk.t = 0; brk.auto = false; crack.visible = false; }
         }
       } else { brk.k = null; brk.t = 0; crack.visible = false; }
       for (let i = chips.length - 1; i >= 0; i--) { const m = chips[i]; m.userData.l -= dt; m.userData.v.y -= 12 * dt; m.position.addScaledVector(m.userData.v, dt); m.rotation.x += dt * 8; if (m.userData.l <= 0) { sc.remove(m); m.geometry.dispose(); m.material.dispose(); chips.splice(i, 1); } }
@@ -11657,6 +11706,7 @@ function cubePlay(mode) {
       wtm.opacity = 0.66 + Math.sin(rgbT * 1.5) * 0.06;
     }
   };
+  if (lockable) { try { const r = $('pcOS').requestPointerLock(); if (r && r.catch) r.catch(() => {}); } catch (_) {} }
   toast(SURV ? '⚔️ Survie : casse des blocs pour les ramasser, chasse pour manger 🍖, et échange avec les villageois 💎. Ton golem 🗿 te suit !'
     : '✨ Créatif : blocs illimités, ✈️ pour voler. Ton golem 🗿 te suit partout !');
 }
@@ -11804,13 +11854,17 @@ function exitHouse() {
     startWalk({ x, z, yaw: Math.atan2(-(x - h.x), -(z - h.z)) });
   }
 }
-function openFurnShop() {
-  const h = Object.entries(FURN).map(([id, f]) => {
+let furnTab = 'chambre';
+function openFurnShop(tab) {
+  if (tab) furnTab = tab;
+  const tabs = '<div class="btnrow">' + Object.entries(FURN_CAT).map(([k, [n]]) => `<button class="btn ${k === furnTab ? '' : 'grey'}" data-ftab="${k}">${n}</button>`).join('') + '</div>';
+  const h = tabs + Object.entries(FURN).filter(([id]) => furnCatOf(id) === furnTab).map(([id, f]) => {
     const n = S.house.storage[id] || 0;
     return `<div class="row"><div class="ico">${f.emoji}</div><div class="info"><div class="name">${f.name}</div><div class="sub">${f.price} 🪙 · en réserve : ${n}</div></div>
       <div class="btns"><button class="btn" data-buy="${id}" ${S.coins < f.price ? 'disabled' : ''}>Acheter</button>${n ? `<button class="btn blue" data-place="${id}">Placer</button>` : ''}</div></div>`;
   }).join('');
   openModal('🛋️ Meubles', h, d => {
+    if (d.ftab) return openFurnShop(d.ftab);
     if (d.buy) {
       const f = FURN[d.buy];
       if (S.coins < f.price) return;
@@ -11829,6 +11883,35 @@ function placeFurnAt(lx, lz) {
   S.house.storage[type]--;
   housePlacing = null;
   rebuildRoom(); changed();
+}
+function babyfootStart(idx) {
+  openModal('⚽ Baby-foot', `<p class="sub">Bouge la souris (ou ton doigt) de haut en bas pour diriger tes joueurs bleus. Le premier à 5 buts gagne !</p>
+    <canvas id="bfC" width="480" height="270" style="width:100%;border-radius:12px;background:#2f8f3a;touch-action:none"></canvas>
+    <div class="btnrow"><b id="bfS">0 - 0</b><button class="btn grey" data-a="place">🛠️ Tourner / déplacer</button></div>`, d => { if (d.a === 'place') furnMenu(idx); });
+  const cv = $('bfC'), x = cv.getContext('2d'), W = 480, H = 270;
+  const B = { x: W / 2, y: H / 2, vx: 3.2 * (Math.random() < 0.5 ? 1 : -1), vy: 1.4 }, me = { y: H / 2 }, ai = { y: H / 2 }; let sc = [0, 0], raf = 0, over = false;
+  const RODS = [[40, 'me', 1], [130, 'ai', 2], [210, 'me', 3], [270, 'ai', 3], [350, 'me', 2], [440, 'ai', 1]];
+  const mv = e => { const r = cv.getBoundingClientRect(); me.y = Math.max(30, Math.min(H - 30, (e.clientY - r.top) / r.height * H)); };
+  cv.onpointermove = mv; cv.onpointerdown = mv;
+  const men = ([rx, who, n]) => { const cy = who === 'me' ? me.y : ai.y, gap = H / (n + 1); return Array.from({ length: n }, (_, k) => [rx, cy - H / 2 + gap * (k + 1)]); };
+  const loop = () => {
+    if (!$('bfC')) return cancelAnimationFrame(raf);
+    ai.y += Math.max(-2.6, Math.min(2.6, B.y - ai.y));
+    B.x += B.vx; B.y += B.vy; if (B.y < 8 || B.y > H - 8) B.vy *= -1;
+    for (const R of RODS) for (const [mx, my] of men(R)) if (Math.abs(B.x - mx) < 12 && Math.abs(B.y - my) < 16) { const dir = R[1] === 'me' ? 1 : -1; B.vx = dir * (3.2 + Math.random() * 2.4); B.vy = (B.y - my) * 0.25 + (Math.random() - 0.5) * 2; B.x = mx + dir * 13; sfx('click'); }
+    if (B.x < 4 || B.x > W - 4) {
+      const goal = B.y > H / 2 - 45 && B.y < H / 2 + 45;
+      if (goal) { sc[B.x > W / 2 ? 0 : 1]++; sfx(B.x > W / 2 ? 'coin' : 'miss'); $('bfS').textContent = sc.join(' - '); Object.assign(B, { x: W / 2, y: H / 2, vx: 3.2 * (B.x > W / 2 ? -1 : 1), vy: Math.random() * 2 - 1 }); }
+      else B.vx *= -1;
+      if (sc[0] >= 5 || sc[1] >= 5) { over = true; const win = sc[0] >= 5; if (win) { S.coins += 25; changed(); } $('bfS').textContent = win ? `🏆 Gagné ${sc.join(' - ')} ! +25 🪙` : `😅 Perdu ${sc.join(' - ')}… Retente !`; }
+    }
+    x.fillStyle = '#2f8f3a'; x.fillRect(0, 0, W, H); x.strokeStyle = '#ffffffaa'; x.lineWidth = 2; x.strokeRect(4, 4, W - 8, H - 8); x.beginPath(); x.moveTo(W / 2, 4); x.lineTo(W / 2, H - 4); x.stroke(); x.beginPath(); x.arc(W / 2, H / 2, 34, 0, 7); x.stroke();
+    x.fillStyle = '#fff'; x.fillRect(0, H / 2 - 45, 5, 90); x.fillRect(W - 5, H / 2 - 45, 5, 90);
+    for (const R of RODS) { x.fillStyle = '#c8ccd2'; x.fillRect(R[0] - 2, 0, 4, H); for (const [mx, my] of men(R)) { x.fillStyle = R[1] === 'me' ? '#2f6fd6' : '#d63a3a'; x.fillRect(mx - 8, my - 13, 16, 26); x.fillStyle = '#f0c8a0'; x.fillRect(mx - 5, my - 18, 10, 7); } }
+    x.fillStyle = '#fff'; x.beginPath(); x.arc(B.x, B.y, 7, 0, 7); x.fill();
+    if (!over) raf = requestAnimationFrame(loop);
+  };
+  loop();
 }
 function furnMenu(idx) {
   const f = roomData().placed[idx], def = FURN[f.type];
@@ -12020,6 +12103,7 @@ function gather(o) {
   if (g) { // copeaux de bois, éclats de pierre, terre ou feuilles
     const col = { bois: 0xc89a5e, pierre: 0xa8a293, argile: 0xb5714a }[G.item] || 0x5f9e3c;
     fxBurst(g.position.x, d.tree ? 0.8 : 0.4, g.position.z, { n: d.tree ? 12 : 9, color: col, size: 0.12, up: 2.6, spread: 1.8, life: 1, grav: 6 });
+    if (G.tool === 'pioche') { fxBurst(g.position.x, 0.5, g.position.z, { n: 10, color: col, size: 0.26, up: 3.2, spread: 2.2, life: 1.3, grav: 9 }); fxBurst(g.position.x, 0.3, g.position.z, { n: 16, color: 0xd8d2c4, size: 0.06, up: 2, spread: 1.4, life: 0.8, grav: 6 }); }
     if (d.tree) setTimeout(() => fxBurst(g.position.x, 0.2, g.position.z, { n: 14, color: 0x5f9e3c, size: 0.16, up: 1.4, spread: 3, life: 1.1, grav: 3 }), 700);
   }
   S.inv[G.item] = (S.inv[G.item] || 0) + q;
@@ -12682,7 +12766,13 @@ function tap(x, y) {
     for (const h of ray.intersectObjects(furnGroup.children, true)) {
       let o = h.object;
       while (o && o.userData.kind !== 'furn') o = o.parent;
-      if (o) return roomData().placed[o.userData.idx]?.type === 'pcGamer' ? pcOpen(o.userData.idx) : furnMenu(o.userData.idx);
+      if (!o) continue;
+      const ty = roomData().placed[o.userData.idx]?.type;
+      if (ty === 'pcGamer') return pcOpen(o.userData.idx);
+      if (ty === 'imprimante3d' && S.printReady) { if (!S.prints) S.prints = []; S.prints.push({ n: S.printReady.n, e: '🖨️', v: S.printReady.v }); if (S.prints.length > 40) S.prints.shift(); toast(`🖨️ Tu récupères « ${S.printReady.n} » : elle est dans ta vitrine 🏆 !`); S.printReady = null; sfx('coin'); rebuildRoom(); changed(); return; }
+      if (ty === 'imprimante3d' && S.printJob) return toast('🖨️ Impression en cours… reviens quand elle brille ✨');
+      if (ty === 'babyfoot') return babyfootStart(o.userData.idx);
+      return furnMenu(o.userData.idx);
     }
     return;
   }
