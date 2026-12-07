@@ -223,7 +223,18 @@
   #altPop.on { background: #2f9a4aee; } #altPop.off { background: #d07a1aee; } #altPop.hidden { display: block; opacity: 0; }
   #keyHints { position: fixed; bottom: 76px; left: 50%; transform: translateX(-50%); z-index: 6; background: #000a; color: #fff; padding: 5px 12px; border-radius: 12px; font: 700 12px system-ui; pointer-events: none; white-space: nowrap; max-width: 96vw; overflow: hidden; text-overflow: ellipsis; }
   #keyHints kbd, #cbKeys kbd { background: #fff; color: #222; border-radius: 5px; padding: 0 5px; font: 800 11px system-ui; box-shadow: 0 2px 0 #999; }
-  #cbKeys { position: absolute; bottom: 62px; left: 50%; transform: translateX(-50%); background: #000a; color: #fff; padding: 4px 10px; border-radius: 10px; font: 700 11px system-ui; white-space: nowrap; max-width: 96%; overflow: hidden; text-overflow: ellipsis; pointer-events: none; }
+  #cbTips { position: absolute; left: 8px; bottom: 8px; max-width: 250px; background: #0007; color: #fff; padding: 5px 8px; border-radius: 8px; font: 600 9.5px/1.45 system-ui; opacity: .75; pointer-events: none; z-index: 2; }
+  #cbTips #cbHelp { display: block; margin-bottom: 2px; opacity: .85; }
+  #cbKeys kbd { font-size: 9px !important; padding: 0 3px !important; }
+  .touch #cbTips { bottom: auto; top: 44px; }
+  #cbBar .cbOffS { width: 30px; height: 30px; align-self: center; margin-right: 6px; border: 2px dashed #ffffff55; background: #ffffff10; position: relative; }
+  #cbBar .cbOffS img { width: 22px; height: 22px; } #cbBar .cbOffS::after { content: 'F'; position: absolute; left: 2px; top: -1px; font: 800 8px system-ui; opacity: .7; }
+  .cbTrHi { display: flex; align-items: center; gap: 8px; margin: 6px 0; padding: 8px 10px; border-radius: 12px; background: #ffffff10; }
+  .cbTrHi .tg { display: flex; align-items: center; gap: 4px; min-width: 70px; font: 800 15px system-ui; }
+  .cbTrHi .tg img { width: 30px; height: 30px; image-rendering: pixelated; } .cbTrHi .ar { opacity: .5; font-size: 18px; }
+  .cbTrHi .nm { flex: 1; font-size: 12px; opacity: .75; } .cbTrHi button { border: none; border-radius: 10px; background: #2f9e44; color: #fff; padding: 7px 14px; font-weight: 800; } .cbTrHi button:disabled { background: #555; opacity: .6; }
+  .cbVq { font-style: italic; font-size: 13px; opacity: .8; margin: 2px 0 8px; }
+  .sndTg { display: flex; gap: 6px; flex-wrap: wrap; margin-top: 6px; } .sndTg button { border: none; border-radius: 99px; padding: 5px 11px; font: 700 13px system-ui; background: #d9e4e0; color: #567; cursor: pointer; } .sndTg button.on { background: #4a8a2a; color: #fff; }
   .cbSlots { display: grid !important; grid-template-columns: repeat(9, 1fr); }
   .cbSlot.empty2 { opacity: .35; }
   #cbBar button i.n { position: absolute; left: 3px; top: 0; font: 800 9px system-ui; opacity: .8; font-style: normal; }
@@ -3730,7 +3741,7 @@ if ('serviceWorker' in navigator && /(\.web\.app|\.firebaseapp\.com|\.github\.io
   addEventListener('load', () => navigator.serviceWorker.register('sw.js').then(r => { SW_REG = r; }).catch(() => { /* pas grave : le jeu marche sans */ }));
 }
 // 🔄 mises à jour : l'appli installée (ou un onglet resté ouvert) vérifie s'il y a une nouvelle version du jeu
-const BUILD_ID = '2026-12-08d';
+const BUILD_ID = '2026-12-09a';
 let SW_REG = null, updShown = false;
 async function checkUpdate() {
   if (updShown || !/^https?:$/.test(location.protocol) || IN_FRAME) return;
@@ -3869,9 +3880,8 @@ function openMainMenu() {
   const tmRow = `<div class="mrow"><div class="ico">📱</div><div class="info"><b>Se déplacer au doigt (tactile)</b><small>Molette : glisse vers le haut pour avancer. Croix : 4 flèches à appuyer.</small></div>
     <div class="btns langs"><button class="btn ${touchMode() === 'joy' ? 'on' : 'grey'}" data-tm="joy">🕹️ Molette</button><button class="btn ${touchMode() === 'pad' ? 'on' : 'grey'}" data-tm="pad">✚ Croix</button></div></div>`;
   const onOff = (k, on, a, b) => `<button class="btn ${on ? 'on' : 'grey'}" data-snd="${k}" data-v="1">${a}</button><button class="btn ${!on ? 'on' : 'grey'}" data-snd="${k}" data-v="0">${b}</button>`;
-  const sndRow = `<div class="mrow"><div class="ico">🔊</div><div class="info"><b>Sons et vibrations</b><small>Bruitages (pièces, outils, mini-jeux), ambiance (vent, oiseaux) et vibrations du téléphone.</small></div>
-    <div class="btns langs">${onOff('Son', sndPref('Son'), '🔊 Sons', '🔇 Muet')}${onOff('Amb', sndPref('Amb'), '🌬️ Ambiance', '🤫 Sans')}${onOff('Vib', sndPref('Vib'), '📳 Vibrer', '📴 Non')}</div></div>
-    <div class="mrow" style="flex-wrap:wrap"><div class="ico">🎚️</div><div class="info"><b>Volume de chaque son</b><small>Glisse chaque barre pour régler le pourcentage.</small></div>
+  const tg = (k, on, a) => `<button class="${on ? 'on' : ''}" data-snd="${k}" data-v="${on ? 0 : 1}">${a} ${on ? 'oui' : 'non'}</button>`;
+  const sndRow = `<div class="mrow" style="flex-wrap:wrap"><div class="ico">🔊</div><div class="info"><b>Sons</b><div class="sndTg">${tg('Son', sndPref('Son'), '🔊 Sons')}${tg('Amb', sndPref('Amb'), '🌬️ Ambiance')}${tg('Vib', sndPref('Vib'), '📳 Vibrer')}</div></div>
     <div style="flex:1 1 100%;display:grid;grid-template-columns:auto 1fr 3em;gap:4px 10px;align-items:center;padding:4px 8px">${VOL_CAT.map(([k, n]) => `<span>${n}</span><input type="range" min="0" max="100" step="5" value="${volGet(k)}" data-vol="${k}" style="width:100%"><b id="volV_${k}">${volGet(k)} %</b>`).join('')}</div></div>`;
   const achRow = `<div class="mrow"><div class="ico">📖</div><div class="info"><b>Livret de succès</b><small>${Object.keys(S.ach || {}).length} / ${ACH.length} débloqués</small></div><div class="btns"><button class="btn" data-achb="1">📖 Ouvrir</button></div></div>`;
   setTimeout(() => document.querySelectorAll('[data-vol]').forEach(r => { r.oninput = () => { try { localStorage.setItem('fermeVol' + r.dataset.vol, r.value); } catch (_) {} $('volV_' + r.dataset.vol).textContent = r.value + ' %'; sndInit(); volApply(); }; r.onchange = () => { const k = r.dataset.vol; sfx(k === 'anim' ? 'vache' : k === 'amb' ? 'bird' : k === 'fx' ? 'pick' : 'coin'); }; r.onkeydown = e => e.stopPropagation(); }), 0);
@@ -3997,7 +4007,7 @@ function toggleFull() {
   } catch (e) { fullRefused(); }
 }
 $('fullBtn').onclick = toggleFull;
-addEventListener('keydown', e => { if (e.key && e.key.toLowerCase() === 'f' && !e.repeat && !/INPUT|TEXTAREA/.test(document.activeElement?.tagName || '') && !modalOpen()) toggleFull(); });
+addEventListener('keydown', e => { if (e.key && e.key.toLowerCase() === 'f' && !e.repeat && !PC.on && !/INPUT|TEXTAREA/.test(document.activeElement?.tagName || '') && !modalOpen()) toggleFull(); });
 
 let canSave = true;
 function save() {
@@ -10699,6 +10709,7 @@ const CUBE_I = {
   lingotCuivre: { n: 'Lingot de cuivre', e: '🟠' }, emeraude: { n: 'Émeraude', e: '💚' }, quartz: { n: 'Quartz', e: '🤍' }, lingotPlatine: { n: 'Lingot de platine', e: '🥈' },
   pC: { n: 'Pioche en cuivre', e: '⛏️', tier: 2, tag: 'C', fast: 1 }, pP: { n: 'Pioche en platine', e: '⛏️', tier: 4, tag: 'L' }, hC: { n: 'Hache en cuivre', e: '🪓', axe: 2, tag: 'C' }, eP: { n: 'Épée en platine', e: '🗡️', sword: 5, tag: 'L' }, eE: { n: 'Épée d’émeraude', e: '🗡️', sword: 5, tag: 'E' },
   argileI: { n: 'Boule d\'argile', e: '🟤' }, terreCuite: { n: 'Terre cuite', e: '🧱' }, seau: { n: 'Seau', e: '🪣' }, seauEau: { n: 'Seau d\'eau', e: '🌊' },
+  torche: { n: 'Torche', e: '🔥' },
   meat: { n: 'Viande crue', e: '🍖', f: 3 }, steak: { n: 'Viande cuite', e: '🥩', f: 8 }, bread: { n: 'Pain', e: '🍞', f: 5 }, apple: { n: 'Pomme', e: '🍎', f: 3 },
 };
 const cubeKey = k => /^\d+$/.test(String(k)) ? +k : k;
@@ -10769,6 +10780,7 @@ const axeR = (m, out) => ({ g: [[m, m], [m, 'baton'], [0, 'baton']], out: [out, 
 const CUBE_RECIPES = [
   { g: [[4]], out: [7, 4] },
   { g: [[7], [7]], out: ['baton', 4] },
+  { g: [['charbonI'], ['baton']], out: ['torche', 4] },
   { g: [[7, 7], [7, 7]], out: [19, 1] },
   { g: [[13, 13, 13], [13, 0, 13], [13, 13, 13]], out: [20, 1] },
   pickR(7, 'pW'), pickR(13, 'pS'), pickR('lingotFer', 'pI'), pickR('diamant', 'pD'), pickR('lingotOr', 'pG'), pickR('cristalA', 'pA'),
@@ -10885,20 +10897,31 @@ function cubeGen(edits) {
     for (let x = vx - 13; x <= vx + 13; x++) set(x, 13, vz, 16);
     for (let z = vz - 13; z <= vz + 13; z++) set(vx, 13, z, 16);
     for (let x = vx - 1; x <= vx + 1; x++) for (let z = vz - 1; z <= vz + 1; z++) { set(x, 13, z, 13); set(x, 14, z, x === vx && z === vz ? 11 : 13); }
-    [[-8, -7], [6, -8], [-8, 5], [5, 5]].forEach(([ox, oz], hi) => {
-      const x0 = vx + ox, z0 = vz + oz, W = 5 + (hi % 2), D = 5, Hh = 3, wall = hi % 2 ? 8 : 7;
+    [[-9, -8], [5, -8], [-9, 4], [5, 4]].forEach(([ox, oz], hi) => {
+      // 🏡 maison à colombages : socle en pierre, poutres en bois, murs crépis ou en planches, fenêtres, toit à deux pentes, cheminée, jardin
+      const x0 = vx + ox, z0 = vz + oz, W = 7, D = 6, Hh = 4, wall = hi % 2 ? 37 : 7, roof = [8, 36, 35, 8][hi], dz = oz < 0 ? z0 + D - 1 : z0, dx = x0 + 3, out = oz < 0 ? 1 : -1;
+      for (let x = x0 - 1; x <= x0 + W; x++) for (let z = z0 - 1; z <= z0 + D; z++) { set(x, 13, z, 45); for (let y = 14; y < 31; y++) set(x, y, z, 0); }
       for (let x = x0; x < x0 + W; x++) for (let z = z0; z < z0 + D; z++) {
-        set(x, 13, z, 13);
         const edge = x === x0 || z === z0 || x === x0 + W - 1 || z === z0 + D - 1, corner = (x === x0 || x === x0 + W - 1) && (z === z0 || z === z0 + D - 1);
-        for (let y = 14; y < 14 + Hh; y++) set(x, y, z, edge ? (corner ? 4 : wall) : 0);
-        for (let y = 14 + Hh; y < 30; y++) set(x, y, z, 0);
+        if (!edge) { set(x, 13, z, 7); continue; }
+        for (let y = 14; y < 14 + Hh; y++) set(x, y, z, corner || y === 14 + Hh - 1 ? 4 : y === 14 ? 13 : wall);
       }
-      for (let k = 0; k <= Math.ceil(D / 2); k++) for (let x = x0 - 1; x <= x0 + W; x++) { set(x, 14 + Hh + k, z0 - 1 + k, 8); set(x, 14 + Hh + k, z0 + D - k, 8); }
-      for (let k = 1; k <= Math.ceil(D / 2); k++) for (let z = z0 - 1 + k; z <= z0 + D - k; z++) { set(x0, 14 + Hh + k - 1, z, wall); set(x0 + W - 1, 14 + Hh + k - 1, z, wall); }
-      const dz = oz < 0 ? z0 + D - 1 : z0, dx = x0 + 2;
-      set(dx, 14, dz, 21); set(dx, 15, dz, 21); // une vraie porte qui s'ouvre et se ferme
-      set(x0 + W - 2, 14, z0 + 1, 23); set(x0 + 1, 14, z0 + D - 2, 24); // un lit et un coffre
-      set(x0, 15, z0 + 2, 12); set(x0 + W - 1, 15, z0 + 2, 12); set(x0 + 4, 15, oz < 0 ? z0 : z0 + D - 1, 12);
+      // fenêtres
+      for (const x of [x0 + 1, x0 + W - 2]) for (const y of [15, 16]) { set(x, y, z0, 12); set(x, y, z0 + D - 1, 12); }
+      for (const z of [z0 + 2, z0 + 3]) for (const y of [15, 16]) { set(x0, y, z, 12); set(x0 + W - 1, y, z, 12); }
+      // toit à deux pentes qui dépasse un peu
+      const half = Math.ceil(D / 2);
+      for (let k = 0; k <= half; k++) for (let x = x0 - 1; x <= x0 + W; x++) { set(x, 14 + Hh - 1 + k, z0 - 1 + k, roof); set(x, 14 + Hh - 1 + k, z0 + D - k, roof); }
+      for (let k = 1; k < half; k++) for (let z = z0 - 1 + k + 1; z <= z0 + D - k - 1; z++) { set(x0, 14 + Hh - 1 + k, z, wall); set(x0 + W - 1, 14 + Hh - 1 + k, z, wall); }
+      for (let x = x0 - 1; x <= x0 + W; x++) set(x, 14 + Hh - 1 + half, z0 + half - 1, 4); // la poutre du faîte
+      for (let y = 14; y <= 14 + Hh + half + 1; y++) set(x0 + W - 2, y, z0 + (oz < 0 ? 1 : D - 2), 8); // la cheminée
+      set(dx, 14, dz, 21); set(dx, 15, dz, 21); set(dx, 16, dz, 4); // la porte
+      set(dx - 1, 16, dz + out, 51); set(dx + 1, 16, dz + out, 51); // deux lanternes
+      for (let k = 2; k <= 4; k++) set(dx, 13, dz + out * k, 16); // un petit chemin
+      const zi = oz < 0 ? z0 + 1 : z0 + D - 2, zf = oz < 0 ? z0 + D - 2 : z0 + 1;
+      set(x0 + 1, 14, zi, 23); set(x0 + 2, 14, zi, 24); set(x0 + 1, 14, zf, 46); set(x0 + 1, 15, zf, 46); set(x0 + W - 3, 14, zi, 25); set(x0 + W - 2, 14, zf, 51); // lit, coffre, bibliothèque, établi, lanterne
+      const zb = oz < 0 ? z0 - 2 : z0 + D + 1; // le jardin derrière
+      for (let x = x0; x < x0 + W; x++) { set(x, 13, zb, 2); set(x, 14, zb, x % 3 === 0 ? 47 : x % 3 === 1 ? 48 : 0); for (let y = 15; y < 20; y++) set(x, y, zb, 0); }
     });
   });
   for (const [k, v] of Object.entries(edits || pcState().e2)) {
@@ -10969,10 +10992,10 @@ function cubePlay(mode, DUO) {
   const SURV = mode === 'survie', sv = pcState().sv, inv = sv.inv;
   const lockable = !MOBILE && !!document.body.requestPointerLock;
   $('pcOS').className = 'cube';
-  $('pcOS').innerHTML = `<div class="cbTop"><b>🧊 ${SURV ? '⚔️ Survie' : '✨ Créatif'}</b><span id="cbHelp">${MOBILE ? 'Gauche : avancer · Droite : regarder' : 'Clique dans le jeu pour diriger avec la souris · ZQSD/WASD : marcher · Espace : sauter · Clic : casser · Clic droit : poser'}</span><button id="cbLink" title="Échanger avec ta ferme">🚚</button><button id="cbBourse" title="Vendre et acheter à la Bourse">📈</button><button id="pcBack">✖</button></div>
+  $('pcOS').innerHTML = `<div class="cbTop"><b>🧊 ${SURV ? '⚔️ Survie' : '✨ Créatif'}</b><button id="cbLink" title="Échanger avec ta ferme">🚚</button><button id="cbBourse" title="Vendre et acheter à la Bourse">📈</button><button id="pcBack">✖</button></div>
     <div id="cbCross">+</div>${SURV ? '<div id="cbStats"><span id="cbHp"></span><span id="cbFood"></span><span id="cbGem"></span><span id="cbTool"></span></div>' : ''}
     <div id="cbBtns"><button id="cbInvB">🎒</button><button id="cbJump">⬆️</button>${SURV ? '<button id="cbEat">🍖</button><button id="cbDown">🧎</button>' : '<button id="cbFly">✈️</button><button id="cbDown" class="hidden">⬇️</button>'}<button id="cbBreak">⛏️</button><button id="cbPut">🧱</button></div>
-    <div id="cbBar"></div>${MOBILE ? '' : `<div id="cbKeys"><kbd>${kbMove()}</kbd> marcher · <kbd>Espace</kbd> sauter · <kbd>Clic</kbd> casser · <kbd>Clic droit</kbd> poser / ouvrir · <kbd>1-9</kbd> barre · <kbd>E</kbd> inventaire · <kbd>Alt</kbd> souris · <kbd>R</kbd> manger</div>`}
+    <div id="cbBar"></div><div id="cbTips"><span id="cbHelp">${MOBILE ? 'Gauche : avancer · Droite : regarder' : 'Clique dans le jeu pour diriger avec la souris'}</span>${MOBILE ? '' : `<div id="cbKeys"><kbd>${kbMove()}</kbd> marcher · <kbd>Espace</kbd> sauter · <kbd>Clic</kbd> casser · <kbd>Clic droit</kbd> poser · <kbd>1-9</kbd> barre · <kbd>E</kbd> inventaire · <kbd>F</kbd> autre main · <kbd>Alt</kbd> souris${SURV ? ' · <kbd>R</kbd> manger' : ' · <kbd>V</kbd> voler'}</div>`}</div>
     <div id="cbStick"><i></i></div><div id="cbHurt"></div><div id="cbTrade" class="hidden"></div>
     <div id="cbHolo" class="hidden"><div class="holoPane"><div class="holoTop"><canvas id="cbMap" width="128" height="128"></canvas><div class="holoInfo" id="cbMapInfo"></div></div><div id="cbInv"></div></div><div class="holoHand">🫴</div></div>`;
   if (MOBILE) $('pcOS').classList.add('touch');
@@ -11003,18 +11026,24 @@ function cubePlay(mode, DUO) {
   const sky = new THREE.Mesh(new THREE.SphereGeometry(85, 24, 12), new THREE.ShaderMaterial({
     side: THREE.BackSide, depthWrite: false, fog: false,
     vertexShader: 'varying vec3 vp; void main(){ vp = normalize(position); gl_Position = projectionMatrix * modelViewMatrix * vec4(position,1.0); }',
-    fragmentShader: 'varying vec3 vp; void main(){ float h = clamp(vp.y,0.0,1.0); vec3 c = mix(vec3(0.81,0.93,1.0), vec3(0.28,0.56,0.95), pow(h,0.6)); gl_FragColor = vec4(c,1.0); }' }));
+    uniforms: { uDay: { value: 1 } },
+    fragmentShader: 'uniform float uDay; varying vec3 vp; float hs(vec3 p){ return fract(sin(dot(p, vec3(12.9898,78.233,45.164))) * 43758.5453); } void main(){ float h = clamp(vp.y,0.0,1.0); vec3 c = mix(vec3(0.81,0.93,1.0), vec3(0.28,0.56,0.95), pow(h,0.6)); vec3 n = mix(vec3(0.05,0.07,0.16), vec3(0.01,0.02,0.06), pow(h,0.5)); vec3 q = floor(vp * 160.0); float st = step(0.996, hs(q)) * step(0.05, vp.y) * (1.0 - uDay); c = mix(n, c, uDay) + vec3(st); gl_FragColor = vec4(c,1.0); }' }));
   sky.renderOrder = -2; sc.add(sky);
-  sc.add(new THREE.HemisphereLight(0xffffff, 0x667755, 1.5)); // la lumière pour les animaux, les villageois et le golem
-  { const sl = new THREE.DirectionalLight(0xfff2d8, 1.4); sl.position.set(0.5, 1, -0.3); sc.add(sl); }
+  // 🌗 jour et nuit (+ la torche qui éclaire autour de toi)
+  const DN = { uDay: sky.material.uniforms.uDay, uTorch: { value: 0 } }, horizonDay = new THREE.Color(0xcfeeff), horizonNight = new THREE.Color(0x0a1224);
+  const hemiL = new THREE.HemisphereLight(0xffffff, 0x667755, 1.5); sc.add(hemiL); // la lumière pour les animaux, les villageois et le golem
+  const sunL = new THREE.DirectionalLight(0xfff2d8, 1.4); sunL.position.set(0.5, 1, -0.3); sc.add(sunL);
+  const nightify = m => { m.onBeforeCompile = sh => { sh.uniforms.uDay = DN.uDay; sh.uniforms.uTorch = DN.uTorch;
+    sh.vertexShader = 'varying vec3 vLW;\n' + sh.vertexShader.replace('#include <begin_vertex>', '#include <begin_vertex>\nvLW = (modelMatrix * vec4(transformed, 1.0)).xyz;');
+    sh.fragmentShader = 'uniform float uDay; uniform float uTorch; varying vec3 vLW;\n' + sh.fragmentShader.replace('#include <opaque_fragment>', '{ float dd = distance(vLW, cameraPosition); float tl = uTorch * pow(clamp(1.0 - dd / 9.0, 0.0, 1.0), 1.4) * 0.95; outgoingLight *= max(uDay, tl * 1.05); outgoingLight += vec3(0.22, 0.11, 0.0) * tl * tl * (1.0 - uDay); }\n#include <opaque_fragment>'); }; return m; };
   const sunM = new THREE.Mesh(new THREE.PlaneGeometry(9, 9), new THREE.MeshBasicMaterial({ color: 0xfff3a0, fog: false, depthWrite: false }));
   sunM.renderOrder = -1; sc.add(sunM);
   const clouds = new THREE.Group(), cloudM = new THREE.MeshBasicMaterial({ color: 0xffffff, transparent: true, opacity: 0.85, fog: false });
   for (let k = 0; k < 70; k++) { const c = part(G.box, cloudM, [(k * 37) % 400 - 40, H + 8 + (k % 3), (k * 61) % 400 - 40], [6 + (k % 4) * 3, 1.2, 4 + (k % 5) * 2]); clouds.add(c); }
   sc.add(clouds);
   const cam = new THREE.PerspectiveCamera(72, innerWidth / innerHeight, 0.05, 120);
-  const opq = new THREE.MeshBasicMaterial({ vertexColors: true });
-  const trm = new THREE.MeshBasicMaterial({ vertexColors: true, transparent: true, opacity: 0.5, depthWrite: false, side: THREE.DoubleSide });
+  const opq = nightify(new THREE.MeshBasicMaterial({ vertexColors: true }));
+  const trm = nightify(new THREE.MeshBasicMaterial({ vertexColors: true, transparent: true, opacity: 0.5, depthWrite: false, side: THREE.DoubleSide }));
   const wtm = waterify(new THREE.MeshBasicMaterial({ vertexColors: true, transparent: true, opacity: 0.72, depthWrite: false, side: THREE.DoubleSide }), 0.9, 0.8);
   const rgbm = new THREE.MeshBasicMaterial({ color: 0xff00ff });
   const get = (x, y, z) => x < 0 || z < 0 || x >= N || z >= N || y < 0 ? 3 : y >= H ? 0 : W.w[I(x, y, z)];
@@ -11196,7 +11225,8 @@ function cubePlay(mode, DUO) {
     }
     syncBar();
     const bk = barKeys(); if (cur >= bk.length) cur = Math.max(0, bk.length - 1);
-    $('cbBar').innerHTML = bk.map((b, k) => b == null ? `<button data-cb="${k}" class="empty ${k === cur ? 'on' : ''}"><i class="n">${k + 1}</i></button>`
+    let oh = null; try { oh = offGet(); showOff(); } catch (_) {}
+    $('cbBar').innerHTML = `<button class="cbOffS" title="Main gauche (F)">${oh == null ? '' : `<img src="${cubeIcon(oh)}">`}</button>` + bk.map((b, k) => b == null ? `<button data-cb="${k}" class="empty ${k === cur ? 'on' : ''}"><i class="n">${k + 1}</i></button>`
       : `<button data-cb="${k}" class="${k === cur ? 'on' : ''}" title="${cubeInfo(b).n}" data-name="${cubeInfo(b).n}"><i class="n">${k + 1}</i><img class="cbIc" src="${cubeIcon(b)}" alt="${cubeInfo(b).e}"><sub>${SURV ? inv[b] : ''}</sub></button>`).join('');
     $('cbBar').querySelectorAll('[data-cb]').forEach(b => b.onpointerdown = e => {
       e.stopPropagation();
@@ -11211,7 +11241,7 @@ function cubePlay(mode, DUO) {
   const syncBar = () => {
     if (!SURV) return;
     sv.bar = sv.bar.map(k => k != null && inv[k] > 0 ? k : null);
-    Object.keys(inv).map(cubeKey).filter(k => typeof k === 'number' && CUBE_T[k] && inv[k] > 0 && !sv.bar.some(b => String(b) === String(k)))
+    Object.keys(inv).map(cubeKey).filter(k => typeof k === 'number' && CUBE_T[k] && inv[k] > 0 && !sv.bar.some(b => String(b) === String(k)) && String(sv.off) !== String(k))
       .forEach(k => { const i = sv.bar.indexOf(null); if (i >= 0) sv.bar[i] = k; });
   };
   const toBar = (slotN, k) => { sv.bar = sv.bar.map(b => String(b) === String(k) ? null : b); sv.bar[slotN] = k; toast(`${cubeInfo(k).e} ${cubeInfo(k).n} ➜ case ${slotN + 1} de la barre`); hud(); changed(); };
@@ -11233,8 +11263,9 @@ function cubePlay(mode, DUO) {
   const has = ([k, n]) => k === 'coins' || k === 'golem' ? false : !SURV && typeof k === 'number' ? true : (inv[k] || 0) >= n;
   const showTrades = M => {
     const T = $('cbTrade'); T.classList.remove('hidden');
-    T.innerHTML = `<div class="cbTrHead"><b>🧑‍🌾 « ${VILLAGER_LINES[Math.floor(Math.random() * VILLAGER_LINES.length)]} »</b><button data-x="1">✖</button></div>
-      <p class="brSmall">Tu as 💎 ${inv.gem || 0}</p>` + M.trades.map((tr, k) => `<div class="cbTr"><span>${tr[0][1]} ${cubeName(tr[0][0])} ➜ ${tr[1][1]} ${cubeName(tr[1][0])}</span><button data-tr="${k}" ${has(tr[0]) ? '' : 'disabled'}>Échanger</button></div>`).join('');
+    const ic = k => k === 'coins' ? '🪙' : k === 'golem' ? '🗿' : `<img src="${cubeIcon(k)}" alt="">`;
+    T.innerHTML = `<div class="cbTrHead"><b>🧑‍🌾 Villageois</b><button data-x="1">✖</button></div>
+      <p class="cbVq">« ${VILLAGER_LINES[Math.floor(Math.random() * VILLAGER_LINES.length)]} »</p>` + M.trades.map((tr, k) => `<div class="cbTrHi"><span class="tg">${ic(tr[0][0])}×${tr[0][1]}</span><span class="ar">➜</span><span class="tg">${ic(tr[1][0])}×${tr[1][1]}</span><span class="nm">${tr[1][0] === 'coins' ? 'pièces pour ta ferme' : tr[1][0] === 'golem' ? 'un golem' : cubeInfo(tr[1][0]).n}</span><button data-tr="${k}" ${has(tr[0]) ? '' : 'disabled'}>Échanger</button></div>`).join('') + (SURV ? `<p class="brSmall" style="text-align:right">Tu as 💎 ${inv.gem || 0}</p>` : '');
     T.querySelector('[data-x]').onclick = () => T.classList.add('hidden');
     T.querySelectorAll('[data-tr]').forEach(b => b.onclick = () => {
       const [[gk, gn], [rk, rn]] = M.trades[+b.dataset.tr];
@@ -11310,7 +11341,7 @@ function cubePlay(mode, DUO) {
       M.hop = 0.35; return golemMenu(M);
       if (M.gift <= 0) { M.gift = 90; const g = Math.random() < 0.5 ? 'gem' : 'apple'; give(g, 1); toast(`🗿 « Bloup ! » Ton golem t'offre ${g === 'gem' ? '💎' : '🍎'} !`); }
       else toast('🗿 « ' + GOLEM_LINES[Math.floor(Math.random() * GOLEM_LINES.length)] + ' »');
-    } else if (SURV) {
+    } else if (SURV || isTool(barKeys()[cur])) {
       const swd = CUBE_I[barKeys()[cur]]; M.hp -= swd && swd.sword ? swd.sword : 1; M.flash = 0.25; M.hop = 0.3; M.wait = 0; M.walk = 3; M.yaw = Math.atan2(M.x - p.x, M.z - p.z); // il s'enfuit
       if (M.hp <= 0) kill(M); else toast(CUBE_SOUNDS[M.kind]);
     } else { M.hop = 0.35; toast(CUBE_SOUNDS[M.kind]); }
@@ -11355,6 +11386,7 @@ function cubePlay(mode, DUO) {
         if (b === 'seau') { if (!wc) return toast('🪣 Vise de l\'eau pour remplir ton seau.'); setB(wc, 0); inv.seau--; give0('seauEau', 1); hud(); return toast('🌊 Seau rempli d\'eau !'); }
         setB(hit.prev, 11); inv.seauEau--; give0('seau', 1); hud(); return toast('💧 Tu as versé l\'eau.');
       }
+      if (b === 'torche') return toast('🔥 Appuie sur F pour tenir la torche dans l\'autre main : elle éclaire la nuit !');
       if (typeof b !== 'number') return CUBE_I[b] && CUBE_I[b].f ? eat() : toast(`${cubeInfo(b).e} ${cubeInfo(b).n} : ${isTool(b) ? 'c\'est un outil, il marche tout seul quand il est dans ton sac.' : 'ce n\'est pas un bloc à poser.'}`);
       if (b === 19 && SURV && inv[19] > 0) {
         const cs = Math.cos(p.yaw), sn = Math.sin(p.yaw), d = Math.abs(cs) > Math.abs(sn) ? [Math.sign(cs), 0] : [0, -Math.sign(sn)];
@@ -11403,6 +11435,31 @@ function cubePlay(mode, DUO) {
     return (TOOL_MATS[key] = kind === 'metal' || kind === 'gem' ? new THREE.MeshPhongMaterial({ map: t, shininess: 90, specular: 0x777777 }) : new THREE.MeshLambertMaterial({ map: t }));
   };
   const toolG = new THREE.Group(); toolG.position.set(0, 0.03, -0.08); handG.add(toolG);
+  // ✋ la deuxième main (touche F) : une torche éclaire la nuit
+  const offG = new THREE.Group(); offG.position.set(-0.27, -0.24, -0.5); offG.scale.setScalar(0.7); cam.add(offG);
+  const torchL = new THREE.PointLight(0xffb060, 0, 12, 1); torchL.position.set(-0.3, 0.1, -0.3); cam.add(torchL);
+  let offFlame = null, offShown = '#';
+  const offGet = () => { const o = SURV ? sv.off : pcState().offC; if (o == null) return null; if (SURV && !(inv[o] > 0)) { sv.off = null; return null; } return o; };
+  const showOff = () => {
+    const o = offGet(), id = o == null ? '' : String(o); if (id === offShown) return; offShown = id; offG.clear(); offFlame = null; if (!id) return;
+    if (id === 'torche') {
+      bx(offG, 0.035, 0.24, 0.035, toolMat('wood', 0x7a4a22), 0, 0, 0);
+      bx(offG, 0.05, 0.05, 0.05, 0x2a2a2a, 0, 0.13, 0);
+      offFlame = new THREE.Group(); offFlame.position.y = 0.18; offG.add(offFlame);
+      bx(offFlame, 0.06, 0.07, 0.06, new THREE.MeshBasicMaterial({ color: 0xff7a1a }), 0, 0, 0); bx(offFlame, 0.034, 0.05, 0.034, new THREE.MeshBasicMaterial({ color: 0xffe070 }), 0, 0.02, 0);
+      offG.rotation.set(0.15, 0, 0.18); return;
+    }
+    const k = cubeKey(o); offG.rotation.set(0, 0.5, 0);
+    if (typeof k === 'number') { const T = CUBE_T[k]; bx(offG, 0.15, 0.15, 0.15, T.c, 0, 0, 0); if (T.s) bx(offG, 0.152, 0.04, 0.152, T.s, 0, -0.05, 0); return; }
+    const tx = new THREE.TextureLoader().load(cubeIcon(k)); tx.magFilter = THREE.NearestFilter; const sp = new THREE.Sprite(new THREE.SpriteMaterial({ map: tx, depthTest: false })); sp.scale.setScalar(0.2); offG.add(sp);
+  };
+  const swapOff = () => {
+    const bk = barKeys(), c0 = bk[cur], o = offGet();
+    if (c0 == null && o == null) return toast('✋ Choisis un objet dans ta barre puis appuie sur F pour le tenir dans l\'autre main. Une torche 🔥 éclaire la nuit !');
+    if (SURV) { sv.off = c0 ?? null; sv.bar[cur] = o ?? null; } else { pcState().offC = c0 ?? null; CUBE_BAR_C[cur] = o ?? null; }
+    sfx('click'); toolShown = '#'; hud(); showOff(); changed();
+    const n = offGet(); toast(n == null ? '✋ Main gauche vide' : `✋ Main gauche : ${cubeInfo(n).e} ${cubeInfo(n).n}`);
+  };
   let toolShown = '';
   const showTool = () => {
     const best = ['pA', 'pP', 'pD', 'pG', 'pI', 'pC', 'pS', 'pW', 'hI', 'hC', 'hS', 'hW'], axes = best.filter(k => CUBE_I[k].axe);
@@ -11523,7 +11580,7 @@ function cubePlay(mode, DUO) {
   const drawInv = () => {
     const U = invOpen; if (!U) return;
     const el = $('cbInv'); $('cbHolo').classList.remove('hidden');
-    const keys = SURV ? Object.keys(inv).filter(k => inv[k] > 0) : CUBE_T.map((T, k) => T && !T.water ? k : 0).filter(Boolean);
+    const keys = SURV ? Object.keys(inv).filter(k => inv[k] > 0) : [...CUBE_T.map((T, k) => T && !T.water ? k : 0).filter(Boolean), ...Object.keys(CUBE_I).filter(k => isTool(k) || k === 'torche')];
     const nSl = Math.max(36, Math.ceil(keys.length / 9) * 9);
     const itemsH = `<p class="brSmall">🎒 Inventaire (${keys.length}/${nSl})${SURV ? ' · choisis un objet puis touche une case de la barre du bas (ou 1 à 9) pour l\'y ranger' : ''}</p><div class="cbSlots">${keys.map(k => slot(k, SURV ? inv[k] : null, `data-it="${k}"`, String(U.sel) === String(k))).join('')}${'<button class="cbSlot empty2"></button>'.repeat(nSl - keys.length)}</div>`;
     let h = `<div class="cbTrHead"><b>${U.furnace ? '🔥 Four' : U.size === 3 ? '🛠️ Établi' : '🎒 Inventaire'}</b><span class="brSmall">${SURV ? '⛏️ ' + (tier() ? TIER_NAME[tier()].replace('une ', '') : 'à mains nues') : 'Créatif : touche un bloc pour le mettre dans ta barre'}</span><button data-x="1">✖</button></div>`;
@@ -11552,7 +11609,7 @@ function cubePlay(mode, DUO) {
     el.querySelector('[data-x]').onclick = closeInv;
     el.querySelectorAll('[data-it]').forEach(b => b.onclick = () => {
       const k = cubeKey(b.dataset.it);
-      if (!SURV) { if (typeof k === 'number') { CUBE_BAR_C[cur] = k; hud(); } return drawInv(); }
+      if (!SURV) { CUBE_BAR_C[cur] = k; toolShown = '#'; hud(); return drawInv(); }
       U.sel = String(U.sel) === String(k) ? null : k; drawInv();
     });
     el.querySelectorAll('[data-cell]').forEach(b => b.onclick = () => {
@@ -11680,7 +11737,7 @@ function cubePlay(mode, DUO) {
   };
   PC.app = {
     scene: sc, cam, dbg: { p, mobs, talk, get, setB, act, inv, sv, hurt, eat, kill, openInv, closeInv, tier },
-    key(k) { if (forgeGame.on && (k === ' ' || k === 'enter')) return forgeGame.on(); const n = +k; if (n >= 1 && n <= 9 && SURV && invOpen && invOpen.sel != null) { toBar(n - 1, invOpen.sel); invOpen.sel = null; drawInv(); return; } if (k === 'alt' && !invOpen) { if (document.pointerLockElement) { document.exitPointerLock(); altPop(false); } else if (lockable) { try { const r = OS.requestPointerLock(); if (r && r.catch) r.catch(() => {}); } catch (_) {} altPop(true); } return; } if (n >= 1 && n <= 9) pick(n - 1); if (k === '0') pick(9); if (k === ' ' && p.ground && !p.fly) p.vy = 7.6; if (k === 'e') invOpen ? closeInv() : openInv(2, null, true); if (k === 'alt' && invOpen) { const on = !$('pcOS').classList.contains('cbAlt'); setAlt(on); altPop(!on, on ? '🖱️ Souris LIBRE : clique dans l\'inventaire pour fabriquer · Alt pour reprendre' : '🎯 Regard à la souris ACTIVÉ · Alt pour fabriquer'); } if (k === 'r' && SURV) eat(); if (k === 'f' && !SURV) $('cbFly').onpointerdown(new PointerEvent('pointerdown')); },
+    key(k) { if (forgeGame.on && (k === ' ' || k === 'enter')) return forgeGame.on(); const n = +k; if (n >= 1 && n <= 9 && SURV && invOpen && invOpen.sel != null) { toBar(n - 1, invOpen.sel); invOpen.sel = null; drawInv(); return; } if (k === 'alt' && !invOpen) { if (document.pointerLockElement) { document.exitPointerLock(); altPop(false); } else if (lockable) { try { const r = OS.requestPointerLock(); if (r && r.catch) r.catch(() => {}); } catch (_) {} altPop(true); } return; } if (n >= 1 && n <= 9) pick(n - 1); if (k === '0') pick(9); if (k === ' ' && p.ground && !p.fly) p.vy = 7.6; if (k === 'e') invOpen ? closeInv() : openInv(2, null, true); if (k === 'alt' && invOpen) { const on = !$('pcOS').classList.contains('cbAlt'); setAlt(on); altPop(!on, on ? '🖱️ Souris LIBRE : clique dans l\'inventaire pour fabriquer · Alt pour reprendre' : '🎯 Regard à la souris ACTIVÉ · Alt pour fabriquer'); } if (k === 'r' && SURV) eat(); if (k === 'v' && !SURV) $('cbFly').onpointerdown(new PointerEvent('pointerdown')); if (k === 'f' && !invOpen) swapOff(); },
     stop() {
       document.removeEventListener('pointerlockchange', onLock); document.removeEventListener('mousemove', onMouse);
       if (document.pointerLockElement) document.exitPointerLock();
@@ -11720,8 +11777,20 @@ function cubePlay(mode, DUO) {
       cam.position.set(p.x, p.y + 1.55 - (p.crk || 0) * 0.35, p.z);
       cam.rotation.set(p.pitch, p.yaw, 0, 'YXZ');
       sky.position.copy(cam.position);
-      sunM.position.set(cam.position.x + 40, cam.position.y + 55, cam.position.z - 30); sunM.lookAt(cam.position);
+
       clouds.position.x = (t * 1.2) % 60 - 30; clouds.children.forEach(c0 => { c0.visible = true; });
+      { // 🌗 un jour complet dure 12 minutes (8 de jour, 4 de nuit)
+        const ps = pcState(); ps.tod = ((ps.tod ?? 120) + dt) % 720;
+        const ang = ps.tod / 720 * Math.PI * 2, sh = Math.sin(ang), dk = 0.13 + 0.87 * Math.min(1, Math.max(0, (sh + 0.18) / 0.4));
+        DN.uDay.value = dk; horizon.copy(horizonNight).lerp(horizonDay, dk); sc.fog.color.copy(horizon);
+        hemiL.intensity = 0.25 + 1.25 * dk; sunL.intensity = 1.4 * dk; wtm.color.setScalar(0.25 + 0.75 * dk); cloudM.color.setScalar(0.2 + 0.8 * dk);
+        sunM.position.set(cam.position.x + Math.cos(ang) * 60, cam.position.y + sh * 60, cam.position.z - 25); sunM.lookAt(cam.position);
+        sunM.material.color.set(sh > -0.05 ? 0xfff3a0 : 0xdfe8ff); if (sh <= -0.05) sunM.position.set(cam.position.x - Math.cos(ang) * 60, cam.position.y - sh * 60, cam.position.z - 25), sunM.lookAt(cam.position);
+        const torch = String(offGet()) === 'torche';
+        DN.uTorch.value += ((torch ? 1 : 0) - DN.uTorch.value) * Math.min(1, dt * 6);
+        torchL.intensity = DN.uTorch.value * (2.2 * (1 - dk) + 0.4) * (0.92 + Math.sin(t * 17) * 0.05 + Math.sin(t * 7.3) * 0.04);
+        if (offFlame) offFlame.scale.setScalar(0.9 + Math.sin(t * 19) * 0.12);
+      }
       hit = look();
       sel.visible = !!hit; if (hit) sel.position.set(hit.c[0] + 0.5, hit.c[1] + 0.5, hit.c[2] + 0.5);
       // casser petit à petit, plus vite avec le bon outil
