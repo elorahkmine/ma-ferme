@@ -166,7 +166,11 @@
   #dpad button.on { background: #3fae8acc; }
   #dpad [data-dp="0,-1"] { left: 49px; top: 0; } #dpad [data-dp="0,1"] { left: 49px; bottom: 0; } #dpad [data-dp="-1,0"] { left: 0; top: 49px; } #dpad [data-dp="1,0"] { right: 0; top: 49px; }
   #joy i { position: absolute; left: 50%; top: 50%; width: 54px; height: 54px; margin: -27px 0 0 -27px; border-radius: 50%; background: radial-gradient(circle at 50% 30%, #ffffff, #bfe9dc 75%); border: 2px solid var(--teal); box-shadow: 0 3px 8px #0005; pointer-events: none; }
-  #aim { position: fixed; left: 50%; top: 50%; width: 14px; height: 14px; margin: -7px 0 0 -7px; border-radius: 50%; border: 2px solid #fff; box-shadow: 0 0 0 1px #0006, inset 0 0 0 1px #0006; pointer-events: none; z-index: 5; }
+  #aim { position: fixed; left: 50%; top: 50%; width: 22px; height: 22px; margin: -11px 0 0 -11px; pointer-events: none; z-index: 5; transition: transform .12s; }
+  #aim::before, #aim::after { content: ''; position: absolute; background: #fff; box-shadow: 0 0 0 1.5px #000a; border-radius: 1px; }
+  #aim::before { left: 10px; top: 0; width: 2.5px; height: 22px; } #aim::after { top: 10px; left: 0; height: 2.5px; width: 22px; }
+  #aim.hot { transform: scale(1.25); } #aim.hot::before, #aim.hot::after { background: #ffe36f; }
+  body.locked #lockCross b { display: none; }
   #quick .rbtn.on { background: radial-gradient(circle at 50% 30%, #fff6d0, #ffd76a 75%); border-color: #d9a21a; }
   body.walking #dayW, body.walking #stats { display: none; }
   #snowBtn { position: fixed; right: calc(var(--sR, 0px) + 14px); bottom: calc(var(--sB) + var(--rb) + 34px); z-index: 6; border: 2px solid #fff; background: linear-gradient(#7cc4ee, #3a8fd0); color: #fff; font: 800 15px inherit; font-family: inherit; padding: 10px 16px; border-radius: 999px; box-shadow: var(--hudSh); cursor: pointer; text-shadow: 0 1px 1px #0006; }
@@ -7166,7 +7170,7 @@ function updateHouseUI() {
   $('crossHelp').innerHTML = walking && balade.drive ? '⌨️ Z / S : avancer, reculer · Q / D : tourner · Maj : turbo · F ou Échap : descendre'
     : walking ? '⌨️ <b>Z Q S D</b> : marcher · <b>Maj</b> : courir · 🖱️ glisser : regarder · clic ou <b>E</b> : agir · <b>Échap</b> : vue du ciel'
     : '⌨️ <b>Z Q S D</b> ou flèches : marcher · 🖱️ glisser : regarder · clic : un meuble · 🚪 marche dans une porte : pièce suivante';
-  $('aim').classList.toggle('hidden', !walking);
+  $('aim').classList.toggle('hidden', !inFps || (walking && !!balade.drive));
   $('snowBtn').classList.toggle('hidden', !(walking && !balade.drive && !balade.ride && snowy()));
   $('qWalk').classList.toggle('on', walking);
   document.body.classList.toggle('walking', walking);
@@ -7291,6 +7295,7 @@ function updateHand(dt) {
     if (want === 'seed') setSprite(handItems.seed.userData.label, CROPS[S.seed]?.emoji || '🌱');
     if (want !== hand.cur) { if (hand.cur) handItems[hand.cur].visible = false; hand.cur = want; hand.pop = 0; if (want) handItems[want].visible = true; }
   }
+  $('aim').classList.toggle('hot', !!handPick());
   hand.pop = Math.min(1, hand.pop + dt * 5);
   hand.swing = Math.max(0, hand.swing - dt * 3.5);
   HAND.position.y = -0.3 - (1 - hand.pop) * 0.25 + Math.sin(balade.bob) * 0.012;
@@ -11917,7 +11922,7 @@ function endPtr(e) {
       if (e.type === 'pointerup' && moving.valid) commitMove();
       else { cancelMove(); toast('🚫 Pas de place ici : il revient à sa place.'); changed(); }
     });
-  } else if (e.type === 'pointerup' && ptrs.size === 1 && !moved && dragBtn === 0 && !lockClick) safe('tap', () => document.pointerLockElement === canvas ? tap(innerWidth / 2, innerHeight / 2) : tap(e.clientX, e.clientY));
+  } else if (e.type === 'pointerup' && ptrs.size === 1 && !moved && dragBtn === 0 && !lockClick) safe('tap', () => document.pointerLockElement === canvas || (lookObj() && e.pointerType === 'mouse' && freeLook && !lookPaused) ? tap(innerWidth / 2, innerHeight / 2) : tap(e.clientX, e.clientY));
   ptrs.delete(e.pointerId);
   if (ptrs.size < 2) pinchD = 0;
   if (!ptrs.size) canvas.classList.remove('dragging');
