@@ -3719,7 +3719,7 @@ if ('serviceWorker' in navigator && /(\.web\.app|\.firebaseapp\.com|\.github\.io
   addEventListener('load', () => navigator.serviceWorker.register('sw.js').then(r => { SW_REG = r; }).catch(() => { /* pas grave : le jeu marche sans */ }));
 }
 // 🔄 mises à jour : l'appli installée (ou un onglet resté ouvert) vérifie s'il y a une nouvelle version du jeu
-const BUILD_ID = '2026-12-07b';
+const BUILD_ID = '2026-12-07c';
 let SW_REG = null, updShown = false;
 async function checkUpdate() {
   if (updShown || !/^https?:$/.test(location.protocol) || IN_FRAME) return;
@@ -11250,7 +11250,7 @@ function cubePlay(mode) {
     const sel = barKeys()[cur];
     const id = crack.visible && SURV ? want || '' : sel == null ? '' : typeof sel === 'number' ? 'b' + sel : isTool(sel) ? sel : 'i:' + sel;
     if (id === toolShown) return; toolShown = id; handG.userData.pop = 0;
-    toolG.clear(); toolG.rotation.set(0, 0, 0); toolG.position.set(0, 0.03, -0.08); if (!id) return;
+    toolG.clear(); toolG.rotation.set(0, 0, 0); toolG.position.set(0, 0.03, -0.08); toolG.scale.setScalar(1); handM.visible = fist.visible = true; if (!id) return;
     if (id[0] === 'b') { const v = +id.slice(1), T = CUBE_T[v]; bx(toolG, 0.17, 0.17, 0.17, T.c, 0, 0.04, -0.16); if (T.s) bx(toolG, 0.172, 0.05, 0.172, T.s, 0, -0.02, -0.16); return; }
     if (id.startsWith('i:')) {
       const tex = new THREE.TextureLoader().load(cubeIcon(id.slice(2))); tex.magFilter = THREE.NearestFilter; tex.colorSpace = THREE.SRGBColorSpace;
@@ -11261,7 +11261,7 @@ function cubePlay(mode) {
     const I = CUBE_I[id], tg = I.tag, headC = { B: 0xa8784a, P: 0x8a8a90, F: 0xdfe4e8, D: 0x5fe8ee, O: 0xf2c232, A: 0x7a98c0 }[tg] || 0x999999;
     const wood = toolMat('wood', 0x8a5a2c), grip = toolMat('wood', 0x5a3a1c), hm = toolMat(tg === 'B' ? 'wood' : tg === 'P' ? 'stone' : tg === 'D' || tg === 'A' ? 'gem' : 'metal', headC), edge = tg === 'B' ? toolMat('wood', 0xc89a62) : toolMat('metal', 0xffffff);
     // tenu bien droit dans le poing, le haut penché vers l'avant (comme une vraie prise en main)
-    toolG.rotation.set(-0.55, 0.25, 0.18); toolG.position.set(0, 0.04, -0.17);
+    toolG.rotation.set(-0.1, -0.7, 0.62); toolG.position.set(0.1, -0.06, -0.3); toolG.scale.setScalar(0.8); handM.visible = fist.visible = false;
     if (I.sword) {
       bx(toolG, 0.03, 0.12, 0.03, grip, 0, -0.01, 0); bx(toolG, 0.04, 0.035, 0.04, toolMat('metal', 0xc8a040), 0, -0.085, 0); // poignée + pommeau
       bx(toolG, 0.16, 0.03, 0.045, toolMat('metal', tg === 'B' ? 0x6a4422 : 0x707880), 0, 0.065, 0); // la garde
