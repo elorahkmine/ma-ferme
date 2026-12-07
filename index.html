@@ -3719,7 +3719,7 @@ if ('serviceWorker' in navigator && /(\.web\.app|\.firebaseapp\.com|\.github\.io
   addEventListener('load', () => navigator.serviceWorker.register('sw.js').then(r => { SW_REG = r; }).catch(() => { /* pas grave : le jeu marche sans */ }));
 }
 // 🔄 mises à jour : l'appli installée (ou un onglet resté ouvert) vérifie s'il y a une nouvelle version du jeu
-const BUILD_ID = '2026-12-07c';
+const BUILD_ID = '2026-12-07d';
 let SW_REG = null, updShown = false;
 async function checkUpdate() {
   if (updShown || !/^https?:$/.test(location.protocol) || IN_FRAME) return;
@@ -11143,11 +11143,63 @@ function cubePlay(mode) {
     sc.remove(M.g); mobs.splice(mobs.indexOf(M), 1);
     const [k, n] = CUBE_MEAT[M.kind]; give(k, n); toast(`${CUBE_FOOD[k].e} +${n} viande`);
   };
+  // 🗿 le golem travaille pour toi : chasser, miner, fabriquer… et il garde tout dans son sac
+  const GOLEM_MODES = { suivre: ['🚶', 'Me suivre', 'Il reste à côté de toi.'], chasse: ['⚔️', 'Chasser', 'Il attrape les animaux autour et garde la viande.'], mine: ['⛏️', 'Miner', 'Il creuse en marchant : pierre, charbon, parfois du fer.'], craft: ['🔨', 'Fabriquer', 'Il transforme tes bûches en planches, et tes planches en bâtons.'] };
+  if (!sv.golem || typeof sv.golem !== 'object') sv.golem = { mode: 'suivre', bag: {} };
+  if (!sv.golem.bag) sv.golem.bag = {};
+  const G0 = sv.golem; let golemT = 0, golemDirty = true;
+  const bagAdd = (k, n) => { G0.bag[k] = (G0.bag[k] || 0) + n; golemDirty = true; changed(); };
+  const golemBadge = M => {
+    if (!M.badge) { const c = document.createElement('canvas'); c.width = 256; c.height = 96; const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; M.badge = new THREE.Sprite(new THREE.SpriteMaterial({ map: t, depthTest: false, transparent: true })); M.badge.scale.set(1.5, 0.56, 1); M.badge.position.y = 2.0; M.badge.renderOrder = 5; M.g.add(M.badge); M.badgeC = c; }
+    const c = M.badgeC, x = c.getContext('2d'); x.clearRect(0, 0, 256, 96);
+    x.fillStyle = '#1a2a18dd'; x.strokeStyle = '#9fe870'; x.lineWidth = 4; x.beginPath(); x.roundRect(4, 4, 248, 88, 18); x.fill(); x.stroke();
+    x.font = '34px system-ui'; x.textBaseline = 'middle'; x.fillText(GOLEM_MODES[G0.mode][0], 14, 48);
+    const items = Object.entries(G0.bag).filter(([, n]) => n > 0).slice(0, 4);
+    if (!items.length) { x.fillStyle = '#cfe8c0'; x.font = 'bold 22px system-ui'; x.fillText('sac vide', 64, 48); }
+    items.forEach(([k, n], i) => { const im = new Image(); im.onload = () => { x.drawImage(im, 60 + i * 47, 20, 40, 40); x.fillStyle = '#fff'; x.strokeStyle = '#000'; x.lineWidth = 3; x.font = 'bold 18px system-ui'; x.strokeText(n, 82 + i * 47, 72); x.fillText(n, 82 + i * 47, 72); M.badge.material.map.needsUpdate = true; }; im.src = cubeIcon(k); });
+    M.badge.material.map.needsUpdate = true;
+  };
+  const golemMenu = M => {
+    const T = $('cbTrade'); T.classList.remove('hidden');
+    const bag = Object.entries(G0.bag).filter(([, n]) => n > 0);
+    T.innerHTML = `<div class="cbTrHead"><b>🗿 Ton golem</b><button data-x="1">✖</button></div>
+      <p class="brSmall">Choisis ce qu'il fait :</p>` + Object.entries(GOLEM_MODES).map(([k, [e, n, d]]) => `<div class="cbTr"><span>${e} <b>${n}</b><br><small>${d}</small></span><button data-gm="${k}" ${G0.mode === k ? 'disabled' : ''}>${G0.mode === k ? '✔ En cours' : 'Choisir'}</button></div>`).join('') +
+      `<p class="brSmall">🎒 Son sac : ${bag.length ? bag.map(([k, n]) => n + ' ' + cubeName(k)).join(' · ') : 'vide'}</p>
+      <div class="cbTr"><span>📥 Tout récupérer</span><button data-take="1" ${bag.length ? '' : 'disabled'}>Prendre</button></div>
+      <div class="cbTr"><span>🎁 Un cadeau ?</span><button data-gift="1">Câlin</button></div>`;
+    T.querySelector('[data-x]').onclick = () => T.classList.add('hidden');
+    T.querySelectorAll('[data-gm]').forEach(b => b.onclick = () => { G0.mode = b.dataset.gm; M.target = null; golemDirty = true; changed(); sfx('golem'); toast(`🗿 « Bloup ! » Mode ${GOLEM_MODES[G0.mode][0]} ${GOLEM_MODES[G0.mode][1]}`); golemMenu(M); });
+    T.querySelector('[data-take]').onclick = () => { for (const [k, n] of bag) give(k, n); G0.bag = {}; golemDirty = true; hud(); changed(); toast('📥 Tu as tout récupéré !'); golemMenu(M); };
+    T.querySelector('[data-gift]').onclick = () => { M.hop = 0.35; if (M.gift <= 0) { M.gift = 90; const g = Math.random() < 0.5 ? 'gem' : 'apple'; give(g, 1); toast(`🗿 Ton golem t'offre ${g === 'gem' ? '💎' : '🍎'} !`); } else toast('🗿 « ' + GOLEM_LINES[Math.floor(Math.random() * GOLEM_LINES.length)] + ' »'); };
+    if (document.pointerLockElement) document.exitPointerLock();
+  };
+  const golemWork = dt => {
+    const gs = mobs.filter(M => M.kind === 'golem'); if (!gs.length) return;
+    if (golemDirty) { golemDirty = false; gs.forEach(golemBadge); }
+    golemT += dt;
+    gs.forEach(M => {
+      if (G0.mode !== 'chasse') { M.target = null; return; }
+      if (!M.target || !mobs.includes(M.target)) M.target = mobs.filter(A => CUBE_MEAT[A.kind] && Math.hypot(A.x - M.x, A.z - M.z) < 14 && Math.hypot(A.x - p.x, A.z - p.z) < 20).sort((a, b) => Math.hypot(a.x - M.x, a.z - M.z) - Math.hypot(b.x - M.x, b.z - M.z))[0] || null;
+      const A = M.target; if (!A) return;
+      M.hitT = (M.hitT || 0) - dt;
+      if (Math.hypot(A.x - M.x, A.z - M.z) < 1.6 && M.hitT <= 0) {
+        M.hitT = 0.9; M.hop = 0.3; A.hp -= 2; A.flash = 0.25; A.hop = 0.3; sfx('golem');
+        if (A.hp <= 0) { sc.remove(A.g); mobs.splice(mobs.indexOf(A), 1); const [k, n] = CUBE_MEAT[A.kind]; bagAdd(k, n); M.target = null; }
+      }
+    });
+    if (G0.mode === 'mine' && golemT > 18) { golemT = 0; const r = Math.random(), k = r < 0.08 ? 17 : r < 0.3 ? 'charbonI' : 13, n = k === 13 ? 3 : 1; bagAdd(k, n); gs[0].hop = 0.35; sfx('tick'); }
+    if (G0.mode === 'craft' && golemT > 8) {
+      golemT = 0;
+      if (inv[4] > 0) { inv[4]--; bagAdd(7, 4); gs[0].hop = 0.35; hud(); }
+      else if (inv[7] >= 2) { inv[7] -= 2; bagAdd('baton', 4); gs[0].hop = 0.35; hud(); }
+    }
+    if (G0.mode === 'suivre') golemT = 0;
+  };
   const talk = M => {
     M.yaw = Math.atan2(p.x - M.x, p.z - M.z);
     if (M.kind === 'villageois') { M.wait = 6; M.walk = 0; showTrades(M); }
     else if (M.kind === 'golem') {
-      M.hop = 0.35;
+      M.hop = 0.35; return golemMenu(M);
       if (M.gift <= 0) { M.gift = 90; const g = Math.random() < 0.5 ? 'gem' : 'apple'; give(g, 1); toast(`🗿 « Bloup ! » Ton golem t'offre ${g === 'gem' ? '💎' : '🍎'} !`); }
       else toast('🗿 « ' + GOLEM_LINES[Math.floor(Math.random() * GOLEM_LINES.length)] + ' »');
     } else if (SURV) {
@@ -11251,6 +11303,10 @@ function cubePlay(mode) {
     const id = crack.visible && SURV ? want || '' : sel == null ? '' : typeof sel === 'number' ? 'b' + sel : isTool(sel) ? sel : 'i:' + sel;
     if (id === toolShown) return; toolShown = id; handG.userData.pop = 0;
     toolG.clear(); toolG.rotation.set(0, 0, 0); toolG.position.set(0, 0.03, -0.08); toolG.scale.setScalar(1); handM.visible = fist.visible = true; if (!id) return;
+    if (id[0] === 'b' && CUBE_T[+id.slice(1)].model) {
+      const v = +id.slice(1), m = makeModel(v, -9990, 1, -9990); sc.remove(m); furnModels.delete('-9990,1,-9990');
+      const sz = v === 20 ? 0.12 : 0.17; m.scale.setScalar(sz); m.position.set(0, -0.05, -0.17); m.rotation.y = -0.6; toolG.add(m); return;
+    }
     if (id[0] === 'b') { const v = +id.slice(1), T = CUBE_T[v]; bx(toolG, 0.17, 0.17, 0.17, T.c, 0, 0.04, -0.16); if (T.s) bx(toolG, 0.172, 0.05, 0.172, T.s, 0, -0.02, -0.16); return; }
     if (id.startsWith('i:')) {
       const tex = new THREE.TextureLoader().load(cubeIcon(id.slice(2))); tex.magFilter = THREE.NearestFilter; tex.colorSpace = THREE.SRGBColorSpace;
@@ -11261,7 +11317,7 @@ function cubePlay(mode) {
     const I = CUBE_I[id], tg = I.tag, headC = { B: 0xa8784a, P: 0x8a8a90, F: 0xdfe4e8, D: 0x5fe8ee, O: 0xf2c232, A: 0x7a98c0 }[tg] || 0x999999;
     const wood = toolMat('wood', 0x8a5a2c), grip = toolMat('wood', 0x5a3a1c), hm = toolMat(tg === 'B' ? 'wood' : tg === 'P' ? 'stone' : tg === 'D' || tg === 'A' ? 'gem' : 'metal', headC), edge = tg === 'B' ? toolMat('wood', 0xc89a62) : toolMat('metal', 0xffffff);
     // tenu bien droit dans le poing, le haut penché vers l'avant (comme une vraie prise en main)
-    toolG.rotation.set(-0.1, -0.7, 0.62); toolG.position.set(0.1, -0.06, -0.3); toolG.scale.setScalar(0.8); handM.visible = fist.visible = false;
+    toolG.rotation.set(-0.25, -0.55, 0.72); toolG.position.set(-0.03, -0.01, -0.24); toolG.scale.setScalar(0.85); handM.visible = fist.visible = false;
     if (I.sword) {
       bx(toolG, 0.03, 0.12, 0.03, grip, 0, -0.01, 0); bx(toolG, 0.04, 0.035, 0.04, toolMat('metal', 0xc8a040), 0, -0.085, 0); // poignée + pommeau
       bx(toolG, 0.16, 0.03, 0.045, toolMat('metal', tg === 'B' ? 0x6a4422 : 0x707880), 0, 0.065, 0); // la garde
@@ -11346,7 +11402,7 @@ function cubePlay(mode) {
     const cv = $('cbMap'); if (!cv) return; const g = cv.getContext('2d'), R = 48;
     g.imageSmoothingEnabled = false; g.fillStyle = '#052036'; g.fillRect(0, 0, 128, 128);
     g.drawImage(mapBase, p.x - R, p.z - R, R * 2, R * 2, 0, 0, 128, 128);
-    g.save(); g.translate(64, 64); g.rotate(-p.yaw + Math.PI);
+    g.save(); g.translate(64, 64); g.rotate(-p.yaw);
     g.fillStyle = '#fff'; g.strokeStyle = '#000'; g.lineWidth = 1.5; g.beginPath(); g.moveTo(0, -8); g.lineTo(6, 6); g.lineTo(0, 3); g.lineTo(-6, 6); g.closePath(); g.fill(); g.stroke(); g.restore();
     g.fillStyle = '#fff'; g.font = 'bold 11px system-ui'; g.fillText('N', 60, 11);
     let best = null, bd = 1e9; W.villages.forEach(([vx, vz]) => { const d = Math.hypot(vx - p.x, vz - p.z); if (d < bd) { bd = d; best = [vx, vz]; } });
@@ -11495,7 +11551,8 @@ function cubePlay(mode) {
     if (M.kind === 'golem') { // le golem suit le joueur
       const d = Math.hypot(p.x - M.x, p.z - M.z);
       if (d > 24) { M.x = p.x + 1.5; M.z = p.z + 1; M.y = groundAt(M.x, M.z, p.y + 2); if (M.y < 0) M.y = p.y; }
-      if (d > 3) { M.walk = 0.5; M.wait = 0; M.yaw = Math.atan2(p.x - M.x, p.z - M.z); } else if (M.walk > 0.6) M.walk = 0.2;
+      if (M.target && mobs.includes(M.target) && d < 22) { M.walk = 0.5; M.wait = 0; M.yaw = Math.atan2(M.target.x - M.x, M.target.z - M.z); }
+      else if (d > 3) { M.walk = 0.5; M.wait = 0; M.yaw = Math.atan2(p.x - M.x, p.z - M.z); } else if (M.walk > 0.6) M.walk = 0.2;
     }
     if (M.wait > 0) { M.wait -= dt; M.legs.forEach(l => { l.rotation.x *= 0.8; }); }
     else {
@@ -11588,6 +11645,7 @@ function cubePlay(mode) {
       smeltTick(dt);
       if (dirty.size) { dirty.forEach(k => { const [a, b] = k.split(',').map(Number); todo.delete(k); buildChunk(a, b); }); dirty.clear(); }
       if ((streamT += dt) > 0.12) { streamT = 0; stream(6.4, 2); }
+      golemWork(dt);
       mobs.forEach(M => { const far = M.kind !== 'golem' && Math.abs(M.x - p.x) + Math.abs(M.z - p.z) > 80; M.g.visible = !far; if (!far) { stepMob(M, dt); if (Math.random() < dt * 0.05) sfxAt(M.kind, M, 26, p); } });
       if (SURV) {
         hungerT += dt; regenT += dt;
