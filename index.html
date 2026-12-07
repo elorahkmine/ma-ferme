@@ -460,6 +460,14 @@
   #cbBar img.cbIc { width: 28px; height: 28px; }
   .cbSlot[data-name]:hover::after, #cbBar button[data-name]:hover::after { content: attr(data-name); position: absolute; left: 50%; bottom: calc(100% + 6px); transform: translateX(-50%); background: #111e; color: #fff; padding: 4px 8px; border-radius: 7px; font: 700 12px system-ui; white-space: nowrap; z-index: 20; pointer-events: none; border: 1px solid #ffe36f88; }
   #cbBar button { position: relative; }
+  .stHead { display: flex; justify-content: space-between; align-items: center; gap: 10px; background: linear-gradient(135deg, #ffe7a8, #ffc96b); border-radius: 14px; padding: 10px 14px; margin-bottom: 8px; color: #4a2c00; }
+  .stHead small { display: block; font-size: 12px; opacity: .8; } .stBig { font: 800 22px system-ui; text-align: right; }
+  .stDem { background: #fff3e6; border: 2px dashed #ff9a3a; border-radius: 12px; padding: 7px 10px; font-size: 13px; margin-bottom: 8px; color: #6a3a00; }
+  .stGrid { display: grid; grid-template-columns: repeat(auto-fill, minmax(130px, 1fr)); gap: 8px; margin-bottom: 8px; }
+  .stCard { display: flex; flex-direction: column; align-items: center; gap: 3px; background: #fffdf6; border: 2px solid #e8c88a; border-radius: 14px; padding: 8px; text-align: center; font: inherit; color: #4a2c00; box-shadow: 0 3px 0 #e0b870; }
+  .stCard .stE { font-size: 30px; } .stCard span, .stCard small { font-size: 12px; } .stCard .btn { padding: 4px 10px; font-size: 12px; margin-top: 3px; }
+  .stEmpty { border-style: dashed; background: #fff8e8; cursor: pointer; opacity: .85; } .stEmpty:hover { opacity: 1; transform: translateY(-1px); }
+  .stBar { width: 100%; height: 6px; background: #f0dfbf; border-radius: 4px; overflow: hidden; } .stBar i { display: block; height: 100%; background: #3fbf6a; }
   .cbSlot { position: relative; width: 44px; height: 44px; border-radius: 8px; border: 2px solid #ffffff30; background: #00000040; color: #fff; padding: 0; font-size: 22px; }
   .cbSlot.on { border-color: #7dff5a; background: #7dff5a40; } .cbSlot.empty { background: #00000025; }
   .cbSlot sub { position: absolute; right: 2px; bottom: 0; font-size: 11px; font-weight: 900; } .cbSlot i { position: absolute; left: 2px; top: 0; font-size: 10px; font-style: normal; font-weight: 900; color: #ffd24a; }
@@ -9174,18 +9182,30 @@ function openProd(type, tab) {
 
 // ---------- Stand de vente ----------
 const standMul = () => [1, 0.75, 0.55][lvlOf(objOf('stand')) - 1];
+const standSlots = () => [4, 6, 8][lvlOf(objOf('stand')) - 1] || 4, standMax = () => [10, 20, 30][lvlOf(objOf('stand')) - 1] || 10;
+// 🔥 la demande du jour : 3 produits que les clients s'arrachent (+30 %)
+function standDemand() {
+  const ids = Object.keys(PRODUCTS).filter(id => { try { return item(id).value > 0 && id !== 'aliment'; } catch (_) { return false; } });
+  let h = Math.floor(Date.now() / 86400000) * 7919; const out = [];
+  while (out.length < Math.min(3, ids.length)) { h = (h * 16807 + 11) % 2147483647; const id = ids[h % ids.length]; if (!out.includes(id)) out.push(id); }
+  return out;
+}
+const standPrice = (id, m) => Math.round(item(id).value * m * (standDemand().includes(id) ? 1.3 : 1));
 function openStand() {
   const st = S.stand, so = objOf('stand');
-  let h = `<div class="row"><div class="ico">🪙</div><div class="info"><div class="name">Les clients paient directement</div><div class="sub">Chaque vente arrive tout de suite dans ta bourse, même quand tu ne joues pas.</div></div></div>`;
-  if (so) h += upgHtml(so);
+  while (st.slots.length < standSlots()) st.slots.push(null);
+  const dem = standDemand(), wait = st.slots.reduce((a, s) => a + (s ? s.qty * (s.price || Math.round(item(s.id).value * s.mult)) : 0), 0);
+  let h = `<div class="stHead"><div><b>🪧 Ton stand</b><small>Les clients paient tout de suite, même quand tu ne joues pas.</small></div><div class="stBig">${wait} 🪙<small>en vitrine</small></div></div>
+    <div class="stDem">🔥 <b>Demandé aujourd'hui (+30 %) :</b> ${dem.map(id => item(id).emoji + ' ' + item(id).name).join(' · ')}</div><div class="stGrid">`;
   st.slots.forEach((s, k) => {
     if (s) {
-      const it = item(s.id);
-      h += `<div class="row"><div class="ico">${it.emoji}</div><div class="info"><div class="name">${it.name} × ${s.qty}</div>
-        <div class="sub">${Math.round(it.value * s.mult)} 🪙 pièce · prochain client dans ${fmt((s.next - now()) / 1000)}</div></div>
-        <button class="btn grey" data-take="${k}">Retirer</button></div>`;
-    } else h += `<div class="row"><div class="ico">➕</div><div class="info"><div class="name">Étal vide</div></div><button class="btn" data-add="${k}">Ajouter</button></div>`;
+      const it = item(s.id), pr = s.price || Math.round(it.value * s.mult), per = STAND_SPEED[String(s.mult)] * standMul(), left = Math.max(0, (s.next - now()) / 1000);
+      h += `<div class="stCard"><div class="stE">${it.emoji}</div><b>${it.name}</b><span>× ${s.qty} · ${pr} 🪙</span>
+        <div class="stBar"><i style="width:${Math.round(100 * (1 - left / per))}%"></i></div><small>client dans ${fmt(left)}</small><button class="btn grey" data-take="${k}">Retirer</button></div>`;
+    } else h += `<button class="stCard stEmpty" data-add="${k}"><div class="stE">➕</div><b>Étal libre</b><small>Touche pour vendre</small></button>`;
   });
+  h += '</div>';
+  if (so) h += upgHtml(so) + `<p class="brSmall" style="font-size:12px">Niveau supérieur : plus d'étals (${standSlots()} → 8), jusqu'à ${[10, 20, 30].join('/')} objets par étal et des clients plus rapides.</p>`;
   openModal('🪧 Stand de vente', h, d => {
     if (d.upg) { if (!upgradeObj(objById(Number(d.upg)))) openStand(); return; }
     if (d.take !== undefined) { const s = st.slots[d.take]; if (!s) return; S.inv[s.id] = (S.inv[s.id] || 0) + s.qty; st.slots[d.take] = null; changed(); openStand(); }
@@ -9194,20 +9214,22 @@ function openStand() {
   modalKind = 'stand'; // une vente met la fenêtre à jour (sans remonter la liste)
 }
 function openStandPick(k) {
-  const items = Object.entries(S.inv).filter(([id, q]) => q > 0 && id !== 'aliment');
-  const h = '<p style="font-size:14px">Plus c\'est cher, plus les clients mettent du temps à acheter. (10 max par étal)</p>' +
+  const items = Object.entries(S.inv).filter(([id, q]) => { try { return q > 0 && id !== 'aliment' && item(id); } catch (_) { return false; } });
+  const dem = standDemand(), mx = standMax();
+  items.sort((a, b) => (dem.includes(b[0]) - dem.includes(a[0])) || item(b[0]).value - item(a[0]).value);
+  const h = `<p style="font-size:14px">Choisis ton prix : 💨 rapide, ⚖️ normal ou 💰 cher (les clients mettent plus de temps). ${mx} max par étal. 🔥 = demandé aujourd'hui, +30 %.</p>` +
     (items.length ? items.map(([id, q]) => {
-      const it = item(id);
-      return `<div class="row" style="flex-wrap:wrap"><div class="ico">${it.emoji}</div><div class="info"><div class="name">${it.name} × ${q}</div></div>
-        <div class="btnrow" style="flex:1 1 100%"><button class="btn" data-id="${id}" data-m="1.2">💨 ${Math.round(it.value * 1.2)} 🪙</button>
-        <button class="btn orange" data-id="${id}" data-m="1.6">⚖️ ${Math.round(it.value * 1.6)} 🪙</button>
-        <button class="btn blue" data-id="${id}" data-m="2">💰 ${it.value * 2} 🪙</button></div></div>`;
+      const it = item(id), hot = dem.includes(id) ? ' 🔥' : '', n = Math.min(q, mx), sp = m => fmt(STAND_SPEED[m] * standMul() * n);
+      return `<div class="row" style="flex-wrap:wrap"><div class="ico">${it.emoji}</div><div class="info"><div class="name">${it.name}${hot} × ${q}</div><div class="sub">Valeur normale ${it.value} 🪙 · ${n} mis en vente</div></div>
+        <div class="btnrow" style="flex:1 1 100%"><button class="btn" data-id="${id}" data-m="1.2">💨 ${standPrice(id, 1.2)} 🪙<small style="display:block;font-size:10px">tout en ${sp('1.2')}</small></button>
+        <button class="btn orange" data-id="${id}" data-m="1.6">⚖️ ${standPrice(id, 1.6)} 🪙<small style="display:block;font-size:10px">tout en ${sp('1.6')}</small></button>
+        <button class="btn blue" data-id="${id}" data-m="2">💰 ${standPrice(id, 2)} 🪙<small style="display:block;font-size:10px">tout en ${sp('2')}</small></button></div></div>`;
     }).join('') : '<p>Rien à vendre. Récolte d\'abord !</p>');
   openModal('🪧 Que vendre ?', h, d => {
-    const qty = Math.min(10, S.inv[d.id] || 0);
+    const qty = Math.min(standMax(), S.inv[d.id] || 0);
     if (!qty || S.stand.slots[k]) return;
     S.inv[d.id] -= qty;
-    S.stand.slots[k] = { id: d.id, qty, mult: Number(d.m), next: now() + STAND_SPEED[d.m] * 1000 * standMul() };
+    S.stand.slots[k] = { id: d.id, qty, mult: Number(d.m), price: standPrice(d.id, Number(d.m)), next: now() + STAND_SPEED[d.m] * 1000 * standMul() };
     changed(); openStand();
   });
 }
@@ -9221,7 +9243,7 @@ function standTick() {
     if (!s) return;
     let guard = 0;
     while (s.qty > 0 && s.next <= now() && guard++ < 500) {
-      s.qty--; gain += Math.round(item(s.id).value * s.mult); sold++;
+      s.qty--; gain += s.price || Math.round(item(s.id).value * s.mult); sold++;
       s.next += STAND_SPEED[String(s.mult)] * 1000 * standMul();
     }
     if (s.qty <= 0) S.stand.slots[k] = null;
@@ -9885,12 +9907,25 @@ function bizPending() { bizState(); const min = Math.min(BIZ_CAP_MIN, Math.max(0
 function bourseF(id, ms) {
   let h = 0; for (const ch of id) h = (h * 31 + ch.charCodeAt(0)) % 997;
   const m = ms / 60000;
-  return 1 + 0.2 * Math.sin(m / 41 + h) + 0.09 * Math.sin(m / 9.7 + h * 2.3) + 0.04 * Math.sin(m / 2.3 + h);
+  const f = 0.2 * Math.sin(m / 41 + h) + 0.09 * Math.sin(m / 9.7 + h * 2.3) + 0.04 * Math.sin(m / 2.3 + h);
+  return 1 + f * (id.startsWith('st:') ? (SHARES[id.slice(3)][3] === 'tech' ? 1.9 : 1.4) : 1); // les actions tech bougent plus fort
 }
+// 💻 actions et 🌾 contrats de cultures : des marchés en plus (on achète, on garde, on revend)
+const SHARES = {
+  fermos: ['FermOS Corp', '🖥️', 120, 'tech'], rtx: ['RTX Fermo (cartes graphiques)', '🎮', 340, 'tech'], puces: ['Puces & Pousses (processeurs)', '🔌', 75, 'tech'],
+  cubest: ['Cubeterre Studios', '🧊', 210, 'tech'], meuhtube: ['MeuhTube', '📺', 160, 'tech'], fermoogle: ['Fermoogle', '🔍', 420, 'tech'], ecran: ['ÉcranVert (écrans)', '🖱️', 55, 'tech'],
+  ble: ['Contrat de blé', '🌾', 18, 'cult'], mais: ['Contrat de maïs', '🌽', 22, 'cult'], riz: ['Contrat de riz', '🍚', 15, 'cult'], cafe: ['Contrat de café', '☕', 60, 'cult'],
+  cacao: ['Contrat de cacao', '🍫', 85, 'cult'], tourne: ['Contrat de tournesol', '🌻', 30, 'cult'], pomme: ['Contrat de pommes', '🍎', 26, 'cult'],
+  eol: ['Vent du Val (éolien)', '🌬️', 140, 'nrj'], tract: ['Tracteurs Verts', '🚜', 95, 'nrj'], solaire: ['Soleil & Sillons (solaire)', '☀️', 110, 'nrj'],
+};
 // les objets de Cubeterre se vendent aussi à la Bourse (ids « cb:… »)
 const CB_VAL = { charbonI: 6, lingotFer: 24, lingotOr: 55, diamant: 240, gem: 30, 17: 9, 15: 22, 4: 3, 7: 1, 13: 1, 2: 1, 6: 1, 8: 3, 12: 4, 10: 12, meat: 5, steak: 12, pW: 6, pS: 15, pI: 90, pD: 800, 20: 10, 19: 5 };
 const cbKey = id => id.slice(3);
 function bItem(id) {
+  if (id.startsWith('st:')) {
+    const k = id.slice(3), D = SHARES[k]; if (!S.shares) S.shares = {};
+    return { name: D[0], emoji: D[1], value: D[2], share: D[3], have: () => S.shares[k] || 0, add: n => { S.shares[k] = (S.shares[k] || 0) + n; } };
+  }
   if (id.startsWith('cb:')) {
     const k = cbKey(id), I = cubeInfo(k), sv = pcState().sv;
     return { name: I.n, emoji: I.e, value: CB_VAL[k], cube: true, have: () => sv.inv[k] || 0, add: n => { sv.inv[k] = (sv.inv[k] || 0) + n; } };
@@ -9909,7 +9944,7 @@ function bourseIds() {
   Object.keys(ANIMALS).forEach(a => ids.add(ANIMALS[a].product));
   Object.entries(S.inv || {}).forEach(([k, n]) => { if (n > 0) ids.add(k); });
   const farm = [...ids].filter(id => { try { return item(id) && item(id).value > 0; } catch (_) { return false; } });
-  return [...farm, ...Object.keys(CB_VAL).map(k => 'cb:' + k)];
+  return [...farm, ...Object.keys(CB_VAL).map(k => 'cb:' + k), ...Object.keys(SHARES).map(k => 'st:' + k)];
 }
 function spark(id) {
   const pts = [], now = Date.now();
@@ -9988,11 +10023,14 @@ function browserStart(page, arg) {
       const it = bItem(id), p = bourseP(id), b = bourseBuy(id), s = spark(id), n = it.have(), good = p > it.value;
       return `<div class="brRow"><span class="brE">${it.emoji}</span><span class="brN">${it.name}<small>normal ${it.value} · stock ${n}</small></span>${s.svg}
         <span class="brP" style="color:${s.up ? '#3fdc6a' : '#ff5a6a'}">${p} 🪙<small>${s.up ? '▲' : '▼'} ${s.pct}%${good ? ' 🔥' : ''} · achat ${b}</small></span>
-        <span class="brB"><button data-sell="${id}" data-n="1" ${n ? '' : 'disabled'}>Vendre 1</button><button data-sell="${id}" data-n="all" ${n ? '' : 'disabled'}>Tout</button><button class="buy" data-buy="${id}" ${S.coins < b ? 'disabled' : ''}>Acheter</button></span></div>`;
+        <span class="brB"><button data-sell="${id}" data-n="1" ${n ? '' : 'disabled'}>Vendre 1</button><button data-sell="${id}" data-n="all" ${n ? '' : 'disabled'}>Tout</button><button class="buy" data-buy="${id}" ${S.coins < b ? 'disabled' : ''}>Acheter</button>${it.share ? `<button class="buy" data-buy="${id}" data-n="10" ${S.coins < b * 10 ? 'disabled' : ''}>×10</button>` : ''}</span></div>`;
     };
     const ids = bourseIds();
     h = coins + `<h2>📈 Bourse de la ferme</h2><p class="brSmall">Les prix bougent tout le temps (courbe des 2 dernières heures). On achète 20 % plus cher qu'on ne vend, et vendre beaucoup d'un coup fait baisser le prix pendant un moment : vends petit à petit, quand c'est vert !</p>
-      <h3>🌾 La ferme</h3><div class="brTable">${ids.filter(i => !i.startsWith('cb:')).map(row).join('')}</div>
+      <h3>💻 Tech et ordinateurs <small class="brSmall">(ça bouge fort !)</small></h3><div class="brTable">${ids.filter(i => i.startsWith('st:') && bItem(i).share === 'tech').map(row).join('')}</div>
+      <h3>🌱 Contrats de cultures</h3><div class="brTable">${ids.filter(i => i.startsWith('st:') && bItem(i).share === 'cult').map(row).join('')}</div>
+      <h3>⚡ Énergie et machines</h3><div class="brTable">${ids.filter(i => i.startsWith('st:') && bItem(i).share === 'nrj').map(row).join('')}</div>
+      <h3>🌾 Les produits de ta ferme</h3><div class="brTable">${ids.filter(i => !i.startsWith('cb:') && !i.startsWith('st:')).map(row).join('')}</div>
       <h3>⛏️ Cubeterre (lingots, diamants…)</h3><div class="brTable">${ids.filter(i => i.startsWith('cb:')).map(row).join('')}</div>`;
   } else if (page === 'immo') {
     const B = bizState(), pend = bizPending();
@@ -10017,10 +10055,11 @@ function browserStart(page, arg) {
     toast(`📈 Vendu ${n} ${it.emoji} pour ${gain} 🪙 !`); browserStart('bourse');
   });
   P.querySelectorAll('[data-buy]').forEach(b => b.onclick = () => {
-    const id = b.dataset.buy, it = bItem(id), c = bourseBuy(id);
-    if (S.coins < c) return toast('Pas assez de pièces 🪙');
-    S.coins -= c; it.add(1); bPush(id, 0.006); changed();
-    toast(`🛒 Acheté 1 ${it.emoji} ${it.name} pour ${c} 🪙${it.cube ? ' (dans ton inventaire Cubeterre)' : ''}`); browserStart('bourse');
+    const id = b.dataset.buy, it = bItem(id), n = +(b.dataset.n || 1);
+    let c = 0; for (let k = 0; k < n; k++) { c += bourseBuy(id); bPush(id, 0.006); }
+    if (S.coins < c) { bPush(id, -0.006 * n); return toast('Pas assez de pièces 🪙'); }
+    S.coins -= c; it.add(n); changed();
+    toast(`🛒 Acheté ${n} ${it.emoji} ${it.name} pour ${c} 🪙${it.cube ? ' (dans ton inventaire Cubeterre)' : ''}`); browserStart('bourse');
   });
   P.querySelectorAll('[data-biz]').forEach(b => b.onclick = () => {
     const B = bizState(), d = BIZ.find(x => x.id === b.dataset.biz), l = B[d.id] || 0, c = bizCost(d, l);
@@ -10978,7 +11017,7 @@ function cubePlay(mode) {
       smeltTick(dt);
       if (dirty.size) { dirty.forEach(k => { const [a, b] = k.split(',').map(Number); todo.delete(k); buildChunk(a, b); }); dirty.clear(); }
       if ((streamT += dt) > 0.12) { streamT = 0; stream(6.4, 2); }
-      mobs.forEach(M => { const far = M.kind !== 'golem' && Math.abs(M.x - p.x) + Math.abs(M.z - p.z) > 80; M.g.visible = !far; if (!far) stepMob(M, dt); });
+      mobs.forEach(M => { const far = M.kind !== 'golem' && Math.abs(M.x - p.x) + Math.abs(M.z - p.z) > 80; M.g.visible = !far; if (!far) { stepMob(M, dt); if (Math.random() < dt * 0.05) sfxAt(M.kind, M, 26, p); } });
       if (SURV) {
         hungerT += dt; regenT += dt;
         if (hungerT > 28) { hungerT = 0; if (sv.food > 0) { sv.food--; hud(); } }
@@ -14734,7 +14773,7 @@ function startWheelFps(vid, done) { mgStart(gameWheel(vid, done)); }
 const clock = new THREE.Clock();
 let t = 0;
 // 🔊 sons, ambiance et vibrations (chacun se coupe dans ⚙️ Menu)
-const SND = { ctx: null, master: null, amb: null, lastCoins: null, coinT: 0, ambT: 0, birdT: 3 };
+const SND = { vm: 1, animT: 4, hamT: 0, clopT: 0, ctx: null, master: null, amb: null, lastCoins: null, coinT: 0, ambT: 0, birdT: 3 };
 const sndPref = (k, d = '1') => { try { return (localStorage.getItem('ferme' + k) ?? d) === '1'; } catch (_) { return d === '1'; } };
 const sndSet = (k, on) => { try { localStorage.setItem('ferme' + k, on ? '1' : '0'); } catch (_) {} };
 function sndInit() {
@@ -14752,17 +14791,21 @@ function sndInit() {
     const g = SND.ctx.createGain(); g.gain.value = 0;
     src.connect(f); f.connect(g); g.connect(SND.master); src.start();
     SND.amb = { f, g };
+    const eo = SND.ctx.createOscillator(), eo2 = SND.ctx.createOscillator(), ef = SND.ctx.createBiquadFilter(), eg = SND.ctx.createGain();
+    eo.type = 'sawtooth'; eo2.type = 'square'; eo.frequency.value = 45; eo2.frequency.value = 22.5; ef.type = 'lowpass'; ef.frequency.value = 380; eg.gain.value = 0;
+    eo.connect(ef); eo2.connect(ef); ef.connect(eg); eg.connect(SND.master); eo.start(); eo2.start();
+    SND.eng = { o: eo, o2: eo2, f: ef, g: eg };
   } catch (_) { SND.ctx = null; }
 }
 addEventListener('pointerdown', sndInit, true); addEventListener('keydown', sndInit, true);
 function tone(freq, dur, { type = 'sine', vol = 0.25, slide = 0, delay = 0, attack = 0.005 } = {}) {
-  const c = SND.ctx, t0 = c.currentTime + delay, o = c.createOscillator(), g = c.createGain();
+  vol *= SND.vm; const c = SND.ctx, t0 = c.currentTime + delay, o = c.createOscillator(), g = c.createGain();
   o.type = type; o.frequency.setValueAtTime(freq, t0); if (slide) o.frequency.exponentialRampToValueAtTime(Math.max(30, freq + slide), t0 + dur);
   g.gain.setValueAtTime(0.0001, t0); g.gain.exponentialRampToValueAtTime(vol, t0 + attack); g.gain.exponentialRampToValueAtTime(0.0001, t0 + dur);
   o.connect(g); g.connect(SND.master); o.start(t0); o.stop(t0 + dur + 0.02);
 }
 function noiseHit(dur, { freq = 1200, q = 1, vol = 0.3, type = 'bandpass', delay = 0 } = {}) {
-  const c = SND.ctx, t0 = c.currentTime + delay, src = c.createBufferSource(), f = c.createBiquadFilter(), g = c.createGain();
+  vol *= SND.vm; const c = SND.ctx, t0 = c.currentTime + delay, src = c.createBufferSource(), f = c.createBiquadFilter(), g = c.createGain();
   src.buffer = SND.noise; f.type = type; f.frequency.value = freq; f.Q.value = q;
   g.gain.setValueAtTime(vol, t0); g.gain.exponentialRampToValueAtTime(0.0001, t0 + dur);
   src.connect(f); f.connect(g); g.connect(SND.master); src.start(t0, Math.random()); src.stop(t0 + dur + 0.02);
@@ -14785,8 +14828,23 @@ const SFX = {
   splash: () => noiseHit(0.4, { freq: 1100, q: 0.4, vol: 0.3 }),
   win: () => [523, 659, 784, 1047].forEach((f, i) => tone(f, 0.25, { type: 'triangle', vol: 0.16, delay: i * 0.09 })),
   gift: () => [880, 1175, 1568].forEach((f, i) => tone(f, 0.18, { type: 'sine', vol: 0.14, delay: i * 0.06 })),
+  // 🐄 les cris des animaux (ferme et Cubeterre)
+  vache: () => { tone(150, 0.9, { type: 'sawtooth', vol: 0.09, slide: -45, attack: 0.15 }); tone(300, 0.8, { type: 'sine', vol: 0.05, slide: -80, attack: 0.15 }); },
+  poule: () => { [0, 0.13, 0.26].forEach((d, i) => tone(i === 2 ? 1050 : 780, i === 2 ? 0.2 : 0.07, { type: 'triangle', vol: 0.08, slide: i === 2 ? -300 : 120, delay: d })); },
+  mouton: () => { for (let i = 0; i < 6; i++) tone(i % 2 ? 330 : 350, 0.09, { type: 'sawtooth', vol: 0.06, delay: i * 0.08 }); },
+  cochon: () => { [0, 0.2].forEach(d => { tone(110, 0.14, { type: 'square', vol: 0.06, slide: 30, delay: d }); noiseHit(0.14, { freq: 320, q: 2, vol: 0.18, delay: d }); }); },
+  chien: () => { [0, 0.22].forEach(d => tone(320, 0.13, { type: 'square', vol: 0.07, slide: -170, delay: d })); },
+  chat: () => { tone(560, 0.55, { type: 'sine', vol: 0.07, slide: 260, attack: 0.08 }); tone(820, 0.3, { type: 'sine', vol: 0.05, slide: -260, delay: 0.3 }); },
+  golem: () => { tone(60, 0.5, { type: 'triangle', vol: 0.25, slide: -15 }); noiseHit(0.3, { freq: 200, q: 1, vol: 0.2, type: 'lowpass' }); },
+  villageois: () => tone(210 + Math.random() * 40, 0.35, { type: 'triangle', vol: 0.08, slide: 50, attack: 0.05 }),
+  roue: () => { tone(2600, 0.02, { type: 'square', vol: 0.025 }); noiseHit(0.03, { freq: 4200, q: 4, vol: 0.05 }); },
+  hamster: () => { tone(2400, 0.06, { vol: 0.05, slide: 700 }); tone(2900, 0.05, { vol: 0.04, slide: 500, delay: 0.08 }); },
+  clop: () => { noiseHit(0.05, { freq: 900, q: 3, vol: 0.18 }); tone(260, 0.05, { type: 'triangle', vol: 0.06 }); },
+  grince: () => tone(420 + Math.random() * 120, 0.35, { type: 'sawtooth', vol: 0.025, slide: 90, attack: 0.1 }),
   bird: () => { const b = 2200 + Math.random() * 1200; for (let i = 0; i < 3; i++) tone(b, 0.07, { vol: 0.04, slide: 600, delay: i * 0.11 }); },
 };
+// un son qui vient d'un endroit : plus il est loin, moins on l'entend
+function sfxAt(name, pos, range = 30, from = camera.position) { const d = Math.hypot(pos.x - from.x, pos.z - from.z); if (d < range) { SND.vm = (1 - d / range) ** 1.5; sfx(name); SND.vm = 1; } }
 function sfx(name, vol) { if (!SND.ctx || !sndPref('Son') || !SFX[name]) return; try { SFX[name](); } catch (_) {} void vol; }
 function vib(p) { if (sndPref('Vib') && navigator.vibrate) try { navigator.vibrate(p); } catch (_) {} }
 // le son suit tes pièces : ding quand tu gagnes, petit son triste quand tu dépenses
@@ -14802,6 +14860,29 @@ function updateSound(dt) {
   const g = SND.amb.g.gain, tt = SND.ctx.currentTime;
   g.setTargetAtTime(wind * (0.75 + 0.25 * Math.sin(t * 0.37) + 0.15 * Math.sin(t * 1.3)), tt, 0.5);
   SND.amb.f.frequency.setTargetAtTime(season === 'hiver' ? 700 + Math.sin(t * 0.5) * 250 : 380 + Math.sin(t * 0.4) * 120, tt, 0.5);
+  // 🚜 moteurs des véhicules qui roulent, 🐂 sabots et grincements de la charrette
+  let eng = 0, rpm = 0;
+  const fx = on && sndPref('Son') && !PC.on && !MG.on;
+  for (const id in vehObjs) {
+    const o = vehObjs[id], P = o.group.position, lp = o._lp || (o._lp = P.clone());
+    const sp = o.driven && typeof balade !== 'undefined' ? Math.abs(balade.v || 0) : Math.hypot(P.x - lp.x, P.z - lp.z) / Math.max(dt, 0.001);
+    lp.copy(P);
+    if (!fx || sp < 0.3) continue;
+    const d = Math.hypot(P.x - camera.position.x, P.z - camera.position.z), near = o.driven ? 1 : Math.max(0, 1 - d / 45);
+    if (id === 'charrette') { if ((SND.clopT -= dt) < 0 && near > 0) { SND.clopT = 0.42; SND.vm = near; sfx('clop'); if (Math.random() < 0.25) sfx('grince'); SND.vm = 1; } }
+    else if (near * (0.4 + Math.min(1, sp / 8)) > eng) { eng = near * (0.4 + Math.min(1, sp / 8)); rpm = sp; }
+  }
+  if (SND.eng) { const E = SND.eng; E.g.gain.setTargetAtTime(eng * 0.09, tt, 0.15); E.o.frequency.setTargetAtTime(42 + rpm * 7, tt, 0.2); E.o2.frequency.setTargetAtTime(21 + rpm * 3.5, tt, 0.2); E.f.frequency.setTargetAtTime(300 + rpm * 60, tt, 0.2); }
+  // 🐄 les animaux de la ferme crient de temps en temps
+  if (fx && (SND.animT -= dt) < 0) {
+    SND.animT = 2.5 + Math.random() * 5;
+    const list = animalObjs.filter(o => o && o.group);
+    const o = list[Math.random() * list.length | 0];
+    if (o) sfxAt(o.type, o.group.position, 40);
+  }
+  // 🐹 la petite roue du hamster qui tourne (et ses petits cris)
+  const ho = fx && objOf('hamster'), hg = ho && objMeshes.get(ho.id);
+  if (hg && (SND.hamT -= dt) < 0) { SND.hamT = 0.16; sfxAt('roue', hg.position, 16); if (Math.random() < 0.03) sfxAt('hamster', hg.position, 16); }
   if (on && !PC.on && !MG.on && season !== 'hiver' && (SND.birdT -= dt) < 0) { SND.birdT = 3 + Math.random() * 7; sfx('bird'); }
 }
 function frame(step) {
@@ -15249,7 +15330,7 @@ setInterval(tick, 1000);
 tick();
 
 // pour déboguer dans la console
-window.ferme = { startRide, endRide, throwSnow, openFriends, netAvatar, net, visit: () => VISIT, goRoom, openRooms, enterBuilding, leaveBuilding, inside, coverPen, collectGreens, roomData, openAdvent, openAdventDay, calPending, applesReady, setDate: d => { dateShift = d || null; lookN = -1; applySeasonLook(); evTick(); }, openCalendar, openEvent, spawnEv, evCollect, buyVehicle, rideMoto, frame, startDrive, stopDrive, handPick, hand, cleanSave, migrate, stashFarm, stashOf, switchFarmTo, askNewAccount, addXp, chapterDone, fps, balade, startWalk, stopWalk, walkable, room, zoneFits, edRot, edMove, edDel, startZoneMove, getMoving: () => moving, select: s => select(s),
+window.ferme = { openStand, sfxAt, startRide, endRide, throwSnow, openFriends, netAvatar, net, visit: () => VISIT, goRoom, openRooms, enterBuilding, leaveBuilding, inside, coverPen, collectGreens, roomData, openAdvent, openAdventDay, calPending, applesReady, setDate: d => { dateShift = d || null; lookN = -1; applySeasonLook(); evTick(); }, openCalendar, openEvent, spawnEv, evCollect, buyVehicle, rideMoto, frame, startDrive, stopDrive, handPick, hand, cleanSave, migrate, stashFarm, stashOf, switchFarmTo, askNewAccount, addXp, chapterDone, fps, balade, startWalk, stopWalk, walkable, room, zoneFits, edRot, edMove, edDel, startZoneMove, getMoving: () => moving, select: s => select(s),
   get S() { return S; }, camFarm, isleViews, scene, vehObjs, objMeshes, animalObjs, findPath,
   enterHouse, exitHouse, PC, tripTractor, openTractorPlan, tripFeed, tripHarvester, tripWater, openAtelier, animalTap,
   toggleBuild, objMenu, startMove, startNewPlacement, moveGhostTo, commitMove, cancelMove, gather, rotateObj,
