@@ -164,7 +164,7 @@
   #joy i { position: absolute; left: 50%; top: 50%; width: 54px; height: 54px; margin: -27px 0 0 -27px; border-radius: 50%; background: radial-gradient(circle at 50% 30%, #ffffff, #bfe9dc 75%); border: 2px solid var(--teal); box-shadow: 0 3px 8px #0005; pointer-events: none; }
   #aim { position: fixed; left: 50%; top: 50%; width: 14px; height: 14px; margin: -7px 0 0 -7px; border-radius: 50%; border: 2px solid #fff; box-shadow: 0 0 0 1px #0006, inset 0 0 0 1px #0006; pointer-events: none; z-index: 5; }
   #quick .rbtn.on { background: radial-gradient(circle at 50% 30%, #fff6d0, #ffd76a 75%); border-color: #d9a21a; }
-  body.walking #quick .rbtn:not(#qWalk), body.walking #dayW, body.walking #stats { display: none; }
+  body.walking #dayW, body.walking #stats { display: none; }
   #snowBtn { position: fixed; right: calc(var(--sR, 0px) + 14px); bottom: calc(var(--sB) + var(--rb) + 34px); z-index: 6; border: 2px solid #fff; background: linear-gradient(#7cc4ee, #3a8fd0); color: #fff; font: 800 15px inherit; font-family: inherit; padding: 10px 16px; border-radius: 999px; box-shadow: var(--hudSh); cursor: pointer; text-shadow: 0 1px 1px #0006; }
   #splat { position: fixed; inset: 0; pointer-events: none; z-index: 7; opacity: 0;
     background: radial-gradient(circle at 42% 46%, #fff 0 11%, transparent 12%), radial-gradient(circle at 57% 55%, #fffffff2 0 8%, transparent 9%), radial-gradient(circle at 50% 38%, #ffffffd8 0 14%, transparent 15%), radial-gradient(circle at 35% 60%, #ffffffc0 0 6%, transparent 7%); }
@@ -202,8 +202,12 @@
   body.visit #farmBar, body.visit #side, body.visit #questTrack, body.visit #quick .rbtn:not(#qWalk):not(#qFriends), body.visit #menuBtn, body.visit #syncBtn, body.visit #acctBtn,
   body.visit #houseBar [data-act=furn], body.visit #houseBar [data-act=colors] { display: none !important; }
   /* les raccourcis sont rangés dans le menu (bouton en haut à gauche) ; en balade, seul 🚶 reste à l'écran */
-  body:not(.walking):not(.visit) #quick { top: calc(var(--sT) + 50px) !important; bottom: auto !important; left: var(--sL) !important; transform: none !important; flex-direction: row !important; flex-wrap: wrap; width: 244px; gap: 18px 14px !important; padding: 14px 12px 18px; background: #fffdf3f5; border: 3px solid var(--teal); border-radius: 18px; box-shadow: 0 8px 24px #0004; z-index: 8; justify-content: center; }
-  body:not(.walking):not(.visit) #quick:not(.open) { display: none; }
+  body:not(.visit) #quick { top: calc(var(--sT) + 50px) !important; bottom: auto !important; left: var(--sL) !important; transform: none !important; flex-direction: row !important; flex-wrap: wrap; width: 244px; gap: 18px 14px !important; padding: 14px 12px 18px; background: #fffdf3f5; border: 3px solid var(--teal); border-radius: 18px; box-shadow: 0 8px 24px #0004; z-index: 8; justify-content: center; }
+  body:not(.visit) #quick:not(.open) { display: none; }
+  #walkTools { position: fixed; left: var(--sL); top: 50%; transform: translateY(-50%); display: none; flex-direction: column; gap: 8px; z-index: 5; }
+  body.walking:not(.visit) #walkTools { display: flex; }
+  body.walking #quick.open ~ #walkTools { display: none; }
+  #walkTools button { border: 2px solid var(--teal); background: #fffdf3f0; color: var(--navy); border-radius: 14px; padding: 6px 10px; font: 800 13px system-ui, sans-serif; box-shadow: 0 3px 8px #0003; cursor: pointer; text-align: left; }
   #quick .rbtn { --rb: 46px !important; }
   #menuBtn .badge { top: -5px; right: -5px; left: auto; bottom: auto; }
   @media (max-height: 460px) { body.walking #quick { left: auto; right: calc(var(--sL) + var(--rb) + 22px); } }
@@ -330,6 +334,46 @@
   #cbStick.on { display: block; }
   #cbStick i { position: absolute; left: 30px; top: 30px; width: 40px; height: 40px; border-radius: 50%; background: #fffc; }
   @media (max-width: 560px) { #cbBar button { width: 30px; height: 30px; font-size: 16px; } .cbTop span { display: none; } }
+  .br { display: flex; flex-direction: column; width: 100%; height: 100%; background: #f4f6fb; color: #1d2433; }
+  .brNav { display: flex; gap: 6px; padding: 8px; background: #e3e8f2; }
+  .brNav input { flex: 1; min-width: 0; border: 2px solid #c5cee0; border-radius: 20px; padding: 7px 14px; font: 600 15px system-ui, sans-serif; user-select: text; -webkit-user-select: text; }
+  .brNav button, .brTabs button { border: none; border-radius: 16px; background: #fff; padding: 6px 12px; color: #1d2433; }
+  .brTabs { display: flex; gap: 6px; padding: 0 8px 8px; background: #e3e8f2; overflow-x: auto; }
+  .brTabs button { white-space: nowrap; font-size: 13px; }
+  #brPage { flex: 1; overflow: auto; padding: 12px 16px 30px; touch-action: pan-y; }
+  #brPage h2 { margin: 6px 0 8px; font-size: 20px; }
+  .brSmall { font-size: 12px; color: #667; font-weight: 600; }
+  .brHome { text-align: center; padding-top: 6vh; }
+  .brLogo { font: 900 46px system-ui, sans-serif; letter-spacing: -1px; }
+  .brChips { display: flex; flex-wrap: wrap; gap: 6px; justify-content: center; }
+  .brChips button { border: 1px solid #c5cee0; border-radius: 16px; background: #fff; padding: 6px 12px; color: #1d2433; }
+  .brRes { padding: 8px 4px; border-bottom: 1px solid #e0e4ee; cursor: pointer; }
+  .brRes small { color: #2f7a3a; font-size: 11px; } .brRes b { display: block; color: #1a4fd0; font-size: 16px; } .brRes p { margin: 3px 0 0; font-size: 13px; color: #445; font-weight: 500; }
+  .brArt p { font-size: 15px; line-height: 1.5; font-weight: 500; }
+  .brCoins { float: right; background: #fff3c4; border-radius: 12px; padding: 4px 10px; font-weight: 900; }
+  .brRow { display: flex; align-items: center; gap: 8px; padding: 7px 4px; border-bottom: 1px solid #e0e4ee; }
+  .brE { font-size: 24px; width: 30px; text-align: center; } .brN { flex: 1; min-width: 0; } .brN small, .brP small { display: block; font-size: 11px; color: #778; font-weight: 600; }
+  .brP { width: 74px; text-align: right; font-weight: 900; }
+  .brB { display: flex; gap: 4px; } .brB button, .brCash button { border: none; border-radius: 10px; background: #2f9e44; color: #fff; padding: 6px 9px; font-size: 12px; }
+  .brB button:disabled, .brCash button:disabled { background: #b9bfcc; }
+  .brCash { background: #e8f6ea; border-radius: 12px; padding: 8px 10px; margin: 6px 0; font-size: 14px; }
+  @media (max-width: 520px) { .brRow svg { display: none; } }
+  .cbMenu { text-align: center; padding: 16px; max-width: 640px; }
+  .cbLogo { font: 900 40px system-ui, sans-serif; letter-spacing: 2px; text-shadow: 3px 3px 0 #000, 0 0 18px #7dff5a; }
+  .cbModes { display: flex; gap: 14px; justify-content: center; flex-wrap: wrap; margin: 10px 0; }
+  .cbModes button { width: 230px; padding: 14px; border-radius: 16px; border: 3px solid #ffffff50; background: #ffffff1c; color: #fff; display: flex; flex-direction: column; gap: 6px; align-items: center; }
+  .cbModes button:hover { border-color: #7dff5a; } .cbModes i { font-style: normal; font-size: 40px; } .cbModes b { font-size: 20px; } .cbModes small { font-size: 12px; opacity: .85; }
+  .cbReset { border: none; border-radius: 12px; background: #ffffff20; color: #fff; padding: 8px 14px; }
+  #cbStats { position: absolute; left: 50%; bottom: 58px; transform: translateX(-50%); display: flex; gap: 12px; background: #0008; padding: 3px 12px; border-radius: 10px; font-size: 15px; }
+  #cbBar button { position: relative; } #cbBar sub { position: absolute; right: 2px; bottom: 0; font-size: 10px; font-weight: 900; text-shadow: 0 0 2px #000; }
+  #cbBar button.empty { opacity: .4; }
+  #cbBtns button.off { opacity: .45; } #cbBtns button.on { background: #2f9e44; }
+  #cbHurt { position: absolute; inset: 0; pointer-events: none; background: radial-gradient(circle, transparent 45%, #ff000090); opacity: 0; }
+  #cbHurt.on { animation: cbHurt .45s; } @keyframes cbHurt { from { opacity: 1; } to { opacity: 0; } }
+  #cbTrade { position: absolute; left: 50%; top: 50%; transform: translate(-50%, -50%); width: min(92vw, 420px); max-height: 80vh; overflow: auto; background: #2a1d12f0; border: 3px solid #e8cf6a; border-radius: 16px; padding: 12px; }
+  .cbTrHead { display: flex; gap: 8px; align-items: flex-start; } .cbTrHead b { flex: 1; font-size: 14px; } .cbTrHead button { border: none; border-radius: 8px; background: #e0304a; color: #fff; padding: 4px 9px; }
+  .cbTr { display: flex; align-items: center; gap: 8px; padding: 7px 0; border-top: 1px solid #ffffff25; } .cbTr span { flex: 1; font-size: 16px; }
+  .cbTr button { border: none; border-radius: 10px; background: #2f9e44; color: #fff; padding: 6px 12px; } .cbTr button:disabled { background: #666; }
   .guideMe { animation: guideP .9s ease-in-out 8 !important; }
   @keyframes guideP { 50% { box-shadow: 0 0 0 5px #ffd23f, 0 0 24px 10px rgba(255, 200, 40, .9); filter: brightness(1.18); } }
   #toast { position: fixed; left: 50%; bottom: calc(var(--sB) + var(--rb) + 40px); transform: translateX(-50%) translateY(20px); background: rgba(35, 64, 74, .92); color: #fff; border: 2px solid var(--teal); padding: 9px 18px; border-radius: 22px; font-weight: 700; font-size: 15.5px; box-shadow: 0 6px 14px #0005; opacity: 0; transition: all .25s; pointer-events: none; text-align: center; max-width: 90vw; z-index: 20; }
@@ -392,6 +436,7 @@
   <button id="qIsles" class="rbtn lbl" data-act="isles" data-l="Îles" title="Aller sur une île"><span>🧭</span></button>
   <button id="qWalk" class="rbtn lbl" data-act="walk" data-l="Balade" title="Se promener sur la ferme (vue à la première personne)"><span>🚶</span></button>
   <button id="qFriends" class="rbtn lbl" data-act="friends" data-l="Amis" title="Amis : visiter leurs fermes"><span>👥</span></button>
+  <button id="qProtect" class="rbtn lbl" data-act="protect" data-l="Saisons" title="Protéger champs et animaux selon la saison"><span>🌦️</span></button>
   <button id="qInvite" class="rbtn lbl" data-act="invite" data-l="Inviter" title="Inviter un ami à jouer"><span>💌</span></button>
   <button id="qSettings" class="rbtn lbl" data-act="settings" data-l="Paramètres" title="Plein écran, sauvegarde, Google, langue"><span>⚙️</span></button>
 </div>
@@ -450,6 +495,7 @@
 </div></div>
 
 <div id="toast"></div>
+<div id="walkTools"><button id="wtView">🎥 3e personne</button><button id="wtSky">🦅 Vue du ciel</button></div>
 <div id="pcOS" class="hidden"></div>
 <div id="qArrow"><svg viewBox="0 0 40 40"><path d="M14 2h12v16h9L20 38 5 18h9z" fill="#e02a2a" stroke="#fff" stroke-width="2.5" stroke-linejoin="round"/></svg></div>
 <div id="qTag"></div>
@@ -1871,6 +1917,19 @@ const FERME_LANG = [
 ["Clique dans le jeu pour diriger avec la souris · ZQSD/WASD : marcher · Espace : sauter · Clic : casser · Clic droit : poser", "Click in the game to steer with the mouse · WASD: walk · Space: jump · Click: break · Right-click: place", "Clica no jogo para dirigir com o rato · WASD: andar · Espaço: saltar · Clique: partir · Clique direito: pôr"],
 ["Souris capturée 🖱️ · Échap pour la libérer", "Mouse captured 🖱️ · Esc to free it", "Rato capturado 🖱️ · Esc para soltar"],
 ["🧊 Bienvenue au village de Cubeterre ! Casse ⛏️, pose 🧱, et va parler aux villageois.", "🧊 Welcome to the Cubeterre village! Break ⛏️, place 🧱, and go talk to the villagers.", "🧊 Bem-vindo à aldeia de Cubeterre! Parte ⛏️, põe 🧱 e vai falar com os aldeões."],
+["Navigateur", "Browser", "Navegador"], ["Bourse, ImmoFerme, guide, recherche", "Stocks, ImmoFarm, guide, search", "Bolsa, ImobiQuinta, guia, pesquisa"],
+["Survie ou créatif", "Survival or creative", "Sobrevivência ou criativo"], ["Survie", "Survival", "Sobrevivência"], ["Créatif", "Creative", "Criativo"],
+["Choisis ton mode de jeu :", "Choose your game mode:", "Escolhe o modo de jogo:"], ["Échanger", "Trade", "Trocar"], ["Vendre 1", "Sell 1", "Vender 1"], ["Tout", "All", "Tudo"],
+["💰 Encaisser", "💰 Collect", "💰 Receber"], ["📈 Bourse", "📈 Stocks", "📈 Bolsa"], ["📖 Guide", "📖 Guide", "📖 Guia"], ["📰 Ferme Info", "📰 Farm News", "📰 Notícias"],
+["Rechercher sur Fermoogle…", "Search Fermoogle…", "Pesquisar no Fermoogle…"],
+["🔄 Nouveau monde (efface tes constructions)", "🔄 New world (erases your builds)", "🔄 Novo mundo (apaga as construções)"],
+["🎥 3e personne", "🎥 3rd person", "🎥 3.ª pessoa"], ["👁️ 1re personne", "👁️ 1st person", "👁️ 1.ª pessoa"], ["🦅 Vue du ciel", "🦅 Sky view", "🦅 Vista do céu"],
+["🎥 Vue à la 3e personne", "🎥 Third-person view", "🎥 Vista na 3.ª pessoa"], ["👁️ Vue à la 1re personne", "👁️ First-person view", "👁️ Vista na 1.ª pessoa"],
+["Saisons", "Seasons", "Estações"], ["Protéger champs et animaux selon la saison", "Protect fields and animals for the season", "Proteger campos e animais conforme a estação"],
+["🏕️ Serre-tunnel construite ! Ce champ ne craint plus l'hiver et pousse 10 % plus vite toute l'année.", "🏕️ Polytunnel built! This field no longer fears winter and grows 10% faster all year.", "🏕️ Estufa-túnel construída! Este campo já não teme o inverno e cresce 10 % mais depressa todo o ano."],
+["🌾 Les champs", "🌾 Fields", "🌾 Os campos"], ["🐄 Les enclos", "🐄 Pens", "🐄 Os cercados"], ["Champ de la ferme", "Farm field", "Campo da quinta"], ["Enclos principal", "Main pen", "Cercado principal"],
+["Serre-tunnel : protégé toute l'année ✅", "Polytunnel: protected all year ✅", "Estufa-túnel: protegido todo o ano ✅"], ["⚠️ Gèle : pousse 50 % moins vite", "⚠️ Freezing: grows 50% slower", "⚠️ Gela: cresce 50 % mais devagar"],
+["À l'air libre", "Open air", "Ao ar livre"], ["Couvert : à l'abri ✅", "Roofed: sheltered ✅", "Coberto: abrigado ✅"], ["⚠️ Les animaux ont froid : -30 %", "⚠️ The animals are cold: -30%", "⚠️ Os animais têm frio: -30 %"], ["Pas de toit", "No roof", "Sem telhado"],
 // ---------- langue ----------
 ["Langue", "Language", "Idioma"],
 ["({})", "({})", "({})"],
@@ -2253,11 +2312,11 @@ const SEASON_BG = { printemps: '#e3f5d8', ete: '#fff0bf', automne: '#fbdcbc', hi
 const seasonOfMonth = m => SEASON_ORDER.find(k => SEASONS[k].months.includes(m));
 const season = () => seasonOfMonth(today().getMonth());
 // combien de fois plus de temps met une culture des champs à pousser, selon la saison
-function cropMul(id) {
-  const s = season();
-  if (s === 'hiver') return 1.5;
-  if (s === 'printemps') return 0.9;
-  return SEASONS[s].boost.includes(id) ? 0.75 : 1;
+function cropMul(id, i) {
+  const s = season(), tun = i != null && typeof tunnelOn === 'function' && tunnelOn(fieldOf(i)), k = tun ? 0.9 : 1;
+  if (s === 'hiver') return tun ? k : 1.5;
+  if (s === 'printemps') return 0.9 * k;
+  return (SEASONS[s].boost.includes(id) ? 0.75 : 1) * k;
 }
 // les fêtes : [mois, jour] de début et de fin ; cur = ce qu'on ramasse, spawn = la surprise posée sur la ferme
 const EVENTS = {
@@ -2604,6 +2663,14 @@ const ISLANDS = [
   { id: 'plage',   name: 'Île de la Plage',   x: 57,  z: 34,  H: 13, from: 'est',   dir: [0, 1],  kind: 'build',  price: 5000, level: 6, icon: '🏖️' },
   { id: 'lagon',   name: 'Île du Lagon',      x: -57, z: 34,  H: 13, from: 'ouest', dir: [0, 1],  kind: 'build',  price: 9000, level: 8, icon: '🏊' },
   { id: 'parc',    name: 'Île des Manèges',   x: 0,   z: -85, H: 15, from: 'nord',  dir: [0, -1], kind: 'build',  price: 12000, level: 9, icon: '🎡' },
+  // encore plus de place pour construire des parcs et y inviter ses amis
+  { id: 'cap',     name: 'Île du Cap',        x: 90,  z: 0,   H: 12, from: 'est',     dir: [1, 0],  kind: 'build', price: 10000, level: 7, icon: '⛵' },
+  { id: 'volcan',  name: 'Île du Volcan',     x: -90, z: 0,   H: 12, from: 'ouest',   dir: [-1, 0], kind: 'build', price: 14000, level: 8, icon: '🌋' },
+  { id: 'fete',    name: 'Île de la Fête',    x: 57,  z: -72, H: 14, from: 'bourg',   dir: [0, -1], kind: 'build', price: 16000, level: 9, icon: '🎪' },
+  { id: 'jardin',  name: 'Île des Jardins',   x: -57, z: -72, H: 14, from: 'colline', dir: [0, -1], kind: 'build', price: 18000, level: 10, icon: '🌷' },
+  { id: 'dunes',   name: 'Île des Dunes',     x: 57,  z: 71,  H: 13, from: 'plage',   dir: [0, 1],  kind: 'build', price: 20000, level: 10, icon: '🏝️' },
+  { id: 'aqua',    name: 'Île Aquatique',     x: -57, z: 71,  H: 13, from: 'lagon',   dir: [0, 1],  kind: 'build', price: 25000, level: 11, icon: '🌊' },
+  { id: 'zoo',     name: 'Île du Zoo',        x: 0,   z: 90,  H: 14, from: 'foret',   dir: [0, 1],  kind: 'build', price: 30000, level: 12, icon: '🦒' },
 ];
 const ISLE = Object.fromEntries(ISLANDS.map(I => [I.id, I]));
 // Le pont : r = distance le long de l'axe depuis le centre de l'île de départ.
@@ -4352,11 +4419,13 @@ basin.position.set(px2 - 1.1, 0, pz1 + 1.1);
 penGroup.add(basin);
 scene.add(clickable(penGroup, 'zone', { zone: 'pen' }));
 // abri au toit de tuiles sur le fond d'un enclos (hw, hd : demi-largeur et demi-profondeur de l'enclos)
+const SNOWCAPS = [];
 function penRoof(hw, hd) {
   const g = new THREE.Group(), z1 = -hd + 0.1, z2 = 0.4, y1 = 2.9, y2 = 2.25, wood = 0x7a5230;
   for (const x of [-hw + 0.25, 0, hw - 0.25]) for (const [z, y] of [[z1 + 0.15, y1], [z2 - 0.1, y2]]) g.add(tb('plank', wood, [0.18, y, 0.18], [x, y / 2, z]));
   const dz = z2 - z1 + 0.6, len = Math.hypot(dz, y1 - y2), ang = Math.atan2(y1 - y2, dz);
   g.add(tb('shingle', 0x9a4a34, [hw * 2 + 0.5, 0.1, len], [0, (y1 + y2) / 2 + 0.12, (z1 + z2) / 2 + 0.1], [ang, 0, 0]));
+  { const sn = part(G.box, 0xf7fbff, [0, (y1 + y2) / 2 + 0.22, (z1 + z2) / 2 + 0.1], [hw * 2 + 0.55, 0.09, len + 0.05], [ang, 0, 0]); sn.visible = false; SNOWCAPS.push(sn); g.add(sn); }
   g.add(tb('plank', 0x8a5a34, [hw * 2 - 0.4, 1.8, 0.08], [0, 1.95, z1 + 0.15]));
   g.add(tb('thatch', 0xe8d48a, [hw * 2 - 0.5, 0.03, z2 - z1 - 0.2], [0, 0.05, (z1 + z2) / 2]));
   return g;
@@ -7031,7 +7100,7 @@ function handPick() {
 }
 function updateHand(dt) {
   const on = balade.on && mode === 'farm' && !balade.drive && !balade.ride;
-  HAND.visible = on;
+  HAND.visible = on && !balade.tp;
   if (!on) return;
   if ((hand.pickT -= dt) <= 0) {
     hand.pickT = 0.15;
@@ -7167,6 +7236,7 @@ function stopWalk(quiet) {
   leaveBuilding(true);
   balade.ride = null;
   balade.on = false;
+  if (meAv) meAv.group.visible = false;
   joy.x = joy.y = 0; keys.clear();
   // la vue du ciel revient au-dessus de l'endroit où l'on s'est promené, tournée dans le même sens
   camFarm.target.set(balade.x, 0, balade.z); clampFarmTarget(camFarm.target);
@@ -7176,6 +7246,9 @@ function stopWalk(quiet) {
   if (!quiet) toast('🦅 Retour à la vue du ciel.');
 }
 const toggleWalk = () => balade.on ? stopWalk() : startWalk();
+function setWalkView(tp) { balade.tp = !!tp; $('wtView').textContent = balade.tp ? '👁️ 1re personne' : '🎥 3e personne'; }
+$('wtView').onclick = e => { e.stopPropagation(); setWalkView(!balade.tp); toast(balade.tp ? '🎥 Vue à la 3e personne' : '👁️ Vue à la 1re personne'); };
+$('wtSky').onclick = e => { e.stopPropagation(); stopWalk(); };
 function walkMove(dt) {
   if (balade.drive) return driveMove(dt);
   if (balade.ride) return; // assis dans un manège
@@ -7199,9 +7272,22 @@ function walkMove(dt) {
   if (walkFree(balade.x, balade.z, balade.x + dx, balade.z, ob)) balade.x += dx;
   if (walkFree(balade.x, balade.z, balade.x, balade.z + dz, ob)) balade.z += dz;
 }
+let meAv = null;
 function walkCamera() {
+  if (meAv) meAv.group.visible = false;
   if (balade.drive) return driveCamera();
   if (balade.ride) return rideCamera();
+  if (balade.tp) {
+    if (!meAv) { meAv = makeWorker({ shirt: 0x3a8fd0, pants: 0x3a4a6a, hat: 'cap' }); scene.add(meAv.group); }
+    const fx = -Math.sin(balade.yaw), fz = -Math.cos(balade.yaw), sw = Math.sin(balade.bob) * 0.55;
+    meAv.group.visible = true; meAv.group.position.set(balade.x, 0, balade.z); meAv.group.rotation.y = balade.yaw + Math.PI;
+    meAv.legL.rotation.x = sw; meAv.legR.rotation.x = -sw; meAv.armL.rotation.x = -sw; meAv.armR.rotation.x = sw;
+    const back = 3.4, up = clamp(2.2 - balade.pitch * 3, 0.9, 6);
+    camera.position.set(balade.x - fx * back, up, balade.z - fz * back);
+    camera.lookAt(balade.x + fx * 2.5, 1.2 + balade.pitch * 2, balade.z + fz * 2.5);
+    camFarm.target.set(balade.x, 0, balade.z);
+    return;
+  }
   camera.position.set(balade.x, WALK_EYE + Math.sin(balade.bob) * 0.04, balade.z);
   camera.rotation.set(balade.pitch, balade.yaw, 0, 'YXZ');
   camFarm.target.set(balade.x, 0, balade.z); // l'ombre du soleil et le reste suivent le joueur
@@ -8100,7 +8186,7 @@ $('questTrack').onclick = () => {
 $('buildBtn').onclick = toggleBuild;
 
 const ACTIONS = {
-  invite: () => shareGame(), settings: () => openMainMenu(),
+  invite: () => shareGame(), settings: () => openMainMenu(), protect: () => openProtect(),
   seeds: () => openSeeds(null), barn: openBarn, market: () => openMarket(), orders: openOrders, garage: openGarage, shop: () => openShop(),
   quests: openQuests, furn: openFurnShop, colors: openColors, exit: exitHouse, rooms: () => openRooms(),
   friends: () => openFriends(), snow: () => throwSnow(), home: () => goHome(),
@@ -9154,7 +9240,7 @@ setInterval(() => {
 // un ordinateur ridiculement puissant : bureau FermOS, Cubeterre (jeu de blocs en 3D), Serpent RGB et un benchmark
 const PC = { on: false, app: null, idx: -1 };
 let pcRGB = [], pcFans = [];
-function pcState() { if (!S.pc || typeof S.pc !== 'object') S.pc = {}; if (!S.pc.e2 || typeof S.pc.e2 !== 'object') S.pc.e2 = {}; delete S.pc.e; return S.pc; }
+function pcState() { if (!S.pc || typeof S.pc !== 'object') S.pc = {}; if (!S.pc.e2 || typeof S.pc.e2 !== 'object') S.pc.e2 = {}; if (!S.pc.sv || typeof S.pc.sv !== 'object') S.pc.sv = { hp: 20, food: 20, inv: {}, golems: 1 }; if (!S.pc.sv.inv) S.pc.sv.inv = {}; delete S.pc.e; return S.pc; }
 function pcScreenTex() {
   const c = document.createElement('canvas'); c.width = 256; c.height = 144;
   const x = c.getContext('2d'), g = x.createLinearGradient(0, 0, 256, 144);
@@ -9244,7 +9330,8 @@ function pcDesktop() {
   $('pcOS').className = 'desk';
   $('pcOS').innerHTML = `<div class="pcTop"><b>🖥️ FermOS 11 Ultra</b><span>RTX 9090 Ti SUPER · 4096 Go de RAM · 🌡️ 12 °C</span><button id="pcOff">⏻ Éteindre</button></div>
     <div class="pcIcons">
-      <button data-pc="cube"><i>🧊</i>Cubeterre<small>Construis ton monde en blocs</small></button>
+      <button data-pc="web"><i>🌐</i>Navigateur<small>Bourse, ImmoFerme, guide, recherche</small></button>
+      <button data-pc="cube"><i>🧊</i>Cubeterre<small>Survie ou créatif</small></button>
       <button data-pc="snake"><i>🐍</i>Serpent RGB<small>Record : ${best}</small></button>
       <button data-pc="bench"><i>🚀</i>Benchmark RTX<small>Teste la puissance</small></button>
       <button data-pc="furn"><i>🔧</i>Déplacer le PC<small>Tourner, ranger…</small></button>
@@ -9254,6 +9341,7 @@ function pcDesktop() {
   $('pcOS').querySelectorAll('[data-pc]').forEach(b => b.onclick = () => {
     const a = b.dataset.pc;
     if (a === 'cube') cubeStart();
+    else if (a === 'web') browserStart('home');
     else if (a === 'snake') snakeStart();
     else if (a === 'bench') benchStart();
     else if (a === 'furn') { const i = PC.idx; pcClose(); furnMenu(i); }
@@ -9349,26 +9437,176 @@ function snakeStart() {
   };
 }
 
-// ----- Cubeterre : un grand monde en blocs (villages, animaux, villageois, sable qui tombe) -----
-const CUBE_N = 112, CUBE_H = 40, CUBE_SEA = 9, CUBE_CH = 16;
-// top / côtés ; tr = transparent (on voit à travers), sand = tombe s'il n'y a rien dessous
+// ----- Navigateur : Fermoogle (recherche), Bourse de la ferme, ImmoFerme, Wiki, Ferme Info -----
+const BIZ = [
+  { id: 'frites', n: 'Food truck à frites', e: '🍟', cost: 2000, inc: 6 },
+  { id: 'epicerie', n: 'Épicerie du village', e: '🏪', cost: 6000, inc: 20 },
+  { id: 'boulVille', n: 'Boulangerie en ville', e: '🥐', cost: 15000, inc: 55 },
+  { id: 'station', n: 'Station-service à tracteurs', e: '⛽', cost: 30000, inc: 120 },
+  { id: 'cinema', n: 'Cinéma de la vallée', e: '🎬', cost: 60000, inc: 260 },
+  { id: 'eolien', n: 'Parc éolien', e: '🌬️', cost: 120000, inc: 560 },
+  { id: 'minage', n: 'Ferme de minage RTX', e: '🖥️', cost: 250000, inc: 1250 },
+  { id: 'fusee', n: 'Agence spatiale pour vaches', e: '🚀', cost: 1000000, inc: 5600 }];
+const BIZ_MAX = 5, BIZ_CAP_MIN = 8 * 60;
+const bizCost = (b, lvl) => Math.round(b.cost * Math.pow(1.6, lvl));
+function bizState() { if (!S.biz || typeof S.biz !== 'object') S.biz = {}; if (!S.bizAt) S.bizAt = Date.now(); return S.biz; }
+function bizIncome() { const B = bizState(); return BIZ.reduce((s, b) => s + b.inc * (B[b.id] || 0), 0); }
+function bizPending() { bizState(); const min = Math.min(BIZ_CAP_MIN, Math.max(0, (Date.now() - S.bizAt) / 60000)); return Math.floor(bizIncome() * min); }
+// les prix de la Bourse montent et descendent au fil des heures (les mêmes pour tout le monde)
+function bourseF(id, ms) {
+  let h = 0; for (const ch of id) h = (h * 31 + ch.charCodeAt(0)) % 997;
+  const m = ms / 60000;
+  return 1 + 0.2 * Math.sin(m / 41 + h) + 0.09 * Math.sin(m / 9.7 + h * 2.3) + 0.04 * Math.sin(m / 2.3 + h);
+}
+const bourseP = (id, ms = Date.now()) => Math.max(1, Math.round(item(id).value * bourseF(id, ms)));
+function bourseIds() {
+  const ids = new Set(MARKET.flatMap(m => m[2]));
+  Object.keys(ANIMALS).forEach(a => ids.add(ANIMALS[a].product));
+  Object.entries(S.inv || {}).forEach(([k, n]) => { if (n > 0) ids.add(k); });
+  return [...ids].filter(id => { try { return item(id) && item(id).value > 0; } catch (_) { return false; } });
+}
+function spark(id) {
+  const pts = [], now = Date.now();
+  for (let k = 29; k >= 0; k--) pts.push(bourseP(id, now - k * 5 * 60000));
+  const lo = Math.min(...pts), hi = Math.max(...pts), r = hi - lo || 1;
+  const d = pts.map((v, k) => `${k ? 'L' : 'M'}${(k * 90 / 29).toFixed(1)},${(26 - (v - lo) / r * 22).toFixed(1)}`).join(' ');
+  const up = pts[29] >= pts[28];
+  return { svg: `<svg viewBox="0 0 90 28" width="90" height="28"><path d="${d}" fill="none" stroke="${up ? '#3fdc6a' : '#ff5a6a'}" stroke-width="2"/></svg>`, up, pct: Math.round((pts[29] / pts[0] - 1) * 100) };
+}
+const NEWS = ['🐄 Une vache élue maire du village : « Meuh », a-t-elle déclaré.', '📈 Le prix de la laine s\'envole : les moutons refusent d\'en parler.',
+  '🖥️ Un fermier achète un PC RTX pour regarder pousser ses carottes en 8K.', '🚜 Record : un tracteur dépasse 12 km/h, la police enquête.',
+  '🐷 Les cochons demandent des truffes bio. La rédaction est perplexe.', '🧊 Cubeterre : un villageois affirme avoir vu un golem faire un câlin à un mouton.',
+  '🌬️ Le parc éolien produit tellement que les poules décollent.', '🍞 Pénurie de croissants : la boulangerie accuse le renard.'];
+function wikiDocs() {
+  const D = [
+    { id: 'debuter', t: '🌱 Bien débuter', b: 'Plante des graines 🌱 dans tes champs, arrose-les 💧, récolte, puis vends au stand ou au marché. Fais les quêtes (en haut à gauche) : touche une quête et une flèche rouge te montre où aller.' },
+    { id: 'argent', t: '🪙 Gagner de l\'argent', b: 'Vends tes récoltes et produits au marché 🏪, livre les commandes 📋, fais travailler les ateliers (forge, boulangerie…), investis dans ImmoFerme 🏢 et surveille la Bourse 📈 pour vendre quand les prix sont hauts.' },
+    { id: 'bourse', t: '📈 La Bourse de la ferme', b: 'Les prix changent toutes les minutes. La courbe montre les 2 dernières heures. Astuce : vends quand la flèche est verte et que le prix est au-dessus de la valeur normale.' },
+    { id: 'immo', t: '🏢 ImmoFerme : acheter des magasins', b: 'Achète des commerces (food truck, épicerie, cinéma…) : ils te rapportent des pièces chaque minute, même quand tu ne joues pas (jusqu\'à 8 heures). Pense à encaisser ! Chaque commerce s\'améliore jusqu\'au niveau 5.' },
+    { id: 'quetes', t: '🎯 Les quêtes', b: 'Touche la quête en haut à gauche, ou ouvre la liste et appuie sur 🎯 Suivre : une flèche rouge t\'indique où aller et quel bouton toucher.' },
+    { id: 'animaux', t: '🐔 Les animaux', b: 'Achète poules, vaches, cochons et moutons à la boutique. Remplis l\'abreuvoir d\'aliment (fait au broyeur de la grange) : ils produisent œufs, lait, truffes et laine.' },
+    { id: 'garage', t: '🔧 Garage et véhicules', b: 'Le garage répare et améliore tes véhicules. Le changement de roue peut se faire en mini-jeu 🎮 en FPS avec un guide pas à pas.' },
+    { id: 'forge', t: '🔥 Forge et mini-jeux', b: 'Dans la forge, onglet 🎮 Atelier : coule du fer, de l\'or ou du platine et forge des épées. Ta maîtrise monte et débloque les pioches niveau 4 et 5.' },
+    { id: 'maison', t: '🏠 La maison et le PC', b: 'Entre dans la maison : 6 pièces à décorer. Dans la Salle de jeux, le PC Gamer RTX fait tourner FermOS : Cubeterre, Serpent RGB, le Benchmark et ce navigateur.' },
+    { id: 'cubeterre', t: '🧊 Cubeterre : survie et créatif', b: 'Créatif : blocs illimités et vol ✈️. Survie : vie ❤️ et faim 🍗, tu ramasses les blocs que tu casses, tu chasses les animaux pour manger (bouton 🍖), et tu échanges avec les villageois contre des gemmes 💎. Ton petit golem 🗿 te suit partout et t\'offre parfois des cadeaux. Le sable et le gravier tombent !' },
+    { id: 'villageois', t: '🧑‍🌾 Échanger avec les villageois', b: 'Touche un villageois pour voir ses échanges : vends-lui de la terre, du bois, du charbon, de l\'or ou de la viande contre des gemmes 💎, puis achète du pain, des blocs RGB, du verre, un golem… ou même des pièces pour ta vraie ferme !' },
+    { id: 'iles', t: '🏝️ Les îles', b: 'Achète de nouvelles îles avec le bouton Îles du menu ☰ pour agrandir ta ferme.' },
+    { id: 'amis', t: '👥 Jouer avec des amis', b: 'Menu ☰ → Amis : partage ton code, visite la ferme de tes amis et lance-leur des boules de neige ❄️. Le bouton 💌 Inviter envoie le lien du jeu.' },
+    { id: 'sauvegarde', t: '☁️ Sauvegarde', b: 'Menu ☰ → ⚙️ Paramètres → Ma partie : connecte-toi avec Google pour retrouver ta ferme sur tous tes appareils.' },
+  ];
+  for (const [id, a] of Object.entries(ANIMALS)) D.push({ id: 'a_' + id, t: `${a.emoji} ${a.name}`, b: `Animal de la ferme. Prix : ${a.cost} 🪙, niveau ${a.level}. Produit : ${item(a.product).emoji} ${item(a.product).name} toutes les ${Math.round(a.time / 60)} min environ (s'il a à manger).` });
+  for (const id of bourseIds()) { const it = item(id); D.push({ id: 'p_' + id, t: `${it.emoji} ${it.name}`, b: `Valeur normale : ${it.value} 🪙. Prix à la Bourse en ce moment : ${bourseP(id)} 🪙. Tu en as ${S.inv[id] || 0}.` }); }
+  for (const [id, o] of Object.entries(OBJ)) if (o.desc) D.push({ id: 'o_' + id, t: `${o.emoji} ${o.name}`, b: o.desc + (o.price ? ` Prix : ${o.price} 🪙.` : '') + (o.level ? ` Niveau ${o.level}.` : '') });
+  for (const b of BIZ) D.push({ id: 'b_' + b.id, t: `${b.e} ${b.n}`, b: `Commerce à acheter sur ImmoFerme : ${b.cost.toLocaleString('fr-FR')} 🪙, rapporte ${b.inc} 🪙 par minute et par niveau.` });
+  return D;
+}
+const norm = x => x.toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, '');
+let brHist = [];
+function browserStart(page, arg) {
+  if (!$('brPage')) {
+    pcWin('🌐 Navigateur', `<div class="br"><div class="brNav"><button data-bp="home">🏠</button><input id="brUrl" placeholder="Rechercher sur Fermoogle…" enterkeyhint="search"><button id="brGo">🔍</button></div>
+      <div class="brTabs"><button data-bp="bourse">📈 Bourse</button><button data-bp="immo">🏢 ImmoFerme</button><button data-bp="wiki">📖 Guide</button><button data-bp="news">📰 Ferme Info</button></div><div id="brPage"></div></div>`);
+    $('pcOS').querySelectorAll('[data-bp]').forEach(b => b.onclick = () => browserStart(b.dataset.bp));
+    const go = () => { const q = $('brUrl').value.trim(); if (q) browserStart('search', q); };
+    $('brGo').onclick = go; $('brUrl').onkeydown = e => { e.stopPropagation(); if (e.key === 'Enter') go(); };
+    PC.app = { update() { const el = $('brLive'); if (el && (t * 2 | 0) !== el._t) { el._t = t * 2 | 0; el.textContent = bizPending().toLocaleString('fr-FR'); } } };
+  }
+  page = page || 'home';
+  const P = $('brPage'), coins = `<div class="brCoins">🪙 ${Math.floor(S.coins).toLocaleString('fr-FR')}</div>`;
+  let h = '';
+  if (page === 'home') {
+    h = `<div class="brHome"><div class="brLogo"><b style="color:#4a8cff">F</b><b style="color:#ff5a5a">e</b><b style="color:#f2c12e">r</b><b style="color:#4a8cff">m</b><b style="color:#3fae2a">o</b><b style="color:#ff5a5a">o</b><b style="color:#4a8cff">g</b><b style="color:#3fae2a">l</b><b style="color:#ff5a5a">e</b></div>
+      <p>Cherche n'importe quoi sur le jeu : un animal, un bâtiment, « argent », « golem », « quêtes »…</p>
+      <div class="brChips">${['argent', 'cochon', 'golem', 'bourse', 'forge', 'survie', 'villageois', 'sauvegarde'].map(q => `<button data-q="${q}">${q}</button>`).join('')}</div></div>`;
+  } else if (page === 'search') {
+    $('brUrl').value = arg;
+    const terms = norm(arg).split(/\s+/).filter(Boolean);
+    const res = wikiDocs().map(d => { const tt = norm(d.t), bb = norm(d.b); return { d, s: terms.reduce((s, w) => s + (tt.includes(w) ? 5 : 0) + (bb.includes(w) ? 1 : 0), 0) }; })
+      .filter(r => r.s > 0).sort((a, b) => b.s - a.s).slice(0, 12);
+    h = `<p class="brSmall">Environ ${res.length} résultat(s) pour « ${String(arg).replace(/[&<>"']/g, ch => '&#' + ch.charCodeAt(0) + ';')} » (0,00004 seconde grâce à la RTX)</p>` +
+      (res.length ? res.map(({ d }) => `<div class="brRes" data-w="${d.id}"><small>fermoogle.ferme › guide › ${d.id}</small><b>${d.t}</b><p>${d.b.slice(0, 150)}${d.b.length > 150 ? '…' : ''}</p></div>`).join('')
+        : '<p>Aucun résultat. Essaie « argent », « animaux » ou « Cubeterre ».</p>');
+  } else if (page === 'article') {
+    const d = wikiDocs().find(x => x.id === arg);
+    h = d ? `<div class="brArt"><h2>${d.t}</h2><p>${d.b}</p><button class="btn grey" data-bp2="wiki">📖 Tout le guide</button></div>` : '';
+  } else if (page === 'wiki') {
+    h = `<h2>📖 Le guide de la ferme</h2>` + wikiDocs().slice(0, 14).map(d => `<div class="brRes" data-w="${d.id}"><b>${d.t}</b><p>${d.b.slice(0, 90)}…</p></div>`).join('');
+  } else if (page === 'news') {
+    const day = Math.floor(Date.now() / 3600000);
+    h = `<h2>📰 Ferme Info</h2>` + [0, 1, 2, 3, 4].map(k => `<div class="brRes"><b>${NEWS[(day + k * 3) % NEWS.length]}</b><p>Il y a ${k * 2 + 1} h · ${k % 2 ? 'Économie' : 'Insolite'}</p></div>`).join('') +
+      `<div class="brRes"><b>📈 Le marché aujourd'hui</b><p>${bourseIds().slice(0, 4).map(id => { const s = spark(id); return `${item(id).emoji} ${s.up ? '▲' : '▼'} ${s.pct}%`; }).join(' · ')}</p></div>`;
+  } else if (page === 'bourse') {
+    h = coins + `<h2>📈 Bourse de la ferme</h2><p class="brSmall">Les prix bougent tout le temps. Vends quand c'est vert et au-dessus de la valeur normale ! (2 dernières heures)</p><div class="brTable">` +
+      bourseIds().map(id => {
+        const it = item(id), p = bourseP(id), s = spark(id), n = S.inv[id] || 0, good = p > it.value;
+        return `<div class="brRow"><span class="brE">${it.emoji}</span><span class="brN">${it.name}<small>normal ${it.value} · stock ${n}</small></span>${s.svg}
+          <span class="brP" style="color:${s.up ? '#3fdc6a' : '#ff5a6a'}">${p} 🪙<small>${s.up ? '▲' : '▼'} ${s.pct}%${good ? ' 🔥' : ''}</small></span>
+          <span class="brB"><button data-sell="${id}" data-n="1" ${n ? '' : 'disabled'}>Vendre 1</button><button data-sell="${id}" data-n="all" ${n ? '' : 'disabled'}>Tout</button></span></div>`;
+      }).join('') + '</div>';
+  } else if (page === 'immo') {
+    const B = bizState(), pend = bizPending();
+    h = coins + `<h2>🏢 ImmoFerme</h2><p class="brSmall">Achète des commerces : ils te rapportent des pièces chaque minute, même quand tu ne joues pas (jusqu'à 8 h d'attente).</p>
+      <div class="brCash">Revenus : <b>${bizIncome().toLocaleString('fr-FR')} 🪙/min</b> · En attente : <b id="brLive">${pend.toLocaleString('fr-FR')}</b> 🪙 <button data-cash="1" ${pend ? '' : 'disabled'}>💰 Encaisser</button></div>` +
+      BIZ.map(b => {
+        const l = B[b.id] || 0, c = bizCost(b, l), max = l >= BIZ_MAX;
+        return `<div class="brRow"><span class="brE">${b.e}</span><span class="brN">${b.n}<small>${l ? `niveau ${l}/${BIZ_MAX} · ${(b.inc * l).toLocaleString('fr-FR')} 🪙/min` : `${b.inc} 🪙/min`}</small></span>
+          <span class="brB"><button data-biz="${b.id}" ${max || S.coins < c ? 'disabled' : ''}>${max ? 'MAX' : (l ? '⬆️ ' : 'Acheter ') + c.toLocaleString('fr-FR') + ' 🪙'}</button></span></div>`;
+      }).join('');
+  }
+  P.innerHTML = h; P.scrollTop = 0;
+  P.querySelectorAll('[data-q]').forEach(b => b.onclick = () => browserStart('search', b.dataset.q));
+  P.querySelectorAll('[data-w]').forEach(b => b.onclick = () => browserStart('article', b.dataset.w));
+  P.querySelectorAll('[data-bp2]').forEach(b => b.onclick = () => browserStart(b.dataset.bp2));
+  P.querySelectorAll('[data-sell]').forEach(b => b.onclick = () => {
+    const id = b.dataset.sell, have = S.inv[id] || 0, n = b.dataset.n === 'all' ? have : Math.min(1, have);
+    if (!n) return;
+    const gain = n * bourseP(id); S.inv[id] -= n; S.coins += gain; changed();
+    toast(`📈 Vendu ${n} ${item(id).emoji} pour ${gain} 🪙 !`); browserStart('bourse');
+  });
+  P.querySelectorAll('[data-biz]').forEach(b => b.onclick = () => {
+    const B = bizState(), d = BIZ.find(x => x.id === b.dataset.biz), l = B[d.id] || 0, c = bizCost(d, l);
+    if (S.coins < c || l >= BIZ_MAX) return;
+    if (!bizIncome()) S.bizAt = Date.now();
+    else { const g = bizPending(); S.coins += g; S.bizAt = Date.now(); }
+    S.coins -= c; B[d.id] = l + 1; changed();
+    toast(`${d.e} ${d.n} : ${l ? 'amélioré au niveau ' + (l + 1) : 'acheté'} !`); browserStart('immo');
+  });
+  P.querySelectorAll('[data-cash]').forEach(b => b.onclick = () => {
+    const g = bizPending(); if (!g) return;
+    S.coins += g; S.bizAt = Date.now(); changed(); toast(`💰 +${g.toLocaleString('fr-FR')} 🪙 encaissés !`); browserStart('immo');
+  });
+}
+
+// ----- Cubeterre : un grand monde en blocs (survie / créatif, villages, animaux, échanges, golem, sable qui tombe) -----
+const CUBE_N = 160, CUBE_H = 48, CUBE_SEA = 9, CUBE_CH = 16;
 const CUBE_T = [null,
-  { n: 'Herbe', e: '🟩', c: 0x6cc04a, s: 0x8a9a48 }, { n: 'Terre', e: '🟫', c: 0x8a5a32 }, { n: 'Pierre', e: '🪨', c: 0x8d8d92 },
-  { n: 'Tronc', e: '🪵', c: 0xa47c4a, s: 0x6b4423 }, { n: 'Feuilles', e: '🍃', c: 0x3a9a3a, tr: 1 }, { n: 'Sable', e: '🟨', c: 0xe8d38a, sand: 1 },
+  { n: 'Herbe', e: '🟩', c: 0x6cc04a, s: 0x8a9a48, drop: 2 }, { n: 'Terre', e: '🟫', c: 0x8a5a32 }, { n: 'Pierre', e: '🪨', c: 0x8d8d92, drop: 13 },
+  { n: 'Tronc', e: '🪵', c: 0xa47c4a, s: 0x6b4423 }, { n: 'Feuilles', e: '🍃', c: 0x3a9a3a, tr: 1, drop: 0 }, { n: 'Sable', e: '🟨', c: 0xe8d38a, sand: 1 },
   { n: 'Planches', e: '🟧', c: 0xc89048 }, { n: 'Brique', e: '🧱', c: 0xb0483a }, { n: 'Neige', e: '⬜', c: 0xf4f8ff },
-  { n: 'Bloc RGB', e: '🌈', c: 0xffffff, rgb: 1 }, { n: 'Eau', e: '💧', c: 0x3a7ee0, tr: 1, water: 1 }, { n: 'Verre', e: '🪟', c: 0xcfefff, tr: 1 },
+  { n: 'Bloc RGB', e: '🌈', c: 0xffffff, rgb: 1 }, { n: 'Eau', e: '💧', c: 0x2f78d8, tr: 1, water: 1 }, { n: 'Verre', e: '🪟', c: 0xcfefff, tr: 1 },
   { n: 'Pavés', e: '◻️', c: 0x707076 }, { n: 'Charbon', e: '⚫', c: 0x4a4a50 }, { n: 'Minerai d\'or', e: '🟡', c: 0xc8a84a },
   { n: 'Gravier', e: '🔘', c: 0x9a8f86, sand: 1 }];
 const CUBE_BAR = [1, 2, 3, 4, 7, 8, 6, 12, 13, 10];
 const CUBE_FACES = [
   { n: [1, 0, 0], c: [[1, 0, 1], [1, 0, 0], [1, 1, 0], [1, 1, 1]], l: 0.8 }, { n: [-1, 0, 0], c: [[0, 0, 0], [0, 0, 1], [0, 1, 1], [0, 1, 0]], l: 0.8 },
   { n: [0, 1, 0], c: [[0, 1, 1], [1, 1, 1], [1, 1, 0], [0, 1, 0]], l: 1 }, { n: [0, -1, 0], c: [[0, 0, 0], [1, 0, 0], [1, 0, 1], [0, 0, 1]], l: 0.5 },
-  { n: [0, 0, 1], c: [[0, 0, 1], [1, 0, 1], [1, 1, 1], [0, 1, 1]], l: 0.66 }, { n: [0, 0, -1], c: [[1, 0, 0], [0, 0, 0], [0, 1, 0], [1, 1, 0]], l: 0.66 }];
+  { n: [0, 0, 1], c: [[0, 0, 1], [1, 0, 1], [1, 1, 1], [0, 1, 1]], l: 0.68 }, { n: [0, 0, -1], c: [[1, 0, 0], [0, 0, 0], [0, 1, 0], [1, 1, 0]], l: 0.68 }];
+const CUBE_AO = [0.5, 0.68, 0.84, 1];
 const VILLAGER_LINES = ['Hmmm.', 'Hmm hmm ? HMMM.', 'Mon métier ? Regarder les vaches. C\'est fatigant.', 'J\'ai perdu mon chapeau. Ah non, il est sur ma tête.',
-  'Tu veux échanger ta pelle contre un caillou ? C\'est un très beau caillou.', 'Ne casse pas ma maison s\'il te plaît. Enfin si tu veux. Non, ne fais pas ça.',
-  'Il paraît qu\'il y a de l\'or sous la montagne. Moi j\'ai peur du noir.', 'Bonjour ! Enfin bonsoir. Il est quelle heure ?', 'Hmm… tu sens le cochon.',
-  'Mon cousin habite dans un PC gamer, il paraît.', 'Le sable, ça tombe. Les villageois, non. Sauf moi des fois.'];
+  'Ne casse pas ma maison s\'il te plaît. Enfin si tu veux. Non, ne fais pas ça.', 'Il paraît qu\'il y a de l\'or sous la montagne. Moi j\'ai peur du noir.',
+  'Bonjour ! Enfin bonsoir. Il est quelle heure ?', 'Hmm… tu sens le cochon.', 'Mon cousin habite dans un PC gamer, il paraît.', 'Le sable, ça tombe. Les villageois, non. Sauf moi des fois.'];
+const GOLEM_LINES = ['Bloup !', 'Bloup bloup ? 🌼', 'Golem content.', '*fait un câlin à ta jambe*', 'Bloup. (traduction : t\'es mon meilleur pote)', '*regarde un papillon pendant 3 minutes*'];
 const CUBE_SOUNDS = { vache: '🐮 Meuuuh !', cochon: '🐷 Groin groin !', mouton: '🐑 Bêêêê !', poule: '🐔 Cot cot codet !' };
+// nourriture : ce que ça redonne de faim
+const CUBE_FOOD = { meat: { e: '🍖', n: 'Viande', f: 6 }, bread: { e: '🍞', n: 'Pain', f: 5 }, apple: { e: '🍎', n: 'Pomme', f: 3 } };
+const CUBE_MEAT = { vache: ['meat', 3], cochon: ['meat', 2], mouton: ['meat', 2], poule: ['meat', 1] };
+const CUBE_HP = { vache: 4, cochon: 3, mouton: 3, poule: 2 };
+// échanges : on donne [quoi, combien] contre [quoi, combien] ; 'coins' = de vraies pièces pour la ferme
+const CUBE_TRADES = [
+  [[2, 16], ['gem', 1]], [[4, 10], ['gem', 1]], [[14, 6], ['gem', 1]], [[15, 2], ['gem', 1]], [['meat', 4], ['gem', 1]], [[13, 24], ['gem', 1]],
+  [['gem', 1], ['bread', 3]], [['gem', 2], [10, 8]], [['gem', 2], [12, 16]], [['gem', 1], [7, 20]], [['gem', 3], [8, 16]],
+  [['gem', 5], ['coins', 250]], [['gem', 8], ['golem', 1]]];
+const cubeName = k => k === 'gem' ? '💎' : k === 'coins' ? '🪙' : k === 'golem' ? '🗿 golem' : CUBE_FOOD[k] ? CUBE_FOOD[k].e : CUBE_T[k].e;
 function cubeNoise(seed) {
   const h = (x, z) => { let n = Math.imul(x, 374761393) + Math.imul(z, 668265263) + seed * 982451653; n = Math.imul(n ^ (n >>> 13), 1274126177); return ((n ^ (n >>> 16)) >>> 0) / 4294967296; };
   const sm = v => v * v * (3 - 2 * v);
@@ -9383,17 +9621,17 @@ function cubeGen() {
   const I = (x, y, z) => (y * N + z) * N + x;
   const n1 = cubeNoise(7), n2 = cubeNoise(21), n3 = cubeNoise(55), rnd = cubeNoise(99);
   const hm = new Int16Array(N * N);
-  const villages = [[30, 34], [80, 72], [70, 24]];
+  const villages = [[40, 44], [112, 100], [104, 36], [42, 116], [126, 134]];
   for (let x = 0; x < N; x++) for (let z = 0; z < N; z++) {
-    const m = n3(x / 38, z / 38);
-    let h = 8 + n1(x / 22, z / 22) * 9 + n2(x / 7, z / 7) * 2.5 + Math.max(0, m - 0.55) * 60;
-    for (const [vx, vz] of villages) { const d = Math.hypot(x - vx, z - vz); if (d < 21) { const k = Math.min(1, (21 - d) / 6); h = h * (1 - k) + 13 * k; } } // les villages sont sur du plat
-    hm[z * N + x] = Math.max(2, Math.min(H - 8, Math.round(h)));
+    const m = n3(x / 40, z / 40);
+    let h = 8 + n1(x / 24, z / 24) * 9 + n2(x / 7, z / 7) * 2.5 + Math.max(0, m - 0.55) * 75;
+    for (const [vx, vz] of villages) { const d = Math.hypot(x - vx, z - vz); if (d < 21) { const k = Math.min(1, (21 - d) / 6); h = h * (1 - k) + 13 * k; } }
+    hm[z * N + x] = Math.max(2, Math.min(H - 10, Math.round(h)));
   }
   for (let x = 0; x < N; x++) for (let z = 0; z < N; z++) {
     const h = hm[z * N + x];
     for (let y = 0; y <= h; y++) {
-      let v = y === h ? (h <= CUBE_SEA + 1 ? 6 : h >= 24 ? 9 : 1) : y > h - 3 ? (h <= CUBE_SEA + 1 ? 6 : 2) : 3;
+      let v = y === h ? (h <= CUBE_SEA + 1 ? 6 : h >= 25 ? 9 : 1) : y > h - 3 ? (h <= CUBE_SEA + 1 ? 6 : 2) : 3;
       if (v === 3) { const r = rnd(x * 3.1 + y * 7.7, z * 3.1 - y * 5.3); if (r > 0.93) v = 14; else if (r < 0.02 && y < 8) v = 15; else if (r > 0.9 && r < 0.905) v = 16; }
       w[I(x, y, z)] = v;
     }
@@ -9402,8 +9640,7 @@ function cubeGen() {
   const top = (x, z) => hm[z * N + x];
   const set = (x, y, z, v) => { if (x >= 0 && z >= 0 && x < N && z < N && y > 0 && y < H) w[I(x, y, z)] = v; };
   const inVillage = (x, z, r) => villages.some(([vx, vz]) => Math.hypot(x - vx, z - vz) < r);
-  // arbres
-  for (let k = 0; k < 420; k++) {
+  for (let k = 0; k < 850; k++) {
     const x = 2 + Math.floor(rnd(k * 1.37, 5.5) * (N - 4)), z = 2 + Math.floor(rnd(9.1, k * 1.91) * (N - 4)), h = top(x, z);
     if (w[I(x, h, z)] !== 1 || inVillage(x, z, 16)) continue;
     const th = 4 + (k % 3);
@@ -9413,35 +9650,30 @@ function cubeGen() {
       if (!w[I(x + dx, h + dy, z + dz)]) set(x + dx, h + dy, z + dz, 5);
     }
   }
-  // villages : maisons en planches, fenêtres en verre, toit, porte ; une allée de gravier, un puits
-  const houses = [];
-  villages.forEach(([vx, vz], vi) => {
-    for (let x = vx - 13; x <= vx + 13; x++) { set(x, 13, vz, 16); }
-    for (let z = vz - 13; z <= vz + 13; z++) { set(vx, 13, z, 16); }
+  villages.forEach(([vx, vz]) => {
+    for (let x = vx - 13; x <= vx + 13; x++) set(x, 13, vz, 16);
+    for (let z = vz - 13; z <= vz + 13; z++) set(vx, 13, z, 16);
     for (let x = vx - 1; x <= vx + 1; x++) for (let z = vz - 1; z <= vz + 1; z++) { set(x, 13, z, 13); set(x, 14, z, x === vx && z === vz ? 11 : 13); }
     [[-8, -7], [6, -8], [-8, 5], [5, 5]].forEach(([ox, oz], hi) => {
       const x0 = vx + ox, z0 = vz + oz, W = 5 + (hi % 2), D = 5, Hh = 3, wall = hi % 2 ? 8 : 7;
-      houses.push([x0 + W / 2, z0 + D / 2]);
       for (let x = x0; x < x0 + W; x++) for (let z = z0; z < z0 + D; z++) {
         set(x, 13, z, 13);
         const edge = x === x0 || z === z0 || x === x0 + W - 1 || z === z0 + D - 1, corner = (x === x0 || x === x0 + W - 1) && (z === z0 || z === z0 + D - 1);
         for (let y = 14; y < 14 + Hh; y++) set(x, y, z, edge ? (corner ? 4 : wall) : 0);
         for (let y = 14 + Hh; y < 30; y++) set(x, y, z, 0);
       }
-      // toit en escalier
       for (let k = 0; k <= Math.ceil(D / 2); k++) for (let x = x0 - 1; x <= x0 + W; x++) { set(x, 14 + Hh + k, z0 - 1 + k, 8); set(x, 14 + Hh + k, z0 + D - k, 8); }
       for (let k = 1; k <= Math.ceil(D / 2); k++) for (let z = z0 - 1 + k; z <= z0 + D - k; z++) { set(x0, 14 + Hh + k - 1, z, wall); set(x0 + W - 1, 14 + Hh + k - 1, z, wall); }
-      const dz = oz < 0 ? z0 + D - 1 : z0, dx = x0 + 2; // porte du côté de l'allée
+      const dz = oz < 0 ? z0 + D - 1 : z0, dx = x0 + 2;
       set(dx, 14, dz, 0); set(dx, 15, dz, 0);
       set(x0, 15, z0 + 2, 12); set(x0 + W - 1, 15, z0 + 2, 12); set(x0 + 4, 15, oz < 0 ? z0 : z0 + D - 1, 12);
     });
   });
-  // les blocs que tu as changés (sauvegardés)
   for (const [k, v] of Object.entries(pcState().e2)) {
     const [x, y, z] = k.split(',').map(Number);
     if (x >= 0 && z >= 0 && x < N && z < N && y >= 0 && y < H) w[I(x, y, z)] = v;
   }
-  return { w, I, hm, villages, houses };
+  return { w, I, hm, villages };
 }
 function cubeMob(kind) {
   const g = new THREE.Group(), legs = [], B = (c, p, s) => part(G.box, c, p, s);
@@ -9463,7 +9695,14 @@ function cubeMob(kind) {
     g.add(B(0xfbfaf6, [0, 0.38, 0], [0.36, 0.34, 0.46]), B(0xfbfaf6, [0, 0.62, 0.2], [0.24, 0.3, 0.22]), B(0xe0392f, [0, 0.82, 0.2], [0.06, 0.1, 0.16]),
       B(0xf2a024, [0, 0.62, 0.36], [0.1, 0.08, 0.1]), B(0x111111, [0.1, 0.68, 0.3], [0.04, 0.04, 0.02]), B(0x111111, [-0.1, 0.68, 0.3], [0.04, 0.04, 0.02]));
     for (const x of [0.08, -0.08]) leg(0xf2a024, x, 0, 0.22, 0.05);
-  } else { // villageois : un fermier à chapeau de paille et salopette (bien à nous)
+  } else if (kind === 'golem') { // un petit golem de pierre et de mousse, avec une fleur sur la tête
+    const st = 0x9a9a92, moss = 0x5a9a3a, eye = new THREE.MeshBasicMaterial({ color: 0x7dfcff });
+    g.add(B(st, [0, 0.62, 0], [0.62, 0.5, 0.42]), B(moss, [0, 0.88, -0.05], [0.64, 0.08, 0.4]), B(st, [0, 1.08, 0.02], [0.46, 0.4, 0.4]),
+      B(eye, [0.1, 1.1, 0.23], [0.08, 0.08, 0.02]), B(eye, [-0.1, 1.1, 0.23], [0.08, 0.08, 0.02]), B(0x7a7a72, [0, 1.0, 0.24], [0.08, 0.12, 0.04]),
+      B(0x3f9b3a, [0, 1.36, 0], [0.04, 0.18, 0.04]), B(0xf4d03f, [0, 1.48, 0], [0.1, 0.1, 0.1]), B(0xff7aa8, [0, 1.48, 0], [0.2, 0.06, 0.2]));
+    for (const x of [0.38, -0.38]) { const a = new THREE.Group(); a.position.set(x, 0.82, 0); a.add(B(st, [0, -0.3, 0], [0.16, 0.62, 0.18])); legs.push(a); g.add(a); }
+    for (const x of [0.15, -0.15]) leg(0x8a8a82, x, 0, 0.38, 0.2);
+  } else {
     const skin = [0xf0c8a0, 0xc68e64, 0x8d5a3b][Math.floor(Math.random() * 3)], shirt = [0xc0504d, 0x3fae2a, 0xe8a33a, 0x8e44ad][Math.floor(Math.random() * 4)];
     g.add(B(0x3a5ea8, [0, 0.95, 0], [0.55, 0.55, 0.32]), B(shirt, [0, 1.35, 0], [0.56, 0.3, 0.33]), B(0x3a5ea8, [0, 1.3, 0.17], [0.3, 0.22, 0.02]),
       B(skin, [0, 1.75, 0], [0.48, 0.48, 0.46]), B(0x111111, [0.11, 1.8, 0.235], [0.07, 0.07, 0.02]), B(0x111111, [-0.11, 1.8, 0.235], [0.07, 0.07, 0.02]),
@@ -9471,55 +9710,98 @@ function cubeMob(kind) {
     for (const x of [0.3, -0.3]) { const a = new THREE.Group(); a.position.set(x, 1.48, 0); a.add(B(shirt, [0, -0.25, 0], [0.16, 0.5, 0.18]), B(skin, [0, -0.54, 0], [0.14, 0.1, 0.16])); legs.push(a); g.add(a); }
     for (const x of [0.13, -0.13]) leg(0x2b3f70, x, 0, 0.68, 0.2);
   }
-  g.traverse(o => { if (o.isMesh) { o.castShadow = false; o.userData.mob = g; } });
+  g.traverse(o => { if (o.isMesh) o.userData.mob = g; });
   return { g, legs, kind };
 }
+// petit menu avant de jouer : survie ou créatif
 function cubeStart() {
   pcStopApp();
+  const sv = pcState().sv;
+  pcWin('🧊 Cubeterre', `<div class="cbMenu"><div class="cbLogo">🧊 CUBETERRE</div><p>Choisis ton mode de jeu :</p>
+    <div class="cbModes"><button data-mode="survie"><i>⚔️</i><b>Survie</b><small>Vie ❤️ et faim 🍗, ramasse tes blocs, chasse pour manger, échange avec les villageois.</small></button>
+    <button data-mode="creatif"><i>✨</i><b>Créatif</b><small>Blocs illimités, tu voles ✈️, rien ne peut t'arriver. Construis en paix.</small></button></div>
+    <p class="brSmall">Survie : ❤️ ${sv.hp}/20 · 🍗 ${sv.food}/20 · 💎 ${sv.inv.gem || 0}</p>
+    <button class="cbReset" data-mode="reset">🔄 Nouveau monde (efface tes constructions)</button></div>`);
+  $('pcOS').querySelectorAll('[data-mode]').forEach(b => b.onclick = () => {
+    if (b.dataset.mode === 'reset') {
+      if (b.dataset.ok) { pcState().e2 = {}; pcState().sv = null; pcState(); changed(); toast('🔄 Monde tout neuf !'); return cubeStart(); }
+      b.dataset.ok = 1; b.textContent = '⚠️ Sûr ? Touche encore pour tout effacer'; return;
+    }
+    cubePlay(b.dataset.mode);
+  });
+}
+function cubePlay(mode) {
+  pcStopApp();
+  const SURV = mode === 'survie', sv = pcState().sv, inv = sv.inv;
   const lockable = !MOBILE && !!document.body.requestPointerLock;
   $('pcOS').className = 'cube';
-  $('pcOS').innerHTML = `<div class="cbTop"><b>🧊 Cubeterre</b><span id="cbHelp">${MOBILE ? 'Gauche : avancer · Droite : regarder · Touche un animal ou un villageois !' : 'Clique dans le jeu pour diriger avec la souris · ZQSD/WASD : marcher · Espace : sauter · Clic : casser · Clic droit : poser · Échap : libérer la souris'}</span><button id="pcBack">✖</button></div>
-    <div id="cbCross">+</div>
-    <div id="cbBtns"><button id="cbJump">⬆️</button><button id="cbBreak">⛏️</button><button id="cbPut">🧱</button></div>
-    <div id="cbBar">${CUBE_BAR.map((b, k) => `<button data-cb="${k}" title="${CUBE_T[b].n}">${CUBE_T[b].e}</button>`).join('')}</div>
-    <div id="cbStick"><i></i></div>`;
-  $('pcBack').onclick = pcDesktop;
+  $('pcOS').innerHTML = `<div class="cbTop"><b>🧊 ${SURV ? '⚔️ Survie' : '✨ Créatif'}</b><span id="cbHelp">${MOBILE ? 'Gauche : avancer · Droite : regarder' : 'Clique dans le jeu pour diriger avec la souris · ZQSD/WASD : marcher · Espace : sauter · Clic : casser · Clic droit : poser'}</span><button id="pcBack">✖</button></div>
+    <div id="cbCross">+</div>${SURV ? '<div id="cbStats"><span id="cbHp"></span><span id="cbFood"></span><span id="cbGem"></span></div>' : ''}
+    <div id="cbBtns"><button id="cbJump">⬆️</button>${SURV ? '<button id="cbEat">🍖</button>' : '<button id="cbFly">✈️</button><button id="cbDown" class="hidden">⬇️</button>'}<button id="cbBreak">⛏️</button><button id="cbPut">🧱</button></div>
+    <div id="cbBar">${CUBE_BAR.map((b, k) => `<button data-cb="${k}" title="${CUBE_T[b].n}">${CUBE_T[b].e}<sub></sub></button>`).join('')}</div>
+    <div id="cbStick"><i></i></div><div id="cbHurt"></div><div id="cbTrade" class="hidden"></div>`;
+  $('pcBack').onclick = cubeStart;
   const W = cubeGen(), N = CUBE_N, H = CUBE_H, I = W.I, CH = CUBE_CH, NC = N / CH;
-  const sc = new THREE.Scene(); sc.background = new THREE.Color(0x8fd3ff); sc.fog = new THREE.Fog(0x8fd3ff, 30, 62);
-  sc.add(new THREE.HemisphereLight(0xffffff, 0x667755, 2.2));
-  const cam = new THREE.PerspectiveCamera(72, innerWidth / innerHeight, 0.05, 90);
+  // ciel en dégradé, soleil, nuages
+  const sc = new THREE.Scene(), horizon = new THREE.Color(0xcfeeff);
+  sc.background = horizon; sc.fog = new THREE.Fog(0xcfeeff, 34, 74);
+  const sky = new THREE.Mesh(new THREE.SphereGeometry(85, 24, 12), new THREE.ShaderMaterial({
+    side: THREE.BackSide, depthWrite: false, fog: false,
+    vertexShader: 'varying vec3 vp; void main(){ vp = normalize(position); gl_Position = projectionMatrix * modelViewMatrix * vec4(position,1.0); }',
+    fragmentShader: 'varying vec3 vp; void main(){ float h = clamp(vp.y,0.0,1.0); vec3 c = mix(vec3(0.81,0.93,1.0), vec3(0.28,0.56,0.95), pow(h,0.6)); gl_FragColor = vec4(c,1.0); }' }));
+  sky.renderOrder = -2; sc.add(sky);
+  sc.add(new THREE.HemisphereLight(0xffffff, 0x667755, 1.5)); // la lumière pour les animaux, les villageois et le golem
+  { const sl = new THREE.DirectionalLight(0xfff2d8, 1.4); sl.position.set(0.5, 1, -0.3); sc.add(sl); }
+  const sunM = new THREE.Mesh(new THREE.PlaneGeometry(9, 9), new THREE.MeshBasicMaterial({ color: 0xfff3a0, fog: false, depthWrite: false }));
+  sunM.renderOrder = -1; sc.add(sunM);
+  const clouds = new THREE.Group(), cloudM = new THREE.MeshBasicMaterial({ color: 0xffffff, transparent: true, opacity: 0.85, fog: false });
+  for (let k = 0; k < 26; k++) { const c = part(G.box, cloudM, [(k * 37) % 220 - 30, H + 8 + (k % 3), (k * 61) % 220 - 30], [6 + (k % 4) * 3, 1.2, 4 + (k % 5) * 2]); clouds.add(c); }
+  sc.add(clouds);
+  const cam = new THREE.PerspectiveCamera(72, innerWidth / innerHeight, 0.05, 120);
   const opq = new THREE.MeshBasicMaterial({ vertexColors: true });
-  const trm = new THREE.MeshBasicMaterial({ vertexColors: true, transparent: true, opacity: 0.62, depthWrite: false, side: THREE.DoubleSide });
+  const trm = new THREE.MeshBasicMaterial({ vertexColors: true, transparent: true, opacity: 0.5, depthWrite: false, side: THREE.DoubleSide });
+  const wtm = new THREE.MeshBasicMaterial({ vertexColors: true, transparent: true, opacity: 0.7, depthWrite: false, side: THREE.DoubleSide });
   const rgbm = new THREE.MeshBasicMaterial({ color: 0xff00ff });
   const get = (x, y, z) => x < 0 || z < 0 || x >= N || z >= N || y < 0 ? 3 : y >= H ? 0 : W.w[I(x, y, z)];
   const solidV = v => v && !CUBE_T[v].water;
-  const chunks = new Map(), dirty = new Set();
-  const col = new THREE.Color();
+  const opaqueV = v => v && !CUBE_T[v].tr;
+  const chunks = new Map(), dirty = new Set(), col = new THREE.Color();
   const buildChunk = (cx, cz) => {
     const key = cx + ',' + cz, old = chunks.get(key);
     if (old) old.forEach(m => { sc.remove(m); m.geometry.dispose(); });
-    const bufs = [[], [], []].map(() => ({ p: [], c: [], i: [] }));
+    const bufs = [0, 1, 2, 3].map(() => ({ p: [], c: [], i: [] }));
     for (let y = 0; y < H; y++) for (let z = cz * CH; z < cz * CH + CH; z++) for (let x = cx * CH; x < cx * CH + CH; x++) {
       const v = W.w[I(x, y, z)]; if (!v) continue;
-      const T = CUBE_T[v], B = T.rgb ? bufs[2] : T.tr && !(v === 5) ? bufs[1] : bufs[0];
-      const vary = 0.92 + ((x * 73 + y * 37 + z * 19) % 9) / 70;
+      const T = CUBE_T[v], B = T.rgb ? bufs[2] : T.water ? bufs[3] : T.tr && v !== 5 ? bufs[1] : bufs[0];
+      const vary = 0.93 + ((x * 73 + y * 37 + z * 19) % 9) / 80;
       for (let f = 0; f < 6; f++) {
-        const F = CUBE_FACES[f], nb = get(x + F.n[0], y + F.n[1], z + F.n[2]);
+        const F = CUBE_FACES[f], n = F.n, nb = get(x + n[0], y + n[1], z + n[2]);
         if (nb && (!CUBE_T[nb].tr || nb === v)) continue;
         if (T.water && nb) continue;
         const base = B.p.length / 3;
-        col.setHex(f === 2 || f === 3 || !T.s ? T.c : T.s); const L = F.l * vary;
-        const top = T.water && f === 2 ? 0.88 : 1;
-        for (const c of F.c) { B.p.push(x + c[0], y + (c[1] ? top : 0), z + c[2]); B.c.push(col.r * L, col.g * L, col.b * L); }
+        col.setHex(f === 2 || f === 3 || !T.s ? T.c : T.s);
+        const top = T.water && f === 2 ? 0.88 : 1, ax = n[0] ? 0 : n[1] ? 1 : 2, ua = (ax + 1) % 3, va = (ax + 2) % 3;
+        for (const c of F.c) {
+          // ombre douce dans les coins (ambient occlusion)
+          let ao = 3;
+          if (!T.water && !T.rgb) {
+            const o = [x + n[0], y + n[1], z + n[2]], du = c[ua] ? 1 : -1, dv = c[va] ? 1 : -1;
+            const a = [...o]; a[ua] += du; const b = [...o]; b[va] += dv; const d = [...o]; d[ua] += du; d[va] += dv;
+            const s1 = opaqueV(get(...a)) ? 1 : 0, s2 = opaqueV(get(...b)) ? 1 : 0, s3 = opaqueV(get(...d)) ? 1 : 0;
+            ao = s1 && s2 ? 0 : 3 - s1 - s2 - s3;
+          }
+          const L = F.l * vary * CUBE_AO[ao];
+          B.p.push(x + c[0], y + (c[1] ? top : 0), z + c[2]); B.c.push(col.r * L, col.g * L, col.b * L);
+        }
         B.i.push(base, base + 1, base + 2, base, base + 2, base + 3);
       }
     }
     const ms = [];
-    [opq, trm, rgbm].forEach((m, k) => {
+    [opq, trm, rgbm, wtm].forEach((m, k) => {
       const B = bufs[k]; if (!B.i.length) return;
       const g = new THREE.BufferGeometry();
       g.setAttribute('position', new THREE.Float32BufferAttribute(B.p, 3)); g.setAttribute('color', new THREE.Float32BufferAttribute(B.c, 3)); g.setIndex(B.i);
-      const mesh = new THREE.Mesh(g, m); if (k === 1) mesh.renderOrder = 1; sc.add(mesh); ms.push(mesh);
+      const mesh = new THREE.Mesh(g, m); if (k === 1 || k === 3) mesh.renderOrder = 1; sc.add(mesh); ms.push(mesh);
     });
     chunks.set(key, ms);
   };
@@ -9527,33 +9809,37 @@ function cubeStart() {
   const touch = (x, z) => { for (const [dx, dz] of [[0, 0], [1, 0], [-1, 0], [0, 1], [0, -1]]) { const cx = Math.floor((x + dx) / CH), cz = Math.floor((z + dz) / CH); if (cx >= 0 && cz >= 0 && cx < NC && cz < NC) dirty.add(cx + ',' + cz); } };
   const sel = new THREE.LineSegments(new THREE.EdgesGeometry(new THREE.BoxGeometry(1.01, 1.01, 1.01)), new THREE.LineBasicMaterial({ color: 0x000000 }));
   sc.add(sel);
-  // le joueur apparaît au milieu du premier village, devant le puits
   const [vx0, vz0] = W.villages[0];
-  const p = { x: vx0 + 0.5, y: 14.05, z: vz0 + 4.5, vy: 0, yaw: 0, pitch: -0.15, ground: false };
-  for (let y = H - 2; y > 0; y--) if (solidV(get(Math.floor(p.x), y, Math.floor(p.z)))) { p.y = y + 1.05; break; }
-  // animaux et villageois
+  const home = { x: vx0 + 0.5, z: vz0 + 4.5 };
+  const p = { x: home.x, y: 14.05, z: home.z, vy: 0, yaw: 0, pitch: -0.15, ground: false, fly: false, minVy: 0 };
+  const dropAt = () => { for (let y = H - 2; y > 0; y--) if (solidV(get(Math.floor(p.x), y, Math.floor(p.z)))) { p.y = y + 1.05; break; } };
+  dropAt();
   const mobs = [];
   const groundAt = (x, z, fromY) => { const bx = Math.floor(x), bz = Math.floor(z); for (let y = Math.min(H - 1, Math.floor(fromY) + 1); y >= 0; y--) { const v = get(bx, y, bz); if (v) return CUBE_T[v].water ? -1 : y + 1; } return -1; };
   const addMob = (kind, x, z, home) => {
-    const y = groundAt(x, z, H - 1); if (y < 0) return;
-    const M = cubeMob(kind); M.x = x; M.z = z; M.y = y; M.yaw = Math.random() * 6.28; M.walk = 0; M.wait = Math.random() * 3; M.home = home; M.hop = 0;
-    M.g.position.set(x, y, z); sc.add(M.g); mobs.push(M);
+    const y = groundAt(x, z, H - 1); if (y < 0) return null;
+    const M = cubeMob(kind); Object.assign(M, { x, z, y, yaw: Math.random() * 6.28, walk: 0, wait: Math.random() * 3, home, hop: 0, hp: CUBE_HP[kind] || 99, flash: 0, gift: 40 });
+    M.g.position.set(x, y, z); sc.add(M.g); mobs.push(M); return M;
   };
-  W.villages.forEach(([vx, vz]) => { for (let k = 0; k < 3; k++) addMob('villageois', vx + 0.5 + (k - 1) * 3, vz + 2.5, [vx, vz]); });
+  W.villages.forEach(([vx, vz]) => { for (let k = 0; k < 3; k++) { const M = addMob('villageois', vx + 0.5 + (k - 1) * 3, vz + 2.5, [vx, vz]); if (M) M.trades = [...CUBE_TRADES.slice(0, 6).sort(() => Math.random() - 0.5).slice(0, 2), ...CUBE_TRADES.slice(6).filter(x => x !== CUBE_TRADES[11]).sort(() => Math.random() - 0.5).slice(0, 3), CUBE_TRADES[11]]; } });
   const kinds = ['vache', 'cochon', 'mouton', 'poule'];
-  for (let k = 0, tries = 0; k < 44 && tries < 400; tries++) {
-    const x = 3 + Math.random() * (N - 6), z = 3 + Math.random() * (N - 6), y = groundAt(x, z, H - 1);
-    if (y < 0 || get(Math.floor(x), y - 1, Math.floor(z)) !== 1) continue;
-    addMob(kinds[k % 4], x, z, null); k++;
-  }
-  let cur = 0, hit = null, mv = { x: 0, y: 0 }, locked = false;
+  const spawnAnimal = (far) => {
+    for (let tries = 0; tries < 30; tries++) {
+      const x = 3 + Math.random() * (N - 6), z = 3 + Math.random() * (N - 6), y = groundAt(x, z, H - 1);
+      if (y < 0 || get(Math.floor(x), y - 1, Math.floor(z)) !== 1 || (far && Math.hypot(x - p.x, z - p.z) < 30)) continue;
+      return addMob(kinds[Math.floor(Math.random() * 4)], x, z, null);
+    }
+  };
+  for (let k = 0; k < 80; k++) spawnAnimal(false);
+  for (let k = 0; k < (sv.golems || 1); k++) addMob('golem', p.x + 1.5 + k, p.z + 1, null);
+  let cur = 0, hit = null, mv = { x: 0, y: 0 }, locked = false, upHeld = false, downHeld = false;
   const R = 0.3, PH = 1.7;
   const coll = (x, y, z) => {
     for (let bx = Math.floor(x - R); bx <= Math.floor(x + R); bx++) for (let bz = Math.floor(z - R); bz <= Math.floor(z + R); bz++)
       for (let by = Math.floor(y); by <= Math.floor(y + PH); by++) if (solidV(get(bx, by, bz))) return true;
     return false;
   };
-  const ray = new THREE.Raycaster(), mobMeshes = () => mobs.map(m => m.g);
+  const ray = new THREE.Raycaster();
   const look = () => {
     const d = new THREE.Vector3(-Math.sin(p.yaw) * Math.cos(p.pitch), Math.sin(p.pitch), -Math.cos(p.yaw) * Math.cos(p.pitch));
     const o = new THREE.Vector3(p.x, p.y + 1.55, p.z);
@@ -9566,13 +9852,12 @@ function cubeStart() {
     }
     return null;
   };
-  // le sable et le gravier tombent quand il n'y a plus rien dessous
   const falling = [];
   const queueFall = (x, y, z) => { if (y > 0 && y < H && CUBE_T[get(x, y, z)]?.sand) falling.push([x, y, z]); };
   const E = pcState().e2;
   const setRaw = (x, y, z, v) => {
     W.w[I(x, y, z)] = v; const k = x + ',' + y + ',' + z;
-    if (Object.keys(E).length < 9000 || k in E) E[k] = v;
+    if (Object.keys(E).length < 12000 || k in E) E[k] = v;
     touch(x, z);
   };
   const setB = (c, v) => {
@@ -9594,39 +9879,95 @@ function cubeStart() {
     }
     if (list.length) changed();
   };
+  // ----- survie : vie, faim, inventaire -----
+  const hud = () => {
+    if (SURV) {
+      $('cbHp').textContent = '❤️ ' + sv.hp; $('cbFood').textContent = '🍗 ' + sv.food; $('cbGem').textContent = '💎 ' + (inv.gem || 0);
+      const nf = (inv.meat || 0) + (inv.bread || 0) + (inv.apple || 0); $('cbEat').dataset.n = nf; $('cbEat').classList.toggle('off', !nf);
+    }
+    $('pcOS').querySelectorAll('[data-cb]').forEach((b, k) => { const n = inv[CUBE_BAR[k]] || 0; b.querySelector('sub').textContent = SURV ? n : ''; b.classList.toggle('empty', SURV && !n); });
+  };
+  const give = (k, n) => { inv[k] = (inv[k] || 0) + n; hud(); changed(); };
+  const hurt = d => {
+    if (!SURV || d <= 0) return;
+    sv.hp = Math.max(0, sv.hp - d); $('cbHurt').classList.remove('on'); void $('cbHurt').offsetWidth; $('cbHurt').classList.add('on');
+    if (!sv.hp) { toast('💀 Tu es tombé dans les pommes ! Tu te réveilles au village.'); sv.hp = 20; sv.food = 20; p.x = home.x; p.z = home.z; p.vy = 0; dropAt(); }
+    hud(); changed();
+  };
+  const eat = () => {
+    if (sv.food >= 20) return toast('🍗 Tu n\'as plus faim !');
+    const k = ['meat', 'bread', 'apple'].find(f => inv[f] > 0);
+    if (!k) return toast('Rien à manger… Chasse un animal ou échange du pain 🍞 avec un villageois.');
+    inv[k]--; sv.food = Math.min(20, sv.food + CUBE_FOOD[k].f); toast(`${CUBE_FOOD[k].e} Miam !`); hud(); changed();
+  };
+  // ----- échanges avec les villageois -----
+  const has = ([k, n]) => k === 'coins' || k === 'golem' ? false : !SURV && typeof k === 'number' ? true : (inv[k] || 0) >= n;
+  const showTrades = M => {
+    const T = $('cbTrade'); T.classList.remove('hidden');
+    T.innerHTML = `<div class="cbTrHead"><b>🧑‍🌾 « ${VILLAGER_LINES[Math.floor(Math.random() * VILLAGER_LINES.length)]} »</b><button data-x="1">✖</button></div>
+      <p class="brSmall">Tu as 💎 ${inv.gem || 0}</p>` + M.trades.map((tr, k) => `<div class="cbTr"><span>${tr[0][1]} ${cubeName(tr[0][0])} ➜ ${tr[1][1]} ${cubeName(tr[1][0])}</span><button data-tr="${k}" ${has(tr[0]) ? '' : 'disabled'}>Échanger</button></div>`).join('');
+    T.querySelector('[data-x]').onclick = () => T.classList.add('hidden');
+    T.querySelectorAll('[data-tr]').forEach(b => b.onclick = () => {
+      const [[gk, gn], [rk, rn]] = M.trades[+b.dataset.tr];
+      if (!has([gk, gn])) return;
+      if (SURV || typeof gk !== 'number') inv[gk] -= gn;
+      if (rk === 'coins') { S.coins += rn; toast(`🪙 +${rn} pièces pour ta vraie ferme !`); }
+      else if (rk === 'golem') { sv.golems = (sv.golems || 1) + 1; addMob('golem', M.x + 1, M.z + 1, null); toast('🗿 Un nouveau petit golem te suit !'); }
+      else give(rk, rn);
+      hud(); changed(); showTrades(M);
+    });
+    if (document.pointerLockElement) document.exitPointerLock();
+  };
+  const kill = M => {
+    sc.remove(M.g); mobs.splice(mobs.indexOf(M), 1);
+    const [k, n] = CUBE_MEAT[M.kind]; give(k, n); toast(`${CUBE_FOOD[k].e} +${n} viande`);
+  };
   const talk = M => {
-    if (M.kind === 'villageois') { M.wait = 3; M.walk = 0; M.yaw = Math.atan2(p.x - M.x, p.z - M.z); toast('🧑‍🌾 « ' + VILLAGER_LINES[Math.floor(Math.random() * VILLAGER_LINES.length)] + ' »'); }
-    else { M.hop = 0.35; toast(CUBE_SOUNDS[M.kind]); }
+    M.yaw = Math.atan2(p.x - M.x, p.z - M.z);
+    if (M.kind === 'villageois') { M.wait = 6; M.walk = 0; showTrades(M); }
+    else if (M.kind === 'golem') {
+      M.hop = 0.35;
+      if (M.gift <= 0) { M.gift = 90; const g = Math.random() < 0.5 ? 'gem' : 'apple'; give(g, 1); toast(`🗿 « Bloup ! » Ton golem t'offre ${g === 'gem' ? '💎' : '🍎'} !`); }
+      else toast('🗿 « ' + GOLEM_LINES[Math.floor(Math.random() * GOLEM_LINES.length)] + ' »');
+    } else if (SURV) {
+      M.hp--; M.flash = 0.25; M.hop = 0.3; M.wait = 0; M.walk = 3; M.yaw = Math.atan2(M.x - p.x, M.z - p.z); // il s'enfuit
+      if (M.hp <= 0) kill(M); else toast(CUBE_SOUNDS[M.kind]);
+    } else { M.hop = 0.35; toast(CUBE_SOUNDS[M.kind]); }
   };
   const act = put => {
-    // un animal ou un villageois devant toi : on lui parle au lieu de casser
     ray.setFromCamera(new THREE.Vector2(0, 0), cam); ray.far = 5;
-    const mh = ray.intersectObjects(mobMeshes(), true)[0];
+    const mh = ray.intersectObjects(mobs.map(m => m.g), true)[0];
     if (mh && (!hit || mh.distance < hit.dist)) { const M = mobs.find(m => m.g === mh.object.userData.mob); if (M) return talk(M); }
     if (!hit) return;
-    if (!put) { if (hit.c[1] < 1) return toast('Trop dur à casser ! 💎'); setB(hit.c, 0); }
-    else if (hit.prev) {
-      const [x, y, z] = hit.prev;
-      if (x + 1 > p.x - R && x < p.x + R && z + 1 > p.z - R && z < p.z + R && y + 1 > p.y && y < p.y + PH) return; // pas dans ta tête
-      setB(hit.prev, CUBE_BAR[cur]);
+    if (!put) {
+      if (hit.c[1] < 1) return toast('Trop dur à casser ! 💎');
+      const v = get(...hit.c); setB(hit.c, 0);
+      if (SURV) { const d = CUBE_T[v].drop === undefined ? v : CUBE_T[v].drop; if (d) give(d, d === 2 && v === 1 ? 1 : 1); else if (v === 5 && Math.random() < 0.12) { give('apple', 1); toast('🍎 Une pomme !'); } }
+    } else if (hit.prev) {
+      const [x, y, z] = hit.prev, b = CUBE_BAR[cur];
+      if (x + 1 > p.x - R && x < p.x + R && z + 1 > p.z - R && z < p.z + R && y + 1 > p.y && y < p.y + PH) return;
+      if (SURV && !(inv[b] > 0)) return toast(`Tu n'as plus de ${CUBE_T[b].e} ${CUBE_T[b].n} : casse-en ou échange avec un villageois.`);
+      if (setB(hit.prev, b) && SURV) { inv[b]--; hud(); }
     }
   };
   const pick = k => { cur = k; $('pcOS').querySelectorAll('[data-cb]').forEach((b, j) => b.classList.toggle('on', j === k)); };
-  pick(0);
+  pick(0); hud();
   $('pcOS').querySelectorAll('[data-cb]').forEach(b => b.onpointerdown = e => { e.stopPropagation(); pick(+b.dataset.cb); });
-  const tapBtn = (id, f) => { $(id).onpointerdown = e => { e.preventDefault(); e.stopPropagation(); f(); }; };
-  tapBtn('cbJump', () => { if (p.ground) p.vy = 7.6; });
+  const tapBtn = (id, f, up) => { const el = $(id); if (!el) return; el.onpointerdown = e => { e.preventDefault(); e.stopPropagation(); f(); }; if (up) { el.onpointerup = el.onpointercancel = el.onpointerleave = up; } };
+  tapBtn('cbJump', () => { upHeld = true; if (p.ground && !p.fly) p.vy = 7.6; }, () => { upHeld = false; });
+  tapBtn('cbDown', () => { downHeld = true; }, () => { downHeld = false; });
+  tapBtn('cbFly', () => { p.fly = !p.fly; p.vy = 0; $('cbDown').classList.toggle('hidden', !p.fly); $('cbFly').classList.toggle('on', p.fly); toast(p.fly ? '✈️ Tu voles ! ⬆️ monter, ⬇️ descendre (Espace / Maj).' : '🦶 Retour au sol.'); });
+  tapBtn('cbEat', eat);
   tapBtn('cbBreak', () => act(false)); tapBtn('cbPut', () => act(true));
   const OS = $('pcOS'), ptr = new Map();
   const turn = (dx, dy, k) => { p.yaw -= dx * k; p.pitch = clamp(p.pitch - dy * k, -1.5, 1.5); };
-  // la souris dirige la vue (comme un vrai jeu PC) : on la « capture » au premier clic
   const onLock = () => { locked = document.pointerLockElement === OS; $('cbHelp').textContent = locked ? 'Souris capturée 🖱️ · Échap pour la libérer' : 'Clique dans le jeu pour diriger avec la souris · ZQSD/WASD : marcher · Espace : sauter · Clic : casser · Clic droit : poser'; };
   document.addEventListener('pointerlockchange', onLock);
   const onMouse = e => { if (locked) turn(e.movementX, e.movementY, 0.0025); };
   document.addEventListener('mousemove', onMouse);
   OS.oncontextmenu = e => e.preventDefault();
   OS.onpointerdown = e => {
-    if (e.target.closest('button')) return;
+    if (e.target.closest('button') || e.target.closest('#cbTrade')) return;
     if (e.pointerType === 'mouse' && lockable) {
       if (!locked) { try { const r = OS.requestPointerLock(); if (r && r.catch) r.catch(() => {}); } catch (_) {} }
       else { act(e.button === 2); return; }
@@ -9638,7 +9979,7 @@ function cubeStart() {
   OS.onpointermove = e => {
     if (locked) return;
     const q = ptr.get(e.pointerId);
-    if (!q) { if (e.pointerType === 'mouse' && !lockable) turn(e.movementX || 0, e.movementY || 0, 0.004); return; } // sans capture : la souris tourne quand même
+    if (!q) { if (e.pointerType === 'mouse' && !lockable) turn(e.movementX || 0, e.movementY || 0, 0.004); return; }
     const dx = e.clientX - q.x, dy = e.clientY - q.y; q.x = e.clientX; q.y = e.clientY;
     q.moved += Math.abs(dx) + Math.abs(dy);
     if (q.stick) {
@@ -9652,28 +9993,34 @@ function cubeStart() {
     else if (q.moved < 8 && e.type === 'pointerup' && !(e.pointerType === 'mouse' && lockable)) act(q.btn === 2);
   };
   OS.onpointerup = up; OS.onpointercancel = up;
-  let rgbT = 0;
+  let rgbT = 0, hungerT = 0, regenT = 0, spawnT = 0;
   const stepMob = (M, dt) => {
-    if (Math.abs(M.x - p.x) > 40 || Math.abs(M.z - p.z) > 40) return; // trop loin : il dort
-    M.hop = Math.max(0, M.hop - dt);
+    if (Math.abs(M.x - p.x) > 44 || Math.abs(M.z - p.z) > 44) return;
+    M.hop = Math.max(0, M.hop - dt); M.gift -= dt;
+    if (M.flash > 0) { M.flash -= dt; M.g.traverse(o => { if (o.isMesh && o.material.color) { if (!o.userData.c0) o.userData.c0 = o.material; if (M.flash > 0) { if (!o.userData.red) o.userData.red = new THREE.MeshBasicMaterial({ color: 0xff4040 }); o.material = o.userData.red; } else o.material = o.userData.c0; } }); }
+    if (M.kind === 'golem') { // le golem suit le joueur
+      const d = Math.hypot(p.x - M.x, p.z - M.z);
+      if (d > 24) { M.x = p.x + 1.5; M.z = p.z + 1; M.y = groundAt(M.x, M.z, p.y + 2); if (M.y < 0) M.y = p.y; }
+      if (d > 3) { M.walk = 0.5; M.wait = 0; M.yaw = Math.atan2(p.x - M.x, p.z - M.z); } else if (M.walk > 0.6) M.walk = 0.2;
+    }
     if (M.wait > 0) { M.wait -= dt; M.legs.forEach(l => { l.rotation.x *= 0.8; }); }
     else {
       if (M.walk <= 0) { M.walk = 1.5 + Math.random() * 3; M.yaw += (Math.random() - 0.5) * 2.5; if (M.home && Math.hypot(M.x - M.home[0], M.z - M.home[1]) > 11) M.yaw = Math.atan2(M.home[0] - M.x, M.home[1] - M.z); }
-      const sp = (M.kind === 'poule' ? 1.4 : M.kind === 'villageois' ? 1.3 : 1) * dt;
+      const sp = (M.kind === 'poule' ? 1.4 : M.kind === 'villageois' ? 1.3 : M.kind === 'golem' ? 3.6 : M.flash > -2 && M.hp < (CUBE_HP[M.kind] || 99) ? 2.6 : 1) * dt;
       const nx = M.x + Math.sin(M.yaw) * sp, nz = M.z + Math.cos(M.yaw) * sp, ny = groundAt(nx, nz, M.y + 0.5);
-      const clear = ny >= 0 && ny - M.y <= 1 && !solidV(get(Math.floor(nx), ny, Math.floor(nz))) && !solidV(get(Math.floor(nx), ny + 1, Math.floor(nz)));
+      const clear = ny >= 0 && ny - M.y <= 1.05 && !solidV(get(Math.floor(nx), ny, Math.floor(nz))) && !solidV(get(Math.floor(nx), ny + 1, Math.floor(nz)));
       if (clear && nx > 1 && nz > 1 && nx < N - 1 && nz < N - 1) { M.x = nx; M.z = nz; M.y += (ny - M.y) * Math.min(1, dt * 12); }
       else M.yaw += 1.6 + Math.random();
-      M.walk -= dt; if (M.walk <= 0) M.wait = 1 + Math.random() * 4;
-      M.legs.forEach((l, k) => { l.rotation.x = Math.sin(t * 9 + k * Math.PI) * 0.6 * (k % 2 ? 1 : -1); });
+      M.walk -= dt; if (M.walk <= 0 && M.kind !== 'golem') M.wait = 1 + Math.random() * 4;
+      M.legs.forEach((l, k) => { l.rotation.x = Math.sin(t * (M.kind === 'golem' ? 14 : 9) + k * Math.PI) * 0.6 * (k % 2 ? 1 : -1); });
     }
-    const fy = groundAt(M.x, M.z, M.y + 0.5); if (fy >= 0 && fy < M.y - 0.05) M.y = Math.max(fy, M.y - dt * 8); // il tombe si on creuse dessous
+    const fy = groundAt(M.x, M.z, M.y + 0.5); if (fy >= 0 && fy < M.y - 0.05) M.y = Math.max(fy, M.y - dt * 8);
     M.g.position.set(M.x, M.y + Math.sin(Math.max(0, M.hop) * 9) * 0.25, M.z);
     M.g.rotation.y += (((M.yaw - M.g.rotation.y + Math.PI) % (2 * Math.PI) + 2 * Math.PI) % (2 * Math.PI) - Math.PI) * Math.min(1, dt * 6);
   };
   PC.app = {
-    scene: sc, cam, dbg: { p, mobs, talk, get, setB, act },
-    key(k) { const n = +k; if (n >= 1 && n <= 9) pick(n - 1); if (k === '0') pick(9); if (k === ' ' && p.ground) p.vy = 7.6; },
+    scene: sc, cam, dbg: { p, mobs, talk, get, setB, act, inv, sv, hurt, eat, kill },
+    key(k) { const n = +k; if (n >= 1 && n <= 9) pick(n - 1); if (k === '0') pick(9); if (k === ' ' && p.ground && !p.fly) p.vy = 7.6; if (k === 'e' && SURV) eat(); if (k === 'f' && !SURV) $('cbFly').onpointerdown(new PointerEvent('pointerdown')); },
     stop() {
       document.removeEventListener('pointerlockchange', onLock); document.removeEventListener('mousemove', onMouse);
       if (document.pointerLockElement) document.exitPointerLock();
@@ -9687,28 +10034,147 @@ function cubeStart() {
       if (pcKeys.has('q') || pcKeys.has('a') || pcKeys.has('arrowleft')) fx -= 1;
       if (pcKeys.has('d') || pcKeys.has('arrowright')) fx += 1;
       const inWater = CUBE_T[get(Math.floor(p.x), Math.floor(p.y + 0.5), Math.floor(p.z))]?.water;
-      if (pcKeys.has(' ') && (p.ground || inWater)) p.vy = inWater ? 3.5 : 7.6;
-      const sp = (inWater ? 2.4 : 4.3) * dt, c = Math.cos(p.yaw), s = Math.sin(p.yaw);
+      const wantUp = pcKeys.has(' ') || upHeld, wantDown = pcKeys.has('shift') || downHeld;
+      if (!p.fly && wantUp && (p.ground || inWater)) p.vy = inWater ? 3.5 : 7.6;
+      const sp = (p.fly ? 9 : inWater ? 2.4 : 4.3) * dt, c = Math.cos(p.yaw), s = Math.sin(p.yaw);
       const dx = (fx * c + fz * s) * sp, dz = (-fx * s + fz * c) * sp;
-      if (!coll(p.x + dx, p.y, p.z)) p.x += dx; else if (p.ground && !coll(p.x + dx, p.y + 1.05, p.z) && fz < 0 && MOBILE) { p.y += 1.05; p.x += dx; } // sur téléphone on monte les marches tout seul
-      if (!coll(p.x, p.y, p.z + dz)) p.z += dz; else if (p.ground && !coll(p.x, p.y + 1.05, p.z + dz) && fz < 0 && MOBILE) { p.y += 1.05; p.z += dz; }
-      p.vy -= (inWater ? 8 : 22) * dt; if (inWater) p.vy = Math.max(p.vy, -2.5);
-      const ny = p.y + p.vy * dt;
-      if (coll(p.x, ny, p.z)) { if (p.vy < 0) { p.ground = true; p.y = Math.max(p.y, Math.floor(ny) + 1); } p.vy = 0; }
-      else { p.y = ny; p.ground = false; }
-      if (coll(p.x, p.y, p.z)) p.y = Math.floor(p.y) + 1; // du sable t'est tombé dessus : tu remontes
+      const climb = p.ground && MOBILE && (fx || fz);
+      if (!coll(p.x + dx, p.y, p.z)) p.x += dx; else if (climb && !coll(p.x + dx, p.y + 1.05, p.z)) { p.y += 1.05; p.x += dx; }
+      if (!coll(p.x, p.y, p.z + dz)) p.z += dz; else if (climb && !coll(p.x, p.y + 1.05, p.z + dz)) { p.y += 1.05; p.z += dz; }
+      if (p.fly) {
+        p.vy = (wantUp ? 8 : 0) - (wantDown ? 8 : 0);
+        const ny = p.y + p.vy * dt; if (!coll(p.x, ny, p.z) && ny < H + 6) p.y = ny; p.ground = false;
+      } else {
+        p.vy -= (inWater ? 8 : 22) * dt; if (inWater) p.vy = Math.max(p.vy, -2.5);
+        const ny = p.y + p.vy * dt;
+        if (coll(p.x, ny, p.z)) {
+          if (p.vy < 0) { p.ground = true; p.y = Math.max(p.y, Math.floor(ny) + 1); if (p.vy < -13 && !inWater) hurt(Math.round((-p.vy - 12) * 1.3)); }
+          p.vy = 0;
+        } else { p.y = ny; p.ground = false; }
+      }
+      if (coll(p.x, p.y, p.z)) p.y = Math.floor(p.y) + 1;
       if (p.y < -5) { p.y = H - 2; p.vy = 0; }
       cam.position.set(p.x, p.y + 1.55, p.z);
       cam.rotation.set(p.pitch, p.yaw, 0, 'YXZ');
+      sky.position.copy(cam.position);
+      sunM.position.set(cam.position.x + 40, cam.position.y + 55, cam.position.z - 30); sunM.lookAt(cam.position);
+      clouds.position.x = (t * 1.2) % 60 - 30; clouds.children.forEach(c0 => { c0.visible = true; });
       hit = look();
       sel.visible = !!hit; if (hit) sel.position.set(hit.c[0] + 0.5, hit.c[1] + 0.5, hit.c[2] + 0.5);
       fallT += dt; if (fallT > 0.07) { fallT = 0; fallTick(); }
       if (dirty.size) { dirty.forEach(k => { const [a, b] = k.split(',').map(Number); buildChunk(a, b); }); dirty.clear(); }
       mobs.forEach(M => stepMob(M, dt));
+      if (SURV) {
+        hungerT += dt; regenT += dt;
+        if (hungerT > 28) { hungerT = 0; if (sv.food > 0) { sv.food--; hud(); } }
+        if (regenT > 4) { regenT = 0; if (!sv.food) hurt(1); else if (sv.food >= 16 && sv.hp < 20) { sv.hp++; hud(); } }
+      }
+      spawnT += dt; if (spawnT > 20) { spawnT = 0; if (mobs.filter(m => kinds.includes(m.kind)).length < 70) spawnAnimal(true); }
       rgbT += dt; rgbm.color.setHSL((rgbT * 0.3) % 1, 1, 0.55);
+      wtm.opacity = 0.66 + Math.sin(rgbT * 1.5) * 0.06;
     }
   };
-  toast('🧊 Bienvenue au village de Cubeterre ! Casse ⛏️, pose 🧱, et va parler aux villageois.');
+  toast(SURV ? '⚔️ Survie : casse des blocs pour les ramasser, chasse pour manger 🍖, et échange avec les villageois 💎. Ton golem 🗿 te suit !'
+    : '✨ Créatif : blocs illimités, ✈️ pour voler. Ton golem 🗿 te suit partout !');
+}
+
+// ---------- Protections de saison : serres-tunnels sur les champs, toits des enclos, neige au sol ----------
+const TUNNEL_COST = { coins: 800, bois: 15 };
+const tunnelOn = f => !!(S.tunnels && S.tunnels[f]);
+const tunnelGroup = new THREE.Group(); scene.add(tunnelGroup);
+const tunnelSnow = [];
+function buildTunnels() {
+  tunnelGroup.clear(); tunnelSnow.length = 0;
+  const W = GRID * SP + 0.7, r = W / 2, sy = 0.42, len = W;
+  const glass = new THREE.MeshStandardMaterial({ color: 0xdff4ff, transparent: true, opacity: 0.26, roughness: 0.1, side: THREE.DoubleSide, depthWrite: false });
+  const hoopM = mat(0xe8eef2), snowM = mat(0xf7fbff);
+  FIELDS.forEach((F, f) => {
+    if (!tunnelOn(f) || !fieldOpen(f)) return;
+    const g = new THREE.Group();
+    g.position.set(F.x + (GRID - 1) * SP / 2, 0, F.z + (GRID - 1) * SP / 2);
+    const cg = new THREE.CylinderGeometry(r, r, len, 28, 1, true, 0, Math.PI); cg.rotateZ(Math.PI / 2);
+    const cover = new THREE.Mesh(cg, glass); cover.scale.set(1, sy, 1); cover.renderOrder = 2; g.add(cover);
+    for (let k = 0; k <= 6; k++) {
+      const tg = new THREE.TorusGeometry(r, 0.06, 4, 20, Math.PI); tg.rotateY(Math.PI / 2);
+      const h = new THREE.Mesh(tg, hoopM); h.scale.set(1, sy, 1); h.position.x = -len / 2 + k * len / 6; g.add(h);
+    }
+    // de la neige qui reste sur le dessus en hiver
+    const sn = part(G.box, snowM, [0, r * sy - 0.02, 0], [len + 0.1, 0.14, r * 0.6]); sn.visible = false; tunnelSnow.push(sn); g.add(sn);
+    g.traverse(o => { if (o.isMesh) { o.raycast = () => {}; o.castShadow = false; } }); // on touche les parcelles à travers
+    tunnelGroup.add(g);
+  });
+  seasonDress(true);
+}
+function buildTunnel(f) {
+  if (tunnelOn(f)) return;
+  if (S.coins < TUNNEL_COST.coins || (S.inv.bois || 0) < TUNNEL_COST.bois) return toast(`Il faut ${TUNNEL_COST.coins} 🪙 et ${TUNNEL_COST.bois} 🪵 pour la serre-tunnel.`);
+  S.coins -= TUNNEL_COST.coins; S.inv.bois -= TUNNEL_COST.bois;
+  if (!S.tunnels) S.tunnels = {};
+  S.tunnels[f] = true;
+  buildTunnels(); addXp(8); changed();
+  toast('🏕️ Serre-tunnel construite ! Ce champ ne craint plus l\'hiver et pousse 10 % plus vite toute l\'année.');
+}
+// des tas de neige un peu partout sur la ferme et les îles, seulement en hiver
+const snowLumpGeo = new THREE.SphereGeometry(1, 9, 6);
+let snowLumps = null, snowLumpKey = '';
+function buildSnowLumps() {
+  const key = Object.keys(S.islands || {}).filter(k => S.islands[k]).sort().join(',');
+  if (snowLumps && key === snowLumpKey) return;
+  snowLumpKey = key;
+  if (snowLumps) { scene.remove(snowLumps); snowLumps.dispose(); }
+  const pts = [], inField = (x, z) => FIELDS.some(F => x > F.x - 1.5 && x < F.x + GRID * SP + 0.5 && z > F.z - 1.5 && z < F.z + GRID * SP + 0.5);
+  for (let k = 0; k < 4000 && pts.length < 520; k++) {
+    const x = CAM_BOX.x1 - 4 + Math.random() * (CAM_BOX.x2 - CAM_BOX.x1 + 8), z = CAM_BOX.z1 - 4 + Math.random() * (CAM_BOX.z2 - CAM_BOX.z1 + 8);
+    let ok = false; try { ok = walkable(x, z) && !inField(x, z); } catch (_) {}
+    if (ok) pts.push([x, z]);
+  }
+  snowLumps = new THREE.InstancedMesh(snowLumpGeo, new THREE.MeshStandardMaterial({ color: 0xf6faff, roughness: 0.9 }), pts.length);
+  const M = new THREE.Matrix4(), q = new THREE.Quaternion(), sc = new THREE.Vector3(), ps = new THREE.Vector3();
+  pts.forEach(([x, z], i) => {
+    const s = 0.35 + Math.random() * 0.9;
+    q.setFromEuler(new THREE.Euler(0, Math.random() * 6, 0)); sc.set(s, s * 0.22, s * (0.6 + Math.random() * 0.6)); ps.set(x, 0.02, z);
+    M.compose(ps, q, sc); snowLumps.setMatrixAt(i, M);
+  });
+  snowLumps.receiveShadow = true; snowLumps.raycast = () => {}; snowLumps.visible = false;
+  scene.add(snowLumps);
+}
+function seasonDress(force) {
+  const w = (() => { try { return season() === 'hiver'; } catch (_) { return false; } })();
+  if (w) buildSnowLumps();
+  if (snowLumps) snowLumps.visible = w;
+  tunnelSnow.forEach(m => { m.visible = w; });
+  SNOWCAPS.forEach(m => { m.visible = w; });
+}
+setInterval(() => safe('season', () => seasonDress()), 3000);
+setTimeout(() => safe('tunnels', buildTunnels), 1500);
+// le menu des saisons : ce que fait la saison, et comment protéger champs et animaux
+function openProtect() {
+  const s = season(), Sx = SEASONS[s];
+  const eff = {
+    hiver: '❄️ <b>Hiver</b> : les champs à l\'air libre poussent 50 % moins vite, et les animaux des enclos non couverts produisent 30 % moins vite. Protège-les !',
+    ete: '☀️ <b>Été</b> : grosse chaleur ! Sous une serre-tunnel ou un toit, tout va 10 % plus vite (à l\'ombre).',
+    printemps: '🌸 <b>Printemps</b> : tout pousse un peu plus vite. Les serres-tunnels donnent encore 10 % de plus.',
+    automne: '🍂 <b>Automne</b> : vent et pluie. Les serres-tunnels et les toits gardent leur bonus de 10 %.',
+  }[s];
+  let h = `<p style="font-size:14px">${eff}</p><p style="font-size:13px">💡 ${Sx.tip}</p><h3>🌾 Les champs</h3>`;
+  FIELDS.forEach((F, f) => {
+    if (!fieldOpen(f)) return;
+    const name = f === 0 ? 'Champ de la ferme' : 'Champ de ' + isleName(F.isle);
+    h += `<div class="row"><div class="ico">${tunnelOn(f) ? '🏕️' : '🌾'}</div><div class="info"><div class="name">${name}</div><div class="sub">${tunnelOn(f) ? 'Serre-tunnel : protégé toute l\'année ✅' : s === 'hiver' ? '⚠️ Gèle : pousse 50 % moins vite' : 'À l\'air libre'}</div></div>
+      ${tunnelOn(f) ? '' : `<button class="btn" data-tun="${f}" ${S.coins < TUNNEL_COST.coins || (S.inv.bois || 0) < TUNNEL_COST.bois ? 'disabled' : ''}>🏕️ ${TUNNEL_COST.coins} 🪙 + ${TUNNEL_COST.bois} 🪵</button>`}</div>`;
+  });
+  h += '<h3>🐄 Les enclos</h3>';
+  const pens = [null, ...S.objects.filter(o => o.type === 'enclos').map(o => o.id)];
+  pens.forEach((id, k) => {
+    const roofed = penRoofed(id);
+    h += `<div class="row"><div class="ico">${roofed ? '🏠' : '🐑'}</div><div class="info"><div class="name">${k ? 'Enclos ' + (k + 1) : 'Enclos principal'}</div><div class="sub">${roofed ? 'Couvert : à l\'abri ✅' : s === 'hiver' ? '⚠️ Les animaux ont froid : -30 %' : 'Pas de toit'}</div></div>
+      ${roofed ? '' : `<button class="btn" data-roof="${id == null ? 'main' : id}" ${S.coins < ROOF_COST.coins || (S.inv.bois || 0) < ROOF_COST.bois ? 'disabled' : ''}>🏠 ${ROOF_COST.coins} 🪙 + ${ROOF_COST.bois} 🪵</button>`}</div>`;
+  });
+  h += '<p style="font-size:13px">🪴 Pour des fruits et légumes toute l\'année, il y a aussi la Serre et la Petite serre (Boutique → Bâtiments).</p>';
+  openModal(`${Sx.emoji} Saison : ${Sx.name}`, h, d => {
+    if (d.tun != null) { buildTunnel(+d.tun); openProtect(); }
+    else if (d.roof) { coverPen(d.roof === 'main' ? null : Number(d.roof)); openProtect(); }
+  });
 }
 
 // ---------- Maison ----------
@@ -10264,7 +10730,7 @@ function plant(i, id) {
 function waterPlot(i, auto = false) {
   const p = S.plots[i];
   if (S.water <= 0) { if (!auto) toast('💧 Réservoir vide ! Touche la mare (+2 💧) ou envoie le camion-citerne (Garage).'); return false; }
-  S.water--; p.watered = true; p.plantedAt = now(); p.gm = cropMul(p.crop);
+  S.water--; p.watered = true; p.plantedAt = now(); p.gm = cropMul(p.crop, i);
   if (!auto) floatText(plotGroups[i].position, '💧');
   questEvent('water');
   // un meilleur arrosoir arrose aussi les parcelles voisines (chacune coûte 1 💧)
@@ -10276,7 +10742,7 @@ function waterPlot(i, auto = false) {
       const rr = r + dr, cc = c + dc, k = plotIdx(f, rr, cc);
       if (rr < 0 || cc < 0 || cc >= GRID || rr >= GRID || S.water <= 0) continue;
       const q = S.plots[k];
-      if (q.crop && !q.watered && plotStatus(q) === 'dry') { S.water--; q.watered = true; q.plantedAt = now(); q.gm = cropMul(q.crop); floatText(plotGroups[k].position, '💧'); }
+      if (q.crop && !q.watered && plotStatus(q) === 'dry') { S.water--; q.watered = true; q.plantedAt = now(); q.gm = cropMul(q.crop, k); floatText(plotGroups[k].position, '💧'); }
     }
   }
   changed();
@@ -10377,7 +10843,7 @@ function animalsEat() {
   let ate = false;
   S.animals.forEach(a => {
     // le chien garde le troupeau au calme : les animaux produisent 15 % plus vite
-    if (!a.readyAt && S.trough > 0) { S.trough--; a.readyAt = now() + ANIMALS[a.type].time * 1000 * (S.pets.chien ? 0.85 : 1) * (penRoofed(penFrame(a).id) ? 0.9 : 1); ate = true; }
+    if (!a.readyAt && S.trough > 0) { S.trough--; a.readyAt = now() + ANIMALS[a.type].time * 1000 * (S.pets.chien ? 0.85 : 1) * (penRoofed(penFrame(a).id) ? 0.9 : season() === 'hiver' ? 1.3 : 1); ate = true; }
   });
   if (ate) safe('hud', updateHUD);
 }
