@@ -305,6 +305,7 @@
   .pcTop span, .cbTop span { flex: 1; font-size: 12px; opacity: .8; }
   .pcBar b { flex: 1; }
   .pcTop button, .pcBar button, .cbTop button { border: none; border-radius: 10px; background: #e0304a; color: #fff; padding: 6px 12px; }
+  .cbTop button#cbBourse { background: #2f9a4a; }
   .pcIcons { flex: 1; display: flex; flex-wrap: wrap; gap: 14px; justify-content: center; align-content: center; padding: 14px; }
   .pcIcons button { width: 150px; padding: 14px 8px; border-radius: 16px; border: 2px solid #ffffff40; background: #ffffff18; color: #fff; display: flex; flex-direction: column; align-items: center; gap: 4px; backdrop-filter: blur(4px); }
   .pcIcons button:hover { border-color: #7dff5a; }
@@ -443,6 +444,7 @@
   <button id="qApple" class="rbtn lbl hidden" data-act="qApples" data-l="Pommes" title="Envoyer un véhicule cueillir les pommes"><span>🍎</span><i id="qAppleN" class="badge hidden">0</i></button>
   <button id="qEvent" class="rbtn lbl hidden" data-act="event" data-l="Fête" title="La fête du moment : surprises et boutique"><span>🎉</span><i id="qEventN" class="badge hidden">0</i></button>
   <button id="qIsles" class="rbtn lbl" data-act="isles" data-l="Îles" title="Aller sur une île"><span>🧭</span></button>
+  <button id="qFair" class="rbtn lbl" data-act="fair" data-l="Fête foraine" title="Jeux de fête foraine en vue FPS"><span>🎪</span></button>
   <button id="qWalk" class="rbtn lbl" data-act="walk" data-l="Balade" title="Se promener sur la ferme (vue à la première personne)"><span>🚶</span></button>
   <button id="qFriends" class="rbtn lbl" data-act="friends" data-l="Amis" title="Amis : visiter leurs fermes"><span>👥</span></button>
   <button id="qProtect" class="rbtn lbl" data-act="protect" data-l="Saisons" title="Protéger champs et animaux selon la saison"><span>🌦️</span></button>
@@ -504,7 +506,7 @@
 </div></div>
 
 <div id="toast"></div>
-<div id="walkTools"><button id="wtView">🎥 3e personne</button><button id="wtSky">🦅 Vue du ciel</button></div>
+<div id="walkTools"><button id="wtView">🎥 3e personne</button><button id="wtSky">🦅 Vue du ciel</button><button id="wtFair">🎪 Fête foraine</button></div>
 <div id="pcOS" class="hidden"></div>
 <div id="qArrow"><svg viewBox="0 0 40 40"><path d="M14 2h12v16h9L20 38 5 18h9z" fill="#e02a2a" stroke="#fff" stroke-width="2.5" stroke-linejoin="round"/></svg></div>
 <div id="qTag"></div>
@@ -1945,6 +1947,8 @@ const FERME_LANG = [
 ["🎮 Cuisiner moi-même (vue FPS)", "🎮 Cook it myself (FPS view)", "🎮 Cozinhar eu mesmo (vista FPS)"], ["🎮 Jouer", "🎮 Play", "🎮 Jogar"],
 ["🍞 Pétrir et cuire du pain", "🍞 Knead and bake bread", "🍞 Amassar e cozer pão"], ["🍰 Décorer un gâteau aux fraises", "🍰 Decorate a strawberry cake", "🍰 Decorar um bolo de morango"],
 ["🍦 Faire couler une glace dans le cornet", "🍦 Pour ice cream into the cone", "🍦 Encher o cone de gelado"],
+["Fête foraine", "Funfair", "Feira"], ["🎪 Fête foraine", "🎪 Funfair", "🎪 Feira"], ["Chamboule-tout", "Tin can alley", "Derruba-latas"], ["Pêche aux canards", "Hook-a-duck", "Pesca aos patos"],
+["Fais-le toi-même en vue FPS", "Do it yourself in FPS view", "Faz tu mesmo em vista FPS"], ["🎮 En FPS", "🎮 In FPS", "🎮 Em FPS"],
 // ---------- langue ----------
 ["Langue", "Language", "Idioma"],
 ["({})", "({})", "({})"],
@@ -7218,7 +7222,7 @@ function driveMove(dt) {
   o.moved = Math.abs(step);
   if (o.reel) o.reel.rotation.x += dt * Math.abs(balade.v) * 1.2;
   o.bp = (o.bp || 0) + Math.abs(step) * 4.5;
-  g.rotation.x = Math.sin(o.bp) * 0.014; g.rotation.z = -s * Math.min(1, Math.abs(balade.v) / 6) * (id === 'moto' ? 0.35 : 0.05);
+  g.rotation.x = Math.sin(o.bp) * 0.014; g.rotation.z = s * Math.min(1, Math.abs(balade.v) / 6) * (id === 'moto' ? 0.35 : -0.05); // la moto se penche du côté du virage, la voiture penche un peu vers l'extérieur
   if (Math.abs(balade.v) > 1 && (o.dustT = (o.dustT || 0) - dt) <= 0) {
     o.dustT = 0.12;
     fxBurst(balade.x + Math.sin(balade.yaw) * 1.4, 0.1, balade.z + Math.cos(balade.yaw) * 1.4, { n: 1, color: 0xcdbb94, size: 0.13, up: 0.5, spread: 0.35, life: 1, grav: -0.15, grow: 1.8 });
@@ -7264,6 +7268,7 @@ const toggleWalk = () => balade.on ? stopWalk() : startWalk();
 function setWalkView(tp) { balade.tp = !!tp; $('wtView').textContent = balade.tp ? '👁️ 1re personne' : '🎥 3e personne'; }
 $('wtView').onclick = e => { e.stopPropagation(); setWalkView(!balade.tp); toast(balade.tp ? '🎥 Vue à la 3e personne' : '👁️ Vue à la 1re personne'); };
 $('wtSky').onclick = e => { e.stopPropagation(); stopWalk(); };
+$('wtFair').onclick = e => { e.stopPropagation(); openFair(); };
 function walkMove(dt) {
   if (balade.drive) return driveMove(dt);
   if (balade.ride) return; // assis dans un manège
@@ -8202,7 +8207,7 @@ $('questTrack').onclick = () => {
 $('buildBtn').onclick = toggleBuild;
 
 const ACTIONS = {
-  invite: () => shareGame(), settings: () => openMainMenu(), protect: () => openProtect(),
+  invite: () => shareGame(), settings: () => openMainMenu(), protect: () => openProtect(), fair: () => openFair(),
   seeds: () => openSeeds(null), barn: openBarn, market: () => openMarket(), orders: openOrders, garage: openGarage, shop: () => openShop(),
   quests: openQuests, furn: openFurnShop, colors: openColors, exit: exitHouse, rooms: () => openRooms(),
   friends: () => openFriends(), snow: () => throwSnow(), home: () => goHome(),
@@ -8617,7 +8622,7 @@ function renderAtelier() {
   }
   const h = `<p style="font-size:44px">${d.emoji}</p><p>État : <b>${v.cond}%</b>${revision ? ' — révision : on change l\'huile pour remettre à neuf.' : ''}</p>` +
     queue.map(f => `<div class="row"><div class="ico">${FAULTS[f].emoji}</div><div class="info"><div class="name">${revision ? 'Vidange / révision' : FAULTS[f].name}</div><div class="sub">Pièces : ${FAULTS[f].cost} 🪙</div></div>
-      <div class="btns"><button class="btn orange" data-f="${f}" ${S.coins < FAULTS[f].cost ? 'disabled' : ''}>Réparer</button>${f === 'pneu' ? `<button class="btn blue" data-f="${f}" data-fps="1" ${S.coins < FAULTS[f].cost ? 'disabled' : ''}>🎮 En FPS</button>` : ''}</div></div>`).join('') + metHtml('garage');
+      <div class="btns"><button class="btn orange" data-f="${f}" ${S.coins < FAULTS[f].cost ? 'disabled' : ''}>Réparer</button>${f === 'pneu' || f === 'huile' ? `<button class="btn blue" data-f="${f}" data-fps="1" ${S.coins < FAULTS[f].cost ? 'disabled' : ''}>🎮 En FPS</button>` : ''}</div></div>`).join('') + metHtml('garage');
   openModal(`🔧 Atelier : ${d.name}`, h, b => {
     const f = b.f;
     if (S.coins < FAULTS[f].cost) return;
@@ -8635,6 +8640,7 @@ function renderAtelier() {
     };
     modalClick = null;
     if (b.fps && f === 'pneu') return startWheelFps(id, () => { if (atelier === sess) renderAtelier(); done(); });
+    if (b.fps && f === 'huile') return mgStart(gameVidange(id, () => { if (atelier === sess) renderAtelier(); done(); }));
     ({ pneu: gamePneu, huile: gameHuile, batterie: gameBatterie, moteur: gameMoteur })[f](done);
   });
   modalKind = 'atelier'; // les mini-jeux écrivent dans cette même fenêtre
@@ -8892,7 +8898,7 @@ function openProd(type, tab) {
     return;
   }
   h += `<p style="font-size:14px">${PROD_TEXT[type][1]}</p>`;
-  if (type === 'boulangerie' || type === 'laiterie') h += cookGamesHtml(type);
+  if (type !== 'forge') h += `<div class="row"><div class="ico">🎮</div><div class="info"><div class="name">Fais-le toi-même en vue FPS</div><div class="sub">Touche 🎮 à côté d'une recette. Travail parfait (85 % et plus) = un produit en plus !</div></div></div>` + metHtml(metFor(type));
   h += `<h3>En préparation (${P.jobs.length}/${maxJobs(type)})</h3>`;
   if (!P.jobs.length) h += '<p style="font-size:14px">Rien pour l\'instant. Choisis une recette ci-dessous.</p>';
   P.jobs.forEach(j => {
@@ -8910,13 +8916,13 @@ function openProd(type, tab) {
     const ins = Object.entries(r.in).map(([k, q2]) => `<span class="${have(k) >= q2 ? 'ok' : ''}" title="${ingName(k)}">${ingEmoji(k)} ${Math.min(have(k), 99)}/${q2}</span>`).join('');
     return `<div class="row ${locked ? 'locked' : ''}" style="flex-wrap:wrap"><div class="ico">${it.emoji}</div>
       <div class="info"><div class="name">${it.name}${q > 1 ? ' × ' + q : ''}</div><div class="sub">⏱ ${fmt(r.time * spd)} · vaut ${it.value} 🪙${q > 1 ? ' pièce' : ''}</div>${blk ? `<div class="sub">🔒 Améliore le bâtiment au niveau ${r.blvl}</div>` : ''}</div>
-      ${locked ? `<button class="btn" disabled>${S.level < r.level ? 'Niv ' + r.level : 'Bât. niv ' + r.blvl}</button>` : `<button class="btn" data-make="${r.id}" ${ok && P.jobs.length < maxJobs(type) ? '' : 'disabled'}>Fabriquer</button>`}
+      ${locked ? `<button class="btn" disabled>${S.level < r.level ? 'Niv ' + r.level : 'Bât. niv ' + r.blvl}</button>` : `<button class="btn" data-make="${r.id}" ${ok && P.jobs.length < maxJobs(type) ? '' : 'disabled'}>Fabriquer</button>${type !== 'forge' ? `<button class="btn blue" data-play="${r.id}" title="Le faire moi-même en FPS" ${ok ? '' : 'disabled'}>🎮</button>` : ''}`}
       <div class="oitems" style="flex:1 1 100%">${ins}</div></div>`;
   }).join('');
   h += upgHtml(o);
   openModal(`${b.emoji} ${b.name}${lvlOf(o) > 1 ? ' (niv ' + lvlOf(o) + ')' : ''}`, h, d => {
     if (d.ptab) return openProd(type, d.ptab);
-    if (d.cook) return mgStart(d.cook === 'pain' ? gamePain() : d.cook === 'gateau' ? gameGateau() : gameGlace());
+    if (d.play) return startPlay(type, d.play);
     if (d.upg) { if (upgradeObj(objById(Number(d.upg)))) return; }
     else if (d.collect) { if (collectProd(type)) return; }
     else if (d.make) startJob(type, d.make);
@@ -9477,7 +9483,7 @@ function bourseF(id, ms) {
   return 1 + 0.2 * Math.sin(m / 41 + h) + 0.09 * Math.sin(m / 9.7 + h * 2.3) + 0.04 * Math.sin(m / 2.3 + h);
 }
 // les objets de Cubeterre se vendent aussi à la Bourse (ids « cb:… »)
-const CB_VAL = { charbonI: 6, lingotFer: 24, lingotOr: 55, diamant: 240, 4: 3, 7: 1, 13: 1, 12: 4, 17: 9, 15: 22, steak: 12, pI: 90, pD: 800, 20: 10, 19: 5 };
+const CB_VAL = { charbonI: 6, lingotFer: 24, lingotOr: 55, diamant: 240, gem: 30, 17: 9, 15: 22, 4: 3, 7: 1, 13: 1, 2: 1, 6: 1, 8: 3, 12: 4, 10: 12, meat: 5, steak: 12, pW: 6, pS: 15, pI: 90, pD: 800, 20: 10, 19: 5 };
 const cbKey = id => id.slice(3);
 function bItem(id) {
   if (id.startsWith('cb:')) {
@@ -9625,7 +9631,7 @@ function browserStart(page, arg) {
 }
 
 // ----- Cubeterre : un grand monde en blocs (survie / créatif, villages, animaux, échanges, golem, sable qui tombe) -----
-const CUBE_N = 160, CUBE_H = 48, CUBE_SEA = 9, CUBE_CH = 16;
+const CUBE_N = 320, CUBE_H = 48, CUBE_SEA = 9, CUBE_CH = 16;
 const CUBE_T = [null,
   { n: 'Herbe', e: '🟩', c: 0x6cc04a, s: 0x8a9a48, drop: 2 }, { n: 'Terre', e: '🟫', c: 0x8a5a32 }, { n: 'Pierre', e: '🪨', c: 0x8d8d92, drop: 13 },
   { n: 'Tronc', e: '🪵', c: 0xa47c4a, s: 0x6b4423 }, { n: 'Feuilles', e: '🍃', c: 0x3a9a3a, tr: 1, drop: 0 }, { n: 'Sable', e: '🟨', c: 0xe8d38a, sand: 1 },
@@ -9704,9 +9710,9 @@ function cubeNoise(seed) {
 function cubeGen() {
   const N = CUBE_N, H = CUBE_H, w = new Uint8Array(N * H * N);
   const I = (x, y, z) => (y * N + z) * N + x;
-  const n1 = cubeNoise(7), n2 = cubeNoise(21), n3 = cubeNoise(55), rnd = cubeNoise(99);
+  const n1 = cubeNoise(7), n2 = cubeNoise(21), n3 = cubeNoise(55), rnd = cubeNoise(99), cv1 = cubeNoise(131), cv2 = cubeNoise(177);
   const hm = new Int16Array(N * N);
-  const villages = [[40, 44], [112, 100], [104, 36], [42, 116], [126, 134]];
+  const villages = [[40, 44], [112, 100], [104, 36], [42, 116], [126, 134], [206, 58], [238, 168], [176, 236], [272, 272], [64, 226], [284, 104], [118, 290], [214, 296]];
   for (let x = 0; x < N; x++) for (let z = 0; z < N; z++) {
     const m = n3(x / 40, z / 40);
     let h = 8 + n1(x / 24, z / 24) * 9 + n2(x / 7, z / 7) * 2.5 + Math.max(0, m - 0.55) * 75;
@@ -9721,11 +9727,13 @@ function cubeGen() {
       w[I(x, y, z)] = v;
     }
     for (let y = h + 1; y <= CUBE_SEA; y++) w[I(x, y, z)] = 11;
+    // des grottes sous terre, pour aller miner
+    for (let y = 2; y < h - 3; y++) if (cv1(x / 9, z / 9 + y * 0.31) > 0.72 && cv2(x / 11 + y * 0.27, z / 11) > 0.55) w[I(x, y, z)] = 0;
   }
   const top = (x, z) => hm[z * N + x];
   const set = (x, y, z, v) => { if (x >= 0 && z >= 0 && x < N && z < N && y > 0 && y < H) w[I(x, y, z)] = v; };
   const inVillage = (x, z, r) => villages.some(([vx, vz]) => Math.hypot(x - vx, z - vz) < r);
-  for (let k = 0; k < 850; k++) {
+  for (let k = 0; k < 3400; k++) {
     const x = 2 + Math.floor(rnd(k * 1.37, 5.5) * (N - 4)), z = 2 + Math.floor(rnd(9.1, k * 1.91) * (N - 4)), h = top(x, z);
     if (w[I(x, h, z)] !== 1 || inVillage(x, z, 16)) continue;
     const th = 4 + (k % 3);
@@ -9820,12 +9828,13 @@ function cubePlay(mode) {
   const SURV = mode === 'survie', sv = pcState().sv, inv = sv.inv;
   const lockable = !MOBILE && !!document.body.requestPointerLock;
   $('pcOS').className = 'cube';
-  $('pcOS').innerHTML = `<div class="cbTop"><b>🧊 ${SURV ? '⚔️ Survie' : '✨ Créatif'}</b><span id="cbHelp">${MOBILE ? 'Gauche : avancer · Droite : regarder' : 'Clique dans le jeu pour diriger avec la souris · ZQSD/WASD : marcher · Espace : sauter · Clic : casser · Clic droit : poser'}</span><button id="pcBack">✖</button></div>
+  $('pcOS').innerHTML = `<div class="cbTop"><b>🧊 ${SURV ? '⚔️ Survie' : '✨ Créatif'}</b><span id="cbHelp">${MOBILE ? 'Gauche : avancer · Droite : regarder' : 'Clique dans le jeu pour diriger avec la souris · ZQSD/WASD : marcher · Espace : sauter · Clic : casser · Clic droit : poser'}</span><button id="cbBourse" title="Vendre et acheter à la Bourse">📈</button><button id="pcBack">✖</button></div>
     <div id="cbCross">+</div>${SURV ? '<div id="cbStats"><span id="cbHp"></span><span id="cbFood"></span><span id="cbGem"></span><span id="cbTool"></span></div>' : ''}
     <div id="cbBtns"><button id="cbInvB">🎒</button><button id="cbJump">⬆️</button>${SURV ? '<button id="cbEat">🍖</button>' : '<button id="cbFly">✈️</button><button id="cbDown" class="hidden">⬇️</button>'}<button id="cbBreak">⛏️</button><button id="cbPut">🧱</button></div>
     <div id="cbBar"></div>
     <div id="cbStick"><i></i></div><div id="cbHurt"></div><div id="cbTrade" class="hidden"></div><div id="cbInv" class="hidden"></div>`;
   $('pcBack').onclick = cubeStart;
+  $('cbBourse').onclick = () => { if (document.pointerLockElement) document.exitPointerLock(); changed(); browserStart('bourse'); };
   const W = cubeGen(), N = CUBE_N, H = CUBE_H, I = W.I, CH = CUBE_CH, NC = N / CH;
   // ciel en dégradé, soleil, nuages
   const sc = new THREE.Scene(), horizon = new THREE.Color(0xcfeeff);
@@ -9840,7 +9849,7 @@ function cubePlay(mode) {
   const sunM = new THREE.Mesh(new THREE.PlaneGeometry(9, 9), new THREE.MeshBasicMaterial({ color: 0xfff3a0, fog: false, depthWrite: false }));
   sunM.renderOrder = -1; sc.add(sunM);
   const clouds = new THREE.Group(), cloudM = new THREE.MeshBasicMaterial({ color: 0xffffff, transparent: true, opacity: 0.85, fog: false });
-  for (let k = 0; k < 26; k++) { const c = part(G.box, cloudM, [(k * 37) % 220 - 30, H + 8 + (k % 3), (k * 61) % 220 - 30], [6 + (k % 4) * 3, 1.2, 4 + (k % 5) * 2]); clouds.add(c); }
+  for (let k = 0; k < 70; k++) { const c = part(G.box, cloudM, [(k * 37) % 400 - 40, H + 8 + (k % 3), (k * 61) % 400 - 40], [6 + (k % 4) * 3, 1.2, 4 + (k % 5) * 2]); clouds.add(c); }
   sc.add(clouds);
   const cam = new THREE.PerspectiveCamera(72, innerWidth / innerHeight, 0.05, 120);
   const opq = new THREE.MeshBasicMaterial({ vertexColors: true });
@@ -9890,13 +9899,21 @@ function cubePlay(mode) {
     });
     chunks.set(key, ms);
   };
-  for (let cx = 0; cx < NC; cx++) for (let cz = 0; cz < NC; cz++) buildChunk(cx, cz);
+  const todo = new Set(); for (let cx = 0; cx < NC; cx++) for (let cz = 0; cz < NC; cz++) todo.add(cx + ',' + cz);
   const touch = (x, z) => { for (const [dx, dz] of [[0, 0], [1, 0], [-1, 0], [0, 1], [0, -1]]) { const cx = Math.floor((x + dx) / CH), cz = Math.floor((z + dz) / CH); if (cx >= 0 && cz >= 0 && cx < NC && cz < NC) dirty.add(cx + ',' + cz); } };
   const sel = new THREE.LineSegments(new THREE.EdgesGeometry(new THREE.BoxGeometry(1.01, 1.01, 1.01)), new THREE.LineBasicMaterial({ color: 0x000000 }));
   sc.add(sel);
   const [vx0, vz0] = W.villages[0];
   const home = { x: vx0 + 0.5, z: vz0 + 4.5 };
   const p = { x: home.x, y: 14.05, z: home.z, vy: 0, yaw: 0, pitch: -0.15, ground: false, fly: false, minVy: 0 };
+  // on ne construit que les morceaux du monde proches de toi, et on cache ceux qui sont loin
+  const stream = (R, max) => {
+    const pcx = p.x / CH, pcz = p.z / CH, near = [];
+    todo.forEach(k => { const [a, b] = k.split(',').map(Number), d = Math.hypot(a + 0.5 - pcx, b + 0.5 - pcz); if (d < R) near.push([d, k, a, b]); });
+    near.sort((u, v) => u[0] - v[0]).slice(0, max).forEach(([, k, a, b]) => { todo.delete(k); buildChunk(a, b); });
+    chunks.forEach((ms, k) => { const [a, b] = k.split(',').map(Number), vis = Math.hypot(a + 0.5 - pcx, b + 0.5 - pcz) < 6.8; ms.forEach(m => { m.visible = vis; }); });
+  };
+  stream(4.6, 999);
   const dropAt = () => { for (let y = H - 2; y > 0; y--) if (solidV(get(Math.floor(p.x), y, Math.floor(p.z)))) { p.y = y + 1.05; break; } };
   dropAt();
   const mobs = [];
@@ -9915,7 +9932,8 @@ function cubePlay(mode) {
       return addMob(kinds[Math.floor(Math.random() * 4)], x, z, null);
     }
   };
-  for (let k = 0; k < 80; k++) spawnAnimal(false);
+  for (let k = 0; k < 260; k++) spawnAnimal(false);
+  let streamT = 0;
   for (let k = 0; k < (sv.golems || 1); k++) addMob('golem', p.x + 1.5 + k, p.z + 1, null);
   let cur = 0, hit = null, mv = { x: 0, y: 0 }, locked = false, upHeld = false, downHeld = false;
   const R = 0.3, PH = 1.7;
@@ -10257,8 +10275,9 @@ function cubePlay(mode) {
       sel.visible = !!hit; if (hit) sel.position.set(hit.c[0] + 0.5, hit.c[1] + 0.5, hit.c[2] + 0.5);
       fallT += dt; if (fallT > 0.07) { fallT = 0; fallTick(); }
       smeltTick(dt);
-      if (dirty.size) { dirty.forEach(k => { const [a, b] = k.split(',').map(Number); buildChunk(a, b); }); dirty.clear(); }
-      mobs.forEach(M => stepMob(M, dt));
+      if (dirty.size) { dirty.forEach(k => { const [a, b] = k.split(',').map(Number); todo.delete(k); buildChunk(a, b); }); dirty.clear(); }
+      if ((streamT += dt) > 0.12) { streamT = 0; stream(6.4, 2); }
+      mobs.forEach(M => { const far = M.kind !== 'golem' && Math.abs(M.x - p.x) + Math.abs(M.z - p.z) > 80; M.g.visible = !far; if (!far) stepMob(M, dt); });
       if (SURV) {
         hungerT += dt; regenT += dt;
         if (hungerT > 28) { hungerT = 0; if (sv.food > 0) { sv.food--; hud(); } }
@@ -12124,13 +12143,13 @@ function updateButterflies(dt) {
 // =================================================================
 // ---------- maîtrise (niveaux) des ateliers ----------
 const MET_XP = [0, 40, 100, 180, 280, 400, 550, 720, 900, 1100];
-const MET_NAMES = { forge: ['🔥', 'du forgeron'], barn: ['⚙️', 'du broyeur'], garage: ['🔧', 'du mécanicien'], cuisine: ['👨‍🍳', 'du cuisinier'] };
+const MET_NAMES = { forge: ['🔥', 'du forgeron'], barn: ['⚙️', 'du broyeur'], garage: ['🔧', 'du mécanicien'], cuisine: ['👨‍🍳', 'du cuisinier'], artisan: ['🧰', 'de l\'artisan'] };
 function met(id) { S.metier = S.metier || {}; return S.metier[id] = S.metier[id] || { xp: 0 }; }
 function metLvl(id) { const x = met(id).xp; let l = 1; while (l < MET_XP.length && x >= MET_XP[l]) l++; return l; }
 function metPerk(id, l) {
   if (id === 'forge') return ({ 2: 'Tu peux couler de l\'or 🥇 !', 3: 'Épée en or ⚔️ et pioche niveau 4 ⛏️ !', 4: 'Tu peux couler du platine 🥈 !', 5: 'Épée en platine ⚔️ !', 6: 'Pioche niveau 5 ⛏️ !' })[l] || 'Plus d\'expérience à la forge !';
   if (id === 'barn') return `Le broyeur donne +${(l - 1) * 10} % d'aliment !`;
-  if (id === 'cuisine') return 'Tes mains sont plus sûres en cuisine !';
+  if (id === 'cuisine' || id === 'artisan') return 'Tes mains sont plus sûres : la zone verte est plus grande !';
   return `+${5 * l} 🪙 de prime à chaque roue changée !`;
 }
 function metXp(id, n) {
@@ -12239,6 +12258,7 @@ function mgStart(game) {
   sc.add(cam);
   Object.assign(MG, { on: true, scene: sc, cam, game, objs: [], parts: [], tweens: [], t: 0, yaw: 0, pitch: 0, hi: null, hand: null, done: false });
   MG.look.yaw = MG.look.pitch = 0; MG.held.clear();
+  MG.work = false; MG.reach = 0; MG.reachX = 0; MG.arms = mgArms(cam);
   document.body.classList.add('mg');
   ['mgLayer', 'mgHud'].forEach(i => $(i).classList.remove('hidden'));
   $('mgTitle').textContent = game.title;
@@ -12306,6 +12326,7 @@ function mgUpdate(dt) {
     p.m.scale.setScalar(Math.max(0.05, p.life / p.max) * (p.grav < 0 ? 2 - p.life / p.max : 1));
     if (p.life <= 0) { MG.scene.remove(p.m); p.m.geometry.dispose(); p.m.material.dispose(); MG.parts.splice(i, 1); }
   }
+  mgArmsUpdate(dt);
   if (MG.hand) {
     MG.swing = Math.max(0, MG.swing - dt * 4);
     const s = Math.sin(MG.swing * Math.PI);
@@ -12339,6 +12360,7 @@ function mgSetHi(...m) {
     if (was.hit) MG.held.delete(was.hit.act);
     if (!MG.on || cancel || was.moved) return;
     const h = mgPick(e.clientX, e.clientY);
+    if (h) MG.reach = 1;
     if (h && MG.game.tap) safe('mg', () => MG.game.tap(h.act, h));
   };
   L.addEventListener('pointerup', e => up(e));
@@ -12860,57 +12882,68 @@ function gameGateau() {
   };
 }
 
-// ----- 🍦 la glace : tenir le cornet sous la machine et faire couler la glace en spirale -----
+// ----- 🍦 la glace : la machine fait couler la glace, tu tiens le cornet dessous -----
 function gameGlace() {
   const r = recipeOf('laiterie', 'glace');
-  const F = { ph: 'pour', x: 0, drift: 0, fill: 0, spill: 0, layers: [], tgt: 0 };
+  const CY = 1.02, NZ = 1.36; // hauteur du cornet et du bec
+  const F = { ph: 'pour', x: 0, drift: 0, fill: 0, spill: 0, layers: [], tgt: 0, dropT: 0, puddles: 0 };
   return {
     title: '🍦 La machine à glace', bg: 0x2a3a44,
     build() {
       cookRoom(0xdcefff);
-      // la machine
-      mB(0.9, 1.0, 0.6, 0xf0f4f8, 0, 1.4, -1.7, { metalness: 0.3, roughness: 0.3 });
-      mB(0.9, 0.12, 0.1, 0xf06a9a, 0, 1.75, -1.38);
-      F.nozzle = mC(0.06, 0.03, 0.14, 0xb0b8c0, 0, 0.85, -1.45, { metalness: 0.7 });
-      F.lever = mB(0.05, 0.25, 0.05, 0xe03a5a, 0.18, 1.05, -1.38); mgAct(F.lever, 'levier');
-      const lab = mgLabel('🍓', 0.22, '#000', '#ffd6e4'); lab.position.set(0, 1.5, -1.38); MG.scene.add(lab);
-      // le filet de glace
-      F.stream = mC(0.025, 0.025, 1, 0xffc6d6, 0, 0.6, -1.45, { roughness: 0.7 }); F.stream.visible = false;
-      // le cornet dans ta main
-      F.cone = new THREE.Group(); F.cone.position.set(0, 0.38, -1.45); MG.scene.add(F.cone);
-      const c = mC(0.07, 0.005, 0.22, 0xd8a050, 0, 0, 0, { roughness: 0.9 }, F.cone); c.rotation.x = Math.PI;
-      for (let k = 0; k < 4; k++) mC(0.072 - k * 0.012, 0.072 - k * 0.012, 0.008, 0xb07830, 0, 0.09 - k * 0.05, 0, {}, F.cone);
-      mgGo(V3(0, 1.0, -0.4), V3(0, 0.55, -1.45), true);
+      // la machine posée sur le comptoir, avec son bec au-dessus du cornet
+      mB(0.8, 0.9, 0.55, 0xf0f4f8, 0, 1.36 + 0.4, -1.75, { metalness: 0.3, roughness: 0.3 });
+      mB(0.5, 0.12, 0.35, 0xf0f4f8, 0, 1.47, -1.42, { metalness: 0.3, roughness: 0.3 });
+      mB(0.8, 0.1, 0.08, 0xf06a9a, 0, 2.1, -1.46);
+      F.nozzle = mC(0.05, 0.03, 0.1, 0xb0b8c0, 0, NZ + 0.05, -1.42, { metalness: 0.7 });
+      F.lever = new THREE.Group(); F.lever.position.set(0.17, 1.5, -1.3); MG.scene.add(F.lever);
+      mB(0.04, 0.2, 0.04, 0xe03a5a, 0, 0.1, 0, {}, F.lever); mS(0.04, 0xe03a5a, 0, 0.2, 0, {}, F.lever);
+      mgAct(F.lever, 'levier'); mgHit(F.lever, 0.15, 'levier', 0, 0.12, 0);
+      const lab = mgLabel('🍓', 0.2, '#000', '#ffd6e4'); lab.position.set(0, 1.85, -1.47); MG.scene.add(lab);
+      // l'égouttoir : c'est là que tombe la glace si tu rates le cornet
+      mB(0.6, 0.02, 0.35, 0x9aa4ae, 0, 0.9, -1.42, { metalness: 0.6 });
+      // le filet de glace qui coule (on le voit bien, il est rose et épais)
+      F.stream = mC(0.022, 0.03, 1, 0xffb0c8, 0, 1.2, -1.42, { roughness: 0.6 }); F.stream.visible = false;
+      // le cornet, tenu dans ta main
+      F.cone = new THREE.Group(); F.cone.position.set(0, CY, -1.42); MG.scene.add(F.cone);
+      const c = mC(0.065, 0.006, 0.2, 0xd8a050, 0, -0.1, 0, { roughness: 0.9 }, F.cone);
+      for (let k = 0; k < 4; k++) mC(0.062 - k * 0.012, 0.062 - k * 0.012, 0.006, 0xb07830, 0, -0.02 - k * 0.045, 0, {}, F.cone);
+      mgGo(V3(0.25, 1.42, -0.75), V3(0, 1.15, -1.42), true);
       mgButtons([{ a: 'g', t: '◀', hold: 1 }, { a: 'couler', t: '🍦 Couler (garder appuyé)', c: 'red', hold: 1 }, { a: 'd', t: '▶', hold: 1 }]);
-      mgSay('Garde appuyé sur « Couler » et garde le cornet sous le bec avec ◀ ▶ : ta main tremble un peu ! Remplis sans en mettre à côté.');
+      mgSay('Garde « Couler » appuyé (ou le levier, ou Espace) : la glace tombe du bec. Garde le cornet juste dessous avec ◀ ▶, ta main bouge un peu !');
       mgSetHi(F.lever);
     },
     update(dt) {
       if (F.ph !== 'pour') return;
-      // la main bouge toute seule
-      F.tgt += dt; if (F.tgt > 1.1) { F.tgt = 0; F.drift = rand(-0.22, 0.22) * (1 - MET_COOK() * 0.05); }
+      F.tgt += dt; if (F.tgt > 1.1) { F.tgt = 0; F.drift = rand(-0.16, 0.16) * (1 - MET_COOK() * 0.05); }
       F.x += F.drift * dt;
-      if (mgHeld('g')) F.x -= dt * 0.3; if (mgHeld('d')) F.x += dt * 0.3;
-      F.x = clamp(F.x, -0.45, 0.45);
-      F.cone.position.x = F.x;
+      if (mgHeld('g')) F.x -= dt * 0.28; if (mgHeld('d')) F.x += dt * 0.28;
+      F.x = clamp(F.x, -0.26, 0.26);
+      F.cone.position.x = F.x; MG.reachX = F.x;
       const pour = mgHeld('couler', 'key', 'levier');
-      F.lever.rotation.x = pour ? -0.6 : 0;
+      MG.work = pour;
+      F.lever.rotation.x = pour ? 0.7 : 0;
       F.stream.visible = pour;
+      const off = Math.abs(F.x), inCone = off < 0.05;
+      const top = inCone ? CY + 0.02 + F.layers.length * 0.028 : 0.91;
+      F.stream.scale.y = Math.max(0.02, NZ - top); F.stream.position.y = (NZ + top) / 2;
       if (pour) {
-        const top = 0.5 + F.layers.length * 0.03;
-        F.stream.scale.y = Math.max(0.05, 0.78 - top); F.stream.position.y = (0.78 + top) / 2;
-        const off = Math.abs(F.x);
-        if (off < 0.06) {
-          F.fill += dt * 0.32;
+        // des gouttes qui tombent : on voit la glace descendre dans le cornet
+        F.dropT -= dt;
+        if (F.dropT <= 0) { F.dropT = 0.05; mgBurst(V3(rand(-0.01, 0.01), NZ - 0.02, -1.42), { n: 1, color: 0xffb0c8, size: 0.022, up: 0, spread: 0.01, life: Math.sqrt(2 * Math.max(0.02, NZ - top) / 6), grav: 6, glow: false }); }
+        if (inCone) {
+          F.fill += dt * 0.22;
           const want = Math.floor(F.fill * 10);
           while (F.layers.length < want && F.layers.length < 10) {
-            const k = F.layers.length, rad = 0.075 - k * 0.0065;
-            const l = mgMesh(new THREE.TorusGeometry(rad, 0.026, 8, 20), 0xffc6d6, 0, 0.13 + k * 0.03, 0, { roughness: 0.7 }, F.cone);
+            const k = F.layers.length, rad = 0.048 - k * 0.0042;
+            const l = mgMesh(new THREE.TorusGeometry(rad, 0.022, 8, 20), 0xffc6d6, 0, 0.02 + k * 0.028, 0, { roughness: 0.7 }, F.cone);
             l.rotation.x = Math.PI / 2; l.rotation.z = k; F.layers.push(l);
+            mgTween(l, { scale: V3(1.15, 1.15, 1.15) }, 0.1, () => mgTween(l, { scale: V3(1, 1, 1) }, 0.1));
           }
         } else {
           F.spill += dt;
-          if (Math.random() < dt * 8) { const d = mS(0.03, 0xffc6d6, 0, 0.04, -1.45 + rand(-0.05, 0.05)); d.position.x = 0; d.scale.set(1.4, 0.3, 1.4); }
+          if (F.puddles < 25 && Math.random() < dt * 6) { F.puddles++; const d = mS(0.03, 0xffc6d6, rand(-0.02, 0.02), 0.915, -1.42 + rand(-0.03, 0.03)); d.scale.set(1.4, 0.3, 1.4); }
+          if (Math.random() < dt * 2) toast('🍦 Oups, à côté ! Remets le cornet sous le bec.');
         }
       }
       mgGauge({ v: F.fill * 100, zone: [90, 100], label: '🍦 cornet' });
@@ -12918,17 +12951,494 @@ function gameGlace() {
     },
     end() {
       if (F.ph !== 'pour') return;
-      F.ph = 'end'; F.stream.visible = false; mgButtons([]); mgGauge(null);
-      const tip = mgMesh(new THREE.ConeGeometry(0.03, 0.06, 12), 0xffc6d6, 0, 0.45, 0, {}, F.cone);
-      mS(0.022, 0xe02a3a, 0, 0.49, 0, {}, F.cone);
-      mgTween(F.cone, { pos: V3(0, 0.85, -0.9), rot: [0.3, 0, 0] }, 0.8);
-      const sc = clamp(Math.round(100 - F.spill * 22), 5, 100);
+      F.ph = 'end'; F.stream.visible = false; mgButtons([]); mgGauge(null); MG.work = false;
+      mgMesh(new THREE.ConeGeometry(0.03, 0.07, 12), 0xffc6d6, 0, 0.31, 0, {}, F.cone);
+      mS(0.024, 0xe02a3a, 0, 0.36, 0, {}, F.cone);
+      mgTween(F.cone, { pos: V3(0.1, 1.3, -0.95), rot: [0.3, 0, 0] }, 0.8);
+      const sc = clamp(Math.round(100 - F.spill * 18), 5, 100);
       if (!cookCan(r)) { mgSay('Il manque de la crème, du lait ou des fraises !'); return; }
       cookPay(r); const n = cookGive('glace', sc, 16);
-      mgFinish('🍦 Glace servie !', `<p style="font-size:50px">🍦</p><p>Qualité <b>${sc} %</b>${F.spill > 0.4 ? ' (un peu de glace par terre…)' : ' · rien à côté, bravo !'}</p><p>Tu gagnes <b>${n} ${item('glace').emoji} ${item('glace').name}</b>.</p>` + metHtml('cuisine'));
+      mgFinish('🍦 Glace servie !', `<p style="font-size:50px">🍦</p><p>Qualité <b>${sc} %</b>${F.spill > 0.4 ? ' (un peu de glace à côté…)' : ' · rien à côté, bravo !'}</p><p>Tu gagnes <b>${n} ${item('glace').emoji} ${item('glace').name}</b>.</p>` + metHtml('cuisine'));
     },
-    btn() {}, tap() {},
+    btn() {}, tap() {}, key() {},
   };
+}
+
+// ----- 🙌 tes bras en vue à la première personne -----
+function mgArms(cam) {
+  const A = { L: new THREE.Group(), R: new THREE.Group() };
+  [[A.L, -1], [A.R, 1]].forEach(([g, s]) => {
+    g.position.set(s * 0.2, -0.3, -0.22); g.userData.base = g.position.clone();
+    const sl = mC(0.045, 0.055, 0.3, 0x3a6ab0, 0, 0, -0.14, { roughness: 0.9 }, g); sl.rotation.x = Math.PI / 2;
+    mC(0.05, 0.05, 0.04, 0x2a4a80, 0, 0, -0.29, {}, g).rotation.x = Math.PI / 2; // le poignet de la manche
+    const h = mS(0.048, 0xf0c8a0, 0, 0.005, -0.34, { roughness: 0.8 }, g); h.scale.set(1, 0.7, 1.3);
+    mB(0.018, 0.018, 0.06, 0xf0c8a0, s * -0.035, 0.012, -0.32, {}, g).rotation.y = s * 0.6; // le pouce
+    g.rotation.y = s * -0.18; g.traverse(o => { if (o.isMesh) { o.userData.glow = true; o.renderOrder = 4; } });
+    cam.add(g);
+  });
+  return A;
+}
+function mgArmsUpdate(dt) {
+  const A = MG.arms; if (!A) return;
+  MG.reach = Math.max(0, (MG.reach || 0) - dt * 3);
+  const t = MG.t, w = MG.work ? 1 : 0, r = Math.sin(MG.reach * Math.PI), sw = Math.sin((MG.swing || 0) * Math.PI);
+  A.R.visible = !MG.hand; // avec un outil, c'est l'outil qu'on voit dans la main droite
+  [[A.L, -1], [A.R, 1]].forEach(([g, s]) => {
+    const b = g.userData.base;
+    // au repos ça respire un peu ; quand on travaille les deux bras s'activent
+    const wx = w * Math.sin(t * 9 + (s > 0 ? 0 : 1.6)) * 0.03, wy = w * Math.cos(t * 9 + (s > 0 ? 0 : 1.6)) * 0.025;
+    const rr = s > 0 ? r : r * 0.3;
+    g.position.set(b.x + wx + (s > 0 ? (MG.reachX || 0) * 0.15 : 0), b.y + Math.sin(t * 2 + s) * 0.006 + wy + rr * 0.08, b.z - rr * 0.12 - w * 0.03);
+    g.rotation.x = -sw * (s > 0 ? 0.5 : 0) + rr * 0.15;
+  });
+}
+
+// ----- 🏭 tous les ateliers en vue FPS : on met les ingrédients, puis on fait le travail soi-même -----
+// étapes : hold = garder la jauge dans le vert en appuyant ; tap = frapper en rythme ; heat = sortir du four au bon moment
+const WORK_STEP = {
+  mill: { k: 'hold', v: 'Tourne la meule', b: '🔄 Tourner' }, bowl: { k: 'hold', v: 'Mélange la pâte', b: '🥄 Mélanger' },
+  oven: { k: 'heat', v: 'Sors-le du four quand c\'est doré', b: '✅ Sortir' }, press: { k: 'tap', v: 'Presse en rythme', b: '⬇️ Presser', n: 6 },
+  chop: { k: 'tap', v: 'Coupe en rythme', b: '🔪 Couper', n: 7 }, cut: { k: 'tap', v: 'Coupe les pâtes', b: '🔪 Couper', n: 6 },
+  churn: { k: 'tap', v: 'Baratte la crème jusqu\'à ce que le beurre se forme', b: '⬇️ Baratter', n: 9 },
+  vat: { k: 'hold', v: 'Remue doucement la cuve', b: '🥄 Remuer' }, cheese: { k: 'tap', v: 'Presse le caillé dans le moule', b: '⬇️ Presser', n: 6 },
+  wheel: { k: 'hold', v: 'Fais tourner le rouet, pas trop vite', b: '🔄 Pédaler' }, knit: { k: 'tap', v: 'Tricote maille après maille', b: '🧶 Une maille', n: 8 },
+  rock: { k: 'tap', v: 'Pioche la roche en rythme', b: '⛏️ Piocher', n: 6 }, mold: { k: 'tap', v: 'Tasse l\'argile dans le moule', b: '⬇️ Tasser', n: 5 },
+  kiln: { k: 'heat', v: 'Sors-les du four à briques au bon moment', b: '✅ Sortir' }, water: { k: 'hold', v: 'Arrose sans noyer les plantes', b: '💧 Arroser' },
+  pick: { k: 'tap', v: 'Cueille au bon moment', b: '✋ Cueillir', n: 5 },
+};
+function workPlan(type, id) {
+  const P = {
+    moulin: { farine: ['mill'], farineMais: ['mill'], pates: ['bowl', 'cut'] },
+    boulangerie: { jusPomme: ['press'], salade: ['chop', 'bowl'], omelette: ['bowl', 'oven'], tartinade: ['bowl'], soupe: ['chop', 'vat'] },
+    laiterie: { creme: ['vat'], beurre: ['churn'], fromage: ['vat', 'cheese'], yaourt: ['vat'], milkshake: ['vat'] },
+    filature: { fil: ['wheel'], pull: ['knit'], echarpe: ['knit'], couverture: ['knit'] },
+    briqueterie: { argile: ['rock'], brique: ['mold', 'kiln'], pot: ['mold', 'kiln'], tuile: ['mold', 'kiln'] },
+    mine: {}, serre: {},
+  }[type] || {};
+  return P[id] || ({ boulangerie: ['bowl', 'oven'], mine: ['rock'], serre: ['water', 'pick'] }[type]) || ['bowl'];
+}
+const WORK_WALL = { moulin: 0xe8dcc0, boulangerie: 0xf3e3c8, laiterie: 0xe8f4ff, filature: 0xf4e0ec, briqueterie: 0xd8b8a0, mine: 0x6a6660, serre: 0xd8f0d0 };
+const metFor = type => ['boulangerie', 'laiterie', 'moulin'].includes(type) ? 'cuisine' : 'artisan';
+function gameWork(type, rid) {
+  const r = recipeOf(type, rid), it = item(rid), plan = workPlan(type, rid), mid = metFor(type);
+  const ings = Object.entries(r.in);
+  const F = { ph: 'load', loaded: 0, si: 0, score: 100, v: 0, prog: 0, mk: 0, dir: 1, hits: 0, crates: [] };
+  const zw = 22 + metLvl(mid) * 1.5;
+  const S0 = () => WORK_STEP[plan[F.si]];
+  // le poste de travail : un objet qui bouge (F.mov) et un contenu qui change (F.fill)
+  const station = kind => {
+    const g = new THREE.Group(); g.position.set(0, 0.91, -1.35); MG.scene.add(g);
+    const fillC = { churn: 0xfff4d0, vat: rid === 'fromage' ? 0xfff8e8 : 0xfffdf6, bowl: 0xf0e0b8, cheese: 0xfff0b0, mold: 0xb0603a }[kind] || 0xffffff;
+    if (kind === 'churn') { mC(0.16, 0.19, 0.55, 0x9a6a3a, 0, 0.28, 0, {}, g); for (const y of [0.1, 0.45]) mC(0.17, 0.19, 0.03, 0x555555, 0, y, 0, { metalness: 0.6 }, g); F.mov = new THREE.Group(); g.add(F.mov); mB(0.03, 0.7, 0.03, 0xc8965a, 0, 0.6, 0, {}, F.mov); mC(0.12, 0.12, 0.02, 0xc8965a, 0, 0.27, 0, {}, F.mov); F.fill = mC(0.15, 0.15, 0.02, fillC, 0, 0.5, 0, {}, g); }
+    else if (kind === 'vat' || kind === 'bowl') { const big = kind === 'vat'; mC(big ? 0.32 : 0.22, big ? 0.28 : 0.13, big ? 0.3 : 0.16, big ? 0xc8ccd2 : 0xf4f0e6, 0, big ? 0.15 : 0.08, 0, { metalness: big ? 0.6 : 0, roughness: 0.4 }, g); F.fill = mC(big ? 0.3 : 0.2, big ? 0.3 : 0.2, 0.02, fillC, 0, big ? 0.27 : 0.15, 0, {}, g); F.mov = new THREE.Group(); F.mov.position.y = big ? 0.3 : 0.18; g.add(F.mov); const st = mB(0.025, 0.4, 0.025, 0xc8965a, 0.1, 0.15, 0, {}, F.mov); st.rotation.z = -0.4; }
+    else if (kind === 'cheese' || kind === 'mold' || kind === 'press') { mB(0.42, 0.18, 0.42, 0x8a5a30, 0, 0.09, 0, {}, g); F.fill = mB(0.36, 0.02, 0.36, kind === 'press' ? 0xf0c040 : fillC, 0, 0.12, 0, {}, g); F.mov = new THREE.Group(); g.add(F.mov); mB(0.38, 0.05, 0.38, 0xa07040, 0, 0.45, 0, {}, F.mov); mC(0.03, 0.03, 0.3, 0x777777, 0, 0.62, 0, { metalness: 0.6 }, F.mov); }
+    else if (kind === 'mill') { mC(0.36, 0.38, 0.14, 0x8a8a84, 0, 0.07, 0, {}, g); F.mov = new THREE.Group(); F.mov.position.y = 0.2; g.add(F.mov); mC(0.34, 0.34, 0.12, 0x9a9a92, 0, 0, 0, {}, F.mov); mB(0.04, 0.3, 0.04, 0x7a4a2a, 0.26, 0.2, 0, {}, F.mov); F.fill = mC(0.1, 0.3, 0.06, 0xfaf6ee, 0.5, 0.03, 0, {}, g); F.fill.scale.setScalar(0.01); }
+    else if (kind === 'chop' || kind === 'cut') { mB(0.6, 0.04, 0.4, 0xc8965a, 0, 0.02, 0, {}, g); F.fill = new THREE.Group(); g.add(F.fill); F.mov = new THREE.Group(); F.mov.position.set(0.05, 0.25, 0); g.add(F.mov); mB(0.02, 0.06, 0.28, 0xd8dde2, 0, 0, 0, { metalness: 0.8 }, F.mov); mB(0.03, 0.04, 0.12, 0x3a2a1a, 0, 0.01, 0.19, {}, F.mov); }
+    else if (kind === 'wheel') { g.position.set(0, 0, -1.2); F.mov = new THREE.Group(); F.mov.position.set(0, 0.9, 0); g.add(F.mov); const t = mgMesh(new THREE.TorusGeometry(0.45, 0.03, 8, 28), 0x9a6a3a, 0, 0, 0, {}, F.mov); for (let k = 0; k < 6; k++) { const sp = mB(0.02, 0.88, 0.02, 0xb08050, 0, 0, 0, {}, F.mov); sp.rotation.z = k * Math.PI / 6; } mB(0.08, 0.9, 0.08, 0x7a4a2a, 0.5, 0.45, 0, {}, g); mB(0.08, 0.9, 0.08, 0x7a4a2a, -0.5, 0.45, 0, {}, g); F.fill = mS(0.06, 0xf4f0e8, 0.62, 1.0, 0.1, {}, g); F.fill.scale.setScalar(0.3); }
+    else if (kind === 'knit') { F.fill = mB(0.4, 0.01, 0.04, rid === 'echarpe' ? 0xd04040 : rid === 'couverture' ? 0x8a6ad0 : 0x3a8a5a, 0, 0.35, 0, { roughness: 1 }, g); F.mov = new THREE.Group(); F.mov.position.y = 0.38; g.add(F.mov); const n1 = mC(0.01, 0.01, 0.5, 0xd8d0b0, -0.05, 0, 0.05, {}, F.mov); n1.rotation.z = 1.2; const n2 = mC(0.01, 0.01, 0.5, 0xd8d0b0, 0.05, 0, 0.05, {}, F.mov); n2.rotation.z = -1.2; mS(0.1, 0xf4f0e8, 0.5, 0.08, 0.1, {}, g); }
+    else if (kind === 'rock') { g.position.set(0, 0, -1.1); F.fill = new THREE.Group(); g.add(F.fill); for (let k = 0; k < 6; k++) mB(0.5 + (k % 3) * 0.15, 0.4, 0.5, 0x6a6660, (k % 3 - 1) * 0.5, 0.2 + Math.floor(k / 3) * 0.4, -0.2, {}, F.fill); for (let k = 0; k < 4; k++) mB(0.08, 0.08, 0.02, rid === 'charbon' ? 0x222222 : rid === 'fer' ? 0xc0906a : rid === 'pepite' ? 0xf0c030 : rid === 'diamant' ? 0x5fe0e8 : rid === 'argile' ? 0xb0603a : 0x9a9a92, rand(-0.5, 0.5), rand(0.2, 0.7), 0.06, { emissive: 0x222222 }, F.fill); F.mov = F.fill; }
+    else if (kind === 'water' || kind === 'pick') { mC(0.2, 0.15, 0.25, 0xb0603a, 0, 0.12, 0, {}, g); mC(0.19, 0.19, 0.02, 0x5a3a20, 0, 0.24, 0, {}, g); F.fill = new THREE.Group(); F.fill.position.y = 0.25; g.add(F.fill); mC(0.015, 0.02, 0.4, 0x3a8a3a, 0, 0.2, 0, {}, F.fill); for (let k = 0; k < 5; k++) { const l = mS(0.07, 0x4aa040, Math.cos(k * 1.3) * 0.1, 0.15 + k * 0.05, Math.sin(k * 1.3) * 0.1, {}, F.fill); l.scale.set(1, 0.3, 0.6); } F.fill.scale.setScalar(0.5); F.mov = new THREE.Group(); F.mov.position.set(-0.35, 0.35, 0); g.add(F.mov); mC(0.08, 0.1, 0.18, 0x3a8ad0, 0, 0, 0, {}, F.mov); const sp = mC(0.015, 0.02, 0.25, 0x3a8ad0, 0.13, 0.05, 0, {}, F.mov); sp.rotation.z = -1; }
+    else { /* oven, kiln */ g.position.set(0.6, 0, -1.9); mT('brick', 0xa0502e, [1.4, 1.5, 1.0], [0, 0.75, 0], g); F.mouth = mB(0.6, 0.4, 0.05, 0x2a0e04, 0, 0.9, 0.52, { emissive: 0xff5a10, emissiveIntensity: 0.3 }, g); F.mouth.userData.glow = true; F.mov = F.mouth; F.fill = mB(0.3, 0.12, 0.2, 0xe8c88a, 0, 0.78, 0.35, {}, g); }
+    mgAct(g, 'poste'); mgHit(g, 0.45, 'poste', 0, 0.3, 0);
+    return g;
+  };
+  const show = () => {
+    const s = S0();
+    mgSteps([`Mets les ingrédients (${ings.length})`, ...plan.map(p => WORK_STEP[p].v), `${it.emoji} ${it.name} !`], F.ph === 'load' ? 0 : F.ph === 'end' ? plan.length + 1 : F.si + 1);
+    if (F.ph === 'load') return;
+    F.v = s.k === 'heat' ? 0 : 20; F.prog = 0; F.hits = 0; F.mk = 0;
+    mgButtons([{ a: 'go', t: s.b, c: s.k === 'heat' ? 'green' : 'blue', hold: s.k === 'hold' }]);
+    mgSay(`${F.si + 1 + 1}. ${s.v}${s.k === 'hold' ? ' : garde le bouton appuyé pour rester dans le vert.' : s.k === 'tap' ? ` : appuie quand le curseur est dans le vert ! (0/${s.n})` : ' (zone verte), pas brûlé !'}`);
+  };
+  const build = k => { if (F.st) { F.st.userData.off = true; MG.scene.remove(F.st); } F.mov = F.fill = F.mouth = null; F.st = station(k); mgSetHi(F.st); };
+  const nextStep = () => {
+    F.si++;
+    if (F.si >= plan.length) return finish();
+    build(plan[F.si]); show();
+  };
+  const finish = () => {
+    F.ph = 'end'; mgButtons([]); mgGauge(null); mgTiming(null); MG.work = false; mgSetHi();
+    const sc = clamp(Math.round(F.score), 5, 100);
+    if (!cookCan(r)) { mgSay('Il manque des ingrédients !'); return; }
+    cookPay(r);
+    const n = (r.qty || 1) + (sc >= 85 ? 1 : 0);
+    S.inv[rid] = (S.inv[rid] || 0) + n; questEvent('craft', rid, n); metXp(mid, 12 * (0.5 + sc / 200)); addXp(it.xp * n, true);
+    const L = mgLabel(it.emoji, 0.01, '#000', '#fff8e0'); L.position.set(0, 1.35, -1.3); MG.scene.add(L);
+    mgTween(L, { scale: V3(0.4, 0.4, 0.4) }, 0.5); mgBurst(V3(0, 1.3, -1.3), { n: 16, color: 0xffd860 });
+    mgSteps([`Mets les ingrédients (${ings.length})`, ...plan.map(p => WORK_STEP[p].v), `${it.emoji} ${it.name} !`], plan.length + 2);
+    mgFinish(`${it.emoji} ${it.name} !`, `<p style="font-size:50px">${it.emoji}</p><p>Qualité <b>${sc} %</b></p><p>Tu gagnes <b>${n} ${it.name}</b>${sc >= 85 ? ' (dont 1 en bonus pour le travail parfait ✨)' : ''}.</p>` + metHtml(mid));
+  };
+  return {
+    title: `${OBJ[type].emoji} ${it.emoji} ${it.name}`, bg: type === 'mine' ? 0x1a1816 : 0x3a2a20,
+    build() {
+      cookRoom(WORK_WALL[type] || 0xf3e3c8);
+      if (type === 'mine') { MG.scene.fog.near = 3; MG.scene.fog.far = 10; const l = new THREE.PointLight(0xffc070, 2, 6); l.position.set(0, 2, 0); MG.scene.add(l); }
+      // les ingrédients posés sur le comptoir, chacun dans sa caisse
+      ings.forEach(([k, q], i) => {
+        const x = (i % 2 ? 1 : -1) * (0.55 + Math.floor(i / 2) * 0.38), c = new THREE.Group(); c.position.set(x, 0.91, -1.15); MG.scene.add(c);
+        if (k === 'eau') { mC(0.09, 0.12, 0.25, 0x5a8ad0, 0, 0.13, 0, { roughness: 0.3 }, c); }
+        else if (k === 'farine' || k === 'farineMais') mgSack(c, 0, 0, '🌾', k === 'farine' ? 0xeee4cc : 0xf4e0a0).scale.setScalar(0.55);
+        else if (k === 'oeuf') { mC(0.12, 0.1, 0.06, 0xa0703a, 0, 0.03, 0, {}, c); for (let e = 0; e < 3; e++) mgEgg(c, (e - 1) * 0.06, 0.09, 0, e % 2 ? 0xffffff : 0xf3e2c6); }
+        else { mB(0.24, 0.14, 0.2, 0xa07040, 0, 0.07, 0, {}, c); }
+        const l = mgLabel(ingEmoji(k), 0.17, '#000', '#fff'); l.position.set(0, 0.32, 0); c.add(l);
+        const nl = mgLabel('×' + q, 0.09, '#fff', '#3a6ab0'); nl.position.set(0.11, 0.42, 0); c.add(nl);
+        c.userData.k = k; mgAct(c, 'ing'); mgHit(c, 0.2, 'ing', 0, 0.15, 0); F.crates.push(c);
+      });
+      build(plan[0]);
+      mgGo(V3(0, 1.85, 0.75), V3(0, 0.95, -1.35), true);
+      mgSetHi(...F.crates);
+      mgSay(`1. Touche chaque ingrédient pour le mettre dans le ${plan[0] === 'oven' ? 'plat' : 'poste de travail'}.`);
+      show();
+    },
+    tap(a, h) {
+      if (F.ph === 'load' && a === 'ing') {
+        let c = h.o; while (c && c.userData.k === undefined) c = c.parent;
+        if (!c || c.userData.used) return;
+        c.userData.used = true; c.userData.off = true; MG.reach = 1;
+        const from = c.position.clone();
+        mgTween(c, { pos: V3(0, 1.4, -1.3), scale: V3(0.6, 0.6, 0.6) }, 0.45, () => { c.visible = false; mgBurst(V3(0, 1.2, -1.3), { n: 8, color: 0xffffff, size: 0.025, glow: false }); });
+        F.loaded++;
+        mgSetHi(...F.crates.filter(x => !x.userData.used));
+        if (F.loaded >= ings.length) { F.ph = 'work'; setTimeout(() => { if (!MG.on) return; mgSetHi(F.st); mgGo(V3(0, 1.95, -0.3), V3(0, 1.0, -1.35)); show(); }, 500); }
+        void from;
+      } else if (F.ph === 'work' && a === 'poste' && S0().k !== 'hold') this.act();
+    },
+    act() {
+      if (F.ph !== 'work') return;
+      const s = S0();
+      MG.reach = 1;
+      if (s.k === 'tap') {
+        const d = Math.abs(F.mk - 50);
+        if (d <= zw / 2) F.hits++; else if (d <= zw) { F.hits++; F.score -= 4; toast('Presque…'); } else { F.score -= 7; toast('Trop tôt ou trop tard !'); }
+        if (F.mov) { const y0 = F.mov.position.y; mgTween(F.mov, { pos: V3(F.mov.position.x, y0 - 0.12, F.mov.position.z) }, 0.07, () => mgTween(F.mov, { pos: V3(F.mov.position.x, y0, F.mov.position.z) }, 0.15)); }
+        mgBurst(V3(0, 1.2, -1.3), { n: 5, color: plan[F.si] === 'rock' ? 0x9a9a92 : 0xfff4d0, size: 0.025, glow: false });
+        const k = F.hits / s.n;
+        if (F.fill) {
+          if (plan[F.si] === 'knit') { F.fill.scale.y = 1 + k * 30; F.fill.position.y = 0.35 - k * 0.15; }
+          else if (plan[F.si] === 'churn') F.fill.material.color.setHex(k > 0.6 ? 0xf6d860 : 0xfff4d0);
+          else if (plan[F.si] === 'rock') F.fill.scale.set(1, 1 - k * 0.3, 1 - k * 0.5);
+          else if (plan[F.si] === 'pick') { const f = mS(0.05, 0xe02a3a, rand(-0.25, 0.25), 1.2, -1.35); mgTween(f, { pos: V3(0.8, 0.95, -1.2) }, 0.5); }
+          else if (F.fill.isGroup) { const p = mB(0.05, 0.03, 0.05, rid === 'salade' ? 0x4aa040 : rid === 'soupe' ? 0xf08a20 : 0xf0e0b8, rand(-0.2, 0.2), 0.05, rand(-0.12, 0.12)); F.fill.attach(p); p.position.y = 0.05; }
+          else F.fill.scale.y = 1 + k * 4;
+        }
+        mgSay(`${F.si + 2}. ${s.v} : appuie quand le curseur est dans le vert ! (${F.hits}/${s.n})`);
+        if (F.hits >= s.n) { mgTiming(null); mgButtons([]); setTimeout(() => MG.on && nextStep(), 500); }
+      } else if (s.k === 'heat') {
+        const b = F.v; F.score -= b < 62 ? (62 - b) * 1.4 : b > 84 ? (b - 84) * 2.2 : 0;
+        toast(b < 62 ? 'Un peu pâle…' : b > 84 ? 'Un peu trop cuit !' : '👌 Parfait !');
+        mgGauge(null); mgButtons([]); setTimeout(() => MG.on && nextStep(), 500);
+      }
+    },
+    update(dt) {
+      if (F.ph !== 'work') { MG.work = false; return; }
+      const s = S0();
+      if (s.k === 'tap') {
+        F.mk += F.dir * dt * (70 + F.hits * 6); if (F.mk > 100) { F.mk = 100; F.dir = -1; } if (F.mk < 0) { F.mk = 0; F.dir = 1; }
+        mgTiming({ v: F.mk, zone: [50 - zw / 2, 50 + zw / 2] });
+      } else if (s.k === 'hold') {
+        const on = mgHeld('go', 'key', 'poste');
+        MG.work = on;
+        F.v = clamp(F.v + (on ? 55 : -40) * dt, 0, 100);
+        if (F.v > 92) { F.score -= dt * 20; if (Math.random() < dt * 2) toast('Doucement, c\'est trop fort !'); }
+        if (F.v >= 45 && F.v <= 78) F.prog += dt;
+        if (F.mov) { if (plan[F.si] === 'wheel') F.mov.rotation.z -= F.v * dt * 0.08; else if (plan[F.si] === 'water') F.mov.rotation.z = on ? -0.6 : 0; else F.mov.rotation.y += F.v * dt * 0.08; }
+        if (F.fill) { const k = F.prog / 4; if (plan[F.si] === 'mill' || plan[F.si] === 'wheel') F.fill.scale.setScalar(0.3 + k * 1.2); else if (plan[F.si] === 'water') F.fill.scale.setScalar(0.5 + k * 0.7); else if (F.fill.material) F.fill.material.color.lerp(new THREE.Color(rid === 'fromage' ? 0xf4e6b0 : rid === 'creme' ? 0xfffaee : 0xf0dca8), dt * 0.3); }
+        if (on && plan[F.si] === 'water' && Math.random() < dt * 20) mgBurst(V3(-0.2, 1.25, -1.35), { n: 1, color: 0x6aaaf0, size: 0.015, up: 0.1, spread: 0.1, life: 0.4, glow: false, grav: 6 });
+        mgGauge({ v: F.v, zone: [45, 78], label: `${s.b} ${Math.min(100, Math.round(F.prog / 4 * 100))} %` });
+        if (F.prog >= 4) { F.ph = 'pause'; MG.work = false; mgGauge(null); mgButtons([]); setTimeout(() => { if (!MG.on) return; F.ph = 'work'; nextStep(); }, 400); }
+      } else if (s.k === 'heat') {
+        F.v += dt * 11;
+        mgGauge({ v: F.v, zone: [62, 84], label: '🔥 cuisson' });
+        if (F.mouth) F.mouth.material.emissiveIntensity = 0.45 + Math.sin(MG.t * 9) * 0.08;
+        if (F.fill) { const k = clamp(F.v / 100, 0, 1); F.fill.material.color.setRGB(0.92 - k * 0.5, 0.8 - k * 0.55, 0.55 - k * 0.5); }
+        if (Math.random() < dt * 3) mgSteam(V3(0.6, 1.2, -1.3));
+        if (F.v >= 100) { toast('🔥 Brûlé !'); this.act(); }
+      }
+    },
+    btn(a) { if (a === 'go' && S0().k !== 'hold') this.act(); },
+    key() { if (F.ph === 'work' && S0().k !== 'hold') this.act(); },
+  };
+}
+// le bouton 🎮 de chaque recette, dans tous les ateliers
+const PLAY_SPECIAL = { pain: () => gamePain(), gateau: () => gameGateau(), glace: () => gameGlace() };
+function startPlay(type, rid) { mgStart(PLAY_SPECIAL[rid] ? PLAY_SPECIAL[rid]() : gameWork(type, rid)); }
+
+// ----- 🛢️ la vidange en FPS (guide obligatoire) -----
+const OIL_GUIDE = [
+  'Lève la voiture sur le pont élévateur',
+  'Place le bac de vidange sous le moteur',
+  'Dévisse le bouchon de vidange (3 tours)',
+  'Laisse couler toute la vieille huile',
+  'Dévisse le vieux filtre à huile',
+  'Visse le filtre à huile neuf',
+  'Revisse le bouchon de vidange',
+  'Redescends la voiture',
+  'Ouvre le bouchon de remplissage du moteur',
+  'Verse l\'huile neuve, entre MIN et MAX',
+  'Vérifie le niveau avec la jauge',
+  'Referme le bouchon de remplissage',
+];
+function gameVidange(vid, done) {
+  const F = { step: -1, lift: 0, turns: 0, oil: 100, newOil: 0, filt: 0 };
+  const col = { tracteur: 0xc0392b, citerne: 0x2f7fc1, pickup: 0x3a8a4a, moissonneuse: 0xd8a62a, charrette: 0x8a5a30, moto: 0x333333 }[vid] || 0xc0392b;
+  const go = s => {
+    F.step = s; mgSteps(OIL_GUIDE, s);
+    mgSay(`Étape ${s + 1} / ${OIL_GUIDE.length} : ${OIL_GUIDE[s]}`);
+    mgSetHi(...([[F.liftB], [F.pan], [F.plug], [], [F.filter], [F.newF], [F.plug], [F.liftB], [F.cap], [F.can], [F.dip], [F.cap]][s] || []));
+    mgButtons(s === 0 ? [{ a: 'monte', t: '⬆️ Monter', c: 'blue' }] : s === 7 ? [{ a: 'baisse', t: '⬇️ Descendre', c: 'blue' }] : s === 4 ? [{ a: 'devisse', t: '🔄 Dévisser (garder appuyé)', c: 'blue', hold: 1 }] : s === 9 ? [{ a: 'verse', t: '🛢️ Verser (garder appuyé)', c: 'blue', hold: 1 }, { a: 'stop', t: '✅ C\'est bon', c: 'green' }] : []);
+    if (s <= 6) mgGo(V3(0.5, 0.75, 2.5), V3(0.3, 0.85, -0.1)); else mgGo(V3(0.3, 2.0, 1.6), V3(0.2, 1.0, -0.2));
+  };
+  const wrong = () => toast(`📖 Suis le guide : ${OIL_GUIDE[F.step]}`);
+  return {
+    title: `🛢️ Vidange : ${VEHICLES[vid].name}`, bg: 0x3a4048,
+    build() {
+      mT('dalle', 0x8a8a84, [8, 0.1, 8], [0, -0.05, 0]);
+      mT('brick', 0xa86a50, [8, 4, 0.2], [0, 2, -2.6]); mT('brick', 0xa86a50, [0.2, 4, 8], [-3.2, 2, 0]); mT('brick', 0xa86a50, [0.2, 4, 8], [3.2, 2, 0]);
+      mT('plank', 0x5a5048, [8, 0.15, 8], [0, 3.6, 0]);
+      // le pont élévateur
+      for (const x of [-1.6, 1.6]) mB(0.2, 3, 0.2, 0x3a6ab0, x, 1.5, -0.3, { metalness: 0.4 });
+      F.arms = new THREE.Group(); MG.scene.add(F.arms);
+      for (const x of [-1.3, 1.3]) mB(0.5, 0.06, 1.6, 0xd0a020, x, 0.06, -0.3, {}, F.arms);
+      F.liftB = mB(0.25, 0.35, 0.15, 0x2a2a2a, 1.9, 1.2, -0.1); mB(0.08, 0.08, 0.03, 0x3fae2a, 1.85, 1.28, -0.02, { emissive: 0x3fae2a }).userData.glow = true; mB(0.08, 0.08, 0.03, 0xd03a2a, 1.95, 1.28, -0.02, {}, undefined);
+      mgAct(F.liftB, 'pont'); mgHit(F.liftB, 0.3, 'pont');
+      // la voiture, vue de devant : le moteur et son carter en dessous
+      F.car = new THREE.Group(); MG.scene.add(F.car);
+      mB(2.2, 0.6, 2.6, col, 0, 0.75, -0.8, { roughness: 0.5 }, F.car);
+      mB(1.8, 0.5, 1.2, col, 0, 1.3, -1.1, { roughness: 0.5 }, F.car);
+      mB(1.6, 0.4, 0.02, 0x9ad0ff, 0, 1.3, -0.49, { roughness: 0.1 }, F.car);
+      for (const x of [-1.0, 1.0]) { const w = mC(0.32, 0.32, 0.25, 0x222222, x, 0.4, -0.2, {}, F.car); w.rotation.z = Math.PI / 2; }
+      mB(1.0, 0.05, 0.02, 0x222222, 0, 0.7, 0.51, {}, F.car); // la calandre
+      F.hood = mB(1.6, 0.04, 0.9, col, 0, 1.06, 0.05, { roughness: 0.5 }, F.car);
+      mB(0.7, 0.25, 0.6, 0x555a60, 0, 1.0, 0.05, { metalness: 0.5 }, F.car); // le moteur
+      F.cap = mC(0.06, 0.06, 0.05, 0xf0c020, 0.15, 1.15, 0.15, {}, F.car); mgAct(F.cap, 'bouchon'); mgHit(F.cap, 0.12, 'bouchon');
+      F.dip = new THREE.Group(); F.dip.position.set(-0.2, 1.13, 0.2); F.car.add(F.dip); mC(0.015, 0.015, 0.5, 0xb0b0b0, 0, 0.05, 0, { metalness: 0.7 }, F.dip); mgMesh(new THREE.TorusGeometry(0.03, 0.01, 6, 12), 0xf0c020, 0, 0.3, 0, {}, F.dip);
+      mgAct(F.dip, 'jauge'); mgHit(F.dip, 0.12, 'jauge', 0, 0.2, 0);
+      // en dessous : carter, bouchon de vidange, filtre à huile
+      mB(0.8, 0.12, 0.6, 0x3a3a3a, 0, 0.42, -0.1, { metalness: 0.5 }, F.car);
+      F.plug = mC(0.035, 0.035, 0.04, 0xc0c0c0, 0.15, 0.35, 0.05, { metalness: 0.8 }, F.car, 6); mgAct(F.plug, 'vis'); mgHit(F.plug, 0.12, 'vis');
+      F.filter = mC(0.07, 0.07, 0.16, 0x2f6fd6, -0.3, 0.38, 0.15, {}, F.car); F.filter.rotation.x = 0.3; mgAct(F.filter, 'filtre'); mgHit(F.filter, 0.14, 'filtre');
+      // le bac, le filtre neuf, le bidon d'huile
+      F.pan = mC(0.35, 0.3, 0.12, 0x2a2a2a, 0.75, 0.06, 0.6); mgAct(F.pan, 'bac'); mgHit(F.pan, 0.35, 'bac');
+      F.panOil = mC(0.32, 0.32, 0.02, 0x1a120a, 0, 0.05, 0, {}, F.pan); F.panOil.scale.y = 0.01; F.panOil.visible = false;
+      F.newF = mC(0.07, 0.07, 0.16, 0xe8a020, -1.3, 0.95, 0.7); mB(0.6, 0.05, 0.4, 0x7a5a40, -1.3, 0.85, 0.7); mgAct(F.newF, 'neuf'); mgHit(F.newF, 0.18, 'neuf');
+      F.can = new THREE.Group(); F.can.position.set(1.2, 0.9, 0.9); MG.scene.add(F.can); mB(0.2, 0.3, 0.12, 0xe0b020, 0, 0.15, 0, {}, F.can); mC(0.02, 0.03, 0.1, 0x222222, 0.06, 0.34, 0, {}, F.can); mB(0.6, 0.05, 0.4, 0x7a5a40, 1.2, 0.8, 0.9);
+      mgAct(F.can, 'bidon'); mgHit(F.can, 0.2, 'bidon', 0, 0.15, 0);
+      F.stream = mC(0.012, 0.012, 1, 0x2a1a08, 0, 0, 0); F.stream.visible = false;
+      mgGo(V3(0.4, 1.5, 2.2), V3(0, 0.8, -0.3), true);
+      mgSteps(OIL_GUIDE, -1); mgSay('📖 Lis bien le guide avant de commencer !');
+      $('mgIntroList').innerHTML = OIL_GUIDE.map(s => `<li>${s}</li>`).join('');
+      $('mgIntro').classList.remove('hidden');
+      const b = $('mgIntroOk'); b.disabled = true; let n = 4;
+      const tick = () => { if (!MG.on || MG.game !== this) return; if (n <= 0) { b.disabled = false; b.textContent = '📖 J\'ai lu le guide, on commence !'; return; } b.textContent = `📖 Lis le guide… (${n})`; n--; setTimeout(tick, 1000); };
+      tick();
+    },
+    introDone() { go(0); },
+    update(dt) {
+      const y = F.lift * 1.0;
+      F.car.position.y += (y - F.car.position.y) * Math.min(1, dt * 2); F.arms.position.y = F.car.position.y;
+      const s = F.step;
+      // la vieille huile coule dans le bac
+      if (s === 3) {
+        F.oil = Math.max(0, F.oil - dt * 30);
+        const top = F.car.position.y + 0.33, bot = 0.12;
+        F.stream.visible = F.oil > 0; F.stream.position.set(0.15, (top + bot) / 2, 0.05); F.stream.scale.y = top - bot; F.stream.scale.x = F.stream.scale.z = 0.3 + F.oil / 100;
+        F.panOil.visible = true; F.panOil.scale.y = 1 + (100 - F.oil) / 10;
+        if (Math.random() < dt * 10) mgBurst(V3(1.3 - 1.15, 0.16, 0.05), { n: 1, color: 0x2a1a08, size: 0.02, up: 0.3, spread: 0.2, life: 0.3, glow: false });
+        mgGauge({ v: 100 - F.oil, zone: [98, 100], label: '🛢️ vidange' });
+        if (F.oil <= 0) { F.stream.visible = false; mgGauge(null); go(4); }
+      }
+      if (s === 4 && mgHeld('devisse', 'filtre', 'key')) {
+        MG.work = true; F.filt += dt; F.filter.rotation.y += dt * 6;
+        mgGauge({ v: F.filt / 2 * 100, zone: [100, 100], label: '🔄 filtre' });
+        if (F.filt >= 2) { MG.work = false; mgGauge(null); F.filter.userData.off = true; MG.scene.attach(F.filter); mgTween(F.filter, { pos: V3(0.25, 0.14, 0.05), rot: [Math.PI / 2, 0, 0] }, 0.7, () => go(5)); mgButtons([]); }
+      } else if (s !== 9) MG.work = false;
+      if (s === 9) {
+        const pour = mgHeld('verse', 'bidon', 'key');
+        MG.work = pour;
+        F.can.rotation.z = pour ? 1.6 : 0; F.can.position.set(pour ? 0.3 : 1.2, pour ? 1.45 : 0.9, pour ? 0.15 : 0.9);
+        F.stream.visible = pour; if (pour) { F.stream.position.set(0.15, 1.3, 0.15); F.stream.scale.set(0.8, 0.25, 0.8); F.newOil = Math.min(110, F.newOil + dt * 18); }
+        mgGauge({ v: F.newOil / 1.1, zone: [60 / 1.1 * 1.0 + 0, 80 / 1.1 * 1.0 + 0].map(v => v), label: '🛢️ MIN ⟷ MAX' });
+      }
+    },
+    btn(a) {
+      if (a === 'monte' && F.step === 0) { F.lift = 1; mgButtons([]); setTimeout(() => MG.on && go(1), 1200); }
+      else if (a === 'baisse' && F.step === 7) { F.lift = 0; mgButtons([]); setTimeout(() => MG.on && go(8), 1200); }
+      else if (a === 'stop' && F.step === 9) { if (F.newOil < 5) return toast('Verse d\'abord de l\'huile !'); F.stream.visible = false; F.can.rotation.z = 0; F.can.position.set(1.2, 0.9, 0.9); mgGauge(null); go(10); }
+    },
+    key() { if (F.step === 2) this.tap('vis'); },
+    tap(a) {
+      const s = F.step; if (s < 0) return;
+      MG.reach = 1;
+      if (s === 0) { if (a !== 'pont') return wrong(); this.btn('monte'); }
+      else if (s === 1) { if (a !== 'bac') return wrong(); mgTween(F.pan, { pos: V3(0.15, 0.06, 0.05) }, 0.8, () => go(2)); mgSetHi(); }
+      else if (s === 2) {
+        if (a !== 'vis') return wrong();
+        F.turns++; MG.swing = 1; mgTween(F.plug, { rot: [0, F.turns * 2.1, 0] }, 0.25);
+        mgSay(`Étape 3 : dévisse le bouchon (${F.turns}/3)`);
+        if (F.turns >= 3) { F.plug.userData.off = true; MG.scene.attach(F.plug); mgTween(F.plug, { pos: V3(0.5, 0.03, 0.6), rot: [Math.PI / 2, 0, 0] }, 0.6); go(3); }
+      }
+      else if (s === 3) toast('⏳ Attends que toute la vieille huile soit sortie…');
+      else if (s === 4) { if (a !== 'filtre') wrong(); }
+      else if (s === 5) {
+        if (a !== 'neuf') return wrong();
+        F.newF.userData.off = true; F.car.attach(F.newF); mgSetHi();
+        mgTween(F.newF, { pos: V3(-0.3, 0.38, 0.15), rot: [0.3, 0, 0] }, 0.9, () => { mgTween(F.newF, { rot: [0.3, 6.28, 0] }, 0.6, () => go(6)); });
+      }
+      else if (s === 6) {
+        if (a !== 'vis' && a !== 'bac') return wrong();
+        F.car.attach(F.plug); F.plug.userData.off = false; mgSetHi();
+        mgTween(F.plug, { pos: V3(0.15, 0.35, 0.05), rot: [0, 0, 0] }, 0.6, () => { MG.swing = 1; mgTween(F.pan, { pos: V3(0.75, 0.06, 0.6) }, 0.6, () => go(7)); });
+      }
+      else if (s === 7) { if (a !== 'pont') return wrong(); this.btn('baisse'); }
+      else if (s === 8) { if (a !== 'bouchon') return wrong(); mgTween(F.cap, { pos: V3(0.15, 1.3, 0.25) }, 0.4, () => go(9)); }
+      else if (s === 9) { if (a !== 'bidon') toast('Garde appuyé sur « Verser » ou sur le bidon.'); }
+      else if (s === 10) {
+        if (a !== 'jauge') return wrong();
+        mgTween(F.dip, { pos: V3(-0.2, 1.6, 0.2) }, 0.5, () => {
+          const v = F.newOil;
+          if (v < 60) { toast(`📏 Niveau trop bas (${Math.round(v)} %) : rajoute un peu d'huile.`); mgTween(F.dip, { pos: V3(-0.2, 1.13, 0.2) }, 0.5, () => go(9)); }
+          else if (v > 80) { toast('📏 Trop d\'huile ! On en retire un peu par le bouchon de vidange.'); F.newOil = 65; mgTween(F.dip, { pos: V3(-0.2, 1.13, 0.2) }, 0.5, () => go(9)); F.score = (F.score || 100) - 20; }
+          else { toast('📏 Entre MIN et MAX : parfait ✅'); mgTween(F.dip, { pos: V3(-0.2, 1.13, 0.2) }, 0.5, () => go(11)); }
+        });
+      }
+      else if (s === 11) {
+        if (a !== 'bouchon') return wrong();
+        mgSetHi(); mgSteps(OIL_GUIDE, 12);
+        mgTween(F.cap, { pos: V3(0.15, 1.15, 0.15) }, 0.4, () => {
+          const bonus = 5 * metLvl('garage');
+          metXp('garage', 30); S.coins += bonus;
+          mgSay(`🎉 Vidange faite en suivant le guide ! +${bonus} 🪙 de prime`);
+          MG.done = true;
+          setTimeout(() => { if (!MG.on) return; mgStop(true); safe('repair', done); }, 1300);
+        });
+      }
+    },
+    quit() { toast('Vidange pas finie : il faut encore changer l\'huile.'); },
+  };
+}
+
+// ----- 🎪 la fête foraine en vue FPS -----
+function gameCans() {
+  const F = { balls: 6, cans: [], down: 0, fly: [] };
+  return {
+    title: '🎪 Chamboule-tout', bg: 0x20304a,
+    build() {
+      mT('grass', 0x6cc04a, [10, 0.1, 10], [0, -0.05, 0]);
+      // le stand rayé
+      for (let k = 0; k < 8; k++) mB(0.5, 2.6, 0.1, k % 2 ? 0xffffff : 0xd03a3a, -1.75 + k * 0.5, 1.3, -2.4);
+      for (let k = 0; k < 8; k++) { const t = mB(0.5, 0.1, 0.8, k % 2 ? 0xffffff : 0xd03a3a, -1.75 + k * 0.5, 2.65, -2.0); t.rotation.x = 0.4; }
+      mB(3.8, 0.9, 0.5, 0x8a5a30, 0, 0.45, -0.3);
+      mB(2.2, 0.08, 0.6, 0xa07040, 0, 1.0, -1.9); mB(0.1, 1.0, 0.1, 0x8a5a30, 0, 0.5, -1.9);
+      const lights = [0xff4040, 0xffd040, 0x40d0ff, 0x60ff60];
+      for (let k = 0; k < 12; k++) { const l = mS(0.05, lights[k % 4], -1.8 + k * 0.33, 2.5, -1.75, { emissive: lights[k % 4], emissiveIntensity: 1 }); l.userData.glow = true; }
+      // la pyramide de boîtes
+      const pos = [[-0.3, 0], [-0.1, 0], [0.1, 0], [0.3, 0], [-0.2, 1], [0, 1], [0.2, 1], [-0.1, 2], [0.1, 2], [0, 3]];
+      pos.forEach(([x, row], k) => {
+        const c = mC(0.08, 0.08, 0.2, [0xe03a3a, 0x3a8ae0, 0xf0c020, 0x3ab05a][k % 4], x, 1.14 + row * 0.2, -1.9, { metalness: 0.5, roughness: 0.3 });
+        c.userData.v = V3(0, 0, 0); c.userData.av = 0; mgAct(c, 'boite'); F.cans.push(c);
+      });
+      mgGo(V3(0, 1.55, 0.6), V3(0, 1.3, -1.9), true);
+      mgButtons([{ a: 'lance', t: '⚾ Lancer', c: 'red' }]);
+      mgHand(g => { mS(0.03, 0xf4f4f4, -0.04, 0.05, -0.05, {}, g); });
+      mgSay('Vise avec ton doigt (glisse pour regarder) et touche les boîtes pour lancer la balle. 6 balles pour tout faire tomber !');
+    },
+    throwAt(p) {
+      if (F.balls <= 0) return;
+      F.balls--; MG.swing = 1; MG.reach = 1;
+      const b = mS(0.06, 0xf4f4f4, MG.cam.position.x + 0.2, MG.cam.position.y - 0.2, MG.cam.position.z - 0.3);
+      const d = p.clone().sub(b.position), T = 0.35;
+      F.fly.push({ b, v: V3(d.x / T, d.y / T + 4.9 * T, d.z / T), t: 0 });
+      mgSay(`Balles : ${'⚾'.repeat(F.balls)}${F.balls ? '' : ' (plus de balles)'} · boîtes tombées : ${F.down}/10`);
+      if (!F.balls) mgButtons([]);
+    },
+    tap(a, h) { this.throwAt(h ? h.p : V3(0, 1.3, -1.9)); },
+    btn() { // sans viser : on lance droit devant
+      const dir = new THREE.Vector3(); MG.cam.getWorldDirection(dir);
+      this.throwAt(MG.cam.position.clone().addScaledVector(dir, (MG.cam.position.z + 1.9) / Math.max(0.2, -dir.z)));
+    },
+    key() { this.btn(); },
+    update(dt) {
+      for (let i = F.fly.length - 1; i >= 0; i--) {
+        const f = F.fly[i]; f.t += dt; f.v.y -= 9.8 * dt; f.b.position.addScaledVector(f.v, dt);
+        F.cans.forEach(c => { if (!c.userData.hit && c.position.distanceTo(f.b.position) < 0.16) { c.userData.hit = true; c.userData.v.set(f.v.x * 0.3 + rand(-0.5, 0.5), 1.5, -2.5); c.userData.av = rand(-8, 8); } });
+        if (f.t > 1.2) { MG.scene.remove(f.b); F.fly.splice(i, 1); }
+      }
+      // les boîtes touchées en entraînent d'autres
+      F.cans.forEach(c => {
+        if (!c.userData.hit) return;
+        const v = c.userData.v; v.y -= 9.8 * dt; c.position.addScaledVector(v, dt); c.rotation.z += c.userData.av * dt; c.rotation.x += c.userData.av * 0.5 * dt;
+        if (c.position.y < 0.08) { c.position.y = 0.08; v.set(v.x * 0.5, Math.abs(v.y) * 0.3, v.z * 0.5); c.userData.av *= 0.6; }
+        if (!c.userData.counted && c.position.y < 0.95) { c.userData.counted = true; F.down++; mgSay(`Balles : ${'⚾'.repeat(F.balls)} · boîtes tombées : ${F.down}/10`); }
+        F.cans.forEach(o => { if (!o.userData.hit && o.position.distanceTo(c.position) < 0.17 && o.position.y > c.position.y - 0.05) { o.userData.hit = true; o.userData.v.set(rand(-0.6, 0.6), 0.5, -1.2); o.userData.av = rand(-5, 5); } });
+      });
+      if (!F.end && (F.down >= 10 || (!F.balls && !F.fly.length && F.cans.every(c => !c.userData.hit || c.position.y <= 0.09 || c.userData.counted)))) {
+        F.end = true;
+        setTimeout(() => {
+          if (!MG.on) return;
+          const win = F.down >= 10 ? 60 : F.down * 4;
+          S.coins += win; addXp(Math.ceil(F.down / 2), true);
+          mgFinish(F.down >= 10 ? '🎉 Tout est tombé !' : '🎪 Chamboule-tout', `<p style="font-size:50px">${F.down >= 10 ? '🏆' : '🥫'}</p><p><b>${F.down} / 10</b> boîtes tombées.</p><p>Tu gagnes <b>${win} 🪙</b>${F.down >= 10 ? ' (le gros lot !)' : ''}.</p>`);
+        }, 1200);
+      }
+    },
+  };
+}
+function gameDucks() {
+  const F = { ducks: [], t: 30, got: 0, pts: 0 };
+  return {
+    title: '🦆 Pêche aux canards', bg: 0x20304a,
+    build() {
+      mT('grass', 0x6cc04a, [10, 0.1, 10], [0, -0.05, 0]);
+      // le bassin rond où tournent les canards
+      mC(1.3, 1.35, 0.6, 0xe85a9a, 0, 0.3, -1.4);
+      mC(1.15, 1.15, 0.02, 0x3a9ae0, 0, 0.55, -1.4, { roughness: 0.2, metalness: 0.2 });
+      for (let k = 0; k < 10; k++) {
+        const d = new THREE.Group(); MG.scene.add(d);
+        mS(0.09, 0xffd020, 0, 0.06, 0, {}, d).scale.set(1.2, 0.8, 1);
+        mS(0.055, 0xffd020, 0.07, 0.14, 0, {}, d);
+        mB(0.05, 0.02, 0.04, 0xff8a20, 0.13, 0.13, 0, {}, d);
+        const pts = [1, 1, 1, 2, 2, 3, 1, 5, 2, 1][k];
+        const l = mgLabel(String(pts), 0.08, '#fff', pts >= 5 ? '#d03a3a' : pts >= 2 ? '#3a6ab0' : '#3aa05a'); l.position.set(-0.02, 0.06, 0.1); d.add(l);
+        d.userData = { a: k * Math.PI * 2 / 10, r: 0.8 + (k % 2) * 0.2, pts }; mgAct(d, 'canard'); mgHit(d, 0.14, 'canard', 0, 0.08, 0); F.ducks.push(d);
+      }
+      mgGo(V3(0, 1.75, 0.45), V3(0, 0.55, -1.4), true);
+      mgHand(g => { mB(0.012, 0.012, 0.5, 0xb08050, 0, 0, -0.2, {}, g); mgMesh(new THREE.TorusGeometry(0.025, 0.006, 6, 12), 0x888888, 0, 0, -0.46, {}, g); });
+      mgSay('Touche les canards avec ta canne à pêche ! Le chiffre en dessous, ce sont tes points. 30 secondes !');
+    },
+    tap(a, h) {
+      if (a !== 'canard' || F.t <= 0) return;
+      let d = h.o; while (d && d.userData.pts === undefined) d = d.parent;
+      if (!d || d.userData.caught) return;
+      d.userData.caught = true; d.userData.off = true; MG.swing = 1; MG.reach = 1;
+      F.got++; F.pts += d.userData.pts;
+      mgTween(d, { pos: V3(d.position.x, 1.4, d.position.z + 0.5) }, 0.4, () => { d.visible = false; });
+      mgBurst(d.position.clone(), { n: 8, color: 0x6ab0ff, size: 0.02, glow: false });
+      // un nouveau canard arrive
+      setTimeout(() => { if (!MG.on) return; d.visible = true; d.userData.caught = false; d.userData.off = false; }, 1500);
+    },
+    update(dt) {
+      if (F.t > 0) { F.t -= dt; mgSay(`⏱️ ${Math.ceil(F.t)} s · 🦆 ${F.got} canards · ⭐ ${F.pts} points`); mgGauge({ v: F.t / 30 * 100, zone: [0, 100], label: '⏱️' }); }
+      F.ducks.forEach(d => {
+        if (d.userData.caught) return;
+        d.userData.a += dt * (0.5 + d.userData.r * 0.3) * (d.userData.r > 0.9 ? -1 : 1);
+        d.position.set(Math.cos(d.userData.a) * d.userData.r, 0.56 + Math.sin(MG.t * 4 + d.userData.a * 3) * 0.015, -1.4 + Math.sin(d.userData.a) * d.userData.r);
+        d.rotation.y = -d.userData.a + (d.userData.r > 0.9 ? 0 : Math.PI);
+      });
+      if (F.t <= 0 && !F.end) {
+        F.end = true; mgGauge(null);
+        const win = F.pts * 3; S.coins += win; addXp(Math.ceil(F.pts / 4), true);
+        const prize = F.pts >= 30 ? '🧸 le gros ours en peluche' : F.pts >= 18 ? '🎈 un ballon' : '🍭 une sucette';
+        mgFinish('🦆 Fin de la pêche !', `<p style="font-size:50px">${F.pts >= 30 ? '🧸' : F.pts >= 18 ? '🎈' : '🍭'}</p><p><b>${F.got}</b> canards, <b>${F.pts}</b> points !</p><p>Tu gagnes ${prize} et <b>${win} 🪙</b>.</p>`);
+      }
+    },
+    btn() {}, key() {},
+  };
+}
+function openFair() {
+  openModal('🎪 Fête foraine', `<p style="font-size:14px">Des jeux en vue à la première personne, pour gagner des pièces 🪙 !</p>
+    <div class="row"><div class="ico">🥫</div><div class="info"><div class="name">Chamboule-tout</div><div class="sub">6 balles pour faire tomber les 10 boîtes. Gros lot : 60 🪙</div></div><button class="btn blue" data-fair="cans">🎮 Jouer</button></div>
+    <div class="row"><div class="ico">🦆</div><div class="info"><div class="name">Pêche aux canards</div><div class="sub">30 secondes pour attraper le plus de points</div></div><button class="btn blue" data-fair="ducks">🎮 Jouer</button></div>`,
+    d => { if (d.fair) mgStart(d.fair === 'cans' ? gameCans() : gameDucks()); });
 }
 
 // ---------- ⚙️ Le broyeur de la grange ----------
