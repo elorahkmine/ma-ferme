@@ -284,6 +284,10 @@
   #coach h4 { margin: 0 0 4px; font-size: 16.5px; }
   #coach .cBtns { display: flex; gap: 8px; justify-content: flex-end; align-items: center; margin-top: 10px; }
   #coach .cBtns small { margin-right: auto; color: #8a7a50; font-weight: 800; }
+  #qArrow { position: fixed; left: 0; top: 0; width: 46px; height: 46px; z-index: 9; pointer-events: none; display: none; filter: drop-shadow(0 3px 4px #0007); }
+  #qArrow svg { width: 100%; height: 100%; animation: qBob .8s ease-in-out infinite alternate; }
+  @keyframes qBob { to { transform: translateY(9px); } }
+  #qTag { position: fixed; z-index: 9; pointer-events: none; display: none; transform: translate(-50%, -100%); background: #d82a2a; color: #fff; font-weight: 800; font-size: 13px; padding: 3px 9px; border-radius: 10px; border: 2px solid #fff; white-space: nowrap; box-shadow: 0 3px 6px #0005; }
   .guideMe { animation: guideP .9s ease-in-out 8 !important; }
   @keyframes guideP { 50% { box-shadow: 0 0 0 5px #ffd23f, 0 0 24px 10px rgba(255, 200, 40, .9); filter: brightness(1.18); } }
   #toast { position: fixed; left: 50%; bottom: calc(var(--sB) + var(--rb) + 40px); transform: translateX(-50%) translateY(20px); background: rgba(35, 64, 74, .92); color: #fff; border: 2px solid var(--teal); padding: 9px 18px; border-radius: 22px; font-weight: 700; font-size: 15.5px; box-shadow: 0 6px 14px #0005; opacity: 0; transition: all .25s; pointer-events: none; text-align: center; max-width: 90vw; z-index: 20; }
@@ -402,6 +406,8 @@
 </div></div>
 
 <div id="toast"></div>
+<div id="qArrow"><svg viewBox="0 0 40 40"><path d="M14 2h12v16h9L20 38 5 18h9z" fill="#e02a2a" stroke="#fff" stroke-width="2.5" stroke-linejoin="round"/></svg></div>
+<div id="qTag"></div>
 
 <!--i18n-->
 <script>
@@ -1804,6 +1810,7 @@ const FERME_LANG = [
 ["Plus d'expérience à la forge !", "More experience at the forge!", "Mais experiência na forja!"],
 ["Le broyeur donne +{} % d'aliment !", "The grinder gives +{}% feed!", "O triturador dá +{}% de ração!"],
 ["+{} 🪙 de prime à chaque roue changée !", "+{} 🪙 bonus for every wheel changed!", "+{} 🪙 de prémio por cada roda mudada!"],
+["🎯 Suivre", "🎯 Track", "🎯 Seguir"], ["👆 Touche ici !", "👆 Tap here!", "👆 Toca aqui!"],
 // ---------- langue ----------
 ["Langue", "Language", "Idioma"],
 ["({})", "({})", "({})"],
@@ -8002,7 +8009,12 @@ $('chipClear').onclick = () => {
 $('chipRot').onclick = () => rotateGhost();
 // toucher le sac de graines : changer de graine
 $('chipText').onclick = () => { if ($('chip').classList.contains('seed')) openSeeds(null); };
-$('questTrack').onclick = openQuests;
+$('questTrack').onclick = () => {
+  syncQuests();
+  const a = S.q.active[0], Q = a && QBYID[a.id];
+  if (!Q || a.p >= Q.n) return openQuests();
+  questShow(Q);
+};
 $('buildBtn').onclick = toggleBuild;
 
 const ACTIONS = {
@@ -8850,7 +8862,7 @@ function openQuests() {
     const Q = QBYID[a.id], done = a.p >= Q.n, main = Q.ch === S.level;
     return `<div class="row"${main ? ' style="border-left:4px solid #e0a82e;padding-left:6px"' : ''}><div class="ico">${done ? '✅' : main ? '⭐' : '📜'}</div><div class="info"><div class="name">${main ? '⭐ ' : ''}${Q.t}</div><div class="sub">${Q.d}</div>${done ? '' : `<div class="sub" style="color:#2f7d4a">💡 ${questHow(Q)}</div>`}
       ${meter(a.p / Q.n * 100)}<div class="sub">${a.p}/${Q.n} · 🎁 ${Q.r[0]} 🪙${Q.r[1] ? ' + ' + Q.r[1] + ' ⭐' : ''}${Q.veh && !S.vehicles[Q.veh].owned ? ` + <b>${VEHICLES[Q.veh].emoji} ${VEHICLES[Q.veh].name}</b>` : ''}</div></div>
-      ${done ? `<button class="btn" data-claim="${j}">Récupérer</button>` : `<button class="btn grey" data-show="${j}">👉 Montre-moi</button>`}</div>`;
+      ${done ? `<button class="btn" data-claim="${j}">Récupérer</button>` : `<button class="btn grey" data-show="${j}">🎯 Suivre</button>`}</div>`;
   }).join('') || '<p>Tu as terminé toutes les quêtes ! 🏆</p>') + `<p style="font-size:13px">Quêtes terminées : ${S.q.done.length}/${QUESTS.length}</p>`;
   openModal('📜 Quêtes', h, d => {
     if (d.show !== undefined) { const s = S.q.active[Number(d.show)]; closeModal(); if (s) questShow(QBYID[s.id]); return; }
@@ -8924,8 +8936,74 @@ function coach(title, text, el, o = {}) {
 }
 // toucher le bouton qui brille ferme la bulle
 addEventListener('pointerdown', e => { if (glowEl && coachEl && !coachEl.dataset.tuto && glowEl.contains(e.target)) setTimeout(closeCoach, 0); }, true);
+const QTRACK = { id: null, p: 0, pos: null, g: null, el: null, txt: '', at: 0 };
+const qArrow3 = (() => {
+  const m = new THREE.MeshStandardMaterial({ color: 0xe02a2a, emissive: 0x9a1010, emissiveIntensity: 0.7 });
+  const c = new THREE.Mesh(new THREE.ConeGeometry(0.5, 0.9, 16), m); c.rotation.x = Math.PI; c.position.y = 0.45;
+  const sh = new THREE.Mesh(new THREE.CylinderGeometry(0.18, 0.18, 0.9, 12), m); sh.position.y = 1.3;
+  const g = new THREE.Group(); g.add(c, sh); g.visible = false; scene.add(g); return g;
+})();
+function trackStop() { QTRACK.id = null; QTRACK.pos = QTRACK.g = QTRACK.el = null; qArrow3.visible = false; $('qArrow').style.display = 'none'; $('qTag').style.display = 'none'; }
+function trackSet(o) {
+  const a = S.q.active.find(x => x.id === QTRACK.next);
+  if (!a) return;
+  Object.assign(QTRACK, { id: a.id, p: a.p, pos: null, g: null, el: null, at: Date.now() }, o);
+}
+const qV = new THREE.Vector3();
+function updateQArrow() {
+  const A = $('qArrow'), T = $('qTag');
+  if (!QTRACK.id) return;
+  const a = S.q.active.find(x => x.id === QTRACK.id);
+  // la quête a avancé (ou est finie), ou ça fait trop longtemps : la flèche s'en va
+  if (!a || a.p !== QTRACK.p || Date.now() - QTRACK.at > 180000) { trackStop(); return; }
+  const hideAll = () => { A.style.display = 'none'; T.style.display = 'none'; };
+  if (QTRACK.el) {
+    qArrow3.visible = false;
+    const el = QTRACK.el, r = el.getBoundingClientRect();
+    if (!document.body.contains(el) || !r.width || modalOpen() || MG.on) return hideAll();
+    // au-dessus du bouton, pointe vers le bas (ou à gauche, pointe vers la droite, s'il n'y a pas la place)
+    let x = r.left + r.width / 2, y = r.top - 6, rot = 0;
+    if (r.right > innerWidth - 110 || r.top < 70) { x = r.left - 6; y = r.top + r.height / 2; rot = -90; }
+    else if (r.left < 110) { x = r.right + 6; y = r.top + r.height / 2; rot = 90; }
+    A.style.display = 'block';
+    A.style.transform = `translate(${x - 23}px, ${y - 46}px) rotate(${rot}deg)`;
+    A.style.transformOrigin = '50% 100%';
+    T.style.display = 'none';
+    return;
+  }
+  if (!QTRACK.pos) return hideAll();
+  if (mode !== 'farm' || MG.on) { qArrow3.visible = false; return hideAll(); }
+  // une grosse flèche rouge flotte au-dessus de ce qu'il faut toucher
+  const P = QTRACK.g ? QTRACK.g.getWorldPosition(qV.set(0, 0, 0)) : qV.copy(QTRACK.pos);
+  const top = QTRACK.top || 1;
+  qArrow3.visible = true;
+  qArrow3.position.set(P.x, P.y + top + 0.3 + Math.abs(Math.sin(t * 3.5)) * 0.5, P.z);
+  qArrow3.rotation.y += 0.03;
+  const sc = clamp(camera.position.distanceTo(P) / 18, 0.6, 2.2); qArrow3.scale.setScalar(sc);
+  // hors de l'écran : une flèche au bord montre dans quelle direction aller
+  const v = P.clone(); v.y += top; v.project(camera);
+  const behind = v.z > 1, on = !behind && Math.abs(v.x) < 0.92 && Math.abs(v.y) < 0.88;
+  const W = innerWidth, H = innerHeight;
+  if (on) {
+    A.style.display = 'none';
+    T.style.display = 'block'; T.textContent = QTRACK.txt || '👆 Ici !';
+    const w = qArrow3.position.clone(); w.y += 1.9 * sc; w.project(camera);
+    T.style.left = ((w.x + 1) / 2 * W) + 'px'; T.style.top = ((1 - w.y) / 2 * H - 4) + 'px';
+    return;
+  }
+  T.style.display = 'none';
+  let dx = v.x, dy = -v.y; if (behind) { dx = -dx; dy = -dy; }
+  const ang = Math.atan2(dy, dx), m = 75;
+  const k = Math.min((W / 2 - m) / Math.max(1e-3, Math.abs(Math.cos(ang))), (H / 2 - m) / Math.max(1e-3, Math.abs(Math.sin(ang))));
+  const x = W / 2 + Math.cos(ang) * k, y = H / 2 + Math.sin(ang) * k;
+  A.style.display = 'block'; A.style.transformOrigin = '50% 50%';
+  A.style.transform = `translate(${x - 23}px, ${y - 23}px) rotate(${ang * 180 / Math.PI - 90}deg)`;
+}
 function guideTo(pos, txt, g) {
   if (mode === 'house') exitHouse();
+  let top = 1;
+  if (g) { const b = new THREE.Box3().setFromObject(g); if (isFinite(b.max.y)) top = Math.max(0.6, b.max.y - g.getWorldPosition(new THREE.Vector3()).y); }
+  trackSet({ pos: pos.clone(), g: g || null, top, txt: '👆 Touche ici !' });
   flyTo(pos.x, pos.z);
   setTimeout(() => { floatText(pos, '👇'); if (g) bump(g); }, 800);
   coach('👀 Regarde ici', txt);
@@ -8936,8 +9014,10 @@ function guideBtn(key, txt) {
   if (mode === 'house') exitHouse();
   if (buildMode && key !== 'build') { if (moving) cancelMove(); buildMode = false; selected = null; showSel(); changed(); }
   coach('👉 Touche le bouton qui brille', txt, document.querySelector(GUIDE_BTN[key]));
+  trackSet({ el: document.querySelector(GUIDE_BTN[key]) });
 }
 function questShow(Q) {
+  trackStop(); QTRACK.next = Q.id;
   const txt = questHow(Q), ev = Q.ev;
   const find = fn => S.objects.find(o => objMeshes.has(o.id) && OBJ[o.type] && fn(OBJ[o.type], o));
   if (ev === 'harvest' || ev === 'water') {
@@ -11585,6 +11665,7 @@ function frame(step) {
   safe('season', () => updateSeasonFx(dt));
   if (inside.o) safe('inside', () => updateInside(dt));
   safe('net', () => netTick(dt));
+  safe('qarrow', updateQArrow);
   safe('birds', () => updateBirds(dt));
   safe('fish', () => updateFish(dt));
   fires.forEach((f, k) => { f.scale.set(0.2 + Math.sin(t * 13 + k) * 0.03, 0.4 + Math.sin(t * 9 + k) * 0.08, 0.2); });
