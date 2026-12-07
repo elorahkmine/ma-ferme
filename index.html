@@ -171,6 +171,11 @@
   #aim::before { left: 10px; top: 0; width: 2.5px; height: 22px; } #aim::after { top: 10px; left: 0; height: 2.5px; width: 22px; }
   #aim.hot { transform: scale(1.25); } #aim.hot::before, #aim.hot::after { background: #ffe36f; }
   body.locked #lockCross b { display: none; }
+  #mgAim { display: none; position: fixed; left: 50%; top: 50%; width: 22px; height: 22px; margin: -11px 0 0 -11px; pointer-events: none; z-index: 9; transition: transform .12s; }
+  body.mg:not(.touchDev) #mgAim { display: block; visibility: visible !important; }
+  #mgAim::before, #mgAim::after { content: ''; position: absolute; background: #fff; box-shadow: 0 0 0 1.5px #000a; border-radius: 1px; }
+  #mgAim::before { left: 10px; top: 0; width: 2.5px; height: 22px; } #mgAim::after { top: 10px; left: 0; height: 2.5px; width: 22px; }
+  #mgAim.hot { transform: scale(1.3); } #mgAim.hot::before, #mgAim.hot::after { background: #ffe36f; }
   #quick .rbtn.on { background: radial-gradient(circle at 50% 30%, #fff6d0, #ffd76a 75%); border-color: #d9a21a; }
   body.walking #dayW, body.walking #stats { display: none; }
   #snowBtn { position: fixed; right: calc(var(--sR, 0px) + 14px); bottom: calc(var(--sB) + var(--rb) + 34px); z-index: 6; border: 2px solid #fff; background: linear-gradient(#7cc4ee, #3a8fd0); color: #fff; font: 800 15px inherit; font-family: inherit; padding: 10px 16px; border-radius: 999px; box-shadow: var(--hudSh); cursor: pointer; text-shadow: 0 1px 1px #0006; }
@@ -178,7 +183,7 @@
     background: radial-gradient(circle at 42% 46%, #fff 0 11%, transparent 12%), radial-gradient(circle at 57% 55%, #fffffff2 0 8%, transparent 9%), radial-gradient(circle at 50% 38%, #ffffffd8 0 14%, transparent 15%), radial-gradient(circle at 35% 60%, #ffffffc0 0 6%, transparent 7%); }
   #splat.on { animation: splat 1.8s ease-out; }
   /* mini-jeux des ateliers en vue FPS */
-  body.mg > :not(canvas):not(#mgLayer):not(#mgHud):not(#mgIntro):not(#modal):not(#toast) { visibility: hidden !important; }
+  body.mg > :not(canvas):not(#mgLayer):not(#mgHud):not(#mgIntro):not(#modal):not(#toast):not(#mgAim) { visibility: hidden !important; }
   #mgLayer { position: fixed; inset: 0; z-index: 8; touch-action: none; cursor: grab; }
   #mgHud { position: fixed; inset: 0; z-index: 9; pointer-events: none; }
   #mgTop { position: absolute; top: calc(env(safe-area-inset-top) + 8px); left: 50%; transform: translateX(-50%); display: flex; gap: 10px; align-items: center; background: rgba(35, 64, 74, .88); color: #fff; padding: 5px 6px 5px 14px; border-radius: 20px; font-weight: 800; white-space: nowrap; pointer-events: auto; box-shadow: 0 4px 10px #0004; }
@@ -552,7 +557,7 @@
 </div>
 <!-- maison à la première personne : joystick (téléphone) ou aide clavier (ordinateur) -->
 <div id="joy" class="hidden"><i></i></div><div id="dpad" class="hidden"><button data-dp="0,-1">▲</button><button data-dp="-1,0">◀</button><button data-dp="1,0">▶</button><button data-dp="0,1">▼</button></div>
-<div id="aim" class="hidden"></div>
+<div id="aim" class="hidden"></div><div id="mgAim"></div>
 <button id="driveBtn" class="hidden">🚪 Descendre du véhicule</button>
 <button id="snowBtn" class="hidden" data-act="snow">❄️ Boule de neige</button>
 <div id="splat"></div>
@@ -13037,7 +13042,7 @@ function mgStart(game) {
   Object.assign(MG, { on: true, scene: sc, cam, game, objs: [], parts: [], tweens: [], t: 0, yaw: 0, pitch: 0, hi: null, hand: null, done: false });
   MG.look.yaw = MG.look.pitch = 0; MG.held.clear();
   MG.work = false; MG.reach = 0; MG.reachX = 0; MG.arms = mgArms(cam);
-  document.body.classList.add('mg');
+  document.body.classList.add('mg'); document.body.classList.toggle('touchDev', MOBILE);
   ['mgLayer', 'mgHud'].forEach(i => $(i).classList.remove('hidden'));
   $('mgTitle').textContent = game.title;
   mgSay(''); mgSteps(null); mgButtons([]); mgGauge(null); mgTiming(null);
@@ -13077,6 +13082,7 @@ function mgPick(x, y) {
 }
 function mgUpdate(dt) {
   TIME_U.value = t;
+  if (!MOBILE && ((MG.aimT = (MG.aimT || 0) + dt) > 0.1)) { MG.aimT = 0; $('mgAim').classList.toggle('hot', !!mgPick(innerWidth / 2, innerHeight / 2)); }
   if ((MG.swing || 0) > 0.95 && !MG._sw) { MG._sw = 1; sfx('whoosh'); vib(12); } else if ((MG.swing || 0) < 0.5) MG._sw = 0;
   MG.t += dt;
   const g = MG.game;
@@ -13143,7 +13149,7 @@ function mgSetHi(...m) {
     if (!MG.on) return;
     e.preventDefault();
     if (CAN_LOCK && e.pointerType === 'mouse' && !mgLocked() && $('mgIntro').classList.contains('hidden') && !freeLook) { askLock(L); return; }
-    if (mgLocked()) {
+    if (mgLocked() || (e.pointerType === 'mouse' && freeLook && !lookPaused && !MOBILE)) {
       const [cx, cy] = C2(), hit = mgPick(cx, cy);
       p = { id: e.pointerId, x: e.clientX, y: e.clientY, moved: false, yaw: MG.look.yaw, pitch: MG.look.pitch, hit, lock: true };
       MG.held.add(hit ? hit.act : 'key'); if (!hit) MG.held.add('key');
