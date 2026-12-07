@@ -309,7 +309,43 @@
   #qArrow svg { width: 100%; height: 100%; animation: qBob .8s ease-in-out infinite alternate; }
   @keyframes qBob { to { transform: translateY(9px); } }
   #qTag { position: fixed; z-index: 9; pointer-events: none; display: none; transform: translate(-50%, -100%); background: #d82a2a; color: #fff; font-weight: 800; font-size: 13px; padding: 3px 9px; border-radius: 10px; border: 2px solid #fff; white-space: nowrap; box-shadow: 0 3px 6px #0005; }
-  body.pcMode > :not(#pcOS):not(canvas):not(#toast) { visibility: hidden !important; }
+  body.pcMode > :not(#pcOS):not(#pcWins):not(#altPop):not(canvas):not(#toast) { visibility: hidden !important; }
+  #pcWins { position: fixed; inset: 0; z-index: 37; pointer-events: none; font: 700 14px system-ui, sans-serif; color: #fff; }
+  #pcWinArea { position: absolute; inset: 0 0 40px 0; }
+  .pw { position: absolute; display: flex; flex-direction: column; min-width: 260px; min-height: 180px; background: #1a1430; border: 1px solid #ffffff40; border-radius: 12px; box-shadow: 0 12px 40px #000a; overflow: hidden; pointer-events: auto; resize: both; }
+  .pw.focus { border-color: #ff4fd8; box-shadow: 0 12px 40px #000c, 0 0 0 2px #ff4fd855; }
+  .pw.min { display: none; }
+  .pw.max { left: 0 !important; top: 0 !important; width: 100% !important; height: 100% !important; border-radius: 0; resize: none; }
+  .pwBar { display: flex; align-items: center; gap: 6px; padding: 6px 8px; background: linear-gradient(90deg, #2a1050, #3a0a6a); cursor: grab; touch-action: none; }
+  .pwBar b { flex: 1; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .pwBar button { border: none; width: 28px; height: 24px; border-radius: 7px; background: #ffffff25; color: #fff; cursor: pointer; font: 800 13px system-ui; }
+  .pwBar button.x { background: #e0304a; }
+  .pwBody { flex: 1; overflow: auto; display: flex; flex-direction: column; color: #fff; }
+  .pwBody > .br { height: 100%; }
+  #pcTaskbar { position: absolute; left: 0; right: 0; bottom: 0; height: 40px; display: flex; align-items: center; gap: 6px; padding: 0 8px; background: #0b0818e8; border-top: 1px solid #ff4fd866; pointer-events: auto; }
+  #pcTaskbar button { border: none; height: 30px; padding: 0 10px; border-radius: 8px; background: #ffffff18; color: #fff; font: 700 13px system-ui; cursor: pointer; white-space: nowrap; }
+  #pcTaskbar button.on { background: #ff4fd855; box-shadow: inset 0 -3px 0 #ff4fd8; }
+  #pcTaskbar button.start { background: linear-gradient(135deg, #7dff5a, #2fae4a); color: #10220a; font-weight: 900; }
+  #pcTaskbar .clock { margin-left: auto; font-size: 12px; opacity: .85; }
+  #pcStart { position: absolute; left: 6px; bottom: 46px; width: 260px; background: #1a1430f4; border: 1px solid #ff4fd877; border-radius: 14px; padding: 8px; display: grid; gap: 4px; pointer-events: auto; }
+  #pcStart button { text-align: left; border: none; background: #ffffff12; color: #fff; padding: 8px 10px; border-radius: 9px; font: 700 14px system-ui; cursor: pointer; }
+  #pcStart button:hover { background: #ff4fd844; }
+  body.pcMode #pcOS { bottom: 40px; }
+  .tube { display: flex; flex-direction: column; height: 100%; background: #0f0f0f; }
+  .tube canvas { width: 100%; aspect-ratio: 16/9; background: #000; display: block; }
+  .tubeCtl { display: flex; gap: 8px; align-items: center; padding: 6px 10px; }
+  .tubeCtl button { border: none; border-radius: 8px; background: #ffffff20; color: #fff; padding: 4px 10px; cursor: pointer; }
+  .tubeCtl i { flex: 1; height: 5px; background: #ffffff30; border-radius: 3px; overflow: hidden; } .tubeCtl i b { display: block; height: 100%; background: #ff3a3a; width: 0; }
+  .tubeList { flex: 1; overflow: auto; padding: 4px 8px; }
+  .tubeList button { display: flex; gap: 10px; align-items: center; width: 100%; text-align: left; border: none; background: none; color: #fff; padding: 6px; border-radius: 8px; cursor: pointer; }
+  .tubeList button:hover, .tubeList button.on { background: #ffffff18; } .tubeList span { font-size: 30px; } .tubeList small { display: block; opacity: .6; font-size: 11px; }
+  .ai { display: flex; flex-direction: column; height: 100%; background: #f7f5f0; color: #222; }
+  .aiLog { flex: 1; overflow: auto; padding: 10px; display: flex; flex-direction: column; gap: 8px; user-select: text; -webkit-user-select: text; }
+  .aiLog p { margin: 0; padding: 8px 12px; border-radius: 14px; max-width: 85%; font: 500 14px system-ui; line-height: 1.35; }
+  .aiLog p.me { align-self: flex-end; background: #ff7a3a; color: #fff; } .aiLog p.bot { align-self: flex-start; background: #fff; border: 1px solid #e3ddd0; }
+  .aiIn { display: flex; gap: 6px; padding: 8px; background: #ece6da; } .aiIn input { flex: 1; min-width: 0; border: 2px solid #d8cfbe; border-radius: 18px; padding: 7px 12px; font: 600 14px system-ui; }
+  .aiIn button { border: none; border-radius: 18px; background: #ff7a3a; color: #fff; padding: 0 14px; font: 800 14px system-ui; cursor: pointer; }
+  .notes { flex: 1; width: 100%; border: none; padding: 12px; font: 500 15px system-ui; background: #fff8c8; color: #333; resize: none; user-select: text; -webkit-user-select: text; }
   #pcOS { position: fixed; inset: 0; z-index: 35; color: #fff; font: 700 14px system-ui, sans-serif; user-select: none; -webkit-user-select: none; touch-action: none; }
   #pcOS.desk, #pcOS.win { background: radial-gradient(circle at 30% 20%, #6a1bb0, #12002a 60%), #12002a; display: flex; flex-direction: column; }
   #pcOS button { font: inherit; cursor: pointer; }
@@ -538,7 +574,7 @@
 <div id="altPop" class="hidden"></div><div id="keyHints" class="hidden"></div>
 <div id="lockCross"><b>+</b><small>🖱️ Échap pour libérer la souris</small></div>
 <div id="walkTools"><button id="wtView">🎥 3e personne</button><button id="wtSky">🦅 Vue du ciel</button><button id="wtFair">🎪 Fête foraine</button><button id="wtInv">🫴 Inventaire (I)</button></div>
-<div id="pcOS" class="hidden"></div>
+<div id="pcOS" class="hidden"></div><div id="pcWins" class="hidden"><div id="pcWinArea"></div><div id="pcTaskbar"></div></div>
 <div id="qArrow"><svg viewBox="0 0 40 40"><path d="M14 2h12v16h9L20 38 5 18h9z" fill="#e02a2a" stroke="#fff" stroke-width="2.5" stroke-linejoin="round"/></svg></div>
 <div id="qTag"></div>
 
@@ -890,10 +926,10 @@ const FERME_LANG = [
 ["🧵 La fileuse est prête ! Apporte de la laine 🧶.", "🧵 The spinner is ready! Bring wool 🧶.", "🧵 A fiandeira está pronta! Traz lã 🧶."],
 ["🧵 La fileuse prépare", "🧵 The spinner is making", "🧵 A fiandeira está a preparar"],
 ["🧵 La laine est cardée puis filée au rouet, et le fil est tricoté en pulls bien chauds.", "🧵 The wool is carded, spun on the wheel, and the yarn is knitted into warm sweaters.", "🧵 A lã é cardada e fiada na roda, e o fio é tricotado em camisolas quentinhas."],
-["Le briquetier va chercher de l'argile 🏺, puis la cuit avec du charbon ⚫ pour faire des briques 🧱 et des pots 🪴.", "The brickmaker fetches clay 🏺, then fires it with coal ⚫ to make bricks 🧱 and pots 🪴.", "O oleiro vai buscar argila 🏺 e depois coze-a com carvão ⚫ para fazer tijolos 🧱 e vasos 🪴."],
-["🧱 Le briquetier va chercher l'argile 🏺 à la carrière (il lui faut de l'eau 💧), puis la moule en briques et en pots, cuits dans le four chauffé au charbon ⚫. Tu trouves aussi de l'argile en creusant la glaise.", "🧱 The brickmaker fetches clay 🏺 from the quarry (he needs water 💧), then moulds it into bricks and pots, fired in the coal-heated kiln ⚫. You can also find clay by digging the clay pit.", "🧱 O oleiro vai buscar argila 🏺 à pedreira (precisa de água 💧) e depois molda-a em tijolos e vasos, cozidos no forno aquecido a carvão ⚫. Também encontras argila ao escavar o barreiro."],
+["Le briquetier va chercher de l'argile 🟤, puis la cuit avec du charbon ⚫ pour faire des briques 🧱 et des pots 🪴.", "The brickmaker fetches clay 🟤, then fires it with coal ⚫ to make bricks 🧱 and pots 🪴.", "O oleiro vai buscar argila 🟤 e depois coze-a com carvão ⚫ para fazer tijolos 🧱 e vasos 🪴."],
+["🧱 Le briquetier va chercher l'argile 🟤 à la carrière (il lui faut de l'eau 💧), puis la moule en briques et en pots, cuits dans le four chauffé au charbon ⚫. Tu trouves aussi de l'argile en creusant la glaise.", "🧱 The brickmaker fetches clay 🟤 from the quarry (he needs water 💧), then moulds it into bricks and pots, fired in the coal-heated kiln ⚫. You can also find clay by digging the clay pit.", "🧱 O oleiro vai buscar argila 🟤 à pedreira (precisa de água 💧) e depois molda-a em tijolos e vasos, cozidos no forno aquecido a carvão ⚫. Também encontras argila ao escavar o barreiro."],
 ["🧱 Le briquetier prépare", "🧱 The brickmaker is making", "🧱 O oleiro está a preparar"],
-["🧱 Le four est allumé ! Le briquetier va chercher l'argile 🏺 lui-même ; apporte du charbon ⚫ pour cuire.", "🧱 The kiln is lit! The brickmaker fetches the clay 🏺 himself; bring coal ⚫ for firing.", "🧱 O forno está aceso! O oleiro vai buscar a argila 🏺 sozinho; traz carvão ⚫ para cozer."],
+["🧱 Le four est allumé ! Le briquetier va chercher l'argile 🟤 lui-même ; apporte du charbon ⚫ pour cuire.", "🧱 The kiln is lit! The brickmaker fetches the clay 🟤 himself; bring coal ⚫ for firing.", "🧱 O forno está aceso! O oleiro vai buscar a argila 🟤 sozinho; traz carvão ⚫ para cozer."],
 // nouvelles recettes
 ["Jus de pomme", "Apple juice", "Sumo de maçã"], ["Salade du jardin", "Garden salad", "Salada da horta"], ["Crêpes au miel", "Honey pancakes", "Crepes de mel"], ["Omelette aux champignons", "Mushroom omelette", "Omelete de cogumelos"],
 ["Soupe de citrouille", "Pumpkin soup", "Sopa de abóbora"], ["Pâte à tartiner", "Hazelnut spread", "Creme de avelã"], ["Glace à la fraise", "Strawberry ice cream", "Gelado de morango"], ["Écharpe", "Scarf", "Cachecol"],
@@ -986,7 +1022,7 @@ const FERME_LANG = [
 ["Achète l'Île de la Forêt 🌲 (Boutique → Bâtiments)", "Buy Forest Island 🌲 (Shop → Buildings)", "Compra a Ilha da Floresta 🌲 (Loja → Edifícios)"],
 ["Installe une ruche 🐝 (Boutique → Bâtiments)", "Set up a beehive 🐝 (Shop → Buildings)", "Instala uma colmeia 🐝 (Loja → Edifícios)"],
 ["Récolte 6 pots de miel 🍯 à tes ruches", "Collect 6 jars of honey 🍯 from your hives", "Recolhe 6 frascos de mel 🍯 das tuas colmeias"],
-["Creuse la glaise 🏺 pour avoir 6 argiles (touche-la)", "Dig the clay pit 🏺 to get 6 clay (tap it)", "Escava o barreiro 🏺 para teres 6 argilas (toca-lhe)"],
+["Creuse la glaise 🟤 pour avoir 6 argiles (touche-la)", "Dig the clay pit 🟤 to get 6 clay (tap it)", "Escava o barreiro 🟤 para teres 6 argilas (toca-lhe)"],
 ["Cueille 8 champignons 🍄 dans la forêt", "Pick 8 mushrooms 🍄 in the forest", "Apanha 8 cogumelos 🍄 na floresta"],
 ["Ramasse 9 noisettes 🌰 aux noisetiers", "Gather 9 hazelnuts 🌰 from the hazel trees", "Apanha 9 avelãs 🌰 nas aveleiras"],
 ["Cuis 4 briques 🧱 à la briqueterie", "Fire 4 bricks 🧱 at the brickworks", "Coze 4 tijolos 🧱 na olaria"],
@@ -2222,7 +2258,7 @@ const PRODUCTS = {
   // forêt, glaise, ruche et briqueterie
   champignon: { name: 'Champignons',      emoji: '🍄', value: 6,   xp: 1 },
   noisette:   { name: 'Noisettes',        emoji: '🌰', value: 4,   xp: 1 },
-  argile:     { name: 'Argile',           emoji: '🏺', value: 3,   xp: 1 },
+  argile:     { name: 'Argile',           emoji: '🟤', value: 3,   xp: 1 },
   miel:       { name: 'Miel',             emoji: '🍯', value: 12,  xp: 2 },
   brique:     { name: 'Briques',          emoji: '🧱', value: 16,  xp: 2 },
   painEpice:  { name: 'Pain d\'épices',   emoji: '🍪', value: 45,  xp: 4 },
@@ -2463,7 +2499,7 @@ const OBJ = {
   boulangerie: { name: 'Boulangerie',     emoji: '🥖', size: [6.4, 7.6], unique: true, breakable: true, price: 350, mat: { bois: 10 }, level: 3, shop: 'bat', lvlMax: 3, desc: 'Un cuisinier y fait du pain, des croissants, des tartes…' },
   laiterie:    { name: 'Fromagerie',      emoji: '🧀', size: [5, 5],     unique: true, breakable: true, price: 300, mat: { bois: 8, pierre: 10 }, level: 3, shop: 'bat', lvlMax: 3, desc: 'La fromagère transforme le lait en crème, beurre, fromage et yaourt.' },
   filature:    { name: 'Filature',        emoji: '🧵', size: [5, 5],     unique: true, breakable: true, price: 400, mat: { bois: 12, pierre: 8 }, level: 5, shop: 'bat', lvlMax: 3, desc: 'La laine des moutons est filée puis tricotée en pulls.' },
-  briqueterie: { name: 'Briqueterie',     emoji: '🧱', size: [4.6, 4.6], unique: true, breakable: true, price: 350, mat: { bois: 8, pierre: 8 }, level: 5, shop: 'bat', lvlMax: 3, desc: 'Le briquetier va chercher de l\'argile 🏺, puis la cuit avec du charbon ⚫ pour faire des briques 🧱 et des pots 🪴.' },
+  briqueterie: { name: 'Briqueterie',     emoji: '🧱', size: [4.6, 4.6], unique: true, breakable: true, price: 350, mat: { bois: 8, pierre: 8 }, level: 5, shop: 'bat', lvlMax: 3, desc: 'Le briquetier va chercher de l\'argile 🟤, puis la cuit avec du charbon ⚫ pour faire des briques 🧱 et des pots 🪴.' },
   ruche:       { name: 'Ruche',           emoji: '🐝', size: [1.4, 1.4], breakable: true, price: 180, mat: { bois: 6 }, level: 4, shop: 'bat', lvlMax: 3, desc: 'Les abeilles font du miel 🍯 : touche la ruche pour le récolter (2 pots toutes les 4 minutes).' },
   garage:      { name: 'Garage',         emoji: '🔧', size: [10.6, 5.6], unique: true, breakable: false },
   tank:        { name: 'Réservoir d\'eau', emoji: '💧', size: [3.4, 3.4], unique: true, breakable: false, price: 150, lvlMax: 4 },
@@ -2478,7 +2514,7 @@ const OBJ = {
   herbes:      { name: 'Hautes herbes',   emoji: '🌿', size: [1.2, 1.2], natural: true, breakable: true, gather: { item: 'aliment', base: 2, verb: '🌾 Faucher (foin)' } },
   champi:      { name: 'Champignons',     emoji: '🍄', size: [1, 1],     natural: true, breakable: true, gather: { item: 'champignon', base: 2, verb: '🧺 Cueillir' } },
   noisetier:   { name: 'Noisetier',       emoji: '🌰', size: [1.4, 1.4], natural: true, breakable: true, gather: { item: 'noisette', base: 3, verb: '🧺 Cueillir' } },
-  glaise:      { name: 'Glaise',          emoji: '🏺', size: [1.4, 1.4], natural: true, breakable: true, gather: { item: 'argile', base: 2, tool: 'pioche', verb: '⛏️ Creuser' } },
+  glaise:      { name: 'Glaise',          emoji: '🟤', size: [1.4, 1.4], natural: true, breakable: true, gather: { item: 'argile', base: 2, tool: 'pioche', verb: '⛏️ Creuser' } },
   buisson:     { name: 'Buisson fleuri',  emoji: '🌺', size: [1.2, 1.2], breakable: true, price: 10,  level: 1, shop: 'deco', desc: 'Décoration.' },
   banc:        { name: 'Banc',            emoji: '🪑', size: [2, 1],     breakable: true, price: 25,  level: 1, shop: 'deco', desc: 'Décoration.' },
   epouvantail: { name: 'Épouvantail',     emoji: '🧑‍🌾', size: [1, 1],   breakable: true, price: 35,  level: 1, shop: 'deco', desc: 'Décoration.' },
@@ -2621,7 +2657,7 @@ const QUESTS = [
   { id: 'gateau1',     t: 'Pâtissier',         d: 'Fais un gâteau aux fraises 🍰', ev: 'craft', item: 'gateau', n: 1, r: [150, 40] },
   { id: 'deco12',      t: 'Maison de rêve',    d: 'Place 12 meubles dans ta maison', ev: 'place', n: 12, r: [150, 40] },
   // forêt, glaise, ruche et briqueterie
-  { id: 'argile6',     t: 'Potier',            d: 'Creuse la glaise 🏺 pour avoir 6 argiles (touche-la)', ev: 'gather', item: 'argile', n: 6, r: [40, 12], after: 'lvl3' },
+  { id: 'argile6',     t: 'Potier',            d: 'Creuse la glaise 🟤 pour avoir 6 argiles (touche-la)', ev: 'gather', item: 'argile', n: 6, r: [40, 12], after: 'lvl3' },
   { id: 'ruche',       t: 'Apiculteur',        d: 'Installe une ruche 🐝 (Boutique → Bâtiments)', ev: 'build', item: 'ruche', n: 1, r: [80, 20] },
   { id: 'miel6',       t: 'Doux comme le miel', d: 'Récolte 6 pots de miel 🍯 à tes ruches', ev: 'collect', item: 'miel', n: 6, r: [80, 25], after: 'ruche' },
   { id: 'foret',       t: 'Au fond des bois',  d: 'Achète l\'Île de la Forêt 🌲 (Boutique → Bâtiments)', ev: 'isle', item: 'foret', n: 1, r: [200, 40], after: 'lvl5', ch: 5 },
@@ -8925,7 +8961,7 @@ const PROD_TEXT = {
   laiterie: ['🧀 La fromagère prépare', '🧀 Le lait est écrémé pour la crème, la crème est barattée en beurre, le lait caillé devient fromage.'],
   filature: ['🧵 La fileuse prépare', '🧵 La laine est cardée puis filée au rouet, et le fil est tricoté en pulls bien chauds.'],
   serre: ['🪴 Le jardinier fait pousser', '🪴 Sous le verre il fait chaud toute l\'année : le jardinier arrose (eau du réservoir 💧) et fait pousser fruits et légumes, même en hiver ❄️.'],
-  briqueterie: ['🧱 Le briquetier prépare', '🧱 Le briquetier va chercher l\'argile 🏺 à la carrière (il lui faut de l\'eau 💧), puis la moule en briques et en pots, cuits dans le four chauffé au charbon ⚫. Tu trouves aussi de l\'argile en creusant la glaise.'],
+  briqueterie: ['🧱 Le briquetier prépare', '🧱 Le briquetier va chercher l\'argile 🟤 à la carrière (il lui faut de l\'eau 💧), puis la moule en briques et en pots, cuits dans le four chauffé au charbon ⚫. Tu trouves aussi de l\'argile en creusant la glaise.'],
 };
 const jobQty = (type, r) => (r.qty || 1) + (type === 'mine' ? toolLvl('pioche') - 1 : 0);
 function startJob(type, rid) {
@@ -9417,17 +9453,173 @@ function pcGive() {
   changed();
 }
 
-// ----- le bureau FermOS -----
+// ----- le bureau FermOS (plusieurs fenêtres en même temps, comme un vrai ordinateur) -----
+PC.w = {}; PC.focus = null; let pwZ = 10, pwN = 0;
+const PC_APPS = {
+  web:   ['🌐', 'Navigateur', () => browserStart('home')],
+  bourse:['📈', 'Bourse', () => browserStart('bourse')],
+  immo:  ['🏢', 'ImmoFerme', () => browserStart('immo')],
+  tube:  ['📺', 'MeuhTube', () => tubeStart()],
+  ai:    ['🤖', 'Fermo, l\'assistant', () => aiStart()],
+  notes: ['📝', 'Bloc-notes', () => notesStart()],
+  snake: ['🐍', 'Serpent RGB', () => snakeStart()],
+  bench: ['🚀', 'Benchmark RTX', () => benchStart()],
+  cube:  ['🧊', 'Cubeterre', () => cubeStart()],
+};
+function pcFloat(id, title, body, w = 560, h = 420) {
+  $('pcWins').classList.remove('hidden');
+  let W = PC.w[id];
+  if (!W) {
+    const el = document.createElement('div'); el.className = 'pw';
+    const n = pwN++ % 6, aw = innerWidth, ah = innerHeight - 40;
+    w = Math.min(w, aw - 10); h = Math.min(h, ah - 10);
+    el.style.cssText = `left:${Math.max(0, Math.min(aw - w, 40 + n * 36 + (aw - w) * 0.15))}px;top:${Math.max(0, Math.min(ah - h, 50 + n * 30))}px;width:${w}px;height:${h}px`;
+    el.innerHTML = `<div class="pwBar"><b></b><button data-w="min" title="Réduire">—</button><button data-w="max" title="Agrandir">▢</button><button data-w="x" class="x" title="Fermer">✖</button></div><div class="pwBody"></div>`;
+    $('pcWinArea').appendChild(el);
+    W = PC.w[id] = { el, app: null };
+    el.addEventListener('pointerdown', () => pwFocus(id), true);
+    el.addEventListener('keydown', e => e.stopPropagation());
+    el.querySelector('[data-w=min]').onclick = () => { el.classList.add('min'); if (PC.focus === id) PC.focus = null; pwTask(); };
+    el.querySelector('[data-w=max]').onclick = () => el.classList.toggle('max');
+    el.querySelector('[data-w=x]').onclick = () => pwClose(id);
+    // on déplace la fenêtre en tirant sa barre
+    const bar = el.querySelector('.pwBar');
+    bar.onpointerdown = e => {
+      if (e.target.tagName === 'BUTTON' || el.classList.contains('max')) return;
+      const ox = e.clientX - el.offsetLeft, oy = e.clientY - el.offsetTop; bar.setPointerCapture(e.pointerId);
+      bar.onpointermove = m => { el.style.left = clamp(m.clientX - ox, -el.offsetWidth + 80, innerWidth - 80) + 'px'; el.style.top = clamp(m.clientY - oy, 0, innerHeight - 80) + 'px'; };
+      bar.onpointerup = () => { bar.onpointermove = null; };
+    };
+    bar.ondblclick = () => el.classList.toggle('max');
+  }
+  W.el.querySelector('.pwBar b').textContent = title;
+  if (body != null) W.el.querySelector('.pwBody').innerHTML = body;
+  W.el.classList.remove('min');
+  pwFocus(id);
+  return W.el.querySelector('.pwBody');
+}
+function pwFocus(id) {
+  const W = PC.w[id]; if (!W) return;
+  PC.focus = id; W.el.style.zIndex = ++pwZ;
+  Object.entries(PC.w).forEach(([k, x]) => x.el.classList.toggle('focus', k === id));
+  pwTask();
+}
+function pwClose(id) {
+  const W = PC.w[id]; if (!W) return;
+  if (W.app && W.app.stop) safe('pc', W.app.stop);
+  W.el.remove(); delete PC.w[id];
+  if (PC.focus === id) PC.focus = null;
+  pwTask();
+}
+function pwTask() {
+  const T = $('pcTaskbar'); if (!T) return;
+  const main = PC.app && PC.app.scene ? '🧊 Cubeterre' : null;
+  T.innerHTML = `<button class="start" data-t="start">🟢 Démarrer</button><button data-t="desk" class="${!PC.focus && !main ? 'on' : ''}">🖥️ Bureau</button>${main ? `<button data-t="main" class="${!PC.focus ? 'on' : ''}">${main}</button>` : ''}` +
+    Object.entries(PC.w).map(([k, W]) => `<button data-t="${k}" class="${PC.focus === k && !W.el.classList.contains('min') ? 'on' : ''}">${W.el.querySelector('.pwBar b').textContent}</button>`).join('') +
+    `<span class="clock">${new Date().toLocaleTimeString('fr-FR', { hour: '2-digit', minute: '2-digit' })} · 🪙 ${Math.floor(S.coins).toLocaleString('fr-FR')}</span>`;
+  T.querySelectorAll('[data-t]').forEach(b => b.onclick = () => {
+    const k = b.dataset.t;
+    if (k === 'start') return pwStartMenu();
+    if (k === 'desk') { if (PC.app && PC.app.scene) pcDesktop(); Object.values(PC.w).forEach(W => W.el.classList.add('min')); PC.focus = null; return pwTask(); }
+    if (k === 'main') { PC.focus = null; Object.values(PC.w).forEach(W => W.el.classList.remove('focus')); return pwTask(); }
+    const W = PC.w[k];
+    if (W.el.classList.contains('min') || PC.focus !== k) { W.el.classList.remove('min'); pwFocus(k); }
+    else { W.el.classList.add('min'); PC.focus = null; pwTask(); }
+  });
+}
+function pwStartMenu() {
+  const old = $('pcStart'); if (old) return old.remove();
+  const m = document.createElement('div'); m.id = 'pcStart';
+  m.innerHTML = Object.entries(PC_APPS).map(([k, [e, n]]) => `<button data-a="${k}">${e} ${n}</button>`).join('') + '<button data-a="off">⏻ Éteindre le PC</button>';
+  $('pcWins').appendChild(m);
+  m.querySelectorAll('[data-a]').forEach(b => b.onclick = () => { m.remove(); b.dataset.a === 'off' ? pcClose() : PC_APPS[b.dataset.a][2](); });
+}
+
+// 📺 MeuhTube : des petites vidéos de la ferme
+const TUBE = [
+  { e: '🐄', t: 'Vache qui danse sous la pluie (4K)', c: 'La Ferme Officielle', v: '1,2 M', d: 20 },
+  { e: '🚜', t: 'Course de tracteurs : finale !', c: 'TurboFermier', v: '842 k', d: 24 },
+  { e: '🐔', t: 'Les poules font la ola', c: 'Cot Cot TV', v: '3,4 M', d: 16 },
+  { e: '🌅', t: 'Coucher de soleil sur la ferme · 10 h de calme', c: 'Zen Prairie', v: '98 k', d: 60 },
+  { e: '⛏️', t: 'Je mine du diamant dans Cubeterre (record !)', c: 'MineurPro', v: '2,1 M', d: 22 },
+  { e: '🐷', t: 'Cochon vs flaque de boue', c: 'GroinGroin', v: '5,6 M', d: 14 },
+];
+function tubeStart() {
+  const B = pcFloat('tube', '📺 MeuhTube', `<div class="tube"><canvas id="tbC" width="480" height="270"></canvas>
+    <div class="tubeCtl"><button id="tbPlay">⏸️</button><i><b id="tbBar"></b></i><span id="tbT">0:00</span></div>
+    <div class="tubeList">${TUBE.map((v, k) => `<button data-v="${k}"><span>${v.e}</span><div><b>${v.t}</b><small>${v.c} · ${v.v} vues</small></div></button>`).join('')}</div></div>`, 520, 560);
+  const C = B.querySelector('#tbC'), x = C.getContext('2d');
+  let cur = 0, pos = 0, play = true;
+  const pick = k => { cur = k; pos = 0; play = true; B.querySelectorAll('[data-v]').forEach(b => b.classList.toggle('on', +b.dataset.v === k)); B.querySelector('#tbPlay').textContent = '⏸️'; };
+  B.querySelectorAll('[data-v]').forEach(b => b.onclick = () => pick(+b.dataset.v));
+  B.querySelector('#tbPlay').onclick = () => { play = !play; B.querySelector('#tbPlay').textContent = play ? '⏸️' : '▶️'; };
+  C.onclick = () => B.querySelector('#tbPlay').onclick();
+  pick(0);
+  const em = (e, X, Y, sz, r = 0) => { x.save(); x.translate(X, Y); x.rotate(r); x.font = sz + 'px system-ui'; x.textAlign = 'center'; x.textBaseline = 'middle'; x.fillText(e, 0, 0); x.restore(); };
+  PC.w.tube.app = {
+    update(dt) {
+      if (!C.isConnected) return;
+      const V = TUBE[cur];
+      if (play) { pos += dt; if (pos > V.d) pick((cur + 1) % TUBE.length); }
+      const T = pos, night = cur === 3;
+      const g = x.createLinearGradient(0, 0, 0, 270);
+      g.addColorStop(0, night ? `hsl(${20 + Math.sin(T * 0.1) * 10},80%,${55 - T * 0.4}%)` : cur === 4 ? '#1a1612' : '#7cc8ff'); g.addColorStop(1, night ? '#3a2050' : cur === 4 ? '#3a3028' : '#d8f0ff');
+      x.fillStyle = g; x.fillRect(0, 0, 480, 270);
+      if (cur !== 4) { x.fillStyle = cur === 5 ? '#7a5a3a' : '#6cc04a'; x.fillRect(0, 190, 480, 80); }
+      if (cur === 0) { for (let k = 0; k < 40; k++) { x.fillStyle = '#9ad0ff'; x.fillRect((k * 53 + T * 40) % 480, (k * 37 + T * 300) % 200, 2, 10); } em('🐄', 240 + Math.sin(T * 2) * 60, 170 - Math.abs(Math.sin(T * 4)) * 30, 90, Math.sin(T * 4) * 0.3); em('🎵', 330, 80 + Math.sin(T * 3) * 10, 30); }
+      if (cur === 1) { em('🏁', 440, 150, 40); [0, 1, 2].forEach(k => em('🚜', 480 - ((T * (40 + k * 6)) % 560), 175 + k * 25, 50 - k * 6)); }
+      if (cur === 2) for (let k = 0; k < 6; k++) em('🐔', 60 + k * 72, 180 - Math.max(0, Math.sin(T * 5 - k * 0.6)) * 50, 46);
+      if (cur === 3) { x.fillStyle = '#ffcf60'; x.beginPath(); x.arc(240, 120 + T * 1.5, 40, 0, 7); x.fill(); em('🌳', 70, 170, 70); em('🏠', 380, 170, 60); }
+      if (cur === 4) { for (let k = 0; k < 6; k++) for (let j = 0; j < 4; j++) { x.fillStyle = (k + j) % 5 === 0 ? '#5fe0e8' : '#6a6660'; x.fillRect(90 + k * 50, 40 + j * 50, 48, 48); } em('⛏️', 330, 160, 70, -1 + Math.abs(Math.sin(T * 6)) * 1.4); if (Math.sin(T * 6) > 0.95) em('💎', 260, 120, 40); }
+      if (cur === 5) { em('🟫', 240, 200, 120); em('🐷', 120 + (T * 30) % 160, 175 - Math.abs(Math.sin(T * 5)) * 25, 70); if ((T * 5 | 0) % 7 === 0) em('💦', 240, 150, 40); }
+      x.fillStyle = '#0008'; x.fillRect(0, 0, 480, 26); x.fillStyle = '#fff'; x.font = '700 13px system-ui'; x.textAlign = 'left'; x.fillText(V.t, 8, 17);
+      if (!play) em('▶️', 240, 135, 70);
+      B.querySelector('#tbBar').style.width = (pos / V.d * 100) + '%';
+      B.querySelector('#tbT').textContent = `${Math.floor(pos / 60)}:${String(Math.floor(pos % 60)).padStart(2, '0')} / 0:${String(V.d).padStart(2, '0')}`;
+    }
+  };
+}
+// 🤖 Fermo : un petit assistant qui répond avec le guide du jeu
+function aiStart() {
+  const B = pcFloat('ai', '🤖 Fermo, l\'assistant', `<div class="ai"><div class="aiLog" id="aiLog"><p class="bot">Bonjour ! Je suis Fermo 🤖, l'assistant de FermOS. Pose-moi une question sur la ferme, Cubeterre, la Bourse, les touches… (ex. « comment gagner de l'argent ? »)</p></div>
+    <div class="aiIn"><input id="aiQ" placeholder="Écris ta question…" enterkeyhint="send"><button id="aiGo">➤</button></div></div>`, 420, 480);
+  const L = B.querySelector('#aiLog'), Q = B.querySelector('#aiQ');
+  const esc = v => String(v).replace(/[&<>"']/g, c => '&#' + c.charCodeAt(0) + ';');
+  const say = (t, me) => { const p = document.createElement('p'); p.className = me ? 'me' : 'bot'; p.innerHTML = t; L.appendChild(p); L.scrollTop = 1e9; };
+  const answer = q => {
+    const n = norm(q);
+    if (/^(salut|bonjour|coucou|hello|yo)/.test(n)) return 'Salut ! 😊 Comment je peux t\'aider ?';
+    if (/touche|clavier|azerty|qwerty|bouger|marcher/.test(n)) return `⌨️ Pour marcher : <b>${kbMove()}</b> (change ton clavier dans ⚙️ Menu). <b>Alt</b> : libérer ou reprendre la souris. <b>Échap</b> : quitter. Dans Cubeterre : <b>E</b> inventaire, <b>1-9</b> la barre, clic droit pour poser.`;
+    if (/merci/.test(n)) return 'Avec plaisir ! 🌻';
+    if (/heure|date/.test(n)) return '🕒 Il est ' + new Date().toLocaleTimeString('fr-FR', { hour: '2-digit', minute: '2-digit' }) + '.';
+    if (/argent|piece|riche|gagner/.test(n) && !/cube/.test(n)) return `🪙 Tu as <b>${Math.floor(S.coins).toLocaleString('fr-FR')}</b> pièces. Pour en gagner : remplis les commandes 📋, vends au marché ou à la Bourse 📈 quand le prix est haut (🔥), et achète des commerces sur ImmoFerme 🏢 qui rapportent tout seuls.`;
+    const terms = n.split(/\s+/).filter(w => w.length > 2);
+    const res = wikiDocs().map(d => { const tt = norm(d.t), bb = norm(d.b); return { d, s: terms.reduce((s, w) => s + (tt.includes(w) ? 5 : 0) + (bb.includes(w) ? 1 : 0), 0) }; }).filter(r => r.s > 0).sort((a, b) => b.s - a.s);
+    if (!res.length) return 'Hmm, je ne sais pas encore répondre à ça 🤔. Essaie avec un mot comme « cochon », « forge », « bourse », « golem » ou « quêtes ».';
+    return `<b>${res[0].d.t}</b><br>${res[0].d.b}${res[1] ? `<br><small>Voir aussi : ${res.slice(1, 3).map(r => r.d.t).join(', ')}</small>` : ''}`;
+  };
+  const go = () => { const q = Q.value.trim(); if (!q) return; Q.value = ''; say(esc(q), true); setTimeout(() => say(answer(q)), 350); };
+  B.querySelector('#aiGo').onclick = go; Q.onkeydown = e => { e.stopPropagation(); if (e.key === 'Enter') go(); };
+  setTimeout(() => Q.focus(), 50);
+}
+// 📝 Bloc-notes (gardé dans la sauvegarde)
+function notesStart() {
+  const B = pcFloat('notes', '📝 Bloc-notes', '<textarea class="notes" placeholder="Écris ce que tu veux : ta liste de courses de la ferme, tes records…"></textarea>', 380, 340);
+  const T = B.querySelector('textarea'); T.value = pcState().notes || '';
+  T.oninput = () => { pcState().notes = T.value.slice(0, 5000); changed(); };
+  T.onkeydown = e => e.stopPropagation();
+}
 function pcOpen(idx) {
   if (VISIT) return toast('Chez un ami, on regarde seulement 👀');
   closeModal();
   PC.on = true; PC.idx = idx; keys.clear(); joy.x = joy.y = 0;
   document.body.classList.add('pcMode');
-  $('pcOS').classList.remove('hidden');
-  pcDesktop();
+  $('pcOS').classList.remove('hidden'); $('pcWins').classList.remove('hidden');
+  pcDesktop(); pwTask();
 }
 function pcClose() {
   pcStopApp();
+  Object.keys(PC.w).forEach(pwClose); $('pcStart')?.remove(); $('pcWins').classList.add('hidden');
   PC.on = false;
   document.body.classList.remove('pcMode');
   $('pcOS').classList.add('hidden');
@@ -9439,20 +9631,22 @@ function pcDesktop() {
   $('pcOS').className = 'desk';
   $('pcOS').innerHTML = `<div class="pcTop"><b>🖥️ FermOS 11 Ultra</b><span>RTX 9090 Ti SUPER · 4096 Go de RAM · 🌡️ 12 °C</span><button id="pcOff">⏻ Éteindre</button></div>
     <div class="pcIcons">
-      <button data-pc="web"><i>🌐</i>Navigateur<small>Bourse, ImmoFerme, guide, recherche</small></button>
       <button data-pc="cube"><i>🧊</i>Cubeterre<small>Survie ou créatif</small></button>
+      <button data-pc="web"><i>🌐</i>Navigateur<small>Recherche, guide, infos</small></button>
+      <button data-pc="bourse"><i>📈</i>Bourse<small>Acheter, vendre</small></button>
+      <button data-pc="immo"><i>🏢</i>ImmoFerme<small>Tes commerces</small></button>
+      <button data-pc="tube"><i>📺</i>MeuhTube<small>Vidéos de la ferme</small></button>
+      <button data-pc="ai"><i>🤖</i>Fermo<small>L'assistant qui t'aide</small></button>
+      <button data-pc="notes"><i>📝</i>Bloc-notes<small>Tes notes</small></button>
       <button data-pc="snake"><i>🐍</i>Serpent RGB<small>Record : ${best}</small></button>
       <button data-pc="bench"><i>🚀</i>Benchmark RTX<small>Teste la puissance</small></button>
       <button data-pc="furn"><i>🔧</i>Déplacer le PC<small>Tourner, ranger…</small></button>
     </div>
-    <div class="pcTask">🟢 Ventilos : 9000 tr/min · 💡 RGB : MAXIMUM · 📶 Wi-Fi de la grange</div>`;
+    <div class="pcTask">💡 Ouvre plusieurs applis en même temps : elles s'affichent en fenêtres (tire la barre pour les déplacer, coin en bas à droite pour les agrandir). Tu peux même jouer à Cubeterre avec la Bourse ouverte à côté !</div>`;
   $('pcOff').onclick = pcClose;
   $('pcOS').querySelectorAll('[data-pc]').forEach(b => b.onclick = () => {
     const a = b.dataset.pc;
-    if (a === 'cube') cubeStart();
-    else if (a === 'web') browserStart('home');
-    else if (a === 'snake') snakeStart();
-    else if (a === 'bench') benchStart();
+    if (PC_APPS[a]) PC_APPS[a][2]();
     else if (a === 'furn') { const i = PC.idx; pcClose(); furnMenu(i); }
   });
 }
@@ -9467,6 +9661,8 @@ function pcWin(title, body) {
 }
 function pcFrame(dt) {
   keys.clear(); joy.x = joy.y = 0;
+  for (const W of Object.values(PC.w)) if (W.app && W.app.update && !W.el.classList.contains('min')) safe('pc', () => W.app.update(dt));
+  if ((t * 2 | 0) !== pcFrame.tk) { pcFrame.tk = t * 2 | 0; if ((pcFrame.tk & 15) === 0) pwTask(); }
   const A = PC.app;
   if (A && A.update) A.update(dt);
   if (A && A.scene) { renderer.render(A.scene, A.cam); return true; }
@@ -9477,7 +9673,9 @@ const pcKeys = new Set();
 addEventListener('keydown', e => {
   if (!PC.on) return;
   const k = e.key.toLowerCase();
-  if (k === 'escape') { if (document.pointerLockElement) return; PC.app ? pcDesktop() : pcClose(); }
+  const FW = PC.focus && PC.w[PC.focus];
+  if (k === 'escape') { if (document.pointerLockElement) return; if (FW) pwClose(PC.focus); else PC.app ? pcDesktop() : pcClose(); }
+  else if (FW && FW.app && FW.app.key) safe('pc', () => FW.app.key(k));
   else { pcKeys.add(k); const dd = kbDir(e); if (dd) pcKeys.add(dd); if (PC.app && PC.app.key) safe('pc', () => PC.app.key(k)); }
   e.stopImmediatePropagation(); if (k === ' ' || k === 'alt' || k.startsWith('arrow')) e.preventDefault();
 }, true);
@@ -9486,10 +9684,10 @@ addEventListener('blur', () => pcKeys.clear());
 
 // ----- Benchmark RTX (totalement sérieux) -----
 function benchStart() {
-  pcWin('🚀 Benchmark RTX', `<div class="bench"><div id="bFps">0</div><div>FPS</div><div class="bBar"><i id="bBar"></i></div><p id="bTxt">Préchauffage des 47 ventilateurs…</p></div>`);
+  pcFloat('bench', '🚀 Benchmark RTX', `<div class="bench" style="margin:auto"><div id="bFps">0</div><div>FPS</div><div class="bBar"><i id="bBar"></i></div><p id="bTxt">Préchauffage des 47 ventilateurs…</p></div>`);
   let p = 0;
   const lines = ['Préchauffage des 47 ventilateurs…', 'Activation du ray tracing sur les poules…', 'Calcul de chaque brin d\'herbe en 8K…', 'Overclocking du tracteur…', 'La carte graphique demande une augmentation…'];
-  PC.app = {
+  PC.w.bench.app = {
     update(dt) {
       p = Math.min(1, p + dt / 6);
       const el = $('bFps'); if (!el) return;
@@ -9503,13 +9701,13 @@ function benchStart() {
 
 // ----- Serpent RGB -----
 function snakeStart() {
-  pcWin('🐍 Serpent RGB', `<div class="snake"><div id="snSc">Score : 0</div><canvas id="snC" width="400" height="400"></canvas>
+  const SB = pcFloat('snake', '🐍 Serpent RGB', `<div class="snake" style="margin:auto;padding:8px"><div id="snSc">Score : 0</div><canvas id="snC" width="400" height="400"></canvas>
     <div class="snPad"><button data-d="0,-1">⬆️</button><div><button data-d="-1,0">⬅️</button><button data-d="1,0">➡️</button></div><button data-d="0,1">⬇️</button></div></div>`);
   const N = 20, C = $('snC'), x = C.getContext('2d');
   let sn = [[10, 10], [9, 10], [8, 10]], dir = [1, 0], nd = [1, 0], food = [15, 10], acc = 0, score = 0, dead = false;
   const turn = d => { if (d[0] !== -dir[0] || d[1] !== -dir[1]) nd = d; };
   const place = () => { do food = [Math.floor(Math.random() * N), Math.floor(Math.random() * N)]; while (sn.some(s => s[0] === food[0] && s[1] === food[1])); };
-  $('pcOS').querySelectorAll('[data-d]').forEach(b => b.onpointerdown = e => { e.preventDefault(); if (dead) return snakeStart(); turn(b.dataset.d.split(',').map(Number)); });
+  SB.querySelectorAll('[data-d]').forEach(b => b.onpointerdown = e => { e.preventDefault(); if (dead) return snakeStart(); turn(b.dataset.d.split(',').map(Number)); });
   let sx = 0, sy = 0;
   C.onpointerdown = e => { sx = e.clientX; sy = e.clientY; if (dead) snakeStart(); };
   C.onpointerup = e => { const dx = e.clientX - sx, dy = e.clientY - sy; if (Math.hypot(dx, dy) > 20) turn(Math.abs(dx) > Math.abs(dy) ? [Math.sign(dx), 0] : [0, Math.sign(dy)]); };
@@ -9519,7 +9717,7 @@ function snakeStart() {
     sn.forEach((s, k) => { x.fillStyle = `hsl(${(t * 120 + k * 18) % 360},100%,55%)`; x.fillRect(s[0] * 20 + 1, s[1] * 20 + 1, 18, 18); });
     if (dead) { x.fillStyle = '#000a'; x.fillRect(0, 150, 400, 100); x.fillStyle = '#fff'; x.font = '900 26px system-ui'; x.fillText('Perdu ! Touche pour rejouer', 200, 200); }
   };
-  PC.app = {
+  PC.w.snake.app = {
     key(k) {
       const m = { arrowup: [0, -1], z: [0, -1], w: [0, -1], arrowdown: [0, 1], s: [0, 1], arrowleft: [-1, 0], q: [-1, 0], a: [-1, 0], arrowright: [1, 0], d: [1, 0] }[k];
       if (m) turn(m); else if (dead && (k === ' ' || k === 'enter')) snakeStart();
@@ -9630,13 +9828,14 @@ function wikiDocs() {
 const norm = x => x.toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, '');
 let brHist = [];
 function browserStart(page, arg) {
+  if (PC.w.web) pcFloat('web', '🌐 Navigateur');
   if (!$('brPage')) {
-    pcWin('🌐 Navigateur', `<div class="br"><div class="brNav"><button data-bp="home">🏠</button><input id="brUrl" placeholder="Rechercher sur Fermoogle…" enterkeyhint="search"><button id="brGo">🔍</button></div>
-      <div class="brTabs"><button data-bp="bourse">📈 Bourse</button><button data-bp="immo">🏢 ImmoFerme</button><button data-bp="wiki">📖 Guide</button><button data-bp="news">📰 Ferme Info</button></div><div id="brPage"></div></div>`);
-    $('pcOS').querySelectorAll('[data-bp]').forEach(b => b.onclick = () => browserStart(b.dataset.bp));
+    pcFloat('web', '🌐 Navigateur', `<div class="br"><div class="brNav"><button data-bp="home">🏠</button><input id="brUrl" placeholder="Rechercher sur Fermoogle…" enterkeyhint="search"><button id="brGo">🔍</button></div>
+      <div class="brTabs"><button data-bp="bourse">📈 Bourse</button><button data-bp="immo">🏢 ImmoFerme</button><button data-bp="wiki">📖 Guide</button><button data-bp="news">📰 Ferme Info</button></div><div id="brPage"></div></div>`, 760, 560);
+    PC.w.web.el.querySelectorAll('[data-bp]').forEach(b => b.onclick = () => browserStart(b.dataset.bp));
     const go = () => { const q = $('brUrl').value.trim(); if (q) browserStart('search', q); };
     $('brGo').onclick = go; $('brUrl').onkeydown = e => { e.stopPropagation(); if (e.key === 'Enter') go(); };
-    PC.app = { update() { const el = $('brLive'); if (el && (t * 2 | 0) !== el._t) { el._t = t * 2 | 0; el.textContent = bizPending().toLocaleString('fr-FR'); } } };
+    PC.w.web.app = { update() { const el = $('brLive'); if (el && (t * 2 | 0) !== el._t) { el._t = t * 2 | 0; el.textContent = bizPending().toLocaleString('fr-FR'); } } };
   }
   page = page || 'home';
   const P = $('brPage'), coins = `<div class="brCoins">🪙 ${Math.floor(S.coins).toLocaleString('fr-FR')}</div>`;
@@ -9926,6 +10125,8 @@ function cubePlay(mode) {
     <div id="cbHolo" class="hidden"><div class="holoPane"><div class="holoTop"><canvas id="cbMap" width="128" height="128"></canvas><div class="holoInfo" id="cbMapInfo"></div></div><div id="cbInv"></div></div><div class="holoHand">🫴</div></div>`;
   if (MOBILE) $('pcOS').classList.add('touch');
   $('pcBack').onclick = cubeStart;
+  $('pcOS').addEventListener('pointerdown', () => { if (PC.focus) { PC.focus = null; Object.values(PC.w).forEach(W => W.el.classList.remove('focus')); pwTask(); } }, true);
+  setTimeout(pwTask, 50);
   $('cbBourse').onclick = () => { if (document.pointerLockElement) document.exitPointerLock(); changed(); browserStart('bourse'); };
   const W = cubeGen(), N = CUBE_N, H = CUBE_H, I = W.I, CH = CUBE_CH, NC = N / CH;
   // ciel en dégradé, soleil, nuages
@@ -10973,7 +11174,7 @@ function commitMove() {
       forge: '🔥 Le forgeron allume son four ! Touche la forge pour faire des lingots et améliorer tes outils.',
       laiterie: '🧀 La fromagère est prête ! Apporte du lait 🥛 pour faire crème, beurre et fromage.',
       filature: '🧵 La fileuse est prête ! Apporte de la laine 🧶.',
-      briqueterie: '🧱 Le four est allumé ! Le briquetier va chercher l\'argile 🏺 lui-même ; apporte du charbon ⚫ pour cuire.',
+      briqueterie: '🧱 Le four est allumé ! Le briquetier va chercher l\'argile 🟤 lui-même ; apporte du charbon ⚫ pour cuire.',
       serre: '🪴 Le jardinier s\'installe dans la serre ! Touche-la pour faire pousser fruits et légumes toute l\'année.',
       ruche: '🐝 Les abeilles s\'installent ! Le miel 🍯 sera prêt dans quelques minutes.',
       hamster: '🐹 Le hamster s\'installe et commence à courir dans sa roue !',
@@ -12542,7 +12743,8 @@ function mgUpdate(dt) {
     if (p.life <= 0) { MG.scene.remove(p.m); p.m.geometry.dispose(); p.m.material.dispose(); MG.parts.splice(i, 1); }
   }
   mgArmsUpdate(dt);
-  if (MG.hand) {
+  if (MG.hand && g.hand) g.hand(dt);
+  else if (MG.hand) {
     MG.swing = Math.max(0, MG.swing - dt * 4);
     const s = Math.sin(MG.swing * Math.PI);
     MG.hand.rotation.set(-s * 1.1, 0, s * 0.3);
@@ -13405,7 +13607,165 @@ function gameWork(type, rid) {
 }
 // le bouton 🎮 de chaque recette, dans tous les ateliers
 const PLAY_SPECIAL = { pain: () => gamePain(), gateau: () => gameGateau(), glace: () => gameGlace() };
-function startPlay(type, rid) { mgStart(PLAY_SPECIAL[rid] ? PLAY_SPECIAL[rid]() : gameWork(type, rid)); }
+function startPlay(type, rid) { mgStart(type === 'mine' ? gameMine(rid) : PLAY_SPECIAL[rid] ? PLAY_SPECIAL[rid]() : gameWork(type, rid)); }
+
+// ⛏️ la mine pour de vrai : on lève la pioche, on frappe la roche, elle se fissure, éclate, et le minerai tombe
+const ORE_COL = { charbon: 0x1a1a1a, fer: 0xc8865a, pepite: 0xf2c232, diamant: 0x6ae8f0, platine: 0xdfe6ee, pierre: 0x8a8a84 };
+function gameMine(rid) {
+  const r = recipeOf('mine', rid), it = item(rid), mid = metFor('mine');
+  const need = rid === 'pierre' ? 4 : rid === 'charbon' || rid === 'fer' ? 4 : 2;
+  const oc = ORE_COL[rid] || 0x8a8a84, shiny = ['pepite', 'diamant', 'platine'].includes(rid);
+  const F = { got: 0, blocks: [], cool: 0, strike: 0, target: null, miss: 0, swings: 0, end: false };
+  const ST = 0.42; // durée d'un coup de pioche
+  const lvl = (S.tools && S.tools.pioche) || 1;
+  const hitBlock = (b, p) => {
+    const u = b.userData; u.hp--; F.swings++;
+    // éclats de roche, étincelles sur le minerai
+    mgBurst(p, { n: 7, color: 0x8a867e, size: 0.022, up: 1.4, spread: 0.9, life: 0.6, grav: 7, glow: false });
+    if (u.ore) mgBurst(p, { n: 5, color: shiny ? oc : 0xffc060, size: 0.012, up: 1.8, spread: 1.2, life: 0.35, grav: 4 });
+    mgBurst(p, { n: 4, color: 0xcfc6b8, size: 0.06, up: 0.4, spread: 0.3, life: 0.9, grav: -0.3, glow: false }); // poussière
+    // le bloc tremble, s'assombrit et se fissure
+    const p0 = u.p0; mgTween(b, { pos: V3(p0.x + rand(-0.02, 0.02), p0.y + rand(-0.015, 0.015), p0.z - 0.03) }, 0.05, () => mgTween(b, { pos: p0.clone() }, 0.1));
+    const k = 1 - u.hp / u.max;
+    for (let c = 0; c < 2; c++) { const cr = mB(rand(0.12, 0.3), 0.012, 0.005, 0x15120f, rand(-0.12, 0.12), rand(-0.12, 0.12), 0.214, {}, b); cr.rotation.z = rand(-1.4, 1.4); cr.userData.crack = 1; }
+    b.children[0] && b.children[0].material && b.children[0].material.color && b.children[0].material.color.multiplyScalar(0.92);
+    if (u.hp > 0) { mgSay(`${u.ore ? it.emoji + ' Minerai ! ' : '🪨 Roche : '}encore ${u.hp} coup${u.hp > 1 ? 's' : ''}… (${it.emoji} ${F.got}/${need})`); void k; return; }
+    // la roche éclate
+    u.off = true; MG.objs = MG.objs.filter(o => o !== b && o.parent !== b);
+    mgBurst(p0.clone().add(V3(0, 0, 0.2)), { n: 18, color: 0x7a766e, size: 0.04, up: 2, spread: 1.4, life: 0.8, grav: 8, glow: false });
+    mgBurst(p0.clone().add(V3(0, 0, 0.2)), { n: 10, color: 0xb8b0a4, size: 0.09, up: 0.5, spread: 0.6, life: 1.4, grav: -0.2, glow: false });
+    b.visible = false;
+    if (u.ore || rid === 'pierre') {
+      // le morceau de minerai tombe par terre : on le ramasse
+      const ch = new THREE.Group(); ch.position.copy(p0).add(V3(0, 0, 0.25)); MG.scene.add(ch);
+      const rk = mgMesh(new THREE.DodecahedronGeometry(0.09, 0), rid === 'pierre' ? 0x8a8a84 : 0x6a665e, 0, 0, 0, { flatShading: true }, ch);
+      if (rid !== 'pierre') for (let q = 0; q < 6; q++) { const d = mgMesh(new THREE.OctahedronGeometry(0.032, 0), oc, rand(-0.06, 0.06), rand(-0.06, 0.06), rand(-0.06, 0.06), shiny ? { emissive: oc, emissiveIntensity: 0.6, metalness: 0.7, roughness: 0.25 } : rid === 'charbon' ? { roughness: 0.35, metalness: 0.3 } : { metalness: 0.4 }, ch); d.rotation.set(rand(0, 3), rand(0, 3), 0); }
+      rk.rotation.set(rand(0, 3), rand(0, 3), 0);
+      const lb = mgLabel(it.emoji, 0.14, '#000', '#fff8e0'); lb.position.y = 0.2; ch.add(lb);
+      mgTween(ch, { pos: V3(ch.position.x + rand(-0.1, 0.1), 0.09, -0.9 + rand(-0.15, 0.15)), rot: [rand(-2, 2), rand(-2, 2), 0] }, 0.45, () => mgBurst(ch.position, { n: 6, color: 0x9a8a74, size: 0.03, up: 0.6, spread: 0.6, glow: false }));
+      mgAct(ch, 'morceau'); mgHit(ch, 0.16, 'morceau'); mgSetHi(ch);
+      mgSay(`${it.emoji} Un morceau est tombé ! Ramasse-le et mets-le dans le wagonnet.`);
+    } else mgSay(`🪨 Juste de la pierre… cherche les veines de ${it.emoji} ${it.name.toLowerCase()} !`);
+    // on découvre une nouvelle couche derrière
+    setTimeout(() => { if (!MG.on || F.end) return; if (F.blocks.filter(x => !x.userData.off && x.userData.ore).length < 2) spawnFace(); }, 500);
+  };
+  const mkBlock = (x, y, z, ore) => {
+    const b = new THREE.Group(); b.position.set(x, y, z); MG.scene.add(b);
+    const shade = 0x77726b + (Math.floor(rand(-6, 6)) * 0x010101);
+    mT('stone', shade, [0.42, 0.42, 0.42], [0, 0, 0], b);
+    if (ore && rid !== 'pierre') for (let q = 0; q < 7; q++) {
+      const g = mB(rand(0.04, 0.08), rand(0.035, 0.07), 0.02, oc, rand(-0.15, 0.15), rand(-0.15, 0.15), 0.212, shiny ? { emissive: oc, emissiveIntensity: 0.5, metalness: 0.6, roughness: 0.3 } : rid === 'charbon' ? { roughness: 0.4 } : { metalness: 0.3 }, b);
+      g.rotation.z = rand(0, 3); g.userData.glow = shiny;
+    }
+    b.userData = { p0: b.position.clone(), ore, hp: (ore ? 3 : 2) + (shiny ? 2 : 0) - (lvl >= 3 ? 1 : 0), bloc: 1 };
+    b.userData.hp = Math.max(1, b.userData.hp); b.userData.max = b.userData.hp;
+    mgAct(b, 'bloc'); F.blocks.push(b);
+    return b;
+  };
+  let layer = 0;
+  const spawnFace = () => {
+    layer++;
+    const z = -1.75 - layer * 0.02;
+    F.blocks.filter(b => b.userData.off).forEach(b => MG.scene.remove(b));
+    F.blocks = F.blocks.filter(b => !b.userData.off);
+    for (let cx = 0; cx < 5; cx++) for (let cy = 0; cy < 4; cy++) {
+      const x = -0.86 + cx * 0.43, y = 0.22 + cy * 0.43;
+      if (F.blocks.some(b => Math.abs(b.position.x - x) < 0.1 && Math.abs(b.position.y - y) < 0.1)) continue;
+      mkBlock(x, y, z, Math.random() < (rid === 'pierre' ? 0 : shiny ? 0.28 : 0.42));
+    }
+    if (rid !== 'pierre' && !F.blocks.some(b => b.userData.ore && !b.userData.off)) { const b = F.blocks[Math.floor(Math.random() * F.blocks.length)]; MG.scene.remove(b); F.blocks.splice(F.blocks.indexOf(b), 1); mkBlock(b.position.x, b.position.y, b.position.z, true); }
+  };
+  const swing = target => {
+    if (F.cool > 0 || F.end) return;
+    F.cool = ST; F.strike = 0; F.target = target; MG.reach = 1;
+  };
+  return {
+    title: `⛏️ Mine · ${it.emoji} ${it.name}`, bg: 0x0e0c0a,
+    build(sc) {
+      sc.fog.near = 2.5; sc.fog.far = 9;
+      // la galerie : sol de terre, murs de roche, poutres en bois, rails
+      mT('dirt', 0x5a4a38, [5, 0.1, 6], [0, -0.05, -0.5]);
+      mT('stone', 0x5e5a54, [0.4, 3, 6], [-1.35, 1.2, -0.5]); mT('stone', 0x5e5a54, [0.4, 3, 6], [1.35, 1.2, -0.5]);
+      mT('stone', 0x4e4a44, [3, 0.4, 6], [0, 2.1, -0.5]);
+      mT('stone', 0x2a2724, [3, 3, 0.2], [0, 1.2, -2.05]);
+      for (const z of [-1.4, 0.2]) { mT('plank', 0x7a5230, [0.14, 1.95, 0.14], [-1.1, 0.97, z]); mT('plank', 0x7a5230, [0.14, 1.95, 0.14], [1.1, 0.97, z]); mT('plank', 0x8a6238, [2.4, 0.14, 0.16], [0, 1.95, z]); }
+      for (const x of [0.75, 1.0]) mB(0.03, 0.03, 5, 0x6a6a70, x, 0.02, 0, { metalness: 0.7, roughness: 0.4 });
+      for (let k = 0; k < 10; k++) mB(0.4, 0.025, 0.07, 0x5a3a20, 0.875, 0.01, -2 + k * 0.5);
+      // le wagonnet
+      F.cart = new THREE.Group(); F.cart.position.set(0.875, 0, -0.55); sc.add(F.cart);
+      mB(0.42, 0.24, 0.5, 0x6a5040, 0, 0.24, 0, { metalness: 0.3 }, F.cart); mB(0.36, 0.02, 0.44, 0x2a221c, 0, 0.35, 0, {}, F.cart);
+      for (const [x, z] of [[-0.2, -0.17], [0.2, -0.17], [-0.2, 0.17], [0.2, 0.17]]) { const w = mC(0.06, 0.06, 0.03, 0x333333, x, 0.07, z, { metalness: 0.6 }, F.cart); w.rotation.z = Math.PI / 2; }
+      F.load = new THREE.Group(); F.load.position.y = 0.34; F.cart.add(F.load);
+      mgAct(F.cart, 'wagon');
+      // la lampe qui vacille
+      F.lamp = new THREE.PointLight(0xffb060, 2.4, 5.5); F.lamp.position.set(-0.6, 1.7, -0.5); sc.add(F.lamp);
+      mS(0.06, 0xffd080, -0.6, 1.7, -0.5, { emissive: 0xffa040, emissiveIntensity: 1.5 }).userData.glow = true;
+      // la pioche dans la main
+      mgHand(g => {
+        const p = new THREE.Group(); p.position.set(0, -0.06, 0); g.add(p); F.pick = p;
+        mB(0.035, 0.5, 0.035, 0x8a5a30, 0, 0.2, 0, {}, p);
+        const head = new THREE.Group(); head.position.set(0, 0.44, 0); p.add(head);
+        const m1 = mB(0.2, 0.045, 0.045, lvl >= 4 ? 0xf0c040 : lvl >= 2 ? 0xb8bec6 : 0x8a8680, 0.09, -0.01, 0, { metalness: 0.7, roughness: 0.35 }, head); m1.rotation.z = -0.18;
+        const m2 = mB(0.2, 0.045, 0.045, lvl >= 4 ? 0xf0c040 : lvl >= 2 ? 0xb8bec6 : 0x8a8680, -0.09, -0.01, 0, { metalness: 0.7, roughness: 0.35 }, head); m2.rotation.z = 0.18;
+      });
+      MG.hand.scale.setScalar(0.72); MG.hand.position.set(0.26, -0.3, -0.5); MG.hand.userData.base = MG.hand.position.clone();
+      spawnFace();
+      mgGo(V3(0, 1.15, 0.15), V3(0, 0.75, -1.75), true);
+      mgButtons([{ a: 'go', t: '⛏️ Piocher', c: 'blue', hold: 1 }]);
+      mgSteps([`Trouve les veines de ${it.emoji}`, 'Frappe la roche à la pioche', 'Ramasse les morceaux', `Remplis le wagonnet (${need})`], 0);
+      mgSay(`Vise un bloc avec ${it.emoji} ${it.name.toLowerCase()} et frappe-le à la pioche (clic, ou garde appuyé pour piocher en continu).`);
+    },
+    tap(a, h) {
+      if (a === 'bloc') { let b = h.o; while (b && !b.userData.bloc) b = b.parent; if (b) swing({ b, p: h.p }); }
+      else if (a === 'morceau') {
+        let c = h.o; while (c && c.userData.mg !== 'morceau') c = c.parent; if (!c || c.userData.off) return;
+        c.userData.off = true; MG.reach = 1; F.got++;
+        mgTween(c, { pos: V3(0.875, 0.55, -0.55), scale: V3(0.7, 0.7, 0.7) }, 0.4, () => {
+          c.visible = false; const n = F.load.children.length, q = mgMesh(new THREE.DodecahedronGeometry(0.07, 0), rid === 'pierre' ? 0x8a8a84 : oc, (n % 3 - 1) * 0.1, Math.floor(n / 3) * 0.05, (Math.floor(n / 3) % 2 - 0.5) * 0.12, shiny ? { emissive: oc, emissiveIntensity: 0.4, metalness: 0.6 } : { flatShading: true }, F.load);
+          q.rotation.set(rand(0, 3), rand(0, 3), 0);
+          mgTween(F.cart, { pos: V3(0.875, -0.03, -0.55) }, 0.08, () => mgTween(F.cart, { pos: V3(0.875, 0, -0.55) }, 0.12));
+        });
+        mgSteps([`Trouve les veines de ${it.emoji}`, 'Frappe la roche à la pioche', 'Ramasse les morceaux', `Remplis le wagonnet (${F.got}/${need})`], F.got >= need ? 4 : 3);
+        mgSay(`🛒 Dans le wagonnet : ${F.got}/${need} ${it.emoji}`); mgSetHi();
+        if (F.got >= need) this.finish();
+      } else if (a === 'wagon') mgSay(`🛒 Wagonnet : ${F.got}/${need} ${it.emoji}. Pioche la roche pour le remplir !`);
+    },
+    centerSwing() { const h = mgPick(innerWidth / 2, innerHeight / 2); if (h && h.act === 'morceau') return this.tap('morceau', h); if (h && h.act === 'bloc') return this.tap('bloc', h); swing(null); },
+    btn() { this.centerSwing(); },
+    key() { this.centerSwing(); },
+    update(dt) {
+      F.lamp.intensity = 2.3 + Math.sin(MG.t * 13) * 0.12 + Math.sin(MG.t * 5.3) * 0.15;
+      if (F.cool > 0) {
+        const before = 1 - F.cool / ST; F.cool = Math.max(0, F.cool - dt); const a = 1 - F.cool / ST;
+        if (before < 0.55 && a >= 0.55) { // l'impact !
+          if (F.target && !F.target.b.userData.off) hitBlock(F.target.b, F.target.p);
+          else mgBurst(MG.cam.position.clone().add(V3(0, -0.3, -1.4)), { n: 3, color: 0x8a867e, size: 0.02, glow: false });
+          MG.shake = 0.06;
+        }
+      } else if (mgHeld('go', 'key', 'bloc') && !F.end) this.centerSwing();
+      if (MG.shake) { MG.shake = Math.max(0, MG.shake - dt * 0.5); MG.cam.position.y += (Math.random() - 0.5) * MG.shake * 0.4; }
+    },
+    // le geste : on lève la pioche au-dessus de l'épaule, on l'abat, elle rebondit un peu
+    hand(dt) {
+      const a = F.cool > 0 ? 1 - F.cool / ST : 1;
+      let rx, rz, y = 0;
+      if (a < 0.4) { const e = a / 0.4; rx = 1.25 * Math.sin(e * Math.PI / 2); rz = 0.25 * e; y = 0.08 * e; }
+      else if (a < 0.55) { const e = (a - 0.4) / 0.15; rx = 1.25 - e * 2.45; rz = 0.25 - e * 0.35; y = 0.08 - e * 0.14; }
+      else { const e = (a - 0.55) / 0.45; rx = -1.2 + e * 1.2 + Math.sin(e * Math.PI) * 0.15; rz = -0.1 + e * 0.1; y = -0.06 + e * 0.06; }
+      MG.hand.rotation.set(rx, 0.15, rz);
+      MG.hand.position.copy(MG.hand.userData.base).add(V3(0, y + Math.sin(MG.t * 2) * 0.006, 0));
+    },
+    finish() {
+      if (F.end) return; F.end = true; mgButtons([]);
+      if (!cookCan(r)) { mgSay('Il manque de l\'eau 💧 pour travailler !'); return; }
+      cookPay(r);
+      const bonus = F.swings <= need * 4 ? 1 : 0, n = (r.qty || 1) + bonus;
+      S.inv[rid] = (S.inv[rid] || 0) + n; questEvent('craft', rid, n); metXp(mid, 14); addXp(it.xp * n, true);
+      mgTween(F.cart, { pos: V3(0.875, 0, 2.5) }, 1.4);
+      mgFinish(`⛏️ ${it.emoji} ${it.name} !`, `<p style="font-size:50px">${it.emoji}</p><p>Wagonnet plein en <b>${F.swings}</b> coups de pioche.</p><p>Tu gagnes <b>${n} ${it.name}</b>${bonus ? ' (dont 1 en bonus : bien visé ✨)' : ''}.</p>` + metHtml(mid));
+    },
+  };
+}
 
 // ----- 🛢️ la vidange en FPS (guide obligatoire) -----
 const OIL_GUIDE = [
@@ -14145,7 +14505,7 @@ function evMesh(e) {
   m.position.set(e.x, 0, e.z); m.rotation.y = e.ry || 0;
   m.userData.tag = tag; m.userData.ph = e.u;
   scene.add(clickable(m, 'evItem', { u: e.u }));
-  m.userData.tag = tag; m.userData.ph = e.u; m.userData.kind = E.spawn; m.userData.dir = (e.ry || 0) + Math.PI / 2;
+  m.userData.tag = tag; m.userData.ph = e.u; m.userData.sp = E.spawn; m.userData.dir = (e.ry || 0) + Math.PI / 2;
   evMeshes.set(e.u, m);
   return m;
 }
@@ -14221,7 +14581,7 @@ const snowTrail = [];
 function updateEv(dt) {
   for (let i = snowTrail.length - 1; i >= 0; i--) { const s = snowTrail[i]; s.userData.life -= dt; if (s.userData.life < 5) s.scale.multiplyScalar(1 - dt * 0.4); if (s.userData.life <= 0) { scene.remove(s); snowTrail.splice(i, 1); } }
   for (const m of evMeshes.values()) {
-    const ph = m.userData.ph || 0, kind = m.userData.kind, grown = m.userData.grow === undefined || m.userData.grow >= 1;
+    const ph = m.userData.ph || 0, kind = m.userData.sp, grown = m.userData.grow === undefined || m.userData.grow >= 1;
     // ils se promènent tout doucement sur la ferme
     if ((kind === 'bonhomme' || kind === 'lanterne') && grown) {
       const e = S.ev.items.find(x => x.u === ph);
