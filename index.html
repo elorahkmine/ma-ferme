@@ -223,10 +223,18 @@
   #altPop.on { background: #2f9a4aee; } #altPop.off { background: #d07a1aee; } #altPop.hidden { display: block; opacity: 0; }
   #keyHints { position: fixed; bottom: 76px; left: 50%; transform: translateX(-50%); z-index: 6; background: #000a; color: #fff; padding: 5px 12px; border-radius: 12px; font: 700 12px system-ui; pointer-events: none; white-space: nowrap; max-width: 96vw; overflow: hidden; text-overflow: ellipsis; }
   #keyHints kbd, #cbKeys kbd { background: #fff; color: #222; border-radius: 5px; padding: 0 5px; font: 800 11px system-ui; box-shadow: 0 2px 0 #999; }
-  #cbTips { position: absolute; left: 8px; bottom: 8px; max-width: 250px; background: #0007; color: #fff; padding: 5px 8px; border-radius: 8px; font: 600 9.5px/1.45 system-ui; opacity: .75; pointer-events: none; z-index: 2; }
-  #cbTips #cbHelp { display: block; margin-bottom: 2px; opacity: .85; }
-  #cbKeys kbd { font-size: 9px !important; padding: 0 3px !important; }
-  .touch #cbTips { bottom: auto; top: 44px; }
+  #cbHelpB { position: absolute; left: 10px; bottom: 12px; width: 34px; height: 34px; border-radius: 50%; border: 2px solid #ffffff60; background: #0008; color: #fff; font-size: 16px; padding: 0; z-index: 3; cursor: pointer; }
+  .touch #cbHelpB { bottom: auto; top: 46px; width: 30px; height: 30px; font-size: 14px; }
+  #cbHelpP { position: absolute; left: 50%; top: 50%; transform: translate(-50%, -50%); width: min(88vw, 330px); max-height: 75vh; overflow: auto; background: #10161ef0; border: 2px solid #ffffff30; border-radius: 16px; padding: 12px 14px; z-index: 30; color: #fff; animation: hpIn .18s ease-out; }
+  @keyframes hpIn { from { opacity: 0; transform: translate(-50%, -46%); } }
+  #cbHelpP .hpHead { display: flex; justify-content: space-between; align-items: center; margin-bottom: 6px; } #cbHelpP .hpHead button { border: none; background: #ffffff20; color: #fff; border-radius: 8px; padding: 3px 9px; }
+  #cbHelpP .hpTip { display: block; font: 600 12px system-ui; opacity: .7; margin-bottom: 8px; } #cbHelpP .hpTip:empty { display: none; }
+  #cbHelpP .hpGrid { display: grid; grid-template-columns: auto 1fr; gap: 7px 12px; align-items: center; font: 600 13px system-ui; }
+  #cbHelpP .hpK { text-align: right; font-size: 16px; } #cbHelpP kbd { background: #fff; color: #222; border-radius: 5px; padding: 1px 6px; font: 800 11px system-ui; box-shadow: 0 2px 0 #999; white-space: nowrap; }
+  #cbHelpP small { opacity: .6; font-size: 11px; }
+  #cbLook { position: absolute; left: 50%; top: calc(50% + 22px); transform: translateX(-50%); background: #000a; color: #fff; padding: 3px 10px; border-radius: 8px; font: 700 12px system-ui; pointer-events: none; white-space: nowrap; display: flex; align-items: center; gap: 6px; }
+  #cbLook img { width: 18px; height: 18px; } #cbLook .hpB { width: 70px; height: 7px; background: #3a1010; border-radius: 4px; overflow: hidden; } #cbLook .hpB i { display: block; height: 100%; background: linear-gradient(#ff6a6a, #d02a2a); }
+  .touch #cbLook { top: calc(50% + 18px); font-size: 11px; }
   #cbBar .cbOffS { width: 30px; height: 30px; align-self: center; margin-right: 6px; border: 2px dashed #ffffff55; background: #ffffff10; position: relative; }
   #cbBar .cbOffS img { width: 22px; height: 22px; } #cbBar .cbOffS::after { content: 'F'; position: absolute; left: 2px; top: -1px; font: 800 8px system-ui; opacity: .7; }
   .cbTrHi { display: flex; align-items: center; gap: 8px; margin: 6px 0; padding: 8px 10px; border-radius: 12px; background: #ffffff10; }
@@ -3741,7 +3749,7 @@ if ('serviceWorker' in navigator && /(\.web\.app|\.firebaseapp\.com|\.github\.io
   addEventListener('load', () => navigator.serviceWorker.register('sw.js').then(r => { SW_REG = r; }).catch(() => { /* pas grave : le jeu marche sans */ }));
 }
 // 🔄 mises à jour : l'appli installée (ou un onglet resté ouvert) vérifie s'il y a une nouvelle version du jeu
-const BUILD_ID = '2026-12-09a';
+const BUILD_ID = '2026-12-09b';
 let SW_REG = null, updShown = false;
 async function checkUpdate() {
   if (updShown || !/^https?:$/.test(location.protocol) || IN_FRAME) return;
@@ -10995,7 +11003,11 @@ function cubePlay(mode, DUO) {
   $('pcOS').innerHTML = `<div class="cbTop"><b>🧊 ${SURV ? '⚔️ Survie' : '✨ Créatif'}</b><button id="cbLink" title="Échanger avec ta ferme">🚚</button><button id="cbBourse" title="Vendre et acheter à la Bourse">📈</button><button id="pcBack">✖</button></div>
     <div id="cbCross">+</div>${SURV ? '<div id="cbStats"><span id="cbHp"></span><span id="cbFood"></span><span id="cbGem"></span><span id="cbTool"></span></div>' : ''}
     <div id="cbBtns"><button id="cbInvB">🎒</button><button id="cbJump">⬆️</button>${SURV ? '<button id="cbEat">🍖</button><button id="cbDown">🧎</button>' : '<button id="cbFly">✈️</button><button id="cbDown" class="hidden">⬇️</button>'}<button id="cbBreak">⛏️</button><button id="cbPut">🧱</button></div>
-    <div id="cbBar"></div><div id="cbTips"><span id="cbHelp">${MOBILE ? 'Gauche : avancer · Droite : regarder' : 'Clique dans le jeu pour diriger avec la souris'}</span>${MOBILE ? '' : `<div id="cbKeys"><kbd>${kbMove()}</kbd> marcher · <kbd>Espace</kbd> sauter · <kbd>Clic</kbd> casser · <kbd>Clic droit</kbd> poser · <kbd>1-9</kbd> barre · <kbd>E</kbd> inventaire · <kbd>F</kbd> autre main · <kbd>Alt</kbd> souris${SURV ? ' · <kbd>R</kbd> manger' : ' · <kbd>V</kbd> voler'}</div>`}</div>
+    <div id="cbBar"></div><div id="cbLook" class="hidden"></div><button id="cbHelpB" title="Aide : les touches">❔</button>
+    <div id="cbHelpP" class="hidden"><div class="hpHead"><b>❔ Comment jouer</b><button data-hx="1">✖</button></div><span id="cbHelp" class="hpTip">${MOBILE ? '' : 'Clique dans le jeu pour diriger avec la souris'}</span><div class="hpGrid">${(MOBILE
+      ? [['🕹️', 'Glisse à gauche', 'avancer'], ['👆', 'Glisse à droite', 'regarder'], ['👇', 'Appui long', 'casser'], ['👆', 'Touche rapide', 'poser / ouvrir'], ['⬆️', 'Bouton', 'sauter'], ['🎒', 'Bouton', 'inventaire'], ['✋', 'Case à gauche de la barre', 'autre main']]
+      : [[kbMove(), '', 'marcher'], ['Espace', '', 'sauter'], ['Clic', '', 'casser / taper'], ['Clic droit', '', 'poser / ouvrir'], ['1 - 9', '', 'choisir dans la barre'], ['E', '', 'inventaire'], ['F', '', 'objet dans l\'autre main'], ['Alt', '', 'libérer la souris'], SURV ? ['R', '', 'manger'] : ['V', '', 'voler']]
+      ).map(([k, s, d]) => `<span class="hpK">${MOBILE ? k : `<kbd>${k}</kbd>`}</span><span>${d}${s ? ` <small>${s}</small>` : ''}</span>`).join('')}</div></div>
     <div id="cbStick"><i></i></div><div id="cbHurt"></div><div id="cbTrade" class="hidden"></div>
     <div id="cbHolo" class="hidden"><div class="holoPane"><div class="holoTop"><canvas id="cbMap" width="128" height="128"></canvas><div class="holoInfo" id="cbMapInfo"></div></div><div id="cbInv"></div></div><div class="holoHand">🫴</div></div>`;
   if (MOBILE) $('pcOS').classList.add('touch');
@@ -11035,7 +11047,7 @@ function cubePlay(mode, DUO) {
   const sunL = new THREE.DirectionalLight(0xfff2d8, 1.4); sunL.position.set(0.5, 1, -0.3); sc.add(sunL);
   const nightify = m => { m.onBeforeCompile = sh => { sh.uniforms.uDay = DN.uDay; sh.uniforms.uTorch = DN.uTorch;
     sh.vertexShader = 'varying vec3 vLW;\n' + sh.vertexShader.replace('#include <begin_vertex>', '#include <begin_vertex>\nvLW = (modelMatrix * vec4(transformed, 1.0)).xyz;');
-    sh.fragmentShader = 'uniform float uDay; uniform float uTorch; varying vec3 vLW;\n' + sh.fragmentShader.replace('#include <opaque_fragment>', '{ float dd = distance(vLW, cameraPosition); float tl = uTorch * pow(clamp(1.0 - dd / 9.0, 0.0, 1.0), 1.4) * 0.95; outgoingLight *= max(uDay, tl * 1.05); outgoingLight += vec3(0.22, 0.11, 0.0) * tl * tl * (1.0 - uDay); }\n#include <opaque_fragment>'); }; return m; };
+    sh.fragmentShader = 'uniform float uDay; uniform float uTorch; varying vec3 vLW;\n' + sh.fragmentShader.replace('#include <opaque_fragment>', '{ vec3 nn = normalize(cross(dFdx(vLW), dFdy(vLW))); vec3 pq = floor((vLW - nn * 0.01) * 8.0); float hz = fract(sin(dot(pq, vec3(12.9898, 78.233, 37.719))) * 43758.5453); float hz2 = fract(sin(dot(floor(pq / 2.0), vec3(4.898, 7.23, 23.42))) * 9758.5453); outgoingLight *= 0.86 + hz * 0.16 + hz2 * 0.08; }\n{ float dd = distance(vLW, cameraPosition); float tl = uTorch * pow(clamp(1.0 - dd / 9.0, 0.0, 1.0), 1.4) * 0.95; outgoingLight *= max(uDay, tl * 1.05); outgoingLight += vec3(0.22, 0.11, 0.0) * tl * tl * (1.0 - uDay); }\n#include <opaque_fragment>'); }; return m; };
   const sunM = new THREE.Mesh(new THREE.PlaneGeometry(9, 9), new THREE.MeshBasicMaterial({ color: 0xfff3a0, fog: false, depthWrite: false }));
   sunM.renderOrder = -1; sc.add(sunM);
   const clouds = new THREE.Group(), cloudM = new THREE.MeshBasicMaterial({ color: 0xffffff, transparent: true, opacity: 0.85, fog: false });
@@ -11435,6 +11447,12 @@ function cubePlay(mode, DUO) {
     return (TOOL_MATS[key] = kind === 'metal' || kind === 'gem' ? new THREE.MeshPhongMaterial({ map: t, shininess: 90, specular: 0x777777 }) : new THREE.MeshLambertMaterial({ map: t }));
   };
   const toolG = new THREE.Group(); toolG.position.set(0, 0.03, -0.08); handG.add(toolG);
+  let lookT = 0, lookKey = '#'; const V00 = new THREE.Vector2(0, 0);
+  const MOB_N = { vache: '🐄 Vache', cochon: '🐷 Cochon', mouton: '🐑 Mouton', poule: '🐔 Poule', villageois: '🧑‍🌾 Villageois', golem: '🗿 Golem' };
+  { const hp = $('cbHelpP'), tog = on => { hp.classList.toggle('hidden', !on); if (on && document.pointerLockElement) document.exitPointerLock(); };
+    $('cbHelpB').onclick = e => { e.stopPropagation(); tog(hp.classList.contains('hidden')); }; hp.querySelector('[data-hx]').onclick = () => tog(false);
+    hp.addEventListener('pointerdown', e => e.stopPropagation());
+    try { if (!localStorage.getItem('fermeCbHelp')) { localStorage.setItem('fermeCbHelp', '1'); setTimeout(() => tog(true), 600); } } catch (_) {} }
   // ✋ la deuxième main (touche F) : une torche éclaire la nuit
   const offG = new THREE.Group(); offG.position.set(-0.27, -0.24, -0.5); offG.scale.setScalar(0.7); cam.add(offG);
   const torchL = new THREE.PointLight(0xffb060, 0, 12, 1); torchL.position.set(-0.3, 0.1, -0.3); cam.add(torchL);
@@ -11677,7 +11695,7 @@ function cubePlay(mode, DUO) {
   document.addEventListener('mousemove', onMouse);
   OS.oncontextmenu = e => e.preventDefault();
   OS.addEventListener('wheel', e => {
-    if (e.target.closest('#cbHolo') || e.target.closest('#cbTrade')) return;
+    if (e.target.closest('#cbHolo') || e.target.closest('#cbTrade') || e.target.closest('#cbHelpP')) return;
     e.preventDefault();
     const n = barKeys().length || 9; pick(((cur + (e.deltaY > 0 ? 1 : -1)) % n + n) % n); sfx('click');
   }, { passive: false });
@@ -11792,6 +11810,28 @@ function cubePlay(mode, DUO) {
         if (offFlame) offFlame.scale.setScalar(0.9 + Math.sin(t * 19) * 0.12);
       }
       hit = look();
+      // 🔎 ce que tu regardes : le nom du bloc, ou l'animal et sa vie
+      if ((lookT -= dt) <= 0) {
+        lookT = 0.12; ray.setFromCamera(V00, cam); ray.far = 6;
+        const mh = ray.intersectObjects(mobs.map(m => m.g), true)[0];
+        const lm = mh ? mobs.find(m => { let o = mh.object; while (o) { if (o === m.g) return true; o = o.parent; } return false; }) : null;
+        const bv = hit && get(...hit.c), mx = lm && (CUBE_HP[lm.kind] || 0);
+        const key = lm ? 'm' + lm.kind + lm.hp : bv ? 'b' + bv : '', el = $('cbLook');
+        if (el && key !== lookKey) {
+          lookKey = key; el.classList.toggle('hidden', !key || invOpen);
+          if (lm) el.innerHTML = `${MOB_N[lm.kind] || lm.kind}${mx ? `<span class="hpB"><i style="width:${Math.max(0, lm.hp) / mx * 100}%"></i></span><small>${Math.max(0, lm.hp)}/${mx}</small>` : ''}`;
+          else if (bv) el.innerHTML = `<img src="${cubeIcon(bv)}" alt="">${CUBE_T[bv].n}`;
+        }
+      }
+      // ❤️ une barre de vie au-dessus des animaux blessés
+      for (const M of mobs) {
+        const mx = CUBE_HP[M.kind]; if (!mx) continue;
+        if (M.hp < mx && M.hp > 0) {
+          if (!M.hpS) { const c = document.createElement('canvas'); c.width = 64; c.height = 10; const tx = new THREE.CanvasTexture(c); M.hpS = new THREE.Sprite(new THREE.SpriteMaterial({ map: tx, depthTest: false, transparent: true })); M.hpS.scale.set(0.8, 0.125, 1); M.hpS.renderOrder = 6; M.hpC = c; const bb = new THREE.Box3().setFromObject(M.g); M.hpS.position.y = bb.max.y - M.g.position.y + 0.3; M.g.add(M.hpS); }
+          if (M.hpShown !== M.hp) { M.hpShown = M.hp; const x = M.hpC.getContext('2d'); x.clearRect(0, 0, 64, 10); x.fillStyle = '#000b'; x.fillRect(0, 0, 64, 10); x.fillStyle = '#e83a3a'; x.fillRect(2, 2, 60 * M.hp / mx, 6); M.hpS.material.map.needsUpdate = true; }
+          M.hpS.visible = true;
+        } else if (M.hpS) M.hpS.visible = false;
+      }
       sel.visible = !!hit; if (hit) sel.position.set(hit.c[0] + 0.5, hit.c[1] + 0.5, hit.c[2] + 0.5);
       // casser petit à petit, plus vite avec le bon outil
       let touchHold = false; for (const q of ptr.values()) if (!q.stick && q.moved < 8 && performance.now() - q.t0 > 260) { touchHold = true; q.mined = true; }
