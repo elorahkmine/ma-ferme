@@ -335,6 +335,7 @@
 <div id="crossHelp" class="hidden">⌨️ <b>Z Q S D</b> ou flèches : marcher · 🖱️ glisser : regarder · clic : un meuble</div>
 <div id="houseBar" class="bar hidden">
   <button data-act="view" id="viewBtn"><span>🗺️</span><b id="viewTxt">Plan</b></button>
+  <button data-act="rooms"><span>🚪</span>Pièces</button>
   <button data-act="furn"><span>🛋️</span>Meubles</button>
   <button data-act="colors"><span>🎨</span>Couleurs</button>
   <button data-act="exit"><span>🚪</span>Sortir</button>
@@ -1560,6 +1561,45 @@ const FERME_LANG = [
 ["📅 Une case du calendrier des cadeaux t'attend ! Bouton {} à gauche.","📅 A gift calendar box is waiting for you! {} button on the left.","📅 Uma casa do calendário de presentes está à tua espera! Botão {} à esquerda."],
 ["🛻 Passe tout près des pommiers 🍎 : les pommes tombent dans la benne !","🛻 Drive close to the apple trees 🍎: the apples fall into the truck bed!","🛻 Passa bem perto das macieiras 🍎: as maçãs caem na caixa!"],
 ["🐂 Roule sur les cultures prêtes et passe près des pommiers 🍎 : la charrette ramasse tout.","🐂 Drive over ripe crops and close to apple trees 🍎: the cart picks everything up.","🐂 Passa por cima das culturas prontas e perto das macieiras 🍎: a carroça apanha tudo."],
+["Cuisinière","Cooker","Fogão"],
+["Évier","Sink","Lava-loiça"],
+["Baignoire","Bathtub","Banheira"],
+["Lavabo","Washbasin","Lavatório"],
+["Toilettes","Toilet","Sanita"],
+["Armoire","Wardrobe","Roupeiro"],
+["Bureau","Desk","Secretária"],
+["Coffre à jouets","Toy chest","Baú de brinquedos"],
+["Petit lit","Small bed","Caminha"],
+["Baby-foot","Table football","Matraquilhos"],
+["Salon","Living room","Sala de estar"],
+["Cuisine","Kitchen","Cozinha"],
+["Chambre","Bedroom","Quarto"],
+["Salle de jeux","Playroom","Sala de jogos"],
+["Salle de bain","Bathroom","Casa de banho"],
+["Chambre d'enfant","Kids' room","Quarto das crianças"],
+["Pièces","Rooms","Divisões"],
+["🚪 Les pièces de la maison","🚪 The rooms of the house","🚪 As divisões da casa"],
+["Ta maison a 6 pièces ! Passe de l'une à l'autre par les portes (marche dedans ou touche-les), ou choisis ici.","Your house has 6 rooms! Go from one to the other through the doors (walk into them or tap them), or choose here.","A tua casa tem 6 divisões! Passa de uma para outra pelas portas (caminha para elas ou toca-lhes), ou escolhe aqui."],
+["Tu es ici","You are here","Estás aqui"],
+["{} meuble(s)","{} piece(s) of furniture","{} móvel(eis)"],
+["🚪 Y aller","🚪 Go there","🚪 Ir lá"],
+["🏠 Bienvenue chez toi ! 6 pièces : marche dans les portes pour passer de l'une à l'autre (ou bouton 🚪 Pièces).","🏠 Welcome home! 6 rooms: walk into the doors to go from one to another (or the 🚪 Rooms button).","🏠 Bem-vindo a casa! 6 divisões: caminha para as portas para passar de uma para outra (ou botão 🚪 Divisões)."],
+["🏠 Bienvenue chez toi ! 6 pièces : marche dans les portes (Z Q S D) pour passer de l'une à l'autre, ou bouton 🚪 Pièces.","🏠 Welcome home! 6 rooms: walk into the doors (W A S D) to go from one to another, or the 🚪 Rooms button.","🏠 Bem-vindo a casa! 6 divisões: caminha para as portas (W A S D) para passar de uma para outra, ou botão 🚪 Divisões."],
+["⌨️ <b>Z Q S D</b> ou flèches : marcher · 🖱️ glisser : regarder · clic : un meuble · 🚪 marche dans une porte : pièce suivante","⌨️ <b>W A S D</b> or arrows: walk · 🖱️ drag: look · click: a piece of furniture · 🚪 walk into a door: next room","⌨️ <b>W A S D</b> ou setas: andar · 🖱️ arrastar: olhar · clique: um móvel · 🚪 caminha para uma porta: divisão seguinte"],
+["{} : touche ce que tu veux pour ouvrir son menu. Ressors par la porte.","{}: tap anything to open its menu. Leave through the door.","{}: toca no que quiseres para abrir o menu. Sai pela porta."],
+["Petite serre","Small greenhouse","Pequena estufa"],
+["Une petite serre de jardin : tomates, fraises, concombres et poivrons y poussent tout seuls, même en hiver ❄️. Touche-la pour cueillir. Tu peux en avoir plusieurs, et entrer dedans en balade 🚶 !","A small garden greenhouse: tomatoes, strawberries, cucumbers and peppers grow there on their own, even in winter ❄️. Tap it to pick. You can have several, and walk inside 🚶!","Uma pequena estufa de jardim: tomates, morangos, pepinos e pimentos crescem sozinhos, mesmo no inverno ❄️. Toca-lhe para colher. Podes ter várias, e entrar nelas a passear 🚶!"],
+["🌱 Petite serre","🌱 Small greenhouse","🌱 Pequena estufa"],
+["Légumes prêts : {} !","Vegetables ready: {}!","Legumes prontos: {}!"],
+["Légumes prêts dans {}","Vegetables ready in {}","Legumes prontos em {}"],
+["À l'abri du verre, tomates 🍅, fraises 🍓, concombres 🥒 et poivrons 🫑 poussent tout seuls, même en hiver : {} toutes les {}.","Sheltered by the glass, tomatoes 🍅, strawberries 🍓, cucumbers 🥒 and peppers 🫑 grow on their own, even in winter: {} every {}.","Protegidos pelo vidro, tomates 🍅, morangos 🍓, pepinos 🥒 e pimentos 🫑 crescem sozinhos, mesmo no inverno: {} a cada {}."],
+["Cueillir","Pick","Colher"],
+["{} légumes toutes les {}","{} vegetables every {}","{} legumes a cada {}"],
+["🌱 Petite serre posée ! Les légumes poussent tout seuls : reviens les cueillir dans quelques minutes.","🌱 Small greenhouse placed! The vegetables grow on their own: come back to pick them in a few minutes.","🌱 Pequena estufa colocada! Os legumes crescem sozinhos: volta para os colher daqui a uns minutos."],
+["Un enclos de plus (6 animaux), avec mangeoire et abreuvoir, pour séparer tes animaux. Touche-le pour y mettre des animaux. Tu peux ensuite le couvrir d'un toit 🏠.","One more pen (6 animals), with feeder and water trough, to separate your animals. Tap it to put animals in. You can then cover it with a roof 🏠.","Mais um cercado (6 animais), com comedouro e bebedouro, para separar os teus animais. Toca-lhe para pôr animais. Depois podes cobri-lo com um telhado 🏠."],
+["🏠 Couvrir ({} 🪙 + {} 🪵)","🏠 Cover ({} 🪙 + {} 🪵)","🏠 Cobrir ({} 🪙 + {} 🪵)"],
+["Il faut {} 🪙 et {} 🪵 pour couvrir l'enclos.","You need {} 🪙 and {} 🪵 to cover the pen.","Precisas de {} 🪙 e {} 🪵 para cobrir o cercado."],
+["🏠 Enclos couvert ! Les animaux sont à l'abri et produisent 10 % plus vite.","🏠 Pen covered! The animals are sheltered and produce 10% faster.","🏠 Cercado coberto! Os animais estão abrigados e produzem 10% mais depressa."],
 // ---------- langue ----------
 ["Langue", "Language", "Idioma"],
 ["({})", "({})", "({})"],
@@ -1997,6 +2037,16 @@ const FURN = {
   tele:     { name: 'Télévision',   emoji: '📺', price: 120, size: [1, 1] },
   frigo:    { name: 'Frigo',        emoji: '🧊', price: 80,  size: [1, 1] },
   cheminee: { name: 'Cheminée',     emoji: '🔥', price: 160, size: [2, 1] },
+  cuisiniere: { name: 'Cuisinière',   emoji: '🍳', price: 90,  size: [1, 1] },
+  evier:    { name: 'Évier',        emoji: '🚰', price: 50,  size: [1, 1] },
+  baignoire: { name: 'Baignoire',   emoji: '🛁', price: 120, size: [2, 1] },
+  lavabo:   { name: 'Lavabo',       emoji: '🪥', price: 45,  size: [1, 1] },
+  toilettes: { name: 'Toilettes',   emoji: '🚽', price: 60,  size: [1, 1] },
+  armoire:  { name: 'Armoire',      emoji: '🚪', price: 80,  size: [1, 1] },
+  bureau:   { name: 'Bureau',       emoji: '✏️', price: 70,  size: [1, 1] },
+  coffreJouets: { name: 'Coffre à jouets', emoji: '🧸', price: 55, size: [1, 1] },
+  litEnfant: { name: 'Petit lit',   emoji: '🛏️', price: 90,  size: [1, 2] },
+  babyfoot: { name: 'Baby-foot',    emoji: '⚽', price: 140, size: [2, 1] },
 };
 const WALL_COLORS = ['#f3e5c8', '#ffd6d6', '#d6ecff', '#d9f2d0', '#efe0ff', '#fff3b0', '#e0e0e0', '#c9a27e'];
 const FLOOR_COLORS = ['#b07a4a', '#8a5a2b', '#d8b78a', '#7d7d7d', '#e8e2d6', '#5c3b25'];
@@ -2058,6 +2108,7 @@ const OBJ = {
   grandeRoue:  { name: 'Grande roue',         emoji: '🎡', size: [7.6, 3.4], breakable: true, price: 3000, mat: { lingotFer: 12 }, level: 8, shop: 'loisir', fun: 25, desc: 'On voit toute la ferme d\'en haut ! Visiteurs : +25 🪙 par minute.' },
   montagnesRusses: { name: 'Montagnes russes', emoji: '🎢', size: [11, 4.8], breakable: true, price: 6000, mat: { lingotFer: 20, brique: 20 }, level: 9, shop: 'loisir', fun: 50, desc: 'Le wagon monte, descend et fait le tour ! Visiteurs : +50 🪙 par minute.' },
   serre:       { name: 'Serre',           emoji: '🪴', size: [5.4, 4.4], unique: true, breakable: true, price: 450, mat: { bois: 8, pierre: 10 }, level: 4, shop: 'bat', desc: 'Sous le verre il fait toujours chaud : le jardinier fait pousser tomates, fraises, poivrons, concombres, melons et ananas toute l\'année, même en hiver ❄️.' },
+  serreJardin: { name: 'Petite serre',   emoji: '🌱', size: [3.6, 3.2], breakable: true, price: 220, mat: { bois: 4, pierre: 6 }, level: 3, shop: 'bat', lvlMax: 3, desc: 'Une petite serre de jardin : tomates, fraises, concombres et poivrons y poussent tout seuls, même en hiver ❄️. Touche-la pour cueillir. Tu peux en avoir plusieurs, et entrer dedans en balade 🚶 !' },
   // boutiques des fêtes (on paie avec ce qu'on a ramassé pendant la fête)
   nounoursNoel: { name: 'Nounours de Noël', emoji: '🧸', size: [1.4, 1.4], breakable: true, price: 0, mat: { cadeau: 15 }, level: 1, shop: 'event', ev: 'noel', desc: 'Un gros nounours avec son bonnet et son écharpe.' },
   sapinNoel: { name: 'Sapin de Noël', emoji: '🎄', size: [2.4, 2.4], breakable: true, price: 0, mat: { cadeau: 25 }, level: 1, shop: 'event', ev: 'noel', desc: 'Des boules qui brillent, une étoile et des cadeaux au pied.' },
@@ -2076,7 +2127,7 @@ const OBJ = {
   nounoursCoeur: { name: 'Nounours câlin', emoji: '🧸', size: [1.4, 1.4], breakable: true, price: 0, mat: { lettre: 15 }, level: 1, shop: 'event', ev: 'valentin', desc: 'Un nounours rose qui tient un cœur.' },
   archeCoeurs: { name: 'Arche de cœurs', emoji: '💕', size: [3.4, 0.8], breakable: true, price: 0, mat: { lettre: 30 }, level: 1, shop: 'event', ev: 'valentin', desc: 'Une arche couverte de cœurs.' },
   fleursCoeur: { name: 'Massif en cœur', emoji: '💐', size: [2, 2], breakable: true, price: 0, mat: { lettre: 12 }, level: 1, shop: 'event', ev: 'valentin', desc: 'Des fleurs plantées en forme de cœur.' },
-  enclos:     { name: 'Enclos',              emoji: '🐑', size: [8, 7], breakable: true, price: 200, mat: { bois: 6 }, level: 2, shop: 'amenag', group: 'enclos', desc: 'Un enclos de plus (6 animaux), avec mangeoire et abreuvoir, pour séparer tes animaux. Touche-le pour y mettre des animaux.' },
+  enclos:     { name: 'Enclos',              emoji: '🐑', size: [8, 7], breakable: true, price: 200, mat: { bois: 6 }, level: 2, shop: 'amenag', group: 'enclos', desc: 'Un enclos de plus (6 animaux), avec mangeoire et abreuvoir, pour séparer tes animaux. Touche-le pour y mettre des animaux. Tu peux ensuite le couvrir d\'un toit 🏠.' },
 };
 for (const k of PROD_TYPES) OBJ[k].lvlMax = 6; // les ateliers montent jusqu'au niveau 6
 const PEN_CAP = 6; // places dans chaque enclos acheté (l'enclos principal en a MAX_ANIMALS)
@@ -2105,6 +2156,7 @@ const UPG_EFFECT = {
   tank: l => `Capacité : ${60 + 30 * (l - 1)} 💧`,
   hamster: l => `+${l} 🪙 toutes les 15 s (max ${30 * l})`,
   ruche: l => `${l + 1} 🍯 toutes les ${fmt(honeyTime(l))}`,
+  serreJardin: l => `${l + 2} légumes toutes les ${fmt(greenTime(l))}`,
 };
 const honeyTime = l => Math.round(HONEY_TIME * UPG_SPEED[l - 1]);
 const prodEffect = l => `File de ${2 + l} recettes · ${Math.round((1 - UPG_SPEED[l - 1]) * 100)} % plus rapide`;
@@ -2548,6 +2600,11 @@ function migrate(s) {
   s.objects = s.objects.filter(o => o && Object.hasOwn(OBJ, o.type) && isFinite(o.x) && isFinite(o.z));
   if (Array.isArray(s.animals)) s.animals = s.animals.filter(a => a && Object.hasOwn(ANIMALS, a.type));
   if (s.house && Array.isArray(s.house.placed)) s.house.placed = s.house.placed.filter(p => p && Object.hasOwn(FURN, p.type));
+  if (s.house && s.house.rooms && typeof s.house.rooms === 'object') for (const k of Object.keys(s.house.rooms)) {
+    const r = s.house.rooms[k];
+    if (!r || typeof r !== 'object' || !Array.isArray(r.placed)) delete s.house.rooms[k];
+    else r.placed = r.placed.filter(p => p && Object.hasOwn(FURN, p.type) && Number.isInteger(p.x) && Number.isInteger(p.z));
+  }
   const d = defaultState();
   const hadTools = !!s.tools, hadVeg = !!s.vegInit;
   const grid0 = s.grid; // taille des champs de cette sauvegarde (absente : avant les champs 9×9)
@@ -3910,7 +3967,7 @@ function refreshGrass() {
     const pt = { x1: g.x, x2: g.x, z1: g.z, z2: g.z };
     if ([FIELD_Z, POND_Z].some(f => overlap(pt, f, 0.3))) continue;
     if (paths.some(r => overlap(pt, r, 0.05))) continue;
-    if (grassHole && Math.hypot(g.x - grassHole.x, g.z - grassHole.z) < 3.8) continue;
+    if (grassHole && Math.hypot(g.x - grassHole.x, g.z - grassHole.z) < (grassHole.r || 3.8)) continue;
     grassTufts.setMatrixAt(n, g.m); grassTufts.setColorAt(n, g.c); n++;
   }
   grassTufts.count = n;
@@ -3979,6 +4036,17 @@ const basin = grp(
 basin.position.set(px2 - 1.1, 0, pz1 + 1.1);
 penGroup.add(basin);
 scene.add(clickable(penGroup, 'zone', { zone: 'pen' }));
+// abri au toit de tuiles sur le fond d'un enclos (hw, hd : demi-largeur et demi-profondeur de l'enclos)
+function penRoof(hw, hd) {
+  const g = new THREE.Group(), z1 = -hd + 0.1, z2 = 0.4, y1 = 2.9, y2 = 2.25, wood = 0x7a5230;
+  for (const x of [-hw + 0.25, 0, hw - 0.25]) for (const [z, y] of [[z1 + 0.15, y1], [z2 - 0.1, y2]]) g.add(tb('plank', wood, [0.18, y, 0.18], [x, y / 2, z]));
+  const dz = z2 - z1 + 0.6, len = Math.hypot(dz, y1 - y2), ang = Math.atan2(y1 - y2, dz);
+  g.add(tb('shingle', 0x9a4a34, [hw * 2 + 0.5, 0.1, len], [0, (y1 + y2) / 2 + 0.12, (z1 + z2) / 2 + 0.1], [ang, 0, 0]));
+  g.add(tb('plank', 0x8a5a34, [hw * 2 - 0.4, 1.8, 0.08], [0, 1.95, z1 + 0.15]));
+  g.add(tb('thatch', 0xe8d48a, [hw * 2 - 0.5, 0.03, z2 - z1 - 0.2], [0, 0.05, (z1 + z2) / 2]));
+  return g;
+}
+const mainPenRoof = penRoof(PEN.hw, PEN.hd); penGroup.add(mainPenRoof); mainPenRoof.visible = !!S.penRoof;
 // le foin de la mangeoire monte et descend avec la réserve (commune à tous les enclos)
 function setFeed(f) {
   const fill = S.trough / TROUGH_MAX;
@@ -4482,7 +4550,7 @@ const BUILD = {
       ...[-1, 1].map(s => part(G.sph, 0x5a3c22, [s * 0.97, 1.22, 0], 0.12)), leaf(-1), leaf(1));
   },
   // enclos acheté : herbe piétinée, barrière tout autour, mangeoire (côté x-) et abreuvoir (coin x+, z-), comme le grand enclos
-  enclos() {
+  enclos(o) {
     const hw = 4, hd = 3.5, wood = 0xa0703c;
     const g = grp(tb('grass', 0xd8c99a, [hw * 2 - 0.1, 0.04, hd * 2 - 0.1], [0, 0.02, 0]));
     const side = (x1, z1, x2, z2) => {
@@ -4504,6 +4572,7 @@ const BUILD = {
       part(G.cyl, basinWater.material, [0, 0.5, 0], [0.6, 0.02, 0.6]));
     basin.position.set(hw - 1.1, 0, -hd + 1.1);
     g.add(trough, basin);
+    if (o && o.roof) g.add(penRoof(hw, hd));
     g.refs = { feed };
     setFeed(feed);
     return g;
@@ -4846,6 +4915,31 @@ Object.assign(BUILD, {
       for (let k = 0; k < 3; k++) g.add(part(G.sph, FR[(i + j + k) % 4], [x - 0.25 + k * 0.25, y0 + 0.72, z + 0.2], 0.07));
     }));
     g.refs = { worker, marker, markerY: 4.4, work: 'knead', spots: { a: [-1.2, 1.75, Math.PI], b: [1.2, 1.75, Math.PI], idle: [0, 1.9, 0] } };
+    return g;
+  },
+  serreJardin() {
+    const glass = new THREE.MeshStandardMaterial({ color: 0xcfeeff, transparent: true, opacity: 0.3, roughness: 0.1, metalness: 0.1, depthWrite: false, side: THREE.DoubleSide });
+    const F = 0xf4f4f0, W = 3.2, D = 2.6, H = 1.7, y0 = 0.25, th = Math.atan2(0.8, D / 2), L = Math.hypot(0.8, D / 2);
+    const g = grp(tb('stone', 0xa49b8a, [W + 0.2, y0, D + 0.2], [0, y0 / 2, 0]),
+      part(G.box, glass, [0, y0 + H / 2, 0], [W, H, D]),
+      part(G.box, glass, [0, y0 + H + 0.4, D / 4], [W, 0.03, L], [th, 0, 0]), part(G.box, glass, [0, y0 + H + 0.4, -D / 4], [W, 0.03, L], [-th, 0, 0]),
+      part(G.box, F, [0, y0 + H + 0.8, 0], [W + 0.1, 0.07, 0.07]),
+      part(G.box, F, [0, y0 + 0.85, D / 2 + 0.01], [0.8, 1.7, 0.04]), part(G.box, glass, [0, y0 + 0.85, D / 2 + 0.03], [0.7, 1.6, 0.02]));
+    for (const x of [-W / 2, 0, W / 2]) {
+      for (const s of [-1, 1]) g.add(part(G.box, F, [x, y0 + H / 2, s * D / 2], [0.07, H, 0.07]), part(G.box, F, [x, y0 + H + 0.4, s * D / 4], [0.06, 0.06, L], [s * th, 0, 0]));
+    }
+    for (const s of [-1, 1]) g.add(part(G.box, F, [0, y0 + H, s * D / 2], [W, 0.07, 0.07]));
+    const FR = [0xd9302a, 0xf2c230, 0x3fae2a, 0xe85a9a], fruits = [];
+    [-0.95, 0.95].forEach((x, i) => [-0.6, 0.3].forEach((z, j) => {
+      g.add(tb('plank', 0x6b4a2a, [0.9, 0.4, 0.7], [x, y0 + 0.2, z]), part(G.sph, 0x4f9a3a, [x, y0 + 0.58, z], [0.4, 0.25, 0.3]));
+      for (let k = 0; k < 3; k++) { const m = part(G.sph, FR[(i + j + k) % 4], [x - 0.25 + k * 0.25, y0 + 0.68, z + 0.15], 0.075); fruits.push(m); g.add(m); }
+    }));
+    const marker = makeSprite('🥕', 1.1); marker.position.y = 3.4; g.add(marker);
+    g.refs = { anim: () => {
+      const o = objById(g.userData.id), ready = !!o && now() >= (o.readyAt || 0);
+      marker.visible = ready; if (ready) marker.position.y = 3.4 + Math.sin(t * 4) * 0.1;
+      fruits.forEach(m => { m.visible = ready || !o; });
+    } };
     return g;
   },
   nounoursNoel: () => teddy(0x9a6a3a, 'noel'),
@@ -6126,12 +6220,13 @@ for (let k = -3; k <= 3; k++) { const l = new THREE.Mesh(G.box, lineMat); l.scal
 // mur percé de fenêtres (et de la porte) : on assemble des blocs autour des ouvertures
 // side : 'n' (fond, z-), 's' (devant, z+, la porte), 'o' (x-), 'e' (x+) ; holes : { c: centre, w: largeur, y0, y1 }
 const WIN = []; // fenêtres (pour les cadres)
+const wallGroup = new THREE.Group(); room.add(wallGroup); // murs, fenêtres et portes de la pièce où l'on est
 function wallWithHoles(side, holes) {
   const T = 0.2, L = 8.4, along = side === 'n' || side === 's', p = side === 'n' || side === 'o' ? -4.1 : 4.1;
   const block = (a0, a1, y0, y1) => {
     if (a1 - a0 < 0.01 || y1 - y0 < 0.01) return;
     const c = (a0 + a1) / 2, y = (y0 + y1) / 2;
-    room.add(part(G.box, wallMat, along ? [c, y, p] : [p, y, c], along ? [a1 - a0, y1 - y0, T] : [T, y1 - y0, a1 - a0]));
+    wallGroup.add(part(G.box, wallMat, along ? [c, y, p] : [p, y, c], along ? [a1 - a0, y1 - y0, T] : [T, y1 - y0, a1 - a0]));
   };
   let a = -L / 2;
   for (const h of [...holes].sort((u, v) => u.c - v.c)) {
@@ -6141,27 +6236,108 @@ function wallWithHoles(side, holes) {
   }
   block(a, L / 2, 0, WH);
 }
-wallWithHoles('n', [{ c: -2, w: 1.5, y0: 1.1, y1: 2.5 }, { c: 2, w: 1.5, y0: 1.1, y1: 2.5 }]);
-wallWithHoles('s', [{ c: 0, w: 1.5, y0: 0, y1: 2.6, door: true }, { c: -2.7, w: 1.2, y0: 1.1, y1: 2.4 }, { c: 2.7, w: 1.2, y0: 1.1, y1: 2.4 }]);
-wallWithHoles('o', [{ c: 0, w: 1.7, y0: 1.1, y1: 2.5 }]);
-wallWithHoles('e', [{ c: 0, w: 1.7, y0: 1.1, y1: 2.5 }]);
-// cadres en bois, croisillons, appuis ; la porte d'entrée reste grande ouverte
-for (const h of WIN) {
-  const at = (u, y, d = 0) => h.along ? [u, y, h.p + d] : [h.p + d, y, u];
-  const sz = (len, hh, th = 0.26) => h.along ? [len, hh, th] : [th, hh, len];
+// Les pièces de la maison : le salon (porte d'entrée) et 5 autres pièces, reliées par des portes intérieures.
+// doors : côté du mur ('n' fond, 's' devant, 'o' gauche, 'e' droite) → pièce derrière la porte ('exit' : la porte d'entrée)
+// furn : meubles offerts à la première visite [type, x, z, rot] (cases de 0 à 7 ; on garde libres les cases devant les portes)
+const ROOMS = {
+  salon:   { name: 'Salon', emoji: '🛋️', doors: { s: 'exit', n: 'cuisine', o: 'chambre', e: 'jeux' } },
+  cuisine: { name: 'Cuisine', emoji: '🍳', doors: { s: 'salon', o: 'bain' }, wall: '#fff3b0', floor: '#e8e2d6',
+    furn: [['cuisiniere', 1, 0, 0], ['evier', 2, 0, 0], ['frigo', 6, 0, 0], ['table', 3, 3, 0], ['chaise', 3, 2, 0], ['chaise', 3, 4, 2], ['chaise', 4, 3, 1], ['plante', 7, 7, 0]] },
+  chambre: { name: 'Chambre', emoji: '🛏️', doors: { e: 'salon', n: 'enfant' }, wall: '#d6ecff', floor: '#d8b78a',
+    furn: [['lit', 1, 0, 0], ['lampe', 0, 0, 0], ['armoire', 5, 0, 0], ['tapis', 1, 3, 0], ['fauteuil', 6, 6, 0], ['plante', 0, 7, 0]] },
+  jeux:    { name: 'Salle de jeux', emoji: '🎲', doors: { o: 'salon' }, wall: '#d9f2d0', floor: '#b07a4a',
+    furn: [['tele', 3, 0, 0], ['tapis', 3, 1, 0], ['canape', 3, 3, 2], ['babyfoot', 5, 6, 0], ['coffreJouets', 7, 0, 0], ['biblio', 0, 0, 0]] },
+  bain:    { name: 'Salle de bain', emoji: '🛁', doors: { e: 'cuisine' }, wall: '#e0e0e0', floor: '#e8e2d6',
+    furn: [['baignoire', 0, 0, 0], ['lavabo', 3, 0, 0], ['toilettes', 5, 0, 0], ['tapis', 2, 3, 0], ['plante', 0, 7, 0]] },
+  enfant:  { name: 'Chambre d\'enfant', emoji: '🧸', doors: { s: 'chambre' }, wall: '#ffd6d6', floor: '#d8b78a',
+    furn: [['litEnfant', 0, 0, 0], ['coffreJouets', 2, 0, 0], ['bureau', 6, 0, 0], ['chaise', 6, 1, 2], ['tapis', 3, 3, 0], ['lampe', 7, 7, 0], ['plante', 0, 7, 0]] },
+};
+const OPP = { n: 's', s: 'n', e: 'o', o: 'e' };
+let curRoom = 'salon';
+// les pièces (sauf le salon, qui garde sa place d'avant dans la sauvegarde) : créées meublées à la première visite
+function houseRooms() {
+  const H = S.house;
+  if (!H.rooms || typeof H.rooms !== 'object') H.rooms = {};
+  for (const [id, R] of Object.entries(ROOMS)) if (id !== 'salon' && !(H.rooms[id] && Array.isArray(H.rooms[id].placed)))
+    H.rooms[id] = { wall: R.wall, floor: R.floor, placed: R.furn.map(([type, x, z, rot]) => ({ type, x, z, rot })) };
+  return H.rooms;
+}
+const roomData = () => curRoom === 'salon' ? S.house : houseRooms()[curRoom];
+function allFurn() { return [...S.house.placed, ...Object.values(S.house.rooms || {}).flatMap(r => (r && r.placed) || [])]; }
+// une porte intérieure fermée : on la touche (ou on marche dedans) pour passer dans la pièce d'à côté
+function interiorDoor(side, to) {
+  const along = side === 'n' || side === 's', p = side === 'n' || side === 'o' ? -4 : 4, s = Math.sign(p);
+  const at = (u, y, d = 0) => along ? [u, y, p - s * d] : [p - s * d, y, u];
+  const sz = (len, hh, th) => along ? [len, hh, th] : [th, hh, len];
   const wood = 0x5a3a20;
-  room.add(part(G.box, wood, at(h.c, h.y1 + 0.06), sz(h.w + 0.24, 0.14)), part(G.box, wood, at(h.c - h.w / 2 - 0.06, (h.y0 + h.y1) / 2), sz(0.14, h.y1 - h.y0 + 0.1)),
-    part(G.box, wood, at(h.c + h.w / 2 + 0.06, (h.y0 + h.y1) / 2), sz(0.14, h.y1 - h.y0 + 0.1)));
-  if (h.door) {
-    const out = h.p > 0 ? 1 : -1; // battant de la porte, ouvert contre le mur intérieur
-    const leaf = tbv('plank', 0x6b4423, h.along ? [h.w, h.y1 - h.y0, 0.1] : [0.1, h.y1 - h.y0, h.w], [0, 0, 0]);
-    const hinge = new THREE.Group(); hinge.add(leaf); leaf.position.set(h.along ? h.w / 2 : 0, (h.y1 - h.y0) / 2, 0);
-    hinge.position.set(...at(h.c - h.w / 2, 0, -out * 0.12)); hinge.rotation.y = out * (Math.PI - 0.35); // presque contre le mur
-    room.add(hinge);
-    continue;
+  const g = grp(
+    tbv('plank', 0x8a5a30, sz(1.3, 2.5, 0.08), at(0, 1.25, 0.04)),
+    part(G.box, wood, at(-0.72, 1.3, 0.06), sz(0.14, 2.6, 0.14)), part(G.box, wood, at(0.72, 1.3, 0.06), sz(0.14, 2.6, 0.14)),
+    part(G.box, wood, at(0, 2.62, 0.06), sz(1.58, 0.14, 0.14)),
+    part(G.sph, 0xd9b030, at(0.42, 1.2, 0.12), 0.07));
+  const sign = makeSprite(ROOMS[to].emoji, 0.45); sign.position.set(...at(0, 2.92, 0.12)); g.add(sign);
+  g.userData = { kind: 'door', to, side };
+  wallGroup.add(g);
+}
+// (re)construit les murs de la pièce où l'on est : fenêtres sur les murs extérieurs, portes vers les autres pièces
+function buildWalls() {
+  wallGroup.clear(); WIN.length = 0;
+  const D = ROOMS[curRoom].doors;
+  const big = c => ({ c, w: 1.5, y0: 1.1, y1: 2.5 }), small = c => ({ c, w: 1.2, y0: 1.1, y1: 2.4 });
+  for (const side of ['n', 's', 'o', 'e']) {
+    const to = D[side];
+    if (to === 'exit') wallWithHoles(side, [{ c: 0, w: 1.5, y0: 0, y1: 2.6, door: true }, small(-2.7), small(2.7)]);
+    else if (to) { wallWithHoles(side, []); interiorDoor(side, to); }
+    else wallWithHoles(side, side === 'n' || side === 's' ? [big(-2), big(2)] : [{ c: 0, w: 1.7, y0: 1.1, y1: 2.5 }]);
   }
-  room.add(part(G.box, 0x6b4a2a, at(h.c, h.y0 - 0.05, -Math.sign(h.p) * 0.1), sz(h.w + 0.3, 0.1, 0.42)), // appui
-    part(G.box, wood, at(h.c, (h.y0 + h.y1) / 2), sz(h.w, 0.07, 0.08)), part(G.box, wood, at(h.c, (h.y0 + h.y1) / 2), sz(0.07, h.y1 - h.y0, 0.08)));
+  // cadres en bois, croisillons, appuis ; la porte d'entrée reste grande ouverte
+  for (const h of WIN) {
+    const at = (u, y, d = 0) => h.along ? [u, y, h.p + d] : [h.p + d, y, u];
+    const sz = (len, hh, th = 0.26) => h.along ? [len, hh, th] : [th, hh, len];
+    const wood = 0x5a3a20;
+    wallGroup.add(part(G.box, wood, at(h.c, h.y1 + 0.06), sz(h.w + 0.24, 0.14)), part(G.box, wood, at(h.c - h.w / 2 - 0.06, (h.y0 + h.y1) / 2), sz(0.14, h.y1 - h.y0 + 0.1)),
+      part(G.box, wood, at(h.c + h.w / 2 + 0.06, (h.y0 + h.y1) / 2), sz(0.14, h.y1 - h.y0 + 0.1)));
+    if (h.door) {
+      const out = h.p > 0 ? 1 : -1; // battant de la porte, ouvert contre le mur intérieur
+      const leaf = tbv('plank', 0x6b4423, h.along ? [h.w, h.y1 - h.y0, 0.1] : [0.1, h.y1 - h.y0, h.w], [0, 0, 0]);
+      const hinge = new THREE.Group(); hinge.add(leaf); leaf.position.set(h.along ? h.w / 2 : 0, (h.y1 - h.y0) / 2, 0);
+      hinge.position.set(...at(h.c - h.w / 2, 0, -out * 0.12)); hinge.rotation.y = out * (Math.PI - 0.35); // presque contre le mur
+      wallGroup.add(hinge);
+      continue;
+    }
+    wallGroup.add(part(G.box, 0x6b4a2a, at(h.c, h.y0 - 0.05, -Math.sign(h.p) * 0.1), sz(h.w + 0.3, 0.1, 0.42)), // appui
+      part(G.box, wood, at(h.c, (h.y0 + h.y1) / 2), sz(h.w, 0.07, 0.08)), part(G.box, wood, at(h.c, (h.y0 + h.y1) / 2), sz(0.07, h.y1 - h.y0, 0.08)));
+  }
+}
+buildWalls();
+// les cases devant chaque porte restent libres (pour passer)
+function doorZone(x0, z0, w, d) {
+  for (const [s, to] of Object.entries(ROOMS[curRoom].doors)) {
+    if (s === 's' && (to === 'exit' ? x0 < 5 && x0 + w > 1 : x0 < 5 && x0 + w > 3) && z0 + d > 7) return true;
+    if (s === 'n' && x0 < 5 && x0 + w > 3 && z0 < 1) return true;
+    if (s === 'o' && z0 < 5 && z0 + d > 3 && x0 < 1) return true;
+    if (s === 'e' && z0 < 5 && z0 + d > 3 && x0 + w > 7) return true;
+  }
+  return false;
+}
+function goRoom(id, from) {
+  if (!ROOMS[id] || mode !== 'house') return;
+  housePlacing = null;
+  curRoom = id; buildWalls(); rebuildRoom();
+  const P = { s: [0, 3.0, 0], n: [0, -3.0, Math.PI], e: [3.0, 0, Math.PI / 2], o: [-3.0, 0, -Math.PI / 2] }[from] || [0, 0.5, 0];
+  Object.assign(fps, { x: P[0], z: P[1], yaw: P[2], pitch: -0.08 });
+  keys.clear(); joy.x = joy.y = 0;
+  updateHouseUI(); changed();
+  toast(`${ROOMS[id].emoji} ${ROOMS[id].name}`);
+}
+function openRooms() {
+  const h = Object.entries(ROOMS).map(([id, R]) => {
+    const here = id === curRoom, n = (id === 'salon' ? S.house : houseRooms()[id]).placed.length;
+    return `<div class="row ${here ? 'guideMe' : ''}"><div class="ico">${R.emoji}</div><div class="info"><div class="name">${R.name}</div><div class="sub">${here ? 'Tu es ici' : `${n} meuble(s)`}</div></div>
+      <button class="btn ${here ? 'grey' : 'blue'}" data-go="${id}" ${here ? 'disabled' : ''}>🚪 Y aller</button></div>`;
+  }).join('');
+  openModal('🚪 Les pièces de la maison', `<p style="font-size:13px">Ta maison a 6 pièces ! Passe de l'une à l'autre par les portes (marche dedans ou touche-les), ou choisis ici.</p>` + h,
+    d => { if (d.go) { closeModal(); goRoom(d.go); } });
 }
 // plafond à poutres apparentes (caché en vue de dessus) et plinthes
 const ceiling = grp(tb('plank', 0x8a6a48, [8.4, 0.16, 8.4], [0, WH + 0.08, 0]), ...[-2.6, 0, 2.6].map(z => tb('plank', 0x4a3220, [8.4, 0.3, 0.3], [0, WH - 0.15, z])));
@@ -6246,6 +6422,68 @@ function furnModel(type) {
       g.add(fire, part(G.box, 0x5a3a1f, [0, 0.12, 0.02], [0.5, 0.08, 0.15])); fires.push(fire);
       break;
     }
+    case 'cuisiniere':
+      g.add(part(G.box, 0xf4f4f0, [0, 0.42, -0.1], [0.9, 0.84, 0.75]), part(G.box, 0x2a2a2a, [0, 0.86, -0.1], [0.9, 0.04, 0.75]),
+            part(G.box, 0x333a40, [0, 0.42, 0.28], [0.62, 0.36, 0.02]), part(G.box, glowMat(0xff8a3a), [0, 0.42, 0.285], [0.5, 0.24, 0.01]),
+            part(G.box, 0xbdbdbd, [0, 0.66, 0.29], [0.6, 0.03, 0.03]), part(G.box, 0xf4f4f0, [0, 1.1, -0.44], [0.9, 0.45, 0.06]));
+      for (const x of [-0.2, 0.2]) for (const z of [-0.28, 0.06]) g.add(part(G.cyl, 0x111111, [x, 0.89, z], [0.15, 0.02, 0.15]));
+      g.add(part(G.cyl, 0x9aa4ad, [0.2, 0.98, 0.06], [0.14, 0.16, 0.14]), part(G.cyl, 0x9aa4ad, [-0.2, 0.93, -0.28], [0.18, 0.06, 0.18]));
+      break;
+    case 'evier':
+      g.add(part(G.box, wood, [0, 0.42, -0.12], [0.9, 0.84, 0.7]), part(G.box, 0xdcdcd6, [0, 0.87, -0.12], [0.96, 0.05, 0.76]),
+            part(G.box, 0x8a949c, [0, 0.89, -0.1], [0.55, 0.02, 0.45]), part(G.box, 0x5a3a1f, [0, 0.45, 0.24], [0.02, 0.7, 0.02]),
+            part(G.cyl, 0xc0c6cc, [0, 1.02, -0.4], [0.03, 0.26, 0.03]), part(G.box, 0xc0c6cc, [0, 1.14, -0.3], [0.04, 0.04, 0.22]),
+            part(G.sph, 0xe53935, [0.3, 0.95, -0.3], 0.06), part(G.sph, 0xf2c230, [-0.32, 0.95, -0.25], 0.06));
+      break;
+    case 'baignoire':
+      g.add(part(G.box, 0xf6f6f2, [0, 0.3, 0], [1.9, 0.6, 0.9]), part(G.box, 0x6ec6e8, [0, 0.56, 0], [1.7, 0.03, 0.72]),
+            part(G.cyl, 0xc0c6cc, [-0.85, 0.75, 0], [0.04, 0.35, 0.04]), part(G.box, 0xc0c6cc, [-0.78, 0.9, 0], [0.16, 0.04, 0.04]));
+      for (let k = 0; k < 6; k++) g.add(part(G.sph, 0xffffff, [-0.3 + (k % 3) * 0.3, 0.6, -0.15 + (k > 2 ? 0.25 : 0)], 0.09));
+      g.add(part(G.sph, 0xf2c230, [0.5, 0.62, 0.1], 0.08)); // petit canard
+      break;
+    case 'lavabo':
+      g.add(part(G.cyl, 0xf6f6f2, [0, 0.35, -0.22], [0.12, 0.7, 0.12]), part(G.box, 0xf6f6f2, [0, 0.78, -0.18], [0.62, 0.16, 0.46]),
+            part(G.box, 0x9fd8ee, [0, 0.86, -0.16], [0.46, 0.02, 0.32]), part(G.cyl, 0xc0c6cc, [0, 0.93, -0.36], [0.03, 0.14, 0.03]),
+            part(G.box, 0x5a3a1f, [0, 1.55, -0.46], [0.6, 0.72, 0.03]), part(G.box, glowMat(0xcfe8f4), [0, 1.55, -0.44], [0.5, 0.62, 0.01]));
+      break;
+    case 'toilettes':
+      g.add(part(G.cyl, 0xf6f6f2, [0, 0.2, -0.05], [0.2, 0.4, 0.2]), part(G.sph, 0xf6f6f2, [0, 0.4, 0], [0.3, 0.14, 0.34]),
+            part(G.box, 0xeeeeea, [0, 0.47, 0.02], [0.46, 0.05, 0.5]), part(G.box, 0xf6f6f2, [0, 0.75, -0.34], [0.5, 0.48, 0.2]),
+            part(G.box, 0xc0c6cc, [0.15, 1.0, -0.34], [0.1, 0.03, 0.08]));
+      break;
+    case 'armoire':
+      g.add(part(G.box, wood, [0, 0.95, -0.18], [0.9, 1.9, 0.6]), part(G.box, 0x6b4423, [0, 0.95, 0.125], [0.02, 1.75, 0.01]),
+            part(G.box, 0x6b4423, [0, 1.92, -0.18], [0.96, 0.08, 0.66]), part(G.sph, 0xd9b030, [-0.08, 1.0, 0.14], 0.035), part(G.sph, 0xd9b030, [0.08, 1.0, 0.14], 0.035));
+      break;
+    case 'bureau':
+      g.add(part(G.box, wood, [0, 0.72, -0.15], [0.9, 0.06, 0.6]), part(G.box, wood, [0.3, 0.36, -0.15], [0.28, 0.7, 0.56]),
+            part(G.box, wood, [-0.4, 0.36, -0.15], [0.05, 0.7, 0.56]), part(G.box, 0xffffff, [-0.1, 0.76, -0.1], [0.3, 0.01, 0.22]),
+            part(G.cyl, 0x3a8fd0, [0.3, 0.82, -0.3], [0.06, 0.16, 0.06]), part(G.cyl, 0x5a3a1f, [-0.3, 0.9, -0.35], [0.02, 0.3, 0.02]),
+            part(G.cone, glowMat(0xffe08a), [-0.3, 1.08, -0.3], [0.12, 0.14, 0.12]));
+      for (let k = 0; k < 3; k++) g.add(part(G.box, [0xe53935, 0xf2c230, 0x3fae2a][k], [0.34 + k * 0.04 - 0.04, 0.93, -0.3], [0.015, 0.12, 0.015], [0, 0, (k - 1) * 0.2]));
+      break;
+    case 'coffreJouets':
+      g.add(part(G.box, 0x3a8fd0, [0, 0.23, -0.1], [0.8, 0.46, 0.55]), part(G.box, 0xf2c230, [0, 0.47, -0.1], [0.84, 0.05, 0.59]),
+            part(G.sph, 0xe53935, [-0.2, 0.62, -0.1], 0.14), part(G.box, 0x3fae2a, [0.15, 0.58, -0.15], [0.18, 0.18, 0.18], [0, 0.5, 0]),
+            part(G.sph, 0xa0703c, [0.25, 0.6, 0.05], 0.1), part(G.sph, 0xa0703c, [0.25, 0.74, 0.05], 0.07));
+      break;
+    case 'litEnfant':
+      g.add(part(G.box, 0xf4f0ea, [0, 0.18, 0], [0.85, 0.25, 1.8]), part(G.box, 0xffffff, [0, 0.36, 0], [0.8, 0.14, 1.7]),
+            part(G.box, 0xf2a0b8, [0, 0.44, 0.3], [0.84, 0.06, 1.1]), part(G.box, 0xffffff, [0, 0.5, -0.65], [0.55, 0.1, 0.28]),
+            part(G.box, 0xf4f0ea, [0, 0.6, -0.9], [0.85, 0.9, 0.07]), part(G.box, 0xf4f0ea, [0.43, 0.55, 0.2], [0.04, 0.25, 1.1]));
+      { const star = makeSprite('⭐', 0.35); star.position.set(0, 1.15, -0.86); g.add(star); }
+      g.add(part(G.sph, 0xa0703c, [-0.2, 0.6, -0.6], 0.12), part(G.sph, 0xa0703c, [-0.2, 0.75, -0.6], 0.08));
+      break;
+    case 'babyfoot':
+      g.add(part(G.box, 0x3fae2a, [0, 0.8, 0], [1.6, 0.06, 0.8]), part(G.box, wood, [0, 0.86, 0.42], [1.7, 0.16, 0.06]),
+            part(G.box, wood, [0, 0.86, -0.42], [1.7, 0.16, 0.06]), part(G.box, wood, [0.82, 0.86, 0], [0.06, 0.16, 0.9]), part(G.box, wood, [-0.82, 0.86, 0], [0.06, 0.16, 0.9]),
+            part(G.sph, 0xffffff, [0.1, 0.86, 0.05], 0.05));
+      for (const x of [-0.7, 0.7]) for (const z of [-0.33, 0.33]) g.add(part(G.box, wood, [x, 0.4, z], [0.08, 0.8, 0.08]));
+      [-0.55, -0.2, 0.2, 0.55].forEach((x, k) => {
+        g.add(part(G.cyl, 0xc0c6cc, [x, 0.92, 0], [0.02, 1.1, 0.02], [Math.PI / 2, 0, 0]));
+        for (const z of [-0.2, 0.2]) g.add(part(G.box, k % 2 ? 0x3a6ec9 : 0xe53935, [x, 0.88, z], [0.06, 0.16, 0.05]));
+      });
+      break;
   }
   return g;
 }
@@ -6254,8 +6492,8 @@ function fits(type, x0, z0, rot, ignore = -1) {
   const [w, d] = fsize(type, rot);
   if (x0 < 0 || z0 < 0 || x0 + w > 8 || z0 + d > 8) return false;
   if (FURN[type].floor) return true;
-  if (x0 < 5 && x0 + w > 1 && z0 + d > 7) return false; // devant la porte et son battant : on garde le passage
-  return S.house.placed.every((f, k) => {
+  if (doorZone(x0, z0, w, d)) return false; // devant les portes (et le battant de la porte d'entrée) : on garde le passage
+  return roomData().placed.every((f, k) => {
     if (k === ignore || FURN[f.type].floor) return true;
     const [w2, d2] = fsize(f.type, f.rot);
     return x0 + w <= f.x || f.x + w2 <= x0 || z0 + d <= f.z || f.z + d2 <= z0;
@@ -6263,14 +6501,15 @@ function fits(type, x0, z0, rot, ignore = -1) {
 }
 function rebuildRoom() {
   furnGroup.clear(); fires = [];
-  S.house.placed.forEach((f, idx) => {
+  const R = roomData();
+  R.placed.forEach((f, idx) => {
     const g = furnModel(f.type), [w, d] = fsize(f.type, f.rot);
     g.position.set(-4 + f.x + w / 2, 0, -4 + f.z + d / 2); // dans le repère de la pièce
     g.rotation.y = -f.rot * Math.PI / 2;
     g.userData = { kind: 'furn', idx };
     furnGroup.add(g);
   });
-  floorMat.color.set(S.house.floor); wallMat.color.set(S.house.wall);
+  floorMat.color.set(R.floor || FLOOR_COLORS[0]); wallMat.color.set(R.wall || WALL_COLORS[0]);
   grid.visible = !!housePlacing;
 }
 let housePlacing = null;
@@ -6280,8 +6519,8 @@ const fps = { x: 0, z: 3.1, yaw: 0, pitch: -0.08, view: 'fps' }; // yaw 0 : on r
 const joy = { x: 0, y: 0, id: null };
 // rectangles des meubles qui bloquent le passage (les tapis, non)
 function furnBlocks() {
-  return S.house.placed.filter(f => !FURN[f.type].floor).map(f => { const [w, d] = fsize(f.type, f.rot); return { x1: -4 + f.x, x2: -4 + f.x + w, z1: -4 + f.z, z2: -4 + f.z + d }; })
-    .concat([{ x1: -2.2, x2: -1.0, z1: 3.45, z2: 4.0 }]); // le battant de la porte ouverte
+  return roomData().placed.filter(f => !FURN[f.type].floor).map(f => { const [w, d] = fsize(f.type, f.rot); return { x1: -4 + f.x, x2: -4 + f.x + w, z1: -4 + f.z, z2: -4 + f.z + d }; })
+    .concat(curRoom === 'salon' ? [{ x1: -2.2, x2: -1.0, z1: 3.45, z2: 4.0 }] : []); // le battant de la porte d'entrée ouverte
 }
 function fpsMove(dt) {
   let f = 0, s = 0;
@@ -6296,10 +6535,10 @@ function fpsMove(dt) {
   const sp = 3.2 * dt, sy = Math.sin(fps.yaw), cy = Math.cos(fps.yaw);
   let x = fps.x + (-sy * f + cy * s) * sp, z = fps.z + (-cy * f - sy * s) * sp;
   // murs : on ne passe que par la porte ouverte (ses montants arrêtent le joueur comme un mur)
-  const IN = 3.9 - P_R, DOOR = 0.75 - P_R * 0.5;
+  const IN = 3.9 - P_R, DOOR = 0.75 - P_R * 0.5, DR = ROOMS[curRoom].doors, EXIT = DR.s === 'exit';
   const wallClamp = (x, z, wasInDoor) => {
     x = clamp(x, -IN, IN);
-    if (z > IN && (wasInDoor || Math.abs(x) < DOOR)) x = clamp(x, -DOOR, DOOR); // dans l'embrasure
+    if (EXIT && z > IN && (wasInDoor || Math.abs(x) < DOOR)) x = clamp(x, -DOOR, DOOR); // dans l'embrasure
     else z = clamp(z, -IN, IN);
     return [x, Math.min(z, 4.6)];
   };
@@ -6315,7 +6554,12 @@ function fpsMove(dt) {
     if (ok) [x, z] = ok; else { x = fps.x; z = fps.z; } // coincé : on ne bouge pas
   }
   fps.x = x; fps.z = z;
-  if (z > 4.25) exitHouse(); // on sort par la porte
+  if (z > 4.25) return exitHouse(); // on sort par la porte
+  // on pousse une porte intérieure : on passe dans la pièce d'à côté
+  const E = IN - 0.03;
+  const go = z < -E && Math.abs(x) < 0.6 && DR.n ? 'n' : z > E && Math.abs(x) < 0.6 && DR.s && !EXIT ? 's'
+    : x < -E && Math.abs(z) < 0.6 && DR.o ? 'o' : x > E && Math.abs(z) < 0.6 && DR.e ? 'e' : null;
+  if (go) goRoom(DR[go], OPP[go]);
 }
 function fpsCamera() {
   const p = room.localToWorld(new THREE.Vector3(fps.x, fps.view === 'fps' ? EYE : 0, fps.z));
@@ -6342,7 +6586,7 @@ function updateHouseUI() {
   $('crossHelp').classList.toggle('hidden', !inFps || MOBILE);
   $('crossHelp').innerHTML = walking && balade.drive ? '⌨️ Z / S : avancer, reculer · Q / D : tourner · Maj : turbo · F ou Échap : descendre'
     : walking ? '⌨️ <b>Z Q S D</b> : marcher · <b>Maj</b> : courir · 🖱️ glisser : regarder · clic ou <b>E</b> : agir · <b>Échap</b> : vue du ciel'
-    : '⌨️ <b>Z Q S D</b> ou flèches : marcher · 🖱️ glisser : regarder · clic : un meuble';
+    : '⌨️ <b>Z Q S D</b> ou flèches : marcher · 🖱️ glisser : regarder · clic : un meuble · 🚪 marche dans une porte : pièce suivante';
   $('aim').classList.toggle('hidden', !walking);
   $('qWalk').classList.toggle('on', walking);
   document.body.classList.toggle('walking', walking);
@@ -6590,6 +6834,7 @@ function startWalk(at) {
 function stopWalk(quiet) {
   if (!balade.on) return;
   stopDrive(true);
+  leaveBuilding(true);
   balade.on = false;
   joy.x = joy.y = 0; keys.clear();
   // la vue du ciel revient au-dessus de l'endroit où l'on s'est promené, tournée dans le même sens
@@ -6612,11 +6857,15 @@ function walkMove(dt) {
   if (n < 0.05) return;
   if (n > 1) { f /= n; s /= n; }
   const sp = 4.2 * (keys.has('shift') ? 1.9 : 1) * dt, sy = Math.sin(balade.yaw), cy = Math.cos(balade.yaw);
-  const dx = (-sy * f + cy * s) * sp, dz = (-cy * f - sy * s) * sp, ob = walkObstacles();
+  const dx = (-sy * f + cy * s) * sp, dz = (-cy * f - sy * s) * sp;
+  balade.bob += dt * 9 * Math.min(1, n);
+  if (inside.o) return insideMove(dx, dz); // dans un bâtiment
+  const door = doorAhead(balade.x + dx, balade.z + dz); // on marche dans une porte : on entre
+  if (door) return door.type === 'house' ? enterHouse() : enterBuilding(door);
+  const ob = walkObstacles();
   // chaque axe à part : on glisse le long des murs au lieu de rester collé
   if (walkFree(balade.x, balade.z, balade.x + dx, balade.z, ob)) balade.x += dx;
   if (walkFree(balade.x, balade.z, balade.x, balade.z + dz, ob)) balade.z += dz;
-  balade.bob += dt * 9 * Math.min(1, n);
 }
 function walkCamera() {
   if (balade.drive) return driveCamera();
@@ -6624,6 +6873,324 @@ function walkCamera() {
   camera.rotation.set(balade.pitch, balade.yaw, 0, 'YXZ');
   camFarm.target.set(balade.x, 0, balade.z); // l'ombre du soleil et le reste suivent le joueur
 }
+
+// ---------- entrer à pied dans les bâtiments (en balade : marche dans la porte) ----------
+// On cache le bâtiment vu de dehors et on montre son intérieur, à la même place : murs, plafond, ouvriers, outils…
+// Toucher quoi que ce soit à l'intérieur ouvre le menu du bâtiment. On ressort par la porte.
+const WALK_IN = ['barn', 'mine', 'forge', 'moulin', 'boulangerie', 'laiterie', 'filature', 'briqueterie', 'serre', 'serreJardin', 'garage'];
+const IN_LOOK = {
+  barn:        { wall: ['plank', 0x9a4a32], floor: ['thatch', 0xd8c27a] },
+  mine:        { wall: ['stone', 0x77726b], floor: ['dirt', 0x6a5a48], ceil: ['stone', 0x5e5a54], dark: true },
+  forge:       { wall: ['stone', 0x8d8478], floor: ['stone', 0x6e675e] },
+  moulin:      { wall: ['plank', 0xc9a27a], floor: ['plank', 0x9a7650] },
+  boulangerie: { wall: ['plaster', 0xf3e3c8], floor: ['dalle', 0xc9b79a] },
+  laiterie:    { wall: ['plaster', 0xf4f1ea], floor: ['dalle', 0xd8d8d0] },
+  filature:    { wall: ['plank', 0xb8906a], floor: ['plank', 0x8a6a48] },
+  briqueterie: { wall: ['brick', 0xc0705a], floor: ['dirt', 0x8a6a50] },
+  serre:       { glass: true, floor: ['soil', 0x7a5636], h: 2.7 },
+  serreJardin: { glass: true, floor: ['soil', 0x7a5636], h: 2.4 },
+  garage:      { wall: ['plank', 0x9a9a96], floor: ['stone', 0x8a8a86] },
+};
+const inside = { o: null, g: null, W: 0, D: 0 };
+let inGlass = null;
+function world2local(o, x, z) {
+  const a = o.rot * Math.PI / 2, dx = x - o.x, dz = z - o.z;
+  return [dx * Math.cos(a) - dz * Math.sin(a), dx * Math.sin(a) + dz * Math.cos(a)];
+}
+function interiorModel(type, W, D) {
+  const L = IN_LOOK[type] || IN_LOOK.barn, H = L.h || 3, hw = W / 2 - 0.15, hd = D / 2 - 0.15, T = 0.15, DW = 0.85;
+  const g = new THREE.Group(), blocks = [], anims = [];
+  const add = (...m) => { m.forEach(x => g.add(x)); return m[0]; };
+  // un accessoire qui bloque le passage (rectangle x, z, largeur, profondeur)
+  const solid = (x, z, w, d, ...m) => { add(...m); blocks.push({ x1: x - w / 2, x2: x + w / 2, z1: z - d / 2, z2: z + d / 2 }); return m[0]; };
+  if (L.glass && !inGlass) inGlass = new THREE.MeshStandardMaterial({ color: 0xd8f2ff, transparent: true, opacity: 0.22, roughness: 0.1, metalness: 0.1, depthWrite: false, side: THREE.DoubleSide });
+  const wall = (w, h, d, x, y, z) => add(L.glass ? part(G.box, inGlass, [x, y, z], [w, h, d]) : tb(L.wall[0], L.wall[1], [w, h, d], [x, y, z]));
+  add(tb(L.floor[0], L.floor[1], [W - 0.1, 0.08, D - 0.1], [0, 0.04, 0]));
+  wall(W, H, T, 0, H / 2, -D / 2 + T / 2);
+  wall(T, H, D, -W / 2 + T / 2, H / 2, 0); wall(T, H, D, W / 2 - T / 2, H / 2, 0);
+  const sw = (W - 2 * DW) / 2;
+  wall(sw, H, T, -(DW + sw / 2), H / 2, D / 2 - T / 2); wall(sw, H, T, DW + sw / 2, H / 2, D / 2 - T / 2);
+  wall(2 * DW, H - 2.4, T, 0, 2.4 + (H - 2.4) / 2, D / 2 - T / 2);
+  const frame = L.glass ? 0xf4f4f0 : 0x4a3220;
+  add(part(G.box, frame, [-DW, 1.2, D / 2 - T / 2], [0.14, 2.4, 0.22]), part(G.box, frame, [DW, 1.2, D / 2 - T / 2], [0.14, 2.4, 0.22]), part(G.box, frame, [0, 2.4, D / 2 - T / 2], [2 * DW + 0.14, 0.14, 0.22]));
+  if (L.glass) {
+    add(part(G.box, inGlass, [0, H, 0], [W, 0.04, D]));
+    for (let x = -W / 2; x <= W / 2 + 0.01; x += W / 3) add(part(G.box, frame, [x, H / 2, -D / 2 + 0.1], [0.07, H, 0.07]), part(G.box, frame, [x, H, 0], [0.07, 0.07, D]));
+  } else {
+    const C = L.ceil || ['plank', 0x7a5a3a];
+    add(tb(C[0], C[1], [W, 0.12, D], [0, H + 0.06, 0]));
+    for (let x = -W / 2 + 0.8; x < W / 2 - 0.4; x += 1.6) add(tb('plank', 0x4a3220, [0.18, 0.22, D - 0.2], [x, H - 0.1, 0]));
+  }
+  const worker = opt => { const w = makeWorker(opt); g.add(w.group); return w; };
+  const swing = (w, sp = 5, a = 0.7) => anims.push(() => { w.armR.rotation.x = -0.5 + Math.sin(t * sp) * a; w.armL.rotation.x = -0.3 + Math.sin(t * sp + 1.2) * a * 0.4; });
+  const bale = (x, z, y = 0) => tb('thatch', 0xe8c96a, [1.0, 0.5, 0.6], [x, y + 0.25, z]);
+  const sack = (x, z, c = 0xd9c9a0) => part(G.sph, c, [x, 0.3, z], [0.28, 0.34, 0.25]);
+  const barrel = (x, z, c = 0x8a5a30) => part(G.cyl, tmat('plank', c, [2, 1]), [x, 0.45, z], [0.35, 0.9, 0.35]);
+  const shelf = (x, w, side, items) => { // étagère contre un mur de côté (side -1 : gauche, 1 : droite)
+    const sx = side * (hw - 0.25);
+    solid(sx, x, 0.5, w, ...[0.5, 1.1, 1.7].map(y => tb('plank', 0x7a5230, [0.5, 0.05, w], [sx, y, x])), tb('plank', 0x5a3a20, [0.06, 1.9, w], [side * (hw - 0.02), 0.95, x]));
+    [0.5, 1.1, 1.7].forEach((y, k) => { for (let i = 0; i < Math.floor(w / 0.32); i++) g.add(items(sx, y + 0.03, x - w / 2 + 0.2 + i * 0.32, k + i)); });
+  };
+  const lantern = (x, y, z) => add(part(G.box, 0x333333, [x, y, z], [0.18, 0.26, 0.18]), part(G.box, glowMat(0xffc45a), [x, y, z], [0.13, 0.2, 0.13]));
+  const back = -hd + 0.4;
+  switch (type) {
+    case 'barn': {
+      for (let x = -hw + 0.6; x < hw - 0.5; x += 1.05) { solid(x, back, 1.0, 0.65, bale(x, back)); if (Math.abs(x) > 0.6) add(bale(x, back, 0.5)); }
+      add(bale(-hw + 0.6, back + 0.65), bale(-hw + 0.6, back + 1.3));
+      blocks.push({ x1: -hw, x2: -hw + 1.1, z1: back, z2: back + 1.65 });
+      for (const z of [0.3, 0.9]) solid(hw - 0.35, z, 0.6, 0.6, sack(hw - 0.35, z), sack(hw - 0.35, z + 0.25, 0xcab98e));
+      add(part(G.cyl, 0x8b5a2b, [hw - 0.2, 1.0, -0.6], [0.03, 2, 0.03], [0, 0, 0.12]), part(G.box, 0x9e9e9e, [hw - 0.08, 2.0, -0.6], [0.3, 0.2, 0.04]));
+      // le broyeur à aliment
+      solid(-hw + 0.5, 1.2, 0.8, 0.8, tb('plank', 0x6b4a2a, [0.8, 0.9, 0.8], [-hw + 0.5, 0.45, 1.2]), part(G.cone, 0x8a8a86, [-hw + 0.5, 1.15, 1.2], [0.4, 0.5, 0.4], [Math.PI, 0, 0]));
+      lantern(0, H - 0.5, 0);
+      break;
+    }
+    case 'mine': {
+      for (const s of [-1, 1]) for (let z = -hd + 0.6; z < hd - 0.6; z += 1.4) add(tb('plank', 0x6b4a2a, [0.2, H, 0.2], [s * (hw - 0.15), H / 2, z]));
+      for (let z = -hd + 0.6; z < hd - 0.6; z += 1.4) add(tb('plank', 0x5a3a20, [W - 0.3, 0.2, 0.22], [0, H - 0.2, z]));
+      for (const x of [-0.35, 0.35]) add(part(G.box, 0x555555, [x, 0.1, 0], [0.06, 0.05, D - 0.4]));
+      for (let z = -hd + 0.3; z < hd; z += 0.5) add(part(G.box, 0x5a3a20, [0, 0.07, z], [0.95, 0.04, 0.14]));
+      const cart = grp(tb('plank', 0x6b4a2a, [0.8, 0.45, 0.6], [0, 0.45, 0]), part(G.sph, 0x2b2b2b, [-0.15, 0.72, 0], 0.18), part(G.sph, 0x8a5a3b, [0.15, 0.74, 0.05], 0.17),
+        ...[[-0.3, -0.25], [0.3, -0.25], [-0.3, 0.25], [0.3, 0.25]].map(([x, z]) => part(G.cyl, 0x333333, [x, 0.15, z], [0.12, 0.06, 0.12], [0, 0, Math.PI / 2])));
+      cart.rotation.y = Math.PI / 2; cart.position.set(0, 0, back + 0.3);
+      solid(0, back + 0.3, 0.7, 0.9, cart);
+      const ore = [[0x2b2b2b], [0x8a5a3b], [0xd9b030, true], [0x6ad0ff, true]];
+      for (const s of [-1, 1]) for (let k = 0; k < 3; k++) {
+        const z = -hd + 0.9 + k * (D - 1.8) / 2.5, [c, glow] = ore[(k + (s > 0 ? 2 : 0)) % 4];
+        solid(s * (hw - 0.45), z, 0.7, 0.7, part(DODE, ROCK(0x7d7a74), [s * (hw - 0.45), 0.3, z], [0.45, 0.4, 0.4]),
+          part(G.sph, glow ? glowMat(c) : c, [s * (hw - 0.4), 0.55, z + 0.1], 0.12), part(G.sph, glow ? glowMat(c) : c, [s * (hw - 0.55), 0.45, z - 0.15], 0.09));
+      }
+      const w = worker({ shirt: 0x5a6a7a, pants: 0x4a3b2a, hat: 'helmet', tool: 'pickaxe' });
+      w.group.position.set(-hw + 1.1, 0, -hd + 0.9); w.group.rotation.y = -Math.PI / 2;
+      blocks.push({ x1: -hw + 0.8, x2: -hw + 1.4, z1: -hd + 0.6, z2: -hd + 1.2 });
+      swing(w, 6, 0.9);
+      lantern(-hw + 0.35, 1.9, 0.2); lantern(hw - 0.35, 1.9, -0.8);
+      break;
+    }
+    case 'forge': {
+      solid(0, back + 0.2, 1.7, 1.1, tb('stone', 0x7a7268, [1.7, 1.3, 1.1], [0, 0.65, back + 0.2]), part(G.box, 0x1a1410, [0, 0.55, back + 0.76], [0.8, 0.55, 0.02]),
+        part(G.box, glowMat(0xff6a1a), [0, 0.45, back + 0.79], [0.7, 0.35, 0.05]), tb('stone', 0x6a645c, [0.7, H - 1.3, 0.6], [0, 1.3 + (H - 1.3) / 2, back]));
+      const fire = part(G.cone, glowMat(0xffa030), [0, 0.6, back + 0.6], [0.25, 0.35, 0.25]); add(fire);
+      anims.push(() => { fire.scale.y = 0.3 + Math.abs(Math.sin(t * 9)) * 0.15; });
+      solid(1.0, 0.1, 0.8, 0.5, part(G.box, 0x6b4a2a, [1.0, 0.25, 0.1], [0.35, 0.5, 0.35]), part(G.box, 0x333333, [1.0, 0.6, 0.1], [0.7, 0.22, 0.3]), part(G.cone, 0x333333, [1.42, 0.62, 0.1], [0.12, 0.25, 0.12], [0, 0, -Math.PI / 2]));
+      const w = worker({ shirt: 0x7a4a2a, pants: 0x3a3a3a, apron: 0x3a2a1a, hat: 'cap', tool: 'hammer' });
+      w.group.position.set(1.0, 0, 0.75); w.group.rotation.y = Math.PI;
+      blocks.push({ x1: 0.7, x2: 1.3, z1: 0.45, z2: 1.05 });
+      swing(w, 7, 1);
+      solid(-hw + 0.4, 0.6, 0.7, 0.7, barrel(-hw + 0.4, 0.6, 0x6b4a2a), part(G.cyl, 0x3f86a0, [-hw + 0.4, 0.9, 0.6], [0.32, 0.02, 0.32]));
+      for (let k = 0; k < 4; k++) add(part(G.box, 0x555555, [-hw + 0.05, 1.2 + (k % 2) * 0.5, -1 + k * 0.35], [0.04, 0.4, 0.08]));
+      lantern(hw - 0.3, 1.9, 0.5);
+      break;
+    }
+    case 'moulin': {
+      const top = part(G.cyl, tmat('stone', 0xb5ae9f, [3, 1]), [0, 0.68, 0], [0.75, 0.2, 0.75]);
+      solid(0, -0.3, 1.6, 1.6, part(G.cyl, tmat('stone', 0x9e978a, [3, 1]), [0, 0.3, -0.3], [0.85, 0.56, 0.85]), part(G.cone, tmat('plank', 0xa0703c, [2, 1]), [0, 1.45, -0.3], [0.45, 0.7, 0.45], [Math.PI, 0, 0]));
+      top.position.z = -0.3; add(top);
+      const gear = part(G.cyl, tmat('plank', 0x7a5230, [3, 1]), [0, H - 0.8, -hd + 0.1], [0.6, 0.12, 0.6], [Math.PI / 2, 0, 0]); add(gear);
+      add(part(G.cyl, 0x5a3a20, [0, (H - 0.8) / 2 + 0.6, -0.3], [0.08, H - 1.2, 0.08]));
+      anims.push(dt => { top.rotation.y += dt * 1.2; gear.rotation.y += dt * 1.2; });
+      for (const s of [-1, 1]) for (const z of [-0.6, 0.2]) solid(s * (hw - 0.35), z, 0.6, 0.6, sack(s * (hw - 0.35), z, 0xf4f0ea));
+      const w = worker({ shirt: 0xf4f0ea, pants: 0x5a4a3a, apron: 0xd9c9a0, hat: 'cap' });
+      w.group.position.set(0.9, 0, 0.6); w.group.rotation.y = -Math.PI * 0.75; swing(w, 3, 0.4);
+      blocks.push({ x1: 0.6, x2: 1.2, z1: 0.3, z2: 0.9 });
+      lantern(-hw + 0.3, 1.9, 0.9);
+      break;
+    }
+    case 'boulangerie': {
+      solid(0, back + 0.3, 2.2, 1.4, tb('brick', 0xb8654a, [2.2, 1.0, 1.4], [0, 0.5, back + 0.3]), part(G.sph, tmat('brick', 0xa85a40), [0, 1.0, back + 0.3], [1.0, 0.75, 0.65]),
+        part(G.box, 0x1a1410, [0, 0.7, back + 1.0], [0.8, 0.5, 0.02]), part(G.box, glowMat(0xff7a1a), [0, 0.62, back + 1.03], [0.7, 0.32, 0.04]),
+        tb('brick', 0xa85a40, [0.5, H - 1.5, 0.5], [0, 1.5 + (H - 1.5) / 2, back]));
+      // le comptoir avec le pain du jour
+      const cz = 0.6;
+      solid(-hw + 0.45, cz, 0.8, 2.6, tb('plank', 0x8a5a30, [0.8, 0.95, 2.6], [-hw + 0.45, 0.475, cz]), part(G.box, 0xdcd0b8, [-hw + 0.45, 0.97, cz], [0.84, 0.04, 2.64]));
+      for (let k = 0; k < 6; k++) add(part(G.sph, k % 2 ? 0xd9963a : 0xc9802a, [-hw + 0.45, 1.06, cz - 1.0 + k * 0.4], [0.17, 0.1, 0.12]));
+      shelf(-0.6, 2.4, 1, (x, y, z, k) => part(G.cyl, k % 3 ? 0xd9963a : 0xe8b860, [x, y + 0.07, z], [0.06, 0.45, 0.06], [Math.PI / 2, 0, 0]));
+      const w = worker({ apron: 0xeeeeee });
+      w.group.position.set(0.6, 0, back + 1.5); w.group.rotation.y = Math.PI; swing(w, 4, 0.5);
+      blocks.push({ x1: 0.3, x2: 0.9, z1: back + 1.2, z2: back + 1.8 });
+      for (const z of [hd - 1.6, hd - 1.0]) solid(hw - 0.35, z, 0.6, 0.6, sack(hw - 0.35, z, 0xf4f0ea));
+      break;
+    }
+    case 'laiterie': {
+      for (const s of [-1, 1]) solid(s * (hw - 0.6), back + 0.3, 1.0, 1.0, part(G.cyl, 0xd0d6da, [s * (hw - 0.6), 0.65, back + 0.3], [0.48, 1.3, 0.48]),
+        part(G.cyl, 0xe8eef2, [s * (hw - 0.6), 1.32, back + 0.3], [0.5, 0.06, 0.5]), part(G.cyl, 0x9aa4ad, [s * (hw - 0.6) - s * 0.5, 0.3, back + 0.3], [0.05, 0.05, 0.05], [0, 0, Math.PI / 2]));
+      shelf(0.5, 2.0, -1, (x, y, z, k) => part(G.cyl, k % 3 ? 0xf2c230 : 0xf8e8a0, [x, y + 0.08, z], [0.13, 0.14, 0.13]));
+      solid(0, back + 0.2, 0.5, 0.5, part(G.cyl, tmat('plank', 0x8a5a30, [2, 1]), [0, 0.4, back + 0.2], [0.22, 0.8, 0.22]), part(G.cyl, 0x5a3a20, [0, 1.0, back + 0.2], [0.03, 0.5, 0.03]));
+      const w = worker({ shirt: 0x8ab4d9, pants: 0x3a4a6a, apron: 0xffffff, hat: 'scarf' });
+      w.group.position.set(0.7, 0, back + 0.9); w.group.rotation.y = Math.PI; swing(w, 3, 0.5);
+      blocks.push({ x1: 0.4, x2: 1.0, z1: back + 0.6, z2: back + 1.2 });
+      break;
+    }
+    case 'filature': {
+      const wheel = part(new THREE.TorusGeometry(0.5, 0.04, 6, 20), 0x7a5230, [0, 0.95, back + 0.3]);
+      solid(0, back + 0.3, 1.2, 0.6, tb('plank', 0x6b4a2a, [1.1, 0.12, 0.35], [0, 0.3, back + 0.3]), part(G.box, 0x6b4a2a, [-0.1, 0.6, back + 0.3], [0.06, 0.7, 0.06]), wheel);
+      for (let k = 0; k < 6; k++) { const sp = part(G.box, 0x8a6a48, [0, 0.95, back + 0.3], [0.03, 0.9, 0.03]); sp.rotation.z = k * Math.PI / 6; wheel.add(sp); sp.position.set(0, 0, 0); }
+      anims.push(dt => { wheel.rotation.z += dt * 3; });
+      // le métier à tisser
+      solid(hw - 0.5, 0, 0.8, 1.6, ...[-0.7, 0.7].map(z => tb('plank', 0x6b4a2a, [0.1, 1.6, 0.1], [hw - 0.5, 0.8, z])), tb('plank', 0x6b4a2a, [0.1, 0.1, 1.5], [hw - 0.5, 1.55, 0]),
+        part(G.box, 0xe8e2d6, [hw - 0.5, 1.0, 0], [0.02, 0.9, 1.3]), part(G.box, 0xc0504d, [hw - 0.48, 0.75, 0], [0.02, 0.35, 1.3]));
+      const cols = [0xffffff, 0xf2a0b8, 0x3a8fd0, 0xf2c230, 0x8bc34a];
+      solid(-hw + 0.5, 0.3, 0.8, 0.8, part(G.cyl, 0xb08a50, [-hw + 0.5, 0.2, 0.3], [0.38, 0.4, 0.38]), ...cols.map((c, k) => part(G.sph, c, [-hw + 0.4 + (k % 3) * 0.12, 0.48 + (k > 2 ? 0.1 : 0), 0.25 + (k % 2) * 0.15], 0.12)));
+      const w = worker({ shirt: 0xc0504d, pants: 0x4a3b2a, apron: 0xe8dcc0, hat: 'scarf' });
+      w.group.position.set(0.6, 0, back + 0.4); w.group.rotation.y = -Math.PI / 2; swing(w, 4, 0.4);
+      blocks.push({ x1: 0.3, x2: 0.9, z1: back + 0.1, z2: back + 0.7 });
+      break;
+    }
+    case 'briqueterie': {
+      solid(0, back + 0.3, 1.8, 1.2, tb('brick', 0xa85a40, [1.8, 1.4, 1.2], [0, 0.7, back + 0.3]), part(G.box, 0x1a1410, [0, 0.6, back + 0.91], [0.8, 0.6, 0.02]),
+        part(G.box, glowMat(0xff5a1a), [0, 0.5, back + 0.94], [0.7, 0.4, 0.05]), tb('brick', 0x8a4a34, [0.5, H - 1.4, 0.5], [0, 1.4 + (H - 1.4) / 2, back]));
+      for (const s of [-1, 1]) {
+        const x = s * (hw - 0.45);
+        solid(x, 0.2, 0.7, 1.4, ...[0, 1, 2, 3].flatMap(r => [-0.45, 0, 0.45].map(z => part(G.box, 0xb8543a, [x + (r % 2) * 0.05, 0.08 + r * 0.16, 0.2 + z], [0.55, 0.14, 0.38]))));
+      }
+      add(part(G.sph, 0xb5714a, [-0.6, 0.15, 0.9], [0.5, 0.25, 0.4]));
+      const w = worker({ shirt: 0xb5714a, pants: 0x4a3b2a, apron: 0x6b4a2a, hat: 'cap' });
+      w.group.position.set(0.8, 0, back + 1.3); w.group.rotation.y = Math.PI; swing(w, 3, 0.5);
+      blocks.push({ x1: 0.5, x2: 1.1, z1: back + 1.0, z2: back + 1.6 });
+      break;
+    }
+    case 'serre': case 'serreJardin': {
+      const FR = [0xd9302a, 0xf2c230, 0xe85a9a, 0xf08a1a, 0x3fae2a];
+      const bed = (x, z, w, d) => {
+        solid(x, z, w, d, tb('plank', 0x6b4a2a, [w, 0.4, d], [x, 0.2, z]), tb('soil', 0x5a3a24, [w - 0.1, 0.04, d - 0.1], [x, 0.41, z]));
+        for (let i = 0; i < Math.max(1, Math.floor(w / 0.45)); i++) for (let j = 0; j < Math.max(1, Math.floor(d / 0.45)); j++) {
+          const px = x - w / 2 + 0.25 + i * 0.45, pz = z - d / 2 + 0.25 + j * 0.45;
+          add(part(G.sph, 0x4f9a3a, [px, 0.6, pz], [0.2, 0.22, 0.2]), part(G.sph, FR[(i + j * 2) % 5], [px + 0.08, 0.66, pz + 0.08], 0.06));
+        }
+      };
+      const bw = Math.min(0.9, hw - 0.6);
+      bed(-hw + 0.1 + bw / 2, -0.1, bw, D - 1.6); bed(hw - 0.1 - bw / 2, -0.1, bw, D - 1.6);
+      if (W > 4) bed(0, back + 0.1, W - 2 * bw - 1.4, 0.6);
+      add(part(G.cyl, 0x3a8fd0, [0.6, 0.15, hd - 0.6], [0.15, 0.3, 0.15]), part(G.box, 0x3a8fd0, [0.75, 0.3, hd - 0.6], [0.2, 0.04, 0.04]));
+      if (type === 'serre') {
+        const w = worker({ shirt: 0x4a8a4a, pants: 0x3a4a6a, apron: 0x8a6a3a, hat: 'cap' });
+        w.group.position.set(1.2, 0, back + 1.5); w.group.rotation.y = Math.PI / 2; swing(w, 3, 0.5);
+        blocks.push({ x1: 0.9, x2: 1.5, z1: back + 1.2, z2: back + 1.8 });
+      }
+      break;
+    }
+    case 'garage': {
+      solid(0, back + 0.05, 3, 0.7, tb('plank', 0x7a5230, [3, 0.9, 0.7], [0, 0.45, back + 0.05]), part(G.box, 0x555555, [-0.8, 1.0, back], [0.4, 0.2, 0.3]), part(G.box, 0xe53935, [0.7, 1.0, back], [0.5, 0.25, 0.3]));
+      add(tb('plank', 0x9a7650, [3, 1.2, 0.05], [0, 1.9, -hd + 0.03]));
+      for (let k = 0; k < 6; k++) add(part(G.box, 0x555555, [-1.2 + k * 0.48, 1.9, -hd + 0.08], [0.05, 0.5, 0.05], [0, 0, (k % 2 ? 0.3 : -0.3)]));
+      for (const s of [-1, 1]) {
+        const x = s * (hw - 0.45);
+        solid(x, back + 0.3, 0.8, 0.8, ...[0, 1, 2].map(k => part(new THREE.TorusGeometry(0.32, 0.12, 6, 14), 0x222222, [x, 0.13 + k * 0.24, back + 0.3], 1, [Math.PI / 2, 0, 0])));
+        solid(x, 0.8, 0.7, 0.7, barrel(x, 0.8, s > 0 ? 0xc0392b : 0x2f8fd6));
+      }
+      lantern(-2.5, H - 0.5, 0); lantern(2.5, H - 0.5, 0);
+      break;
+    }
+  }
+  g.refs = { blocks, anims, hw, hd };
+  return g;
+}
+// devant quelle porte est-on (en marchant vers elle) ?
+function doorAhead(tx, tz) {
+  for (const o of S.objects) {
+    if (o.type !== 'house' && !WALK_IN.includes(o.type)) continue;
+    if (Math.abs(o.x - tx) > 8 || Math.abs(o.z - tz) > 8) continue;
+    const hd = OBJ[o.type].size[1] / 2, [lx, lz] = world2local(o, tx, tz), pz = world2local(o, balade.x, balade.z)[1];
+    if (Math.abs(lx) < 0.9 && lz < hd + 0.4 && lz > hd - 1.2 && lz < pz) return o;
+  }
+  return null;
+}
+function enterBuilding(o) {
+  const ext = objMeshes.get(o.id);
+  if (!ext || inside.o) return;
+  const [W, D] = OBJ[o.type].size, L = IN_LOOK[o.type] || {};
+  const g = interiorModel(o.type, W, D);
+  g.position.set(o.x, 0, o.z); g.rotation.y = o.rot * Math.PI / 2;
+  g.userData = { kind: 'obj', id: o.id };
+  g.add(roomLight); roomLight.position.set(0, (L.h || 3) - 0.5, 0);
+  roomLight.distance = Math.max(W, D) * 1.6; roomLight.color.set(L.dark ? 0xffb070 : 0xffe2b8); roomLight.intensity = L.dark ? 5 : L.glass ? 2 : 7;
+  scene.add(g); farmClick.push(g);
+  ext.visible = false;
+  Object.assign(inside, { o, g, W, D });
+  grassHole = { x: o.x, z: o.z, r: Math.hypot(W, D) / 2 + 0.3 }; refreshGrass();
+  [balade.x, balade.z] = local2world(o, 0, D / 2 - 0.9);
+  balade.yaw = o.rot * Math.PI / 2;
+  keys.clear(); joy.x = joy.y = 0;
+  toast(`${OBJ[o.type].emoji} ${OBJ[o.type].name} : touche ce que tu veux pour ouvrir son menu. Ressors par la porte.`);
+}
+function leaveBuilding(quiet) {
+  const { o, g, D } = inside;
+  if (!o) return;
+  scene.remove(g);
+  const k = farmClick.indexOf(g); if (k >= 0) farmClick.splice(k, 1);
+  room.add(roomLight); roomLight.position.set(0, WH - 0.6, 0); roomLight.distance = 9; roomLight.color.set(0xffe2b8); roomLight.intensity = 6;
+  const ext = objMeshes.get(o.id); if (ext) ext.visible = true;
+  inside.o = inside.g = null;
+  grassHole = null; refreshGrass();
+  if (quiet) return;
+  [balade.x, balade.z] = local2world(o, 0, D / 2 + 0.8);
+  balade.yaw = o.rot * Math.PI / 2 + Math.PI;
+}
+function insideMove(dx, dz) {
+  const { o, g } = inside, R = g.refs;
+  const hw = R.hw - WALK_R, hd = R.hd - WALK_R, DOOR = 0.85 - WALK_R;
+  const [px, pz] = world2local(o, balade.x, balade.z);
+  let [lx, lz] = world2local(o, balade.x + dx, balade.z + dz);
+  const inDoor = (x, z) => z > hd && Math.abs(x) < DOOR;
+  const free = (x, z) => {
+    if (inDoor(px, pz) || (z > hd && Math.abs(x) < DOOR)) { if (Math.abs(x) > DOOR) return false; }
+    else if (Math.abs(x) > hw || Math.abs(z) > hd) return false;
+    return !R.blocks.some(b => x > b.x1 - WALK_R && x < b.x2 + WALK_R && z > b.z1 - WALK_R && z < b.z2 + WALK_R);
+  };
+  // chaque axe à part : on glisse le long des murs
+  let nx = px, nz = pz;
+  if (free(lx, pz)) nx = lx;
+  if (free(nx, lz)) nz = lz;
+  if (nz > R.hd + 0.6) return leaveBuilding();
+  [balade.x, balade.z] = local2world(o, nx, nz);
+}
+function updateInside(dt) {
+  if (!inside.o) return;
+  if (!objById(inside.o.id) || !balade.on) return leaveBuilding(true);
+  const ext = objMeshes.get(inside.o.id); if (ext) ext.visible = false; // (redessiné après une amélioration)
+  for (const f of inside.g.refs.anims) f(dt);
+}
+
+// ---------- la petite serre de jardin : des légumes poussent tout seuls (on peut en avoir plusieurs) ----------
+const GREEN_TIME = 180, GREEN_ITEMS = ['tomate', 'fraise', 'concombre', 'poivron'];
+const greenTime = l => Math.round(GREEN_TIME * UPG_SPEED[l - 1]);
+function openSerreJardin(o) {
+  const l = lvlOf(o), ready = now() >= (o.readyAt || 0), q = l + 2;
+  const left = Math.max(0, ((o.readyAt || 0) - now()) / 1000), tot = greenTime(l);
+  const h = `<div class="row"><div class="ico">🥕</div><div class="info"><div class="name">${ready ? `Légumes prêts : ${q} !` : `Légumes prêts dans ${fmt(left)}`}</div>
+    <div class="sub">À l'abri du verre, tomates 🍅, fraises 🍓, concombres 🥒 et poivrons 🫑 poussent tout seuls, même en hiver : ${q} toutes les ${fmt(tot)}.</div>${meter((1 - left / tot) * 100, '#4caf50')}</div>
+    <button class="btn" data-pick="1" ${ready ? '' : 'disabled'}>Cueillir</button></div>` + upgHtml(o);
+  openModal('🌱 Petite serre', h, d => {
+    if (d.pick) { collectGreens(o); if (modalOpen()) openSerreJardin(o); return; }
+    if (d.upg && !upgradeObj(objById(Number(d.upg)))) openSerreJardin(o);
+  });
+}
+function collectGreens(o) {
+  if (now() < (o.readyAt || 0)) return false;
+  const g = objMeshes.get(o.id), q = lvlOf(o) + 2, got = {};
+  for (let k = 0; k < q; k++) { const it = GREEN_ITEMS[Math.floor(Math.random() * GREEN_ITEMS.length)]; got[it] = (got[it] || 0) + 1; }
+  for (const [it, n] of Object.entries(got)) { S.inv[it] = (S.inv[it] || 0) + n; questEvent('collect', it, n); }
+  o.readyAt = now() + greenTime(lvlOf(o)) * 1000;
+  const txt = Object.entries(got).map(([it, n]) => `+${n} ${item(it).emoji}`).join(' ');
+  if (g) { floatText(g.position, txt); bump(g); fxBurst(g.position.x, 1, g.position.z, { n: 10, color: 0x4f9a3a, size: 0.1, up: 2, spread: 1.4, life: 1, grav: 3 }); }
+  if (inside.o) toast(`🌱 ${txt}`);
+  addXp(q);
+  return true;
+}
+
+// ---------- couvrir un enclos (un abri au toit de tuiles : les animaux y produisent 10 % plus vite) ----------
+const ROOF_COST = { coins: 250, bois: 12 };
+const penRoofed = id => id == null ? !!S.penRoof : !!objById(id)?.roof;
+function coverPen(id) {
+  if (penRoofed(id)) return;
+  if (S.coins < ROOF_COST.coins || (S.inv.bois || 0) < ROOF_COST.bois) return toast(`Il faut ${ROOF_COST.coins} 🪙 et ${ROOF_COST.bois} 🪵 pour couvrir l'enclos.`);
+  S.coins -= ROOF_COST.coins; S.inv.bois -= ROOF_COST.bois;
+  if (id == null) { S.penRoof = true; mainPenRoof.visible = true; }
+  else { const o = objById(id); if (!o) return; o.roof = true; rebuildObjMesh(o); }
+  toast('🏠 Enclos couvert ! Les animaux sont à l\'abri et produisent 10 % plus vite.');
+  addXp(5); changed();
+}
+
 // qui regarde quand on glisse le doigt : le joueur dans la maison, ou en balade
 const lookObj = () => balade.on && mode === 'farm' ? balade : mode === 'house' && fps.view === 'fps' ? fps : null;
 
@@ -6853,7 +7420,7 @@ $('buildBtn').onclick = toggleBuild;
 
 const ACTIONS = {
   seeds: () => openSeeds(null), barn: openBarn, market: () => openMarket(), orders: openOrders, garage: openGarage, shop: () => openShop(),
-  quests: openQuests, furn: openFurnShop, colors: openColors, exit: exitHouse,
+  quests: openQuests, furn: openFurnShop, colors: openColors, exit: exitHouse, rooms: () => openRooms(),
   event: () => openEvent(), cal: () => openCalendar(),
   qHarvest: () => quickHarvest(), qApples: () => tripApples(), isles: openIsles, walk: toggleWalk,
   edAdd, edMove, edRot, edDel, edDone, view: toggleHouseView,
@@ -7655,7 +8222,7 @@ function syncQuests() {
     else if (Q.ev === 'batLvl') a.p = Math.max(a.p, Math.min(Q.n, Math.max(1, ...S.objects.filter(o => PROD_TYPES.includes(o.type)).map(lvlOf))));
     else if (Q.ev === 'upgradeBat') a.p = Math.max(a.p, Math.min(Q.n, S.objects.filter(o => (o.lvl || 1) > 1).length));
     else if (Q.ev === 'isle' && S.islands[Q.item]) a.p = Q.n;
-    else if (Q.ev === 'place') a.p = Math.max(a.p, Math.min(Q.n, S.house.placed.filter(f => !Q.item || f.type === Q.item).length));
+    else if (Q.ev === 'place') a.p = Math.max(a.p, Math.min(Q.n, allFurn().filter(f => !Q.item || f.type === Q.item).length));
   });
 }
 function questEvent(ev, id, n = 1) {
@@ -7829,17 +8396,18 @@ function enterHouse() {
   room.visible = true;
   grassHole = { x: room.position.x, z: room.position.z }; refreshGrass();
   Object.assign(fps, { x: 0, z: 3.1, yaw: 0, pitch: -0.08, view: 'fps' });
+  curRoom = 'salon'; houseRooms(); buildWalls();
   ceiling.visible = true; camHouse.target.copy(room.position);
   joy.x = joy.y = 0; keys.clear();
   $('farmBar').classList.add('hidden'); $('houseBar').classList.remove('hidden');
   camera.near = 0.05; camera.fov = camera.aspect < 1 ? 75 : 68; camera.updateProjectionMatrix();
   // anciennes parties : un meuble posé devant la porte (l'ancienne pièce n'avait pas de mur) retourne en réserve
-  const blocking = S.house.placed.filter(f => { if (FURN[f.type].floor) return false; const [w, d] = fsize(f.type, f.rot); return f.x < 5 && f.x + w > 1 && f.z + d > 7; });
+  const blocking = S.house.placed.filter(f => { if (FURN[f.type].floor) return false; const [w, d] = fsize(f.type, f.rot); return doorZone(f.x, f.z, w, d); });
   for (const f of blocking) { S.house.placed.splice(S.house.placed.indexOf(f), 1); S.house.storage[f.type] = (S.house.storage[f.type] || 0) + 1; }
   rebuildRoom(); updateHouseUI(); changed();
   if (blocking.length) setTimeout(() => toast(`📦 ${blocking.length} meuble(s) devant la porte rangé(s) en réserve (bouton Meubles pour les replacer).`), 2500);
-  toast(MOBILE ? '🏠 Bienvenue chez toi ! Joystick pour marcher, glisse pour regarder. Sors par la porte.'
-    : '🏠 Bienvenue chez toi ! Z Q S D pour marcher, glisse pour regarder. Sors par la porte.');
+  toast(MOBILE ? '🏠 Bienvenue chez toi ! 6 pièces : marche dans les portes pour passer de l\'une à l\'autre (ou bouton 🚪 Pièces).'
+    : '🏠 Bienvenue chez toi ! 6 pièces : marche dans les portes (Z Q S D) pour passer de l\'une à l\'autre, ou bouton 🚪 Pièces.');
 }
 function exitHouse() {
   if (mode !== 'house') return;
@@ -7880,13 +8448,13 @@ function placeFurnAt(lx, lz) {
   if (!(S.house.storage[type] > 0)) { housePlacing = null; grid.visible = false; changed(); return; }
   const x0 = clamp(Math.floor(lx - w / 2 + 0.5), 0, 8 - w), z0 = clamp(Math.floor(lz - d / 2 + 0.5), 0, 8 - d);
   if (!fits(type, x0, z0, rot)) return toast('Pas de place ici ! 🚫');
-  S.house.placed.push({ type, x: x0, z: z0, rot });
+  roomData().placed.push({ type, x: x0, z: z0, rot });
   S.house.storage[type]--;
   housePlacing = null;
   rebuildRoom(); changed();
 }
 function furnMenu(idx) {
-  const f = S.house.placed[idx], def = FURN[f.type];
+  const f = roomData().placed[idx], def = FURN[f.type];
   openModal(`${def.emoji} ${def.name}`, `<div class="btnrow"><button class="btn blue" data-a="rot">🔄 Tourner</button><button class="btn orange" data-a="move">✋ Déplacer</button><button class="btn grey" data-a="store">📦 Ranger</button></div>`, d => {
     if (d.a === 'rot') {
       const nr = (f.rot + 1) % 4, [w, dd] = fsize(f.type, nr);
@@ -7894,7 +8462,7 @@ function furnMenu(idx) {
       if (!fits(f.type, x0, z0, nr, idx)) return toast('Pas assez de place pour tourner !');
       Object.assign(f, { rot: nr, x: x0, z: z0 });
     } else {
-      S.house.placed.splice(idx, 1);
+      roomData().placed.splice(idx, 1);
       S.house.storage[f.type] = (S.house.storage[f.type] || 0) + 1;
       if (d.a === 'move') { housePlacing = { type: f.type, rot: f.rot }; closeModal(); }
     }
@@ -7904,8 +8472,8 @@ function furnMenu(idx) {
 function openColors() {
   const sw = (list, key) => `<div class="swatches">${list.map(c => `<button class="swatch" data-${key}="${c}" style="background:${c}"></button>`).join('')}</div>`;
   openModal('🎨 Couleurs', `<h3>Murs</h3>${sw(WALL_COLORS, 'wall')}<h3>Sol</h3>${sw(FLOOR_COLORS, 'floor')}`, d => {
-    if (d.wall) S.house.wall = d.wall;
-    if (d.floor) S.house.floor = d.floor;
+    if (d.wall) roomData().wall = d.wall;
+    if (d.floor) roomData().floor = d.floor;
     rebuildRoom(); save();
   });
 }
@@ -8029,6 +8597,7 @@ function objTap(o) {
     case 'tank': return openTank(o);
     case 'pommier': return pickApples(o);
     case 'ruche': return now() >= (o.readyAt || 0) ? collectHoney(o) : openRuche(o);
+    case 'serreJardin': return now() >= (o.readyAt || 0) ? collectGreens(o) : openSerreJardin(o);
     case 'hamster': return openHamster(o);
     case 'enclos': return openPens(o.id);
   }
@@ -8217,6 +8786,7 @@ function commitMove() {
     const o = { id: S.nextId++, type: m.type, x: m.x, z: m.z, rot: m.rot };
     if (m.type === 'pommier') o.readyAt = now() + APPLE_TIME * 1000;
     if (m.type === 'ruche') o.readyAt = now() + honeyTime(1) * 1000;
+    if (m.type === 'serreJardin') o.readyAt = now() + greenTime(1) * 1000;
     if (m.type === 'hamster') { S.hamster.last = now(); S.hamster.cash = 0; }
     if (d.tree) { o.s = 1; o.ry = 0; o.bought = true; } // un arbre acheté donne moins de bois (pas d'argent infini)
     S.objects.push(o);
@@ -8238,6 +8808,7 @@ function commitMove() {
       serre: '🪴 Le jardinier s\'installe dans la serre ! Touche-la pour faire pousser fruits et légumes toute l\'année.',
       ruche: '🐝 Les abeilles s\'installent ! Le miel 🍯 sera prêt dans quelques minutes.',
       hamster: '🐹 Le hamster s\'installe et commence à courir dans sa roue !',
+      serreJardin: '🌱 Petite serre posée ! Les légumes poussent tout seuls : reviens les cueillir dans quelques minutes.',
     };
     if (hello[m.type]) toast(hello[m.type]);
   } else {
@@ -8456,7 +9027,8 @@ function openPens(focus) {
   let h = "<p style='font-size:13px'>Touche un animal pour l'envoyer dans l'enclos suivant. La réserve d'aliment 🥣 est commune à tous les enclos.</p>";
   pens.forEach(id => {
     const list = S.animals.map((a, i) => [a, i]).filter(([a]) => penFrame(a).id === id);
-    h += `<h3>${id === focus ? '👉 ' : ''}🐑 ${penName(id)} (${list.length}/${penCap(id)})</h3>`;
+    h += `<h3>${id === focus ? '👉 ' : ''}🐑 ${penName(id)} (${list.length}/${penCap(id)})${penRoofed(id) ? ' 🏠' : ''}</h3>`;
+    if (!penRoofed(id)) h += `<div class="btnrow"><button class="btn orange" data-roof="${id == null ? 'main' : id}" ${S.coins < ROOF_COST.coins || (S.inv.bois || 0) < ROOF_COST.bois ? 'disabled' : ''}>🏠 Couvrir (${ROOF_COST.coins} 🪙 + ${ROOF_COST.bois} 🪵)</button></div>`;
     h += list.length ? '<div class="btnrow" style="flex-wrap:wrap">' + list.map(([a, i]) => {
       const to = nextPen(i);
       return `<button class="btn ${to === undefined ? 'grey' : ''}" data-mv="${i}" ${to === undefined ? 'disabled' : ''}>${ANIMALS[a.type].emoji} ➡️ ${to === undefined ? '' : pens.indexOf(to) + 1}</button>`;
@@ -8464,6 +9036,7 @@ function openPens(focus) {
   });
   if (pens.length < 2) h += '<p style="font-size:13px">Achète un autre enclos dans 🛒 Boutique → 🛤️ Chemins.</p>';
   openModal('🐑 Enclos', h, d => {
+    if (d.roof) { coverPen(d.roof === 'main' ? null : Number(d.roof)); return openPens(focus); }
     if (d.mv == null) return;
     const i = +d.mv, to = nextPen(i);
     if (to === undefined) return;
@@ -8474,7 +9047,7 @@ function animalsEat() {
   let ate = false;
   S.animals.forEach(a => {
     // le chien garde le troupeau au calme : les animaux produisent 15 % plus vite
-    if (!a.readyAt && S.trough > 0) { S.trough--; a.readyAt = now() + ANIMALS[a.type].time * 1000 * (S.pets.chien ? 0.85 : 1); ate = true; }
+    if (!a.readyAt && S.trough > 0) { S.trough--; a.readyAt = now() + ANIMALS[a.type].time * 1000 * (S.pets.chien ? 0.85 : 1) * (penRoofed(penFrame(a).id) ? 0.9 : 1); ate = true; }
   });
   if (ate) safe('hud', updateHUD);
 }
@@ -8656,6 +9229,12 @@ function tap(x, y) {
       const h = ray.intersectObject(floorMesh, false)[0];
       if (h) { const p = room.worldToLocal(h.point.clone()); placeFurnAt(p.x + 4, p.z + 4); }
       return;
+    }
+    for (const h of ray.intersectObjects(wallGroup.children, true)) { // une porte intérieure : on passe à côté
+      let o = h.object;
+      while (o && o.userData.kind !== 'door') o = o.parent;
+      if (o) return goRoom(o.userData.to, OPP[o.userData.side]);
+      break;
     }
     for (const h of ray.intersectObjects(furnGroup.children, true)) {
       let o = h.object;
@@ -9560,6 +10139,7 @@ function frame(step) {
   safe('hand', () => updateHand(dt));
   safe('ev', () => updateEv(dt));
   safe('season', () => updateSeasonFx(dt));
+  if (inside.o) safe('inside', () => updateInside(dt));
   safe('birds', () => updateBirds(dt));
   safe('fish', () => updateFish(dt));
   fires.forEach((f, k) => { f.scale.set(0.2 + Math.sin(t * 13 + k) * 0.03, 0.4 + Math.sin(t * 9 + k) * 0.08, 0.2); });
@@ -9929,6 +10509,7 @@ applySeasonLook();
 
 $('dayW').onclick = () => safe('cal', openCalendar);
 function tick() {
+  mainPenRoof.visible = !!S.penRoof;
   safe('ev', evTick);
   safe('look', applySeasonLook);
   safe('eat', animalsEat);
@@ -9946,7 +10527,7 @@ setInterval(tick, 1000);
 tick();
 
 // pour déboguer dans la console
-window.ferme = { openAdvent, openAdventDay, calPending, applesReady, setDate: d => { dateShift = d || null; lookN = -1; applySeasonLook(); evTick(); }, openCalendar, openEvent, spawnEv, evCollect, buyVehicle, rideMoto, frame, startDrive, stopDrive, handPick, hand, cleanSave, migrate, stashFarm, stashOf, switchFarmTo, askNewAccount, addXp, chapterDone, fps, balade, startWalk, stopWalk, walkable, room, zoneFits, edRot, edMove, edDel, startZoneMove, getMoving: () => moving, select: s => select(s),
+window.ferme = { goRoom, openRooms, enterBuilding, leaveBuilding, inside, coverPen, collectGreens, roomData, openAdvent, openAdventDay, calPending, applesReady, setDate: d => { dateShift = d || null; lookN = -1; applySeasonLook(); evTick(); }, openCalendar, openEvent, spawnEv, evCollect, buyVehicle, rideMoto, frame, startDrive, stopDrive, handPick, hand, cleanSave, migrate, stashFarm, stashOf, switchFarmTo, askNewAccount, addXp, chapterDone, fps, balade, startWalk, stopWalk, walkable, room, zoneFits, edRot, edMove, edDel, startZoneMove, getMoving: () => moving, select: s => select(s),
   get S() { return S; }, camFarm, isleViews, scene, vehObjs, objMeshes, animalObjs, findPath,
   enterHouse, exitHouse, tripTractor, openTractorPlan, tripFeed, tripHarvester, tripWater, openAtelier, animalTap,
   toggleBuild, objMenu, startMove, startNewPlacement, moveGhostTo, commitMove, cancelMove, gather, rotateObj,
