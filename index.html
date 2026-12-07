@@ -229,6 +229,10 @@
   #cbBar button i.n { position: absolute; left: 3px; top: 0; font: 800 9px system-ui; opacity: .8; font-style: normal; }
   #lockCross b { font: 900 30px system-ui; color: #fff; text-shadow: 0 0 3px #000, 0 0 2px #000; line-height: 1; }
   #lockCross small { position: fixed; top: 64px; background: #0008; color: #fff; padding: 4px 10px; border-radius: 10px; font: 700 12px system-ui; }
+  #moveBtns { position: fixed; right: calc(var(--sR, 0px) + 14px); bottom: calc(var(--sB) + var(--rb) + 92px); z-index: 6; display: none; flex-direction: column; gap: 8px; }
+  body.walking.mobile:not(.driving) #moveBtns { display: flex; }
+  #moveBtns button { width: 54px; height: 54px; border-radius: 50%; border: 2px solid #fff; background: #23404acc; color: #fff; font-size: 24px; touch-action: none; }
+  body.crouch #mvCrouch { background: #3fae8acc; }
   #walkBar { position: fixed; left: 50%; bottom: 112px; transform: translateX(-50%); display: none; gap: 4px; z-index: 6; background: #0007; padding: 4px; border-radius: 12px; }
   body.walking:not(.visit):not(.driving) #walkBar { display: flex; }
   #walkBar button { position: relative; width: 52px; height: 52px; border-radius: 10px; border: 2px solid #ffffff40; background: #ffffff22; color: #fff; font-size: 22px; line-height: 1; cursor: pointer; display: flex; flex-direction: column; align-items: center; justify-content: center; padding: 0; }
@@ -567,7 +571,7 @@
 <div id="joy" class="hidden"><i></i></div><div id="dpad" class="hidden"><button data-dp="0,-1">▲</button><button data-dp="-1,0">◀</button><button data-dp="1,0">▶</button><button data-dp="0,1">▼</button></div>
 <div id="aim" class="hidden"></div><div id="mgAim"></div>
 <button id="driveBtn" class="hidden">🚪 Descendre du véhicule</button>
-<button id="snowBtn" class="hidden" data-act="snow">❄️ Boule de neige</button>
+<button id="snowBtn" class="hidden" data-act="snow">❄️ Boule de neige</button><div id="moveBtns"><button id="mvJump">⬆️</button><button id="mvCrouch">🧎</button></div>
 <div id="splat"></div>
 <div id="mgLayer" class="hidden"></div>
 <div id="mgHud" class="hidden">
@@ -7184,7 +7188,7 @@ function updateHouseUI() {
     : walking ? '⌨️ <b>Z Q S D</b> : marcher · <b>Maj</b> : courir · 🖱️ glisser : regarder · clic ou <b>E</b> : agir · <b>Échap</b> : vue du ciel'
     : '⌨️ <b>Z Q S D</b> ou flèches : marcher · 🖱️ glisser : regarder · clic : un meuble · 🚪 marche dans une porte : pièce suivante';
   $('aim').classList.toggle('hidden', MOBILE || !inFps || (walking && !!balade.drive));
-  $('snowBtn').classList.toggle('hidden', !(walking && !balade.drive && !balade.ride && snowy()));
+  $('snowBtn').classList.toggle('hidden', !(walking && !balade.drive && !balade.ride && snowy())); snowLabel();
   $('qWalk').classList.toggle('on', walking);
   document.body.classList.toggle('walking', walking);
   $('viewBtn').querySelector('span').textContent = fps.view === 'fps' ? '🗺️' : '👀';
@@ -7195,7 +7199,7 @@ function updateHouseUI() {
 // BALADE : se promener sur la ferme et les îles à la première personne
 // (joystick ou Z Q S D pour marcher, glisser pour regarder, toucher / clic / E pour agir)
 // =================================================================
-const balade = { on: false, x: 0, z: 0, yaw: 0, pitch: -0.12, bob: 0, resume: false };
+const balade = { jy: 0, vy: 0, crk: 0, crouchT: false, dip: 0, on: false, x: 0, z: 0, yaw: 0, pitch: -0.12, bob: 0, resume: false };
 const WALK_EYE = 1.65, WALK_R = 0.3;
 // où peut-on marcher ? la grande île (plage comprise), les mini-îles achetées et leurs ponts
 function walkable(x, z) {
@@ -7502,9 +7506,17 @@ function drawFarmHolo(full) {
     $('fhGrid').innerHTML = items.map(([id, q]) => `<span title="${item(id).name}">${item(id).emoji} ${q}</span>`).join('') || '<small>Ton inventaire est vide.</small>';
   }
 }
+document.body.classList.toggle('mobile', MOBILE);
+const walkCrouch = () => balade.crouchT || keys.has('c') || keys.has('control');
+function walkJump() { if (balade.jy <= 0.001 && !walkCrouch()) { balade.vy = 4.6; sfx('hop'); } }
 function walkMove(dt) {
   if (balade.drive) return driveMove(dt);
   if (balade.ride) return; // assis dans un manège
+  // le saut et l'accroupi (on se voit se baisser)
+  if (balade.vy || balade.jy > 0) { balade.vy -= 13 * dt; balade.jy = Math.max(0, balade.jy + balade.vy * dt); if (!balade.jy) balade.vy = 0; }
+  balade.dip = Math.max(0, balade.dip - dt);
+  const cw = walkCrouch() || balade.dip > 0 ? 1 : 0; balade.crk += (cw - balade.crk) * Math.min(1, dt * 10);
+  document.body.classList.toggle('crouch', cw > 0);
   let f = 0, s = 0;
   if (keys.has('arrowup') || keys.has('fwd')) f += 1;
   if (keys.has('arrowdown') || keys.has('back')) f -= 1;
@@ -7514,7 +7526,7 @@ function walkMove(dt) {
   const n = Math.hypot(f, s);
   if (n < 0.05) return;
   if (n > 1) { f /= n; s /= n; }
-  const sp = 4.2 * (keys.has('shift') ? 1.9 : 1) * dt, sy = Math.sin(balade.yaw), cy = Math.cos(balade.yaw);
+  const sp = 4.2 * (walkCrouch() ? 0.4 : keys.has('shift') ? 1.9 : 1) * dt, sy = Math.sin(balade.yaw), cy = Math.cos(balade.yaw);
   const dx = (-sy * f + cy * s) * sp, dz = (-cy * f - sy * s) * sp;
   balade.bob += dt * 9 * Math.min(1, n);
   if (inside.o) return insideMove(dx, dz); // dans un bâtiment
@@ -7533,7 +7545,7 @@ function walkCamera() {
   if (balade.tp) {
     if (!meAv) { meAv = makeWorker({ shirt: 0x3a8fd0, pants: 0x3a4a6a, hat: 'cap' }); scene.add(meAv.group); }
     const fx = -Math.sin(balade.yaw), fz = -Math.cos(balade.yaw), sw = Math.sin(balade.bob) * 0.55;
-    meAv.group.visible = true; meAv.group.position.set(balade.x, 0, balade.z); meAv.group.rotation.y = balade.yaw + Math.PI;
+    meAv.group.visible = true; meAv.group.position.set(balade.x, balade.jy, balade.z); meAv.group.scale.y = 1 - balade.crk * 0.35; meAv.group.rotation.y = balade.yaw + Math.PI;
     meAv.legL.rotation.x = sw; meAv.legR.rotation.x = -sw; meAv.armL.rotation.x = -sw; meAv.armR.rotation.x = sw;
     const back = 3.4, up = clamp(2.2 - balade.pitch * 3, 0.9, 6);
     camera.position.set(balade.x - fx * back, up, balade.z - fz * back);
@@ -7541,7 +7553,7 @@ function walkCamera() {
     camFarm.target.set(balade.x, 0, balade.z);
     return;
   }
-  camera.position.set(balade.x, WALK_EYE + Math.sin(balade.bob) * 0.04, balade.z);
+  camera.position.set(balade.x, WALK_EYE - balade.crk * 0.75 + balade.jy + Math.sin(balade.bob) * 0.04, balade.z);
   camera.rotation.set(balade.pitch, balade.yaw, 0, 'YXZ');
   camFarm.target.set(balade.x, 0, balade.z); // l'ombre du soleil et le reste suivent le joueur
 }
@@ -7931,13 +7943,38 @@ const SNOW_GEO = new THREE.SphereGeometry(0.13, 10, 8), SNOW_MAT = new THREE.Mes
 const balls = [], snowRay = new THREE.Raycaster();
 let lastThrow = 0;
 function snowy() { try { return season() === 'hiver'; } catch (e) { return false; } }
+const SNOW_MAX = 20, snowPiles = [];
+function snowStock() { if (S.snowB == null) S.snowB = 5; return S.snowB; }
+function updateSnowPiles(dt) {
+  const on = mode === 'farm' && snowy();
+  if (!on) { while (snowPiles.length) dropPile(snowPiles[0]); return; }
+  if ((updateSnowPiles.t = (updateSnowPiles.t || 0) - dt) > 0 || snowPiles.length >= 10) return;
+  updateSnowPiles.t = 6;
+  for (let k = 0; k < 20; k++) {
+    const a = Math.random() * 6.28, r = 6 + Math.random() * 22, x = Math.cos(a) * r, z = Math.sin(a) * r;
+    if (!walkable(x, z)) continue;
+    const g = new THREE.Group();
+    [[0, 0, 0.22], [0.2, 0.05, 0.14], [-0.15, 0.03, 0.12]].forEach(([dx, dz, R]) => { const m = new THREE.Mesh(SNOW_GEO, SNOW_MAT); m.scale.set(R / 0.13, R / 0.2, R / 0.13); m.position.set(dx, R * 0.4, dz); m.castShadow = true; g.add(m); });
+    g.position.set(x, 0, z); scene.add(clickable(g, 'snowPile')); g.children.forEach(c => c.userData = g.userData); snowPiles.push(g); break;
+  }
+}
+function dropPile(g) { scene.remove(g); const i = snowPiles.indexOf(g); if (i >= 0) snowPiles.splice(i, 1); const j = farmClick.indexOf(g); if (j >= 0) farmClick.splice(j, 1); }
+function pickSnow(g) {
+  if (snowStock() >= SNOW_MAX) return toast(`❄️ Tu as déjà le maximum (${SNOW_MAX} boules) !`);
+  if (balade.on && Math.hypot(g.position.x - balade.x, g.position.z - balade.z) > 3.5) return toast('❄️ Approche-toi pour ramasser la neige.');
+  const n = Math.min(SNOW_MAX - S.snowB, 3 + (Math.random() * 3 | 0));
+  S.snowB += n; balade.dip = 0.7; hand.swing = 1; sfx('crunch'); vib(15);
+  floatText(g.position.clone().setY(0.8), `+${n} ❄️ (${S.snowB}/${SNOW_MAX})`); dropPile(g); changed(); snowLabel();
+}
+function snowLabel() { const b = $('snowBtn'); if (b) b.textContent = `❄️ Boule de neige (${snowStock()}/${SNOW_MAX})`; }
 function throwSnow() {
   if (mode !== 'farm') return;
   if (!snowy()) return toast('❄️ Pas de neige en ce moment : les boules de neige, c\'est en hiver !');
   if (!balade.on) { startWalk(); return; }
   if (balade.drive) return;
   if (Date.now() - lastThrow < 450) return;
-  lastThrow = Date.now();
+  if (snowStock() <= 0) return toast('❄️ Plus de boules ! Ramasse les tas de neige par terre (baisse-toi en les touchant).');
+  lastThrow = Date.now(); S.snowB--; snowLabel();
   const dir = new THREE.Vector3(); camera.getWorldDirection(dir);
   dir.y += 0.15; dir.normalize().multiplyScalar(15);
   const p = camera.position.clone().addScaledVector(dir, 0.03); p.y -= 0.2;
@@ -8481,6 +8518,8 @@ const ACTIONS = {
 }
 document.querySelectorAll('.bar button, #side button[data-act], #quick button[data-act]').forEach(b => b.onclick = () => safe('menu', ACTIONS[b.dataset.act]));
 // la boule de neige part dès qu'on appuie (même en marchant avec l'autre doigt sur le joystick)
+$('mvJump').addEventListener('pointerdown', e => { e.preventDefault(); e.stopPropagation(); walkJump(); });
+$('mvCrouch').addEventListener('pointerdown', e => { e.preventDefault(); e.stopPropagation(); balade.crouchT = !balade.crouchT; });
 $('snowBtn').addEventListener('pointerdown', e => { e.preventDefault(); e.stopPropagation(); safe('snow', throwSnow); });
 const meter = (pct, color = '#3fae2a') => `<div class="meter"><i style="width:${clamp(pct, 0, 100)}%;background:${color}"></i></div>`;
 
@@ -10346,7 +10385,7 @@ function cubePlay(mode) {
   $('pcOS').className = 'cube';
   $('pcOS').innerHTML = `<div class="cbTop"><b>🧊 ${SURV ? '⚔️ Survie' : '✨ Créatif'}</b><span id="cbHelp">${MOBILE ? 'Gauche : avancer · Droite : regarder' : 'Clique dans le jeu pour diriger avec la souris · ZQSD/WASD : marcher · Espace : sauter · Clic : casser · Clic droit : poser'}</span><button id="cbBourse" title="Vendre et acheter à la Bourse">📈</button><button id="pcBack">✖</button></div>
     <div id="cbCross">+</div>${SURV ? '<div id="cbStats"><span id="cbHp"></span><span id="cbFood"></span><span id="cbGem"></span><span id="cbTool"></span></div>' : ''}
-    <div id="cbBtns"><button id="cbInvB">🎒</button><button id="cbJump">⬆️</button>${SURV ? '<button id="cbEat">🍖</button>' : '<button id="cbFly">✈️</button><button id="cbDown" class="hidden">⬇️</button>'}<button id="cbBreak">⛏️</button><button id="cbPut">🧱</button></div>
+    <div id="cbBtns"><button id="cbInvB">🎒</button><button id="cbJump">⬆️</button>${SURV ? '<button id="cbEat">🍖</button><button id="cbDown">🧎</button>' : '<button id="cbFly">✈️</button><button id="cbDown" class="hidden">⬇️</button>'}<button id="cbBreak">⛏️</button><button id="cbPut">🧱</button></div>
     <div id="cbBar"></div>${MOBILE ? '' : `<div id="cbKeys"><kbd>${kbMove()}</kbd> marcher · <kbd>Espace</kbd> sauter · <kbd>Clic</kbd> casser · <kbd>Clic droit</kbd> poser / ouvrir · <kbd>1-9</kbd> barre · <kbd>E</kbd> inventaire · <kbd>Alt</kbd> souris · <kbd>R</kbd> manger</div>`}
     <div id="cbStick"><i></i></div><div id="cbHurt"></div><div id="cbTrade" class="hidden"></div>
     <div id="cbHolo" class="hidden"><div class="holoPane"><div class="holoTop"><canvas id="cbMap" width="128" height="128"></canvas><div class="holoInfo" id="cbMapInfo"></div></div><div id="cbInv"></div></div><div class="holoHand">🫴</div></div>`;
@@ -10874,7 +10913,7 @@ function cubePlay(mode) {
   const tapBtn = (id, f, up) => { const el = $(id); if (!el) return; el.onpointerdown = e => { e.preventDefault(); e.stopPropagation(); f(); }; if (up) { el.onpointerup = el.onpointercancel = el.onpointerleave = up; } };
   tapBtn('cbJump', () => { upHeld = true; if (p.ground && !p.fly) p.vy = 7.6; }, () => { upHeld = false; });
   tapBtn('cbDown', () => { downHeld = true; }, () => { downHeld = false; });
-  tapBtn('cbFly', () => { p.fly = !p.fly; p.vy = 0; $('cbDown').classList.toggle('hidden', !p.fly); $('cbFly').classList.toggle('on', p.fly); toast(p.fly ? '✈️ Tu voles ! ⬆️ monter, ⬇️ descendre (Espace / Maj).' : '🦶 Retour au sol.'); });
+  tapBtn('cbFly', () => { p.fly = !p.fly; p.vy = 0; $('cbDown').classList.toggle('hidden', !p.fly); $('cbDown').textContent = p.fly ? '⬇️' : '🧎'; $('cbFly').classList.toggle('on', p.fly); toast(p.fly ? '✈️ Tu voles ! ⬆️ monter, ⬇️ descendre (Espace / Maj).' : '🦶 Retour au sol.'); });
   tapBtn('cbEat', eat);
   function tapBtnI() { $('cbInvB').onpointerdown = e => { e.preventDefault(); e.stopPropagation(); invOpen ? closeInv() : openInv(2, null, true); }; }
   tapBtn('cbBreak', () => { if (act(false, true)) return; if (SURV) brk.held = true; else act(false); }, () => { brk.held = false; }); tapBtn('cbPut', () => act(true));
@@ -10962,11 +11001,13 @@ function cubePlay(mode) {
       const inWater = CUBE_T[get(Math.floor(p.x), Math.floor(p.y + 0.5), Math.floor(p.z))]?.water;
       const wantUp = pcKeys.has(' ') || upHeld, wantDown = pcKeys.has('shift') || downHeld;
       if (!p.fly && wantUp && (p.ground || inWater)) p.vy = inWater ? 3.5 : 7.6;
-      const sp = (p.fly ? 9 : inWater ? 2.4 : 4.3) * dt, c = Math.cos(p.yaw), s = Math.sin(p.yaw);
+      const sneak = wantDown && !p.fly && !inWater; p.crk = (p.crk || 0) + ((sneak ? 1 : 0) - (p.crk || 0)) * Math.min(1, dt * 12);
+      const sp = (p.fly ? 9 : inWater ? 2.4 : sneak ? 1.4 : 4.3) * dt, c = Math.cos(p.yaw), s = Math.sin(p.yaw);
+      const edge = (x, z) => sneak && p.ground && !coll(x, p.y - 0.15, z); // accroupi : on reste collé au bord
       const dx = (fx * c + fz * s) * sp, dz = (-fx * s + fz * c) * sp;
       const climb = p.ground && MOBILE && (fx || fz);
-      if (!coll(p.x + dx, p.y, p.z)) p.x += dx; else if (climb && !coll(p.x + dx, p.y + 1.05, p.z)) { p.y += 1.05; p.x += dx; }
-      if (!coll(p.x, p.y, p.z + dz)) p.z += dz; else if (climb && !coll(p.x, p.y + 1.05, p.z + dz)) { p.y += 1.05; p.z += dz; }
+      if (edge(p.x + dx, p.z)) {} else if (!coll(p.x + dx, p.y, p.z)) p.x += dx; else if (climb && !coll(p.x + dx, p.y + 1.05, p.z)) { p.y += 1.05; p.x += dx; }
+      if (edge(p.x, p.z + dz)) {} else if (!coll(p.x, p.y, p.z + dz)) p.z += dz; else if (climb && !coll(p.x, p.y + 1.05, p.z + dz)) { p.y += 1.05; p.z += dz; }
       if (p.fly) {
         p.vy = (wantUp ? 8 : 0) - (wantDown ? 8 : 0);
         const ny = p.y + p.vy * dt; if (!coll(p.x, ny, p.z) && ny < H + 6) p.y = ny; p.ground = false;
@@ -10980,7 +11021,7 @@ function cubePlay(mode) {
       }
       if (coll(p.x, p.y, p.z)) p.y = Math.floor(p.y) + 1;
       if (p.y < -5) { p.y = H - 2; p.vy = 0; }
-      cam.position.set(p.x, p.y + 1.55, p.z);
+      cam.position.set(p.x, p.y + 1.55 - (p.crk || 0) * 0.35, p.z);
       cam.rotation.set(p.pitch, p.yaw, 0, 'YXZ');
       sky.position.copy(cam.position);
       sunM.position.set(cam.position.x + 40, cam.position.y + 55, cam.position.z - 30); sunM.lookAt(cam.position);
@@ -11998,7 +12039,7 @@ function farmAlt() {
 }
 function keyHintsHtml() {
   const k = t => `<kbd>${t}</kbd>`;
-  return `${k(kbMove())} marcher · ${k('Maj')} courir · ${k('Clic')} ${balade.on ? 'agir' : 'toucher'} · ${k('Alt')} ${document.pointerLockElement ? 'libérer la souris' : 'regarder à la souris'}${balade.on ? ` · ${k('1-5')} outils · ${k('I')} inventaire · ${k('B')} boule de neige` : ''} · ${k('Échap')} quitter`;
+  return `${k(kbMove())} marcher · ${k('Maj')} courir ·${balade.on ? ` ${k('Espace')} sauter · ${k('C')} s'accroupir ·` : ''} ${k('Clic')} ${balade.on ? 'agir' : 'toucher'} · ${k('Alt')} ${document.pointerLockElement ? 'libérer la souris' : 'regarder à la souris'}${balade.on ? ` · ${k('1-5')} outils · ${k('I')} inventaire · ${k('B')} boule de neige` : ''} · ${k('Échap')} quitter`;
 }
 const keys = new Set();
 addEventListener('keydown', e => {
@@ -12013,7 +12054,8 @@ addEventListener('keydown', e => {
   if (k === 'alt' && lookObj()) { e.preventDefault(); farmAlt(); return; }
   if (balade.on && mode === 'farm' && k === 'i') { toggleFarmHolo(); return; }
   if (balade.on && mode === 'farm' && !balade.drive && ['1', '2', '3', '4', '5'].includes(k)) { setWalkTool(['main', 'hache', 'pioche', 'secateur', 'seau'][+k - 1]); return; }
-  if (balade.on && mode === 'farm' && (k === 'e' || k === ' ')) { e.preventDefault(); safe('tap', () => tap(innerWidth / 2, innerHeight / 2)); return; }
+  if (balade.on && mode === 'farm' && k === ' ' && !balade.drive && !balade.ride) { e.preventDefault(); walkJump(); return; }
+  if (balade.on && mode === 'farm' && k === 'e') { e.preventDefault(); safe('tap', () => tap(innerWidth / 2, innerHeight / 2)); return; }
   keys.add(k); const dd = kbDir(e); if (dd) keys.add(dd);
 });
 addEventListener('keyup', e => { keys.delete(e.key.toLowerCase()); const dd = kbDir(e); if (dd) keys.delete(dd); if (e.key === 'Alt') e.preventDefault(); });
@@ -12111,6 +12153,7 @@ function tap(x, y) {
     if (u.kind === 'evItem') evCollect(u.u);
     else if (u.kind === 'plot') plotTap(u.i);
     else if (u.kind === 'critter') critterTap(u.which);
+    else if (u.kind === 'snowPile') { const g = snowPiles.find(q => q.userData === u); if (g) pickSnow(g); }
     else if (u.kind === 'animal') animalTap(u.obj);
     else if (u.kind === 'vehicle') { if (balade.on && !balade.drive) startDrive(u.id); else openGarage(); }
     else if (u.kind === 'trough') toast(`🥣 Mangeoire : ${S.trough}/${TROUGH_MAX}. Le pick-up la remplit (Garage).`);
@@ -12828,6 +12871,11 @@ function mouseEats() {
   changed();
 }
 function critterTap(which) {
+  if ((which === 'dog' || which === 'cat') && balade.on) {
+    const m = critters[which]; balade.dip = 0.9; hand.swing = 1;
+    if (m) { floatText(m.group.position.clone().setY(1), which === 'dog' ? '🐶 ❤️ Ouaf !' : '🐱 ❤️ Ronron…'); bump(m.group, 1.3); sfxAt(which === 'dog' ? 'chien' : 'chat', m.group.position, 20); m.wait = 3; }
+    S.pats = (S.pats || 0) + 1; vib(20); changed(); return;
+  }
   if (which === 'fox') return foxChased(false);
   if (which === 'mouse') {
     const m = critters.mouse;
@@ -14899,6 +14947,7 @@ function frame(step) {
   safe('objects', () => updateObjects(dt));
   safe('critters', () => updateCritters(dt));
   safe('water', updateWater);
+  safe('snowPiles', () => updateSnowPiles(dt));
   safe('sound', () => updateSound(dt));
   safe('clouds', () => updateClouds(dt));
   safe('butterflies', () => updateButterflies(dt));
@@ -15330,7 +15379,7 @@ setInterval(tick, 1000);
 tick();
 
 // pour déboguer dans la console
-window.ferme = { openStand, sfxAt, startRide, endRide, throwSnow, openFriends, netAvatar, net, visit: () => VISIT, goRoom, openRooms, enterBuilding, leaveBuilding, inside, coverPen, collectGreens, roomData, openAdvent, openAdventDay, calPending, applesReady, setDate: d => { dateShift = d || null; lookN = -1; applySeasonLook(); evTick(); }, openCalendar, openEvent, spawnEv, evCollect, buyVehicle, rideMoto, frame, startDrive, stopDrive, handPick, hand, cleanSave, migrate, stashFarm, stashOf, switchFarmTo, askNewAccount, addXp, chapterDone, fps, balade, startWalk, stopWalk, walkable, room, zoneFits, edRot, edMove, edDel, startZoneMove, getMoving: () => moving, select: s => select(s),
+window.ferme = { openStand, sfxAt, snowPiles, pickSnow, critterTap, critters, startRide, endRide, throwSnow, openFriends, netAvatar, net, visit: () => VISIT, goRoom, openRooms, enterBuilding, leaveBuilding, inside, coverPen, collectGreens, roomData, openAdvent, openAdventDay, calPending, applesReady, setDate: d => { dateShift = d || null; lookN = -1; applySeasonLook(); evTick(); }, openCalendar, openEvent, spawnEv, evCollect, buyVehicle, rideMoto, frame, startDrive, stopDrive, handPick, hand, cleanSave, migrate, stashFarm, stashOf, switchFarmTo, askNewAccount, addXp, chapterDone, fps, balade, startWalk, stopWalk, walkable, room, zoneFits, edRot, edMove, edDel, startZoneMove, getMoving: () => moving, select: s => select(s),
   get S() { return S; }, camFarm, isleViews, scene, vehObjs, objMeshes, animalObjs, findPath,
   enterHouse, exitHouse, PC, tripTractor, openTractorPlan, tripFeed, tripHarvester, tripWater, openAtelier, animalTap,
   toggleBuild, objMenu, startMove, startNewPlacement, moveGhostTo, commitMove, cancelMove, gather, rotateObj,
