@@ -464,6 +464,15 @@
   #cbBar img.cbIc { width: 28px; height: 28px; }
   .cbSlot[data-name]:hover::after, #cbBar button[data-name]:hover::after { content: attr(data-name); position: absolute; left: 50%; bottom: calc(100% + 6px); transform: translateX(-50%); background: #111e; color: #fff; padding: 4px 8px; border-radius: 7px; font: 700 12px system-ui; white-space: nowrap; z-index: 20; pointer-events: none; border: 1px solid #ffe36f88; }
   #cbBar button { position: relative; }
+  .achPop { position: fixed; left: 50%; top: 70px; transform: translateX(-50%); z-index: 60; display: flex; gap: 10px; align-items: center; background: linear-gradient(135deg, #fff6d8, #ffd77a); color: #4a2c00; border: 3px solid #fff; border-radius: 16px; padding: 8px 16px 8px 10px; box-shadow: 0 6px 20px #0005; animation: achIn .4s ease-out; cursor: pointer; transition: opacity .5s, transform .5s; }
+  .achPop span { font-size: 34px; } .achPop small { display: block; font-size: 11px; opacity: .8; } .achPop b { font-size: 15px; }
+  .achPop.out { opacity: 0; transform: translate(-50%, -20px); }
+  @keyframes achIn { from { transform: translate(-50%, -40px) scale(.8); opacity: 0; } }
+  .achHead { text-align: center; background: #fff6d8; border-radius: 14px; padding: 10px; margin-bottom: 6px; color: #4a2c00; } .achHead b { font-size: 22px; } .achHead small { display: block; font-size: 12px; margin-top: 4px; }
+  .achGrid { display: grid; grid-template-columns: repeat(auto-fill, minmax(140px, 1fr)); gap: 8px; }
+  .achC { display: flex; flex-direction: column; align-items: center; text-align: center; gap: 2px; padding: 8px; border-radius: 14px; background: #eee; color: #888; border: 2px dashed #ccc; }
+  .achC span { font-size: 28px; filter: grayscale(1); } .achC small { font-size: 11px; } .achC i { font-size: 10px; font-style: normal; color: #3a8a4a; }
+  .achC.on { background: linear-gradient(#fffbe8, #ffeeb8); color: #4a2c00; border: 2px solid #f0c040; box-shadow: 0 3px 0 #e0b040; } .achC.on span { filter: none; }
   .stHead { display: flex; justify-content: space-between; align-items: center; gap: 10px; background: linear-gradient(135deg, #ffe7a8, #ffc96b); border-radius: 14px; padding: 10px 14px; margin-bottom: 8px; color: #4a2c00; }
   .stHead small { display: block; font-size: 12px; opacity: .8; } .stBig { font: 800 22px system-ui; text-align: right; }
   .stDem { background: #fff3e6; border: 2px dashed #ff9a3a; border-radius: 12px; padding: 7px 10px; font-size: 13px; margin-bottom: 8px; color: #6a3a00; }
@@ -3814,8 +3823,10 @@ function openMainMenu() {
   const onOff = (k, on, a, b) => `<button class="btn ${on ? 'on' : 'grey'}" data-snd="${k}" data-v="1">${a}</button><button class="btn ${!on ? 'on' : 'grey'}" data-snd="${k}" data-v="0">${b}</button>`;
   const sndRow = `<div class="mrow"><div class="ico">🔊</div><div class="info"><b>Sons et vibrations</b><small>Bruitages (pièces, outils, mini-jeux), ambiance (vent, oiseaux) et vibrations du téléphone.</small></div>
     <div class="btns langs">${onOff('Son', sndPref('Son'), '🔊 Sons', '🔇 Muet')}${onOff('Amb', sndPref('Amb'), '🌬️ Ambiance', '🤫 Sans')}${onOff('Vib', sndPref('Vib'), '📳 Vibrer', '📴 Non')}</div></div>`;
-  openModal('⚙️ Menu', plRow + fullRow + saveRow + sndRow + accRow + instRow + calRow + tutoRow + kbRow + tmRow + langRow, async d => {
+  const achRow = `<div class="mrow"><div class="ico">📖</div><div class="info"><b>Livret de succès</b><small>${Object.keys(S.ach || {}).length} / ${ACH.length} débloqués</small></div><div class="btns"><button class="btn" data-achb="1">📖 Ouvrir</button></div></div>`;
+  openModal('⚙️ Menu', achRow + plRow + fullRow + saveRow + sndRow + accRow + instRow + calRow + tutoRow + kbRow + tmRow + langRow, async d => {
     if (d.snd) { sndSet(d.snd, d.v === '1'); sndInit(); if (d.v === '1') { if (d.snd === 'Vib') vib(60); else sfx('coin'); } return openMainMenu(); }
+    if (d.achb) return openAch();
     if (d.tm) { try { localStorage.setItem('fermeTouch', d.tm); } catch (_) {} joy.x = joy.y = 0; updateHouseUI(); toast(d.tm === 'pad' ? '✚ Croix directionnelle' : '🕹️ Molette : glisse vers le haut pour avancer'); return openMainMenu(); }
     if (d.kb) { try { localStorage.setItem('fermeKb', d.kb); } catch (_) {} keys.clear(); toast(`⌨️ Clavier : ${KB_LAYOUTS[d.kb][0]} · marcher avec ${kbMove()}`); return openMainMenu(); }
     if (d.cal) return openCalendar();
@@ -7963,7 +7974,7 @@ function pickSnow(g) {
   if (snowStock() >= SNOW_MAX) return toast(`❄️ Tu as déjà le maximum (${SNOW_MAX} boules) !`);
   if (balade.on && Math.hypot(g.position.x - balade.x, g.position.z - balade.z) > 3.5) return toast('❄️ Approche-toi pour ramasser la neige.');
   const n = Math.min(SNOW_MAX - S.snowB, 3 + (Math.random() * 3 | 0));
-  S.snowB += n; balade.dip = 0.7; hand.swing = 1; sfx('crunch'); vib(15);
+  S.snowB += n; stat('snowPick', n); balade.dip = 0.7; hand.swing = 1; sfx('crunch'); vib(15);
   floatText(g.position.clone().setY(0.8), `+${n} ❄️ (${S.snowB}/${SNOW_MAX})`); dropPile(g); changed(); snowLabel();
 }
 function snowLabel() { const b = $('snowBtn'); if (b) b.textContent = `❄️ Boule de neige (${snowStock()}/${SNOW_MAX})`; }
@@ -7974,7 +7985,7 @@ function throwSnow() {
   if (balade.drive) return;
   if (Date.now() - lastThrow < 450) return;
   if (snowStock() <= 0) return toast('❄️ Plus de boules ! Ramasse les tas de neige par terre (baisse-toi en les touchant).');
-  lastThrow = Date.now(); S.snowB--; snowLabel();
+  lastThrow = Date.now(); S.snowB--; stat('snowThrow'); snowLabel();
   const dir = new THREE.Vector3(); camera.getWorldDirection(dir);
   dir.y += 0.15; dir.normalize().multiplyScalar(15);
   const p = camera.position.clone().addScaledVector(dir, 0.03); p.y -= 0.2;
@@ -9219,6 +9230,94 @@ function openProd(type, tab) {
   });
 }
 
+// ---------- 📖 Livret de succès (pas obligatoire : ça se débloque tout seul en jouant) ----------
+function stat(k, n = 1) { if (!S.st || typeof S.st !== 'object') S.st = {}; S.st[k] = (S.st[k] || 0) + n; }
+const st = k => (S.st && S.st[k]) || 0;
+const MG_KINDS = [['mine', 'Mine'], ['coulee', 'Coulée'], ['epee', 'Épée'], ['pain', 'pain'], ['gateau', 'gâteau'], ['glace', 'glace'], ['cans', 'Chamboule'], ['ducks', 'canards'], ['broyeur', 'Broyeur'], ['roue', 'roue'], ['vidange', 'Vidange']];
+const cbHad = k => !!(S.cbSeen && S.cbSeen[k]);
+const ACH = [
+  // 🧊 Cubeterre
+  ['cb', '🪵', 'Bûcheron du dimanche', 'Ramasse ton premier tronc dans Cubeterre', () => cbHad(4)],
+  ['cb', '🛠️', 'L\'artisan', 'Fabrique un établi', () => cbHad(19)],
+  ['cb', '⛏️', 'Pioche en bois', 'Fabrique une pioche en bois', () => cbHad('pW')],
+  ['cb', '⛏️', 'Pioche en pierre', 'Fabrique une pioche en pierre', () => cbHad('pS')],
+  ['cb', '⛏️', 'Pioche en fer', 'Fabrique une pioche en fer', () => cbHad('pI')],
+  ['cb', '⛏️', 'Pioche en or', 'Fabrique une pioche en or (rapide mais fragile !)', () => cbHad('pG')],
+  ['cb', '⛏️', 'Pioche en diamant', 'Fabrique une pioche en diamant', () => cbHad('pD')],
+  ['cb', '🔷', 'Maître de l\'andésite', 'Fabrique la pioche en andésite, la meilleure du jeu', () => cbHad('pA')],
+  ['cb', '🪓', 'Hache en main', 'Fabrique une hache', () => cbHad('hW') || cbHad('hS') || cbHad('hI')],
+  ['cb', '🔥', 'Ça chauffe', 'Construis un four', () => cbHad(20)],
+  ['cb', '🔩', 'Âge du fer', 'Fais fondre un lingot de fer', () => cbHad('lingotFer')],
+  ['cb', '🥇', 'Ruée vers l\'or', 'Obtiens un lingot d\'or', () => cbHad('lingotOr')],
+  ['cb', '💎', 'Diamants !', 'Trouve un diamant', () => cbHad('diamant')],
+  ['cb', '🔷', 'Tout au fond', 'Trouve un cristal d\'andésite', () => cbHad('cristalA')],
+  ['cb', '🩶', 'Tailleur de pierre', 'Fabrique de l\'andésite polie', () => cbHad(29)],
+  ['cb', '🪣', 'Le seau', 'Fabrique un seau en fer', () => cbHad('seau')],
+  ['cb', '🥩', 'Cuisinier', 'Fais cuire de la viande', () => cbHad('steak')],
+  ['cb', '🛏️', 'Bonne nuit', 'Fabrique un lit', () => cbHad(23)],
+  // 🎮 Mini-jeux
+  ['mg', '🎮', 'Premier mini-jeu', 'Réussis un mini-jeu', () => st('mg') >= 1],
+  ['mg', '🕹️', 'Accro aux mini-jeux', 'Réussis 25 mini-jeux', () => st('mg') >= 25],
+  ['mg', '⛏️', 'Mineur', 'Réussis le mini-jeu de la mine', () => st('mg:mine') >= 1],
+  ['mg', '🫗', 'Fondeur', 'Réussis une coulée de métal', () => st('mg:coulee') >= 1],
+  ['mg', '⚔️', 'Forgeron', 'Forge une épée', () => st('mg:epee') >= 1],
+  ['mg', '🍞', 'Mitron', 'Fais le pain du boulanger', () => st('mg:pain') >= 1],
+  ['mg', '🍰', 'Pâtissier', 'Réussis le gâteau aux fraises', () => st('mg:gateau') >= 1],
+  ['mg', '🍦', 'Glacier', 'Réussis la machine à glace', () => st('mg:glace') >= 1],
+  ['mg', '🎪', 'Tout tombe !', 'Réussis le chamboule-tout', () => st('mg:cans') >= 1],
+  ['mg', '🦆', 'Coin coin', 'Réussis la pêche aux canards', () => st('mg:ducks') >= 1],
+  ['mg', '🛞', 'Garagiste', 'Change une roue toi-même', () => st('mg:roue') >= 1],
+  ['mg', '🛢️', 'Mécano', 'Fais une vidange', () => st('mg:vidange') >= 1],
+  // 🌾 La ferme
+  ['fe', '🌾', 'Première récolte', 'Récolte une culture', () => st('ev:harvest') >= 1],
+  ['fe', '🚜', 'Grand fermier', 'Récolte 500 cultures', () => st('ev:harvest') >= 500],
+  ['fe', '🪧', 'Commerçant', 'Vends 50 objets au stand', () => st('ev:standSell') >= 50],
+  ['fe', '⭐', 'Niveau 10', 'Atteins le niveau 10', () => S.level >= 10],
+  ['fe', '🌟', 'Niveau 25', 'Atteins le niveau 25', () => S.level >= 25],
+  ['fe', '🪙', 'Petit pécule', 'Aie 10 000 pièces', () => S.coins >= 10000],
+  ['fe', '💰', 'Millionnaire', 'Aie 1 000 000 de pièces', () => S.coins >= 1e6],
+  ['fe', '🐄', 'La ferme des animaux', 'Aie une poule, une vache, un mouton et un cochon', () => ['poule', 'vache', 'mouton', 'cochon'].every(k => (S.animals || []).some(a => a && a.type === k))],
+  ['fe', '🐹', 'Petite dynamo', 'Adopte un hamster', () => !!objOf('hamster')],
+  ['fe', '🐶', 'Câlins', 'Caresse le chien ou le chat (accroupis-toi !)', () => (S.pats || 0) >= 1],
+  ['fe', '💞', 'Meilleurs amis', 'Fais 50 caresses', () => (S.pats || 0) >= 50],
+  ['fe', '❄️', 'Bataille de neige', 'Lance 20 boules de neige', () => st('snowThrow') >= 20],
+  ['fe', '⛄', 'Ramasseur de neige', 'Ramasse 100 boules de neige', () => st('snowPick') >= 100],
+  ['fe', '🏝️', 'Explorateur', 'Achète une nouvelle île', () => st('ev:isle') >= 1 || Object.keys(S.islands || {}).length > 0],
+  // 💻 Le PC
+  ['pc', '📈', 'Trader', 'Achète des actions à la Bourse', () => Object.values(S.shares || {}).some(n => n > 0)],
+  ['pc', '🏢', 'Investisseur', 'Achète un commerce sur ImmoFerme', () => Object.values(S.biz || {}).some(n => n > 0)],
+  ['pc', '🐍', 'Serpent RGB', 'Fais 20 points au Serpent RGB', () => (pcState().snake || 0) >= 20],
+].map(([cat, e, n, d, ok], i) => ({ id: cat + i, cat, e, n, d, ok }));
+const ACH_CAT = { cb: '🧊 Cubeterre', mg: '🎮 Mini-jeux', fe: '🌾 La ferme', pc: '💻 Le PC' };
+function achTick() {
+  if (typeof S === 'undefined' || !S || VISIT) return;
+  if (!S.ach || typeof S.ach !== 'object') S.ach = {};
+  if (!S.cbSeen) S.cbSeen = {};
+  try { const inv = pcState().sv.inv || {}; for (const k in inv) if (inv[k] > 0) S.cbSeen[k] = 1; } catch (_) {}
+  const fresh = ACH.filter(a => !S.ach[a.id] && (() => { try { return a.ok(); } catch (_) { return false; } })());
+  if (!fresh.length) return;
+  fresh.forEach(a => { S.ach[a.id] = Date.now(); });
+  if (Object.keys(S.ach).length > fresh.length || fresh.length < 4) fresh.slice(0, 3).forEach((a, k) => setTimeout(() => achPop(a), k * 2600));
+  changed();
+}
+function achPop(a) {
+  const el = document.createElement('div'); el.className = 'achPop'; el.innerHTML = `<span>${a.e}</span><div><small>📖 Succès débloqué !</small><b>${a.n}</b></div>`;
+  el.onclick = () => openAch(); document.body.appendChild(el); sfx('gift'); vib(25);
+  setTimeout(() => el.classList.add('out'), 3600); setTimeout(() => el.remove(), 4200);
+}
+function openAch() {
+  const got = S.ach || {}, n = ACH.filter(a => got[a.id]).length;
+  let h = `<div class="achHead"><b>${n} / ${ACH.length}</b><div class="stBar"><i style="width:${Math.round(100 * n / ACH.length)}%"></i></div><small>Rien d'obligatoire : les succès se débloquent tout seuls quand tu joues.</small></div>`;
+  for (const c in ACH_CAT) {
+    const L = ACH.filter(a => a.cat === c);
+    h += `<h3>${ACH_CAT[c]} <small>(${L.filter(a => got[a.id]).length}/${L.length})</small></h3><div class="achGrid">` + L.map(a => got[a.id]
+      ? `<div class="achC on"><span>${a.e}</span><b>${a.n}</b><small>${a.d}</small><i>✔ ${new Date(got[a.id]).toLocaleDateString('fr-FR')}</i></div>`
+      : `<div class="achC"><span>🔒</span><b>${a.n}</b><small>${a.d}</small></div>`).join('') + '</div>';
+  }
+  openModal('📖 Livret de succès', h);
+}
+setInterval(() => safe('ach', achTick), 2000);
+
 // ---------- Stand de vente ----------
 const standMul = () => [1, 0.75, 0.55][lvlOf(objOf('stand')) - 1];
 const standSlots = () => [4, 6, 8][lvlOf(objOf('stand')) - 1] || 4, standMax = () => [10, 20, 30][lvlOf(objOf('stand')) - 1] || 10;
@@ -9338,6 +9437,7 @@ function syncQuests() {
   });
 }
 function questEvent(ev, id, n = 1) {
+  stat('ev:' + ev, n);
   fillQuests();
   for (const a of S.q.active) {
     const Q = QBYID[a.id];
@@ -13144,6 +13244,7 @@ function mgStart(game) {
 }
 function mgStop(quiet) {
   if (!MG.on) return;
+  if (MG.done) { stat('mg'); const T = MG.game.title || ''; MG_KINDS.forEach(([k, w]) => { if (T.includes(w)) stat('mg:' + k); }); }
   unlockMouse();
   const g = MG.game;
   MG.on = false;
@@ -15385,7 +15486,7 @@ setInterval(tick, 1000);
 tick();
 
 // pour déboguer dans la console
-window.ferme = { openStand, sfxAt, snowPiles, pickSnow, critterTap, critters, startRide, endRide, throwSnow, openFriends, netAvatar, net, visit: () => VISIT, goRoom, openRooms, enterBuilding, leaveBuilding, inside, coverPen, collectGreens, roomData, openAdvent, openAdventDay, calPending, applesReady, setDate: d => { dateShift = d || null; lookN = -1; applySeasonLook(); evTick(); }, openCalendar, openEvent, spawnEv, evCollect, buyVehicle, rideMoto, frame, startDrive, stopDrive, handPick, hand, cleanSave, migrate, stashFarm, stashOf, switchFarmTo, askNewAccount, addXp, chapterDone, fps, balade, startWalk, stopWalk, walkable, room, zoneFits, edRot, edMove, edDel, startZoneMove, getMoving: () => moving, select: s => select(s),
+window.ferme = { openAch, achTick, openStand, sfxAt, snowPiles, pickSnow, critterTap, critters, startRide, endRide, throwSnow, openFriends, netAvatar, net, visit: () => VISIT, goRoom, openRooms, enterBuilding, leaveBuilding, inside, coverPen, collectGreens, roomData, openAdvent, openAdventDay, calPending, applesReady, setDate: d => { dateShift = d || null; lookN = -1; applySeasonLook(); evTick(); }, openCalendar, openEvent, spawnEv, evCollect, buyVehicle, rideMoto, frame, startDrive, stopDrive, handPick, hand, cleanSave, migrate, stashFarm, stashOf, switchFarmTo, askNewAccount, addXp, chapterDone, fps, balade, startWalk, stopWalk, walkable, room, zoneFits, edRot, edMove, edDel, startZoneMove, getMoving: () => moving, select: s => select(s),
   get S() { return S; }, camFarm, isleViews, scene, vehObjs, objMeshes, animalObjs, findPath,
   enterHouse, exitHouse, PC, tripTractor, openTractorPlan, tripFeed, tripHarvester, tripWater, openAtelier, animalTap,
   toggleBuild, objMenu, startMove, startNewPlacement, moveGhostTo, commitMove, cancelMove, gather, rotateObj,
