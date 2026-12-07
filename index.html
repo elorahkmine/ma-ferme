@@ -8416,8 +8416,24 @@ $('chipRot').onclick = () => rotateGhost();
 $('chipText').onclick = () => { if ($('chip').classList.contains('seed')) openSeeds(null); };
 $('questTrack').onclick = () => {
   syncQuests();
+  // une (ou plusieurs) quête terminée : on donne la récompense tout de suite
+  const done = S.q.active.filter(x => x.p >= QBYID[x.id].n);
+  if (done.length) {
+    let coins = 0, xp = 0;
+    for (const a of done) {
+      const Q = QBYID[a.id];
+      S.coins += Q.r[0]; coins += Q.r[0]; xp += Q.r[1] || 0;
+      S.q.active.splice(S.q.active.indexOf(a), 1); S.q.done.push(Q.id);
+      if (Q.veh) grantVehicle(Q.veh);
+    }
+    fillQuests();
+    toast(`🎁 ${done.length > 1 ? done.length + ' quêtes terminées : ' : ''}+${coins} 🪙${xp ? ' +' + xp + ' ⭐' : ''}`);
+    sfx('win');
+    changed(); addXp(xp);
+    return;
+  }
   const a = S.q.active[0], Q = a && QBYID[a.id];
-  if (!Q || a.p >= Q.n) return openQuests();
+  if (!Q) return openQuests();
   questShow(Q);
 };
 $('buildBtn').onclick = toggleBuild;
