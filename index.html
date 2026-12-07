@@ -262,6 +262,17 @@
   .calM span { font-size: 15px; }
   .calM.now { border-color: var(--navy); }
   #dayW { pointer-events: auto; cursor: pointer; }
+  .advGrid { display: grid; grid-template-columns: repeat(6, 1fr); gap: 6px; margin: 8px 0; }
+  .adv { border: 2px solid #d8c9a8; border-radius: 10px; background: #fff8e6; padding: 4px 1px; display: flex; flex-direction: column; align-items: center; font: inherit; cursor: pointer; min-height: 50px; }
+  .adv small { font-size: 10px; font-weight: 800; color: var(--navy); }
+  .adv span { font-size: 20px; line-height: 1.2; }
+  .adv.today { background: #ffe27a; border-color: #e0a100; animation: advPulse 1.1s infinite; }
+  .adv.missed { background: #f3eee2; }
+  .adv.done { background: #dff3d4; border-color: #8cc97a; cursor: default; }
+  .adv.locked { background: #ececec; opacity: 0.6; cursor: default; }
+  .adv.week:not(.done) { border-color: #3a8fd0; }
+  .adv.big:not(.done) { border-color: #e05a9a; background: #ffe0ef; }
+  @keyframes advPulse { 50% { transform: scale(1.08); } }
 </style>
 </head>
 <body>
@@ -1533,6 +1544,22 @@ const FERME_LANG = [
 ["Nounours câlin","Cuddly teddy","Ursinho fofinho"],["Un nounours rose qui tient un cœur.","A pink teddy bear holding a heart.","Um ursinho cor-de-rosa que segura um coração."],
 ["Arche de cœurs","Heart arch","Arco de corações"],["Une arche couverte de cœurs.","An arch covered in hearts.","Um arco coberto de corações."],
 ["Massif en cœur","Heart flower bed","Canteiro em coração"],["Des fleurs plantées en forme de cœur.","Flowers planted in a heart shape.","Flores plantadas em forma de coração."],
+["Calendrier des cadeaux","Gift calendar","Calendário de presentes"],
+["📅 Calendrier des cadeaux","📅 Gift calendar","📅 Calendário de presentes"],
+["Une case t'attend aujourd'hui !","A box is waiting for you today!","Há uma casa à tua espera hoje!"],
+["Reviens demain pour la case suivante.","Come back tomorrow for the next box.","Volta amanhã para a próxima casa."],
+["📅 Ouvrir","📅 Open","📅 Abrir"],
+["📅 Cadeaux","📅 Gifts","📅 Presentes"],
+["Chaque jour de la fête, ouvre une case : tu gagnes des {} et des pièces 🪙.","Every day of the festival, open a box: you win {} and coins 🪙.","Todos os dias da festa, abre uma casa: ganhas {} e moedas 🪙."],
+["🔵 Tous les 7 jours, une grosse case. 🌟 Le grand jour, un énorme cadeau ! Une case oubliée s'ouvre encore, mais donne moins.","🔵 Every 7 days, a big box. 🌟 On the big day, a huge present! A forgotten box can still be opened, but gives less.","🔵 De 7 em 7 dias, uma casa grande. 🌟 No grande dia, um presente enorme! Uma casa esquecida ainda abre, mas dá menos."],
+["La fête","The festival","A festa"],
+["🌟 Le grand jour !","🌟 The big day!","🌟 O grande dia!"],
+["🎁 Surprise !","🎁 Surprise!","🎁 Surpresa!"],
+["Case rattrapée : la prochaine fois, ouvre-la le jour même pour tout gagner !","Catch-up box: next time, open it on the day to win everything!","Casa recuperada: da próxima vez, abre-a no próprio dia para ganhar tudo!"],
+["Joyeuse fête ! 🎉","Happy holidays! 🎉","Boas festas! 🎉"],
+["📅 Une case du calendrier des cadeaux t'attend ! Bouton {} à gauche.","📅 A gift calendar box is waiting for you! {} button on the left.","📅 Uma casa do calendário de presentes está à tua espera! Botão {} à esquerda."],
+["🛻 Passe tout près des pommiers 🍎 : les pommes tombent dans la benne !","🛻 Drive close to the apple trees 🍎: the apples fall into the truck bed!","🛻 Passa bem perto das macieiras 🍎: as maçãs caem na caixa!"],
+["🐂 Roule sur les cultures prêtes et passe près des pommiers 🍎 : la charrette ramasse tout.","🐂 Drive over ripe crops and close to apple trees 🍎: the cart picks everything up.","🐂 Passa por cima das culturas prontas e perto das macieiras 🍎: a carroça apanha tudo."],
 // ---------- langue ----------
 ["Langue", "Language", "Idioma"],
 ["({})", "({})", "({})"],
@@ -2490,7 +2517,7 @@ function defaultState() {
     prod: Object.fromEntries(PROD_TYPES.map(k => [k, { jobs: [] }])),
     layout: {}, // décalage du champ, de l'enclos et de la mare : { pen: { dx, dz }, … }
     playTime: 0, // secondes de jeu (pour le cadran « Jour N »)
-    ev: { items: [], next: 0, u: 1, got: {} }, // fêtes : surprises posées sur la ferme
+    ev: { items: [], next: 0, u: 1, got: {}, cal: {} }, // fêtes : surprises posées sur la ferme
   };
 }
 // nettoie une sauvegarde venue de l'extérieur : seulement des données simples, sans caractères HTML ni clés spéciales
@@ -2533,6 +2560,8 @@ function migrate(s) {
   s.ev.items = s.ev.items.filter(e => e && Object.hasOwn(EVENTS, e.ev) && isFinite(e.x) && isFinite(e.z) && isFinite(e.u)).slice(0, EV_MAX);
   s.ev.u = Math.max(Number(s.ev.u) || 1, ...s.ev.items.map(e => e.u + 1));
   if (!s.ev.got || typeof s.ev.got !== 'object') s.ev.got = {};
+  if (!s.ev.cal || typeof s.ev.cal !== 'object') s.ev.cal = {};
+  for (const k of Object.keys(s.ev.cal)) { const a = s.ev.cal[k]; s.ev.cal[k] = Array.isArray(a) ? a.filter(n => Number.isInteger(n) && n >= 0 && n < 400) : []; }
   const empty = () => ({ unlocked: false, crop: null, plantedAt: 0, watered: false, sprinkler: false });
   if (s.plots.length === 36) {
     // très ancien champ 6×6 : il garde ses parcelles au milieu du champ d'aujourd'hui
@@ -6450,8 +6479,8 @@ const DRIVE_TIP = {
   tracteur: '🚜 Roule sur les parcelles vides : le tracteur sème la graine choisie.',
   moissonneuse: '🌾 Roule sur les cultures prêtes : la moissonneuse les récolte.',
   citerne: '🚛 Roule sur les parcelles qui ont soif : la citerne les arrose.',
-  charrette: '🐂 Roule sur les cultures prêtes : la charrette les ramasse.',
-  pickup: '🛻 Balade-toi sur la ferme et les îles !',
+  charrette: '🐂 Roule sur les cultures prêtes et passe près des pommiers 🍎 : la charrette ramasse tout.',
+  pickup: '🛻 Passe tout près des pommiers 🍎 : les pommes tombent dans la benne !',
   moto: '🏍️ Vroum ! Maj pour le turbo. Roule sur les surprises des fêtes pour les ramasser !',
 };
 function startDrive(id) {
@@ -6476,6 +6505,7 @@ function stopDrive(quiet) {
   if (o) {
     o.driven = false;
     if (o.rider) o.rider.group.visible = false;
+    if (o.cargo && (id === 'pickup' || id === 'charrette')) o.cargo.visible = false;
     fxBurst(o.group.position.x, 0.6, o.group.position.z, { n: 10, color: 0xcdbb94, size: 0.2, up: 1.5, spread: 1.5, life: 0.8, grav: 1 });
     const [hx, hz] = homeOf(id); o.group.position.set(hx, 0, hz); o.group.rotation.set(0, garageObj().rot * Math.PI / 2, 0);
   }
@@ -6488,6 +6518,7 @@ function driveWork(id, dt) {
   if ((driveWorkT -= dt) > 0) return;
   driveWorkT = 0.1;
   if (S.ev.items.length) evNear(balade.x, balade.z, 1.8);
+  if (id === 'pickup' || id === 'charrette') for (const o of applesReady()) if (Math.hypot(o.x - balade.x, o.z - balade.z) < 3.2 && collectApples(o) && vehObjs[id].cargo) vehObjs[id].cargo.visible = true;
   if (id === 'pickup' || id === 'moto') return;
   for (let i = 0; i < plotGroups.length; i++) {
     const g = plotGroups[i];
@@ -9710,6 +9741,7 @@ function evTick() {
   if (S.ev.items.some(e => e.ev !== id)) { S.ev.items = S.ev.items.filter(e => e.ev === id); syncEvMeshes(); }
   updateEvButton(id);
   if (!id) return;
+  calToast(id);
   const n = now();
   if (!(S.ev.next > 0) || S.ev.next > n + EV_EVERY * 2) S.ev.next = n;
   if (n < S.ev.next) return;
@@ -9740,8 +9772,8 @@ function updateEvButton(id) {
   const E = EVENTS[id];
   b.querySelector('span').textContent = E.emoji;
   b.dataset.l = E.short;
-  const n = S.ev.items.length, bd = $('qEventN');
-  bd.textContent = n; bd.classList.toggle('hidden', !n);
+  const n = S.ev.items.length, bd = $('qEventN'), cp = calPending(id);
+  bd.textContent = cp ? '!' : n; bd.classList.toggle('hidden', !n && !cp);
 }
 
 // ---------- la boutique de la fête ----------
@@ -9751,6 +9783,9 @@ function openEvent() {
   const E = EVENTS[id], cur = item(E.cur), have = S.inv[E.cur] || 0, left = daysLeft(id);
   const h = `<p style="font-size:15px"><b>${E.emoji} ${E.name}</b> · <span>encore ${left} jour(s)</span></p>
     <p style="font-size:14px">${E.howto}</p>
+    <div class="row ${calPending(id) ? 'guideMe' : ''}"><div class="ico">📅</div><div class="info"><div class="name">Calendrier des cadeaux</div>
+      <div class="sub">${calPending(id) ? 'Une case t\'attend aujourd\'hui !' : 'Reviens demain pour la case suivante.'}</div></div>
+      <button class="btn ${calPending(id) ? 'orange' : 'grey'}" data-adv="1">📅 Ouvrir</button></div>
     <div class="row"><div class="ico">${cur.emoji}</div><div class="info"><div class="name">${cur.name} : ${have}</div>
       <div class="sub">Sur la ferme en ce moment : ${S.ev.items.length}</div>
       <div class="sub">Une nouvelle surprise toutes les 75 secondes environ (9 chances sur 10). Parfois, un jackpot de 10 !</div></div>
@@ -9761,6 +9796,7 @@ function openEvent() {
   openModal(`${E.emoji} ${E.name}`, h, d => {
     if (d.build) { closeModal(); startNewPlacement(d.build); return; }
     if (d.cal) return openCalendar();
+    if (d.adv) return openAdvent();
     if (d.find) {
       const e = S.ev.items[0];
       if (!e) return;
@@ -9770,12 +9806,90 @@ function openEvent() {
     }
   });
 }
+
+// ---------- calendrier des cadeaux : une case à ouvrir chaque jour de la fête ----------
+const EV_BIG = { noel: [12, 25], halloween: [10, 31], ete: [7, 14], valentin: [2, 14] }; // le grand jour (Pâques : le dernier jour)
+function evStart(id) {
+  const E = EVENTS[id], d = midnight(today());
+  let s = new Date(d.getFullYear(), E.from[0] - 1, E.from[1]);
+  if (s > d && E.from[0] > E.to[0]) s = new Date(d.getFullYear() - 1, E.from[0] - 1, E.from[1]); // Noël en janvier : commencé l'an dernier
+  return s;
+}
+function evDays(id) {
+  const s = evStart(id), E = EVENTS[id];
+  let e = new Date(s.getFullYear(), E.to[0] - 1, E.to[1]);
+  if (e < s) e = new Date(s.getFullYear() + 1, E.to[0] - 1, E.to[1]);
+  const n = Math.round((e - s) / 864e5) + 1;
+  return [...Array(n)].map((_, k) => new Date(s.getFullYear(), s.getMonth(), s.getDate() + k));
+}
+const calKey = id => id + evStart(id).getFullYear();
+function calReward(id, k, days) {
+  const d = days[k], B = EV_BIG[id];
+  const big = B ? d.getMonth() + 1 === B[0] && d.getDate() === B[1] : k === days.length - 1;
+  if (big) return { cur: 25, coins: 1000, xp: 20, big: true };
+  if ((k + 1) % 7 === 0) return { cur: 10, coins: 300, xp: 8, week: true };
+  return { cur: 3 + k % 3, coins: 40 + 10 * (k % 5), xp: 3 };
+}
+function calTodayIdx(id) { const t0 = midnight(today()).getTime(); return evDays(id).findIndex(d => d.getTime() === t0); }
+function calOpened(id) {
+  const k = calKey(id);
+  if (!S.ev.cal || typeof S.ev.cal !== 'object') S.ev.cal = {};
+  if (!Array.isArray(S.ev.cal[k])) S.ev.cal[k] = [];
+  return S.ev.cal[k];
+}
+const calPending = id => { if (!id) return false; const i = calTodayIdx(id); return i >= 0 && !calOpened(id).includes(i); };
+function openAdvent() {
+  const id = activeEvent();
+  if (!id) return openCalendar();
+  const E = EVENTS[id], cur = item(E.cur), days = evDays(id), ti = calTodayIdx(id), op = calOpened(id);
+  const cells = days.map((d, k) => {
+    const r = calReward(id, k, days), done = op.includes(k), st = done ? 'done' : k === ti ? 'today' : k < ti ? 'missed' : 'locked';
+    const ico = done ? '✅' : r.big ? '🌟' : st === 'locked' ? '🔒' : st === 'today' ? '🎁' : E.emoji;
+    return `<button class="adv ${st}${r.big ? ' big' : r.week ? ' week' : ''}" data-day="${k}" ${st === 'locked' || done ? 'disabled' : ''}><small>${d.getDate()}/${d.getMonth() + 1}</small><span>${ico}</span></button>`;
+  }).join('');
+  const h = `<p style="font-size:14px">Chaque jour de la fête, ouvre une case : tu gagnes des ${cur.name.toLowerCase()} ${cur.emoji} et des pièces 🪙.</p>
+    <p style="font-size:13px">🔵 Tous les 7 jours, une grosse case. 🌟 Le grand jour, un énorme cadeau ! Une case oubliée s'ouvre encore, mais donne moins.</p>
+    <div class="advGrid">${cells}</div>
+    <div class="btnrow"><button class="btn grey" data-back="1">${E.emoji} La fête</button></div>`;
+  openModal('📅 Calendrier des cadeaux', h, d => {
+    if (d.back) return openEvent();
+    if (d.day !== undefined) openAdventDay(Number(d.day));
+  });
+}
+function openAdventDay(k) {
+  const id = activeEvent();
+  if (!id) return;
+  const E = EVENTS[id], cur = item(E.cur), days = evDays(id), ti = calTodayIdx(id), op = calOpened(id);
+  if (!(k >= 0 && k <= ti) || op.includes(k)) return openAdvent();
+  const r = calReward(id, k, days), late = k < ti;
+  const nCur = late ? Math.ceil(r.cur / 3) : r.cur, nCoins = late ? Math.round(r.coins / 3) : r.coins;
+  op.push(k);
+  S.inv[E.cur] = (S.inv[E.cur] || 0) + nCur;
+  S.coins += nCoins;
+  addXp(late ? 1 : r.xp);
+  const tg = camFarm.target;
+  fxBurst(tg.x, 1, tg.z, { n: r.big ? 40 : 20, color: r.big ? 0xffd23a : 0xffffff, size: 0.22, up: 4, spread: 3, life: 1.3, grav: 3, glow: true });
+  updateEvButton(id);
+  changed();
+  openModal(r.big ? '🌟 Le grand jour !' : '🎁 Surprise !', `<div style="text-align:center"><div style="font-size:64px;line-height:1.2">${r.big ? '🌟' : '🎁'}</div>
+    <p style="font-size:18px"><b>+${nCur} ${cur.emoji}   +${nCoins} 🪙</b></p>
+    ${late ? '<p style="font-size:13px">Case rattrapée : la prochaine fois, ouvre-la le jour même pour tout gagner !</p>' : r.big ? '<p style="font-size:14px">Joyeuse fête ! 🎉</p>' : ''}
+    <div class="btnrow" style="justify-content:center"><button class="btn big" data-ok="1">Super !</button></div></div>`, () => openAdvent());
+}
+let calToastDay = null;
+function calToast(id) {
+  const ti = id ? calTodayIdx(id) : -1;
+  if (!calPending(id) || calToastDay === ti) return;
+  calToastDay = ti;
+  setTimeout(() => toast(`📅 Une case du calendrier des cadeaux t'attend ! Bouton ${EVENTS[id].emoji} à gauche.`), 4000);
+}
+
 // ---------- le calendrier ----------
 function openCalendar() {
   const d = today(), s = season(), SE = SEASONS[s], ev = activeEvent();
   let h = `<p style="font-size:15px">📅 <b>${d.getDate()} ${MONTHS[d.getMonth()].toLowerCase()} ${d.getFullYear()}</b></p>
     <div class="row" style="background:${SEASON_BG[s]}"><div class="ico">${SE.emoji}</div><div class="info"><div class="name">${SE.name}</div><div class="sub">${SE.tip}</div></div></div>`;
-  if (ev) h += `<div class="row"><div class="ico">${EVENTS[ev].emoji}</div><div class="info"><div class="name">${EVENTS[ev].name}</div><div class="sub">C'est la fête en ce moment !</div></div><button class="btn" data-ev="1">🛍️ Voir</button></div>`;
+  if (ev) h += `<div class="row"><div class="ico">${EVENTS[ev].emoji}</div><div class="info"><div class="name">${EVENTS[ev].name}</div><div class="sub">C'est la fête en ce moment !</div></div><div class="btns"><button class="btn orange" data-adv="1">📅 Cadeaux</button><button class="btn" data-ev="1">🛍️ Voir</button></div></div>`;
   h += '<h3>🗓️ L\'année à la ferme</h3><div class="calGrid">' + MONTHS.map((m, k) => {
     const se = seasonOfMonth(k), evs = EV_ORDER.filter(id => monthInEvent(EVENTS[id], k)).map(id => EVENTS[id].emoji).join('');
     return `<div class="calM ${k === d.getMonth() ? 'now' : ''}" style="background:${SEASON_BG[se]}"><b>${m}</b><span>${SEASONS[se].emoji}${evs}</span></div>`;
@@ -9787,7 +9901,7 @@ function openCalendar() {
       <div class="sub"><b>${on ? `🟢 En cours : encore ${daysLeft(id)} jour(s)` : `⏳ Dans ${daysUntil(id)} jour(s)`}</b></div></div></div>`;
   }).join('') + '<h3>🌦️ Les saisons</h3>' + SEASON_ORDER.map(k => `<div class="row" style="background:${SEASON_BG[k]}"><div class="ico">${SEASONS[k].emoji}</div><div class="info"><div class="name">${SEASONS[k].name}${k === s ? ' ⬅️' : ''}</div><div class="sub">${SEASONS[k].tip}</div></div></div>`).join('') +
     '<p style="font-size:13px">🪴 La serre (Boutique → Bâtiments) fait pousser des fruits et légumes toute l\'année, même en hiver.</p>';
-  openModal('📅 Calendrier', h, dd => { if (dd.ev) openEvent(); });
+  openModal('📅 Calendrier', h, dd => { if (dd.adv) openAdvent(); else if (dd.ev) openEvent(); });
 }
 const seasonLine = () => { const s = season(); return `<div class="row" style="background:${SEASON_BG[s]}"><div class="ico">${SEASONS[s].emoji}</div><div class="info"><div class="name">${SEASONS[s].name}</div><div class="sub">${SEASONS[s].tip}</div></div></div>`; };
 
@@ -9832,7 +9946,7 @@ setInterval(tick, 1000);
 tick();
 
 // pour déboguer dans la console
-window.ferme = { setDate: d => { dateShift = d || null; lookN = -1; applySeasonLook(); evTick(); }, openCalendar, openEvent, spawnEv, evCollect, buyVehicle, rideMoto, frame, startDrive, stopDrive, handPick, hand, cleanSave, migrate, stashFarm, stashOf, switchFarmTo, askNewAccount, addXp, chapterDone, fps, balade, startWalk, stopWalk, walkable, room, zoneFits, edRot, edMove, edDel, startZoneMove, getMoving: () => moving, select: s => select(s),
+window.ferme = { openAdvent, openAdventDay, calPending, applesReady, setDate: d => { dateShift = d || null; lookN = -1; applySeasonLook(); evTick(); }, openCalendar, openEvent, spawnEv, evCollect, buyVehicle, rideMoto, frame, startDrive, stopDrive, handPick, hand, cleanSave, migrate, stashFarm, stashOf, switchFarmTo, askNewAccount, addXp, chapterDone, fps, balade, startWalk, stopWalk, walkable, room, zoneFits, edRot, edMove, edDel, startZoneMove, getMoving: () => moving, select: s => select(s),
   get S() { return S; }, camFarm, isleViews, scene, vehObjs, objMeshes, animalObjs, findPath,
   enterHouse, exitHouse, tripTractor, openTractorPlan, tripFeed, tripHarvester, tripWater, openAtelier, animalTap,
   toggleBuild, objMenu, startMove, startNewPlacement, moveGhostTo, commitMove, cancelMove, gather, rotateObj,
