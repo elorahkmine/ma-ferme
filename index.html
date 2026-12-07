@@ -2590,6 +2590,7 @@ const OBJ = {
   parasol:     { name: 'Parasol et transats', emoji: '🏖️', size: [2.6, 2.4], breakable: true, price: 60,   level: 6, shop: 'loisir', fun: 1,  desc: 'Pour bronzer au soleil. Visiteurs : +1 🪙 par minute.' },
   balancoire:  { name: 'Balançoire',          emoji: '🧒', size: [3.8, 1.8], breakable: true, price: 150,  mat: { bois: 6 }, level: 6, shop: 'loisir', fun: 2, desc: 'Deux sièges qui se balancent. Visiteurs : +2 🪙 par minute.' },
   trampoline:  { name: 'Trampoline',          emoji: '🤸', size: [3, 3],     breakable: true, price: 250,  level: 6, shop: 'loisir', fun: 3,  desc: 'Ça rebondit ! Visiteurs : +3 🪙 par minute.' },
+  gare:        { name: 'Gare',              emoji: '🚉', size: [6.4, 3.4], unique: true, breakable: true, price: 3000, mat: { bois: 20, pierre: 15 }, level: 7, shop: 'bat', desc: 'Prends le train 🚂 pour partir vers d\'autres domaines : la Grande Plaine, puis le village de Villeneuve-les-Meuh et ses magasins. Suis les quêtes !' },
   cabane:      { name: 'Cabane en rondins',  emoji: '🛖', size: [3.4, 3.4], unique: true, breakable: true, price: 250, mat: { bois: 12 }, level: 3, shop: 'bat', desc: 'Un chantier : construis toi-même ta cabane ! Pose les rondins, le plancher, cloue tout au marteau et pose le toit (mini-jeu).' },
   toboggan:    { name: 'Toboggan',            emoji: '🛝', size: [3, 5.2],   breakable: true, price: 400,  mat: { bois: 10 }, level: 6, shop: 'loisir', fun: 4, desc: 'Une échelle, une cabane et une grande glissade. Visiteurs : +4 🪙 par minute.' },
   piscine:     { name: 'Piscine',             emoji: '🏊', size: [6, 4.4],   breakable: true, price: 900,  mat: { pierre: 25 }, level: 6, shop: 'loisir', fun: 8, desc: 'Avec un plongeoir, une échelle et un ballon. Visiteurs : +8 🪙 par minute.' },
@@ -2758,6 +2759,11 @@ const QUESTS = [
   { id: 'russes',      t: 'Sensations fortes', d: 'Construis des montagnes russes 🎢', ev: 'build', item: 'montagnesRusses', n: 1, r: [1200, 200], ch: 13 },
   { id: 'batLvl6',     t: 'Atelier de légende', d: 'Monte un atelier au niveau 6 ⬆️', ev: 'batLvl', n: 6, r: [1200, 200], ch: 13 },
   { id: 'trophee1',    t: 'Champion',          d: 'Forge un trophée en or 🏆 (forge niveau 5)', ev: 'craft', item: 'trophee', n: 1, r: [1000, 170], ch: 13 },
+  { id: 'q_gare',      t: 'Chef de gare',      d: 'Construis la gare 🚉 (Boutique → Bâtiments, niveau 7)', ev: 'build', item: 'gare', n: 1, r: [500, 80] },
+  { id: 'q_plaine',    t: 'En voiture !',      d: 'Prends le train 🚂 jusqu\'à la Grande Plaine', ev: 'train', item: 'plaine', n: 1, r: [300, 60], after: 'q_gare' },
+  { id: 'q_tresor',    t: 'Les trésors de la plaine', d: 'Trouve 2 objets rares 💎 (ils brillent, aussi dans la Grande Plaine)', ev: 'collFound', n: 2, r: [400, 70], after: 'q_plaine' },
+  { id: 'q_ville',     t: 'Direction la ville', d: 'Prends le train jusqu\'à Villeneuve-les-Meuh 🏘️', ev: 'train', item: 'ville', n: 1, r: [600, 100], after: 'q_tresor' },
+  { id: 'q_glace',     t: 'Pause gourmande',   d: 'Achète une glace 🍦 chez le glacier de Villeneuve', ev: 'glace', n: 1, r: [150, 40], after: 'q_ville' },
   { id: 'painEpice2',  t: 'Pain d\'épices',    d: 'Fais 2 pains d\'épices 🍪 (farine + miel) à la boulangerie', ev: 'craft', item: 'painEpice', n: 2, r: [120, 35], after: 'miel6' },
 ];
 const vehQuest = id => QUESTS.find(q => q.veh === id);
@@ -4769,7 +4775,50 @@ function coasterPath() {
   for (let k = 0; k < 10; k++) { const a = Math.PI / 2 + k / 10 * Math.PI; pts.push(new THREE.Vector3(-X + Math.cos(a) * Rr, 0.9, Math.sin(a) * Rr)); }
   return pts;
 }
+function trainModel(wagons = 2) {
+  const g = new THREE.Group(), M = c => new THREE.MeshStandardMaterial({ color: c, roughness: 0.6, metalness: 0.2 });
+  const box = (w, h, d, c, x, y, z) => { const m = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), M(c)); m.position.set(x, y, z); m.castShadow = true; g.add(m); return m; };
+  const cyl = (r, l, c, x, y, z, rx) => { const m = new THREE.Mesh(new THREE.CylinderGeometry(r, r, l, 16), M(c)); m.position.set(x, y, z); m.rotation.x = rx || 0; m.castShadow = true; g.add(m); return m; };
+  const wheels = [];
+  const axle = (z) => [-0.55, 0.55].forEach(x => { const w = cyl(0.26, 0.1, 0x222222, x, 0.3, z); w.rotation.z = Math.PI / 2; wheels.push(w); });
+  // la locomotive
+  box(1.2, 0.25, 2.6, 0x2a2a2a, 0, 0.5, 0);
+  cyl(0.45, 1.6, 0x1f6b3a, 0, 1.05, -0.35, Math.PI / 2); cyl(0.47, 0.08, 0xd8b040, 0, 1.05, -1.15, Math.PI / 2);
+  box(1.2, 1.25, 0.9, 0x1f6b3a, 0, 1.25, 0.8); box(1.35, 0.1, 1.1, 0x3a2a1a, 0, 1.92, 0.8);
+  Object.assign(box(0.9, 0.4, 0.02, 0x9fd8ff, 0, 1.45, 0.34).material, { transparent: true, opacity: 0.15 });
+  cyl(0.14, 0.6, 0x222222, 0, 1.75, -0.8); cyl(0.2, 0.12, 0x222222, 0, 2.05, -0.8);
+  box(1.3, 0.12, 0.15, 0xc03030, 0, 0.55, -1.35);
+  [-0.85, -0.1, 0.65].forEach(axle);
+  // les wagons
+  const cols = [0xc04a3a, 0x3a6ac0, 0xd8a030];
+  for (let k = 0; k < wagons; k++) {
+    const z = 2.4 + k * 2.5;
+    box(1.2, 0.2, 2.2, 0x2a2a2a, 0, 0.5, z); box(1.2, 1.0, 2.2, cols[k % 3], 0, 1.1, z); box(1.3, 0.1, 2.3, 0x3a2a1a, 0, 1.65, z);
+    [-0.6, 0.6].forEach(x => [-0.5, 0.5].forEach(dz => box(0.02, 0.35, 0.6, 0xbfe8ff, x * 1.01, 1.25, z + dz)));
+    [z - 0.7, z + 0.7].forEach(axle);
+  }
+  g.userData.wheels = wheels;
+  return g;
+}
 const BUILD = {
+  // 🚉 la gare : un quai, un petit bâtiment avec son horloge, les rails et le train qui attend
+  gare() {
+    const g = new THREE.Group();
+    g.add(tb('stone', 0xb0a898, [6.2, 0.35, 1.4], [0, 0.17, -0.9]));
+    g.add(tb('plank', 0xd8b78a, [2.8, 1.9, 1.1], [-1.2, 1.3, -1.05]), tb('plank', 0x8a3a2a, [3.2, 0.14, 1.5], [-1.2, 2.32, -1.05]));
+    g.add(part(G.box, 0x5a3a20, [-1.2, 0.95, -0.49], [0.6, 1.2, 0.04]), part(G.box, glowMat(0xffe0a0), [-2.2, 1.4, -0.49], [0.5, 0.45, 0.03]), part(G.box, glowMat(0xffe0a0), [-0.2, 1.4, -0.49], [0.5, 0.45, 0.03]));
+    const clock = makeSprite('🕐', 0.55); clock.position.set(-1.2, 2.75, -0.8); g.add(clock);
+    const sign = makeSprite('🚉', 0.7); sign.position.set(1.6, 2.2, -0.9); g.add(sign);
+    g.add(part(G.box, 0x5a5a60, [1.6, 1.0, -0.9], [0.08, 1.7, 0.08]));
+    // le toit du quai
+    [-0.2, 2.6].forEach(x => g.add(part(G.box, 0x4a4a50, [x, 1.2, -0.4], [0.08, 2.0, 0.08])));
+    g.add(part(G.box, 0x3a5a4a, [1.2, 2.2, -0.55], [3.2, 0.08, 1.2]));
+    // les rails
+    for (let k = -6; k <= 6; k++) g.add(part(G.box, 0x6b4a2a, [k * 0.5, 0.05, 0.75], [0.2, 0.06, 1.3]));
+    [0.35, 1.15].forEach(z => g.add(part(G.box, 0x8a8a92, [0, 0.12, z], [6.4, 0.08, 0.07])));
+    const tr = trainModel(1); tr.scale.setScalar(0.62); tr.rotation.y = Math.PI / 2; tr.position.set(0.6, 0.08, 0.75); g.add(tr);
+    return g;
+  },
   // 🛖 la cabane en rondins : un chantier tant qu'elle n'est pas construite
   cabane(o) {
     const g = new THREE.Group(), barkM = new THREE.MeshStandardMaterial({ color: 0x8a5a30, roughness: 0.9 }), endM = new THREE.MeshStandardMaterial({ color: 0xd8b07a, roughness: 0.8 });
@@ -7265,6 +7314,7 @@ const balade = { jy: 0, vy: 0, crk: 0, crouchT: false, dip: 0, on: false, x: 0, 
 const WALK_EYE = 1.65, WALK_R = 0.3;
 // où peut-on marcher ? la grande île (plage comprise), les mini-îles achetées et leurs ponts
 function walkable(x, z) {
+  if (balade.dom && DOMAINS[balade.dom]) { const D = DOMAINS[balade.dom]; return Math.hypot(x - D.x, z - D.z) < D.r - 1; }
   if (mainDist(x, z) < 1.2) return true;
   for (const I of ISLANDS) {
     if (!S.islands[I.id]) continue;
@@ -7498,6 +7548,7 @@ function startWalk(at) {
 }
 function stopWalk(quiet) {
   if (!balade.on) return;
+  if (balade.dom && !quiet) return toast('🚉 Dans un domaine, on se promène à pied. Touche le quai 🚉 pour reprendre le train.');
   unlockMouse(); $('farmHolo').classList.add('hidden');
   stopDrive(true);
   leaveBuilding(true);
@@ -9303,12 +9354,12 @@ function updateColl(dt) {
   S.collNext = Date.now() + (3 + Math.random() * 5) * 60000;
   spawnColl();
 }
-function spawnColl(force) {
+function spawnColl(force, cx = 0, cz = 0, R = 24) {
   let w = Math.random() * COLL.reduce((a, c) => a + COLL_W[c.r], 0), c = COLL[0];
   for (const q of COLL) { w -= COLL_W[q.r]; if (w <= 0) { c = q; break; } }
   if (force) c = COLL.find(q => q.id === force) || c;
   for (let k = 0; k < 30; k++) {
-    const a = Math.random() * 6.28, r = 5 + Math.random() * 24, x = Math.cos(a) * r, z = Math.sin(a) * r;
+    const a = Math.random() * 6.28, r = Math.min(5, R / 2) + Math.random() * R, x = cx + Math.cos(a) * r, z = cz + Math.sin(a) * r;
     if (!walkable(x, z)) continue;
     const g = new THREE.Group(), sp = makeSprite(c.e, 0.7); g.add(sp);
     const glow = new THREE.Mesh(new THREE.RingGeometry(0.3, 0.42, 24), new THREE.MeshBasicMaterial({ color: [0, 0xffffff, 0x6ad0ff, 0xc070ff, 0xffd040][c.r], transparent: true, opacity: 0.7, side: THREE.DoubleSide }));
@@ -9320,7 +9371,7 @@ function spawnColl(force) {
 function dropColl(g) { scene.remove(g); const i = collOnMap.indexOf(g); if (i >= 0) collOnMap.splice(i, 1); const j = farmClick.indexOf(g); if (j >= 0) farmClick.splice(j, 1); }
 function pickColl(g) {
   const c = COLL.find(q => q.id === g.userData.c); if (!c) return dropColl(g);
-  const C = collOf(), first = !C[c.id]; C[c.id] = (C[c.id] || 0) + 1; stat('coll');
+  const C = collOf(), first = !C[c.id]; C[c.id] = (C[c.id] || 0) + 1; stat('coll'); questEvent('collFound');
   dropColl(g); sfx('gift'); vib([20, 30, 40]); if (balade.on) balade.dip = 0.6;
   achPop({ e: c.e, sub: '💎 Objet rare trouvé !', n: (first ? 'Nouveau ! ' : '') + c.n + ' (' + COLL_R[c.r] + ')' });
   if (first && !allFurn().some(f => f.type === 'vitrine')) setTimeout(() => toast('🏆 Expose ta collection : achète une Vitrine en verre (maison → meubles) !'), 2500);
@@ -9420,6 +9471,114 @@ function trophyStart() {
   const W = PC.w.trophy; if (W) W.el.querySelectorAll('[data-tr]').forEach(b => b.onclick = () => openAch());
 }
 
+// ---------- 🚉 Les domaines (on y va en train) ----------
+const DOMAINS = {
+  plaine: { n: 'la Grande Plaine', e: '🌾', x: 0, z: 260, r: 44, sx: -6, sz: 226, yaw: Math.PI, desc: 'Des champs à perte de vue, des arbres, un lac… et des objets rares cachés dans l\'herbe.' },
+  ville:  { n: 'Villeneuve-les-Meuh', e: '🏘️', x: 0, z: 380, r: 34, sx: -6, sz: 352, yaw: Math.PI, desc: 'Un petit village avec ses magasins : marché, brocante, glacier, mairie.' },
+};
+const domainOpen = id => id === 'plaine' ? !!objOf('gare') : id === 'ville' ? S.q.done.includes('q_tresor') || S.q.done.includes('q_ville') : false;
+const domainWhy = id => id === 'plaine' ? 'Construis la gare' : 'Termine la quête « Les trésors de la plaine »';
+let domGroups = null;
+function buildDomains() {
+  if (domGroups) return;
+  domGroups = {};
+  // 🌾 la Grande Plaine
+  const P = DOMAINS.plaine, gp = new THREE.Group(); gp.position.set(P.x, 0, P.z); scene.add(gp); domGroups.plaine = gp;
+  gp.add(tb('grass', 0x7ac85a, [P.r * 2.2, 0.4, P.r * 2.2], [0, -0.2, 0]));
+  const lake = new THREE.Mesh(new THREE.CircleGeometry(7, 40), waterify(new THREE.MeshStandardMaterial({ color: 0x3a8ac0, roughness: 0.1, metalness: 0.2 }), 1, 1.6)); lake.rotation.x = -Math.PI / 2; lake.position.set(16, 0.03, -10); gp.add(lake);
+  let sd = 7; const rnd = () => (sd = (sd * 16807) % 2147483647) / 2147483647;
+  for (let k = 0; k < 70; k++) {
+    const a = rnd() * 6.28, d = 8 + rnd() * (P.r - 10), x = Math.cos(a) * d, z = Math.sin(a) * d;
+    if (Math.hypot(x - 16, z + 10) < 9 || Math.abs(x + 6) < 3) continue;
+    const s2 = 0.8 + rnd() * 0.7;
+    gp.add(part(G.cyl, 0x6b4423, [x, 0.8 * s2, z], [0.35 * s2, 1.6 * s2, 0.35 * s2]), part(G.sph, [0x3a8a3a, 0x4a9a3a, 0x5aa84a, 0x2f7a3a][k % 4], [x, 2.4 * s2, z], [2 * s2, 1.8 * s2, 2 * s2]));
+  }
+  const fc = [0xff6a8a, 0xffd040, 0xffffff, 0x9a7aff, 0xff9a3a];
+  for (let k = 0; k < 160; k++) { const a = rnd() * 6.28, d = rnd() * (P.r - 3); gp.add(part(G.sph, fc[k % 5], [Math.cos(a) * d, 0.12, Math.sin(a) * d], [0.18, 0.18, 0.18])); }
+  // des bottes de foin et des moulins au loin
+  for (let k = 0; k < 8; k++) { const a = k * 0.8 + 0.3, d = 20 + (k % 3) * 6; const m = part(G.cyl, 0xe8c860, [Math.cos(a) * d, 0.6, Math.sin(a) * d], [1.2, 1.2, 1.2]); m.rotation.z = Math.PI / 2; gp.add(m); }
+  domStation(gp, P);
+  // 🏘️ Villeneuve-les-Meuh
+  const V = DOMAINS.ville, gv = new THREE.Group(); gv.position.set(V.x, 0, V.z); scene.add(gv); domGroups.ville = gv;
+  gv.add(tb('grass', 0x6cb84a, [V.r * 2.2, 0.4, V.r * 2.2], [0, -0.2, 0]), tb('stone', 0xb8b0a0, [12, 0.06, 40], [4, 0.03, 0]), tb('stone', 0xc8c0b0, [22, 0.07, 14], [4, 0.04, 0]));
+  gv.add(part(G.cyl, 0xa8a090, [4, 0.4, 0], [3, 0.8, 3]), part(G.cyl, 0x3a8ac0, [4, 0.82, 0], [2.6, 0.05, 2.6]), part(G.cyl, 0xa8a090, [4, 1.4, 0], [0.4, 1.6, 0.4]));
+  const SH = [['marche', '🛒', 'Marché', 0xe8c890, 0xc03a3a, -5, -9], ['brocante', '🧸', 'Brocante', 0xd8c8f0, 0x6a4aa0, 13, -9], ['glacier', '🍦', 'Glacier', 0xffe0f0, 0xff7aa8, -5, 9], ['mairie', '🏛️', 'Mairie', 0xf0eadc, 0x3a5a8a, 13, 9]];
+  SH.forEach(([id, e, n, wall, roofC, x, z]) => {
+    const g = new THREE.Group(); g.position.set(x, 0, z); g.rotation.y = z < 0 ? 0 : Math.PI;
+    g.add(tb('plank', wall, [5, 3.2, 4], [0, 1.6, 0]));
+    const roof = new THREE.Mesh(new THREE.ConeGeometry(3.9, 1.8, 4), new THREE.MeshStandardMaterial({ color: roofC, roughness: 0.7 })); roof.rotation.y = Math.PI / 4; roof.position.y = 4.1; roof.scale.z = 0.8; g.add(roof);
+    g.add(part(G.box, 0x5a3a20, [0, 1.0, 2.02], [1.1, 2.0, 0.05]), part(G.box, glowMat(0xfff0c0), [-1.6, 1.6, 2.02], [1.0, 0.9, 0.04]), part(G.box, glowMat(0xfff0c0), [1.6, 1.6, 2.02], [1.0, 0.9, 0.04]));
+    for (let k = 0; k < 6; k++) g.add(part(G.box, k % 2 ? 0xffffff : roofC, [-2.1 + k * 0.84, 2.55, 2.4], [0.84, 0.06, 0.9]));
+    const sp = makeSprite(e, 1.0); sp.position.set(0, 3.2, 2.3); g.add(sp);
+    const lab = makeSprite(n, 0.9); lab.position.set(0, 5.4, 0); g.add(lab);
+    gv.add(clickable(g, 'domShop', { shop: id })); g.traverse(m => { if (m !== g) m.userData = g.userData; });
+  });
+  for (let k = 0; k < 18; k++) { const a = k / 18 * 6.28, d = V.r - 4; gv.add(part(G.cyl, 0x6b4423, [Math.cos(a) * d, 0.8, Math.sin(a) * d], [0.35, 1.6, 0.35]), part(G.sph, 0x3a8a3a, [Math.cos(a) * d, 2.4, Math.sin(a) * d], [2, 1.8, 2])); }
+  domStation(gv, V);
+  Object.values(domGroups).forEach(g => { g.visible = false; });
+}
+// le petit quai d'arrivée de chaque domaine
+function domStation(g, D) {
+  const s = new THREE.Group(); s.position.set(D.sx - D.x - 3, 0, D.sz - D.z);
+  s.add(tb('stone', 0xb0a898, [3, 0.3, 6], [0, 0.15, 0]), tb('plank', 0xd8b78a, [2, 2, 2.5], [-0.5, 1.2, 0]), tb('plank', 0x8a3a2a, [2.4, 0.14, 2.9], [-0.5, 2.27, 0]));
+  for (let k = -10; k <= 10; k++) s.add(part(G.box, 0x6b4a2a, [1.9, 0.05, k * 0.5], [1.3, 0.06, 0.2]));
+  [1.5, 2.3].forEach(x => s.add(part(G.box, 0x8a8a92, [x, 0.12, 0], [0.07, 0.08, 10.5])));
+  const sp = makeSprite('🚉', 0.9); sp.position.set(-0.5, 3, 0); s.add(sp);
+  g.add(clickable(s, 'domGare')); s.traverse(m => { if (m !== s) m.userData = s.userData; });
+}
+function openGare() {
+  if (VISIT) return toast('🚉 La gare de ton ami : seul le propriétaire peut prendre le train.');
+  const here = balade.dom || 'ferme';
+  const rows = [['ferme', '🏡', 'Ma ferme', 'Retour à la maison', true], ...Object.entries(DOMAINS).map(([id, D]) => [id, D.e, D.n, D.desc, domainOpen(id)])].filter(r => r[0] !== here);
+  const h = `<p style="font-size:14px">🚂 Choisis ta destination. Pendant le voyage, tu peux changer de vue : 1re personne (dans la cabine), 3e personne ou vue du ciel.</p>` +
+    rows.map(([id, e, n, d, ok]) => `<div class="row ${ok ? '' : 'locked'}"><div class="ico">${e}</div><div class="info"><div class="name">${n}</div><div class="sub">${ok ? d : '🔒 ' + (id === 'ferme' ? '' : domainWhy(id))}</div></div>
+      <button class="btn ${ok ? 'blue' : ''}" data-go="${id}" ${ok ? '' : 'disabled'}>🎫 Partir</button></div>`).join('') +
+    `<p style="font-size:13px">Vue préférée : <b>${TRAIN_VIEWS[S.trainView || 'v3']}</b> (change-la pendant le voyage).</p>`;
+  openModal('🚉 La gare', h, d => { if (d.go) { closeModal(); trainGo(d.go); } });
+}
+function trainGo(dest) {
+  if (mode !== 'farm') return;
+  sfx('whoosh'); mgStart(gameTrain(dest));
+}
+function trainArrive(dest) {
+  buildDomains();
+  Object.entries(domGroups).forEach(([id, g]) => { g.visible = id === dest; });
+  if (dest === 'ferme') {
+    balade.dom = null;
+    const gr = objOf('gare'), at = gr ? { x: gr.x, z: gr.z + 2.5, yaw: 0 } : { x: 0, z: 0, yaw: 0 };
+    if (balade.on) stopWalk(true);
+    startWalk(at); toast('🏡 De retour à la ferme !');
+    return;
+  }
+  const D = DOMAINS[dest];
+  balade.dom = dest;
+  if (!balade.on) startWalk({ x: D.sx, z: D.sz, yaw: D.yaw }); else { balade.x = D.sx; balade.z = D.sz; balade.yaw = D.yaw; }
+  stat('train:' + dest); questEvent('train', dest);
+  toast(`${D.e} Bienvenue à ${D.n} ! Touche le quai 🚉 pour repartir.`);
+  if (dest === 'plaine') for (let k = 0; k < 2; k++) setTimeout(() => safe('coll', () => spawnColl(null, D.x, D.z, D.r - 6)), 400 + k * 300);
+}
+function openDomShop(id) {
+  if (id === 'marche') {
+    const items = Object.entries(S.inv).filter(([k, q]) => { try { return q > 0 && k !== 'aliment' && item(k).value > 0; } catch (_) { return false; } });
+    const h = '<p style="font-size:14px">🛒 Le marché de Villeneuve achète tout ce que tu as, <b>15 % plus cher</b> que d\'habitude !</p>' + (items.length ? items.map(([k, q]) => { const it = item(k), p = Math.round(it.value * 1.15); return `<div class="row"><div class="ico">${it.emoji}</div><div class="info"><div class="name">${it.name} × ${q}</div><div class="sub">${p} 🪙 pièce</div></div><button class="btn" data-sell="${k}">Tout vendre (${p * q} 🪙)</button></div>`; }).join('') : '<p>Ton inventaire est vide.</p>');
+    return openModal('🛒 Marché de Villeneuve', h, d => { if (!d.sell) return; const q = S.inv[d.sell] || 0, g = Math.round(item(d.sell).value * 1.15) * q; S.inv[d.sell] = 0; S.coins += g; stat('ev:standSell', q); changed(); toast(`🛒 +${g} 🪙`); openDomShop('marche'); });
+  }
+  if (id === 'brocante') {
+    const C = collOf(), PR = [0, 150, 400, 1200, 4000];
+    const dup = COLL.filter(c => (C[c.id] || 0) > 1);
+    const h = '<p style="font-size:14px">🧸 La brocanteuse rachète tes <b>objets rares en double</b> (tu gardes toujours le premier pour ta vitrine). Elle vend aussi une boîte mystère !</p>' +
+      `<div class="row"><div class="ico">🎁</div><div class="info"><div class="name">Boîte mystère</div><div class="sub">Un objet rare au hasard</div></div><button class="btn orange" data-box="1" ${S.coins >= 600 ? '' : 'disabled'}>600 🪙</button></div>` +
+      (dup.length ? dup.map(c => `<div class="row"><div class="ico">${c.e}</div><div class="info"><div class="name">${c.n} × ${C[c.id]}</div><div class="sub">${COLL_R[c.r]}</div></div><button class="btn" data-dup="${c.id}">Vendre 1 (${PR[c.r]} 🪙)</button></div>`).join('') : '<p style="font-size:13px">Pas de double pour l\'instant.</p>');
+    return openModal('🧸 Brocante', h, d => {
+      if (d.box) { if (S.coins < 600) return; S.coins -= 600; changed(); closeModal(); const g = spawnColl(null, balade.x, balade.z, 3); if (g) pickColl(g); return; }
+      if (d.dup) { const c = COLL.find(q => q.id === d.dup); if ((C[c.id] || 0) < 2) return; C[c.id]--; S.coins += PR[c.r]; changed(); openDomShop('brocante'); }
+    });
+  }
+  if (id === 'glacier') return openModal('🍦 Le glacier', '<p style="font-size:14px">Une bonne glace, ça redonne le sourire (et un peu d\'expérience) !</p>' + [['🍦', 'Glace vanille', 25, 2], ['🍨', 'Coupe 3 boules', 60, 5], ['🍧', 'Granité géant', 120, 10]].map(([e, n, p, x]) => `<div class="row"><div class="ico">${e}</div><div class="info"><div class="name">${n}</div><div class="sub">+${x} XP</div></div><button class="btn" data-ice="${p},${x},${e}" ${S.coins >= p ? '' : 'disabled'}>${p} 🪙</button></div>`).join(''),
+    d => { if (!d.ice) return; const [p, x, e] = d.ice.split(','); if (S.coins < +p) return; S.coins -= +p; addXp(+x, true); questEvent('glace'); changed(); closeModal(); toast(`${e} Miam ! +${x} XP`); });
+  if (id === 'mairie') return openModal('🏛️ Mairie de Villeneuve', `<p style="font-size:14px">🧑‍💼 « Bienvenue à Villeneuve-les-Meuh ! Notre ligne de train va s'agrandir : d'autres domaines ouvriront au fil du temps. Revenez souvent ! »</p><p style="font-size:13px">🚂 Voyages : ${st('ev:train')} · 🌾 Plaine : ${st('train:plaine')} · 🏘️ Ville : ${st('train:ville')}</p>`);
+}
+
 // ---------- 📖 Livret de succès (pas obligatoire : ça se débloque tout seul en jouant) ----------
 function stat(k, n = 1) { if (!S.st || typeof S.st !== 'object') S.st = {}; S.st[k] = (S.st[k] || 0) + n; }
 const st = k => (S.st && S.st[k]) || 0;
@@ -9458,6 +9617,9 @@ const ACH = [
   ['mg', '🦆', 'Coin coin', 'Réussis la pêche aux canards', () => st('mg:ducks') >= 1],
   ['mg', '🛞', 'Garagiste', 'Change une roue toi-même', () => st('mg:roue') >= 1],
   ['mg', '🛖', 'Bâtisseur', 'Construis ta cabane en rondins (rondins, plancher, clous, toit)', () => st('cabane') >= 1],
+  ['fe', '🚉', 'Chef de gare', 'Construis la gare', () => !!objOf('gare')],
+  ['fe', '🚂', 'Tchou tchou !', 'Prends le train', () => st('ev:train') >= 1],
+  ['fe', '🏘️', 'Citadin', 'Va à Villeneuve-les-Meuh', () => st('train:ville') >= 1],
   ['mg', '🛢️', 'Mécano', 'Fais une vidange', () => st('mg:vidange') >= 1],
   // 🌾 La ferme
   ['fe', '🌾', 'Première récolte', 'Récolte une culture', () => st('ev:harvest') >= 1],
@@ -11697,6 +11859,7 @@ function objTap(o) {
     case 'ruche': return now() >= (o.readyAt || 0) ? collectHoney(o) : openRuche(o);
     case 'serreJardin': return now() >= (o.readyAt || 0) ? collectGreens(o) : openSerreJardin(o);
     case 'hamster': return openHamster(o);
+    case 'gare': return openGare();
     case 'cabane': return o.built ? toast('🛖 Ta cabane en rondins, construite de tes mains ! 💪') : mgStart(gameCabane(o));
     case 'enclos': return openPens(o.id);
   }
@@ -12461,6 +12624,8 @@ function tap(x, y) {
     if (u.kind === 'evItem') evCollect(u.u);
     else if (u.kind === 'plot') plotTap(u.i);
     else if (u.kind === 'critter') critterTap(u.which);
+    else if (u.kind === 'domGare') openGare();
+    else if (u.kind === 'domShop') openDomShop(u.shop);
     else if (u.kind === 'coll') { const g = collOnMap.find(q => q.userData === u); if (g) pickColl(g); }
     else if (u.kind === 'snowPile') { const g = snowPiles.find(q => q.userData === u); if (g) pickSnow(g); }
     else if (u.kind === 'animal') animalTap(u.obj);
@@ -14821,6 +14986,56 @@ function gameCabane(o) {
     quit() { toast('🔨 Chantier en pause : touche la cabane pour reprendre.'); },
   };
 }
+const TRAIN_VIEWS = { v1: '👁️ 1re personne', v3: '🎥 3e personne', vc: '☁️ Vue du ciel' };
+function gameTrain(dest) {
+  const D = DOMAINS[dest] || { n: '🏡 La ferme', e: '🏡' }, F = { t: 0, dur: 14, scen: [], smoke: [], view: S.trainView || 'v3', speed: 14 };
+  const setView = v => {
+    F.view = v; S.trainView = v;
+    const P = { v1: [V3(0, 1.62, 0.75), V3(0, 1.45, -14)], v3: [V3(5.5, 4, 7), V3(0, 1, -2)], vc: [V3(0.1, 26, 9), V3(0, 0, -3)] }[v];
+    mgGo(P[0], P[1]);
+  };
+  return {
+    title: '🚂 En train vers ' + D.n, bg: 0x9ad0f0,
+    build(sc) {
+      sc.fog = new THREE.Fog(0x9ad0f0, 30, 90); MG.cam.far = 140; MG.cam.updateProjectionMatrix();
+      mT('grass', 0x6cc04a, [200, 0.1, 200], [0, -0.05, 0]);
+      F.track = new THREE.Group(); sc.add(F.track);
+      for (let k = 0; k < 90; k++) { const m = mB(2.0, 0.08, 0.3, 0x6b4a2a, 0, 0.04, 40 - k, {}, F.track); }
+      [-0.7, 0.7].forEach(x => mB(0.08, 0.1, 200, 0x9a9aa2, x, 0.12, 0, { metalness: 0.6 }));
+      // le paysage qui défile : arbres, poteaux, vaches, collines
+      for (let k = 0; k < 60; k++) {
+        const side = k % 2 ? 1 : -1, x = side * (4 + Math.random() * 30), z = 40 - Math.random() * 120, g = new THREE.Group(); g.position.set(x, 0, z); sc.add(g);
+        const r = Math.random();
+        if (r < 0.55) { mC(0.15, 0.2, 1.4, 0x6b4423, 0, 0.7, 0, {}, g); mC(0, 1.1, 2.4, [0x2f7a3a, 0x3a8a3a, 0x4a9a4a][k % 3], 0, 2.4, 0, {}, g, 8); }
+        else if (r < 0.7) { mB(0.9, 0.6, 1.4, 0xf2f0ea, 0, 0.7, 0, {}, g); mB(0.5, 0.45, 0.45, 0xf2f0ea, 0, 0.95, -0.85, {}, g); mB(0.92, 0.3, 0.5, 0x2a2a2a, 0, 0.8, 0.2, {}, g); }
+        else if (r < 0.85) { mS(3 + Math.random() * 4, 0x5aa84a, 0, -1.5, 0, {}, g); g.position.x = side * (25 + Math.random() * 20); }
+        else { mB(0.12, 3, 0.12, 0x6b4a2a, 0, 1.5, 0, {}, g); g.position.x = side * 3.2; }
+        F.scen.push(g);
+      }
+      F.train = trainModel(2); sc.add(F.train);
+      setView(F.view); MG.cam.position.copy(MG.st.p);
+      mgHand(null);
+      mgButtons([...Object.entries(TRAIN_VIEWS).map(([a, t]) => ({ a, t })), { a: 'skip', t: '⏩ Arriver', c: 'red' }]);
+      mgSay('🚂 Tchou tchou ! Change de vue avec les boutons (1re personne dans la cabine, 3e personne, ou vue du ciel).');
+      sfx('win');
+    },
+    btn(a) { if (TRAIN_VIEWS[a]) setView(a); else if (a === 'skip') mgStop(true); },
+    update(dt) {
+      F.t += dt; const v = F.speed * Math.min(1, F.t / 2, (F.dur - F.t) / 2.5 + 0.15);
+      F.track.position.z = (F.track.position.z + v * dt) % 1;
+      F.scen.forEach(g => { g.position.z += v * dt; if (g.position.z > 45) g.position.z -= 120; });
+      F.train.userData.wheels.forEach(w => { w.rotation.x -= v * dt / 0.26; });
+      F.train.position.y = Math.sin(F.t * 18) * 0.012;
+      if ((F.puff = (F.puff || 0) - dt) < 0) { F.puff = 0.18; const p = mS(0.18, 0xeeeeee, 0, 2.1, -0.8, { transparent: true, opacity: 0.8 }); F.smoke.push(p); }
+      if (MG.arms) MG.arms.visible = false;
+      F.smoke.forEach(p => { p.position.y += dt * 2; p.position.z += v * dt * 0.8; p.visible = F.view !== 'v1' || p.position.y > 3.2; p.scale.multiplyScalar(1 + dt * 1.2); p.material.opacity -= dt * 0.45; });
+      while (F.smoke.length && F.smoke[0].material.opacity <= 0) MG.scene.remove(F.smoke.shift());
+      if (!F.chug || F.t - F.chug > 0.32 && v > 2) { F.chug = F.t; sfx('tick'); }
+      if (F.t >= F.dur && !F.end) { F.end = true; setTimeout(() => MG.on && mgStop(true), 0); }
+    },
+    quit() { setTimeout(() => trainArrive(dest), 50); },
+  };
+}
 function gameDucks() {
   const F = { ducks: [], t: 30, got: 0, pts: 0 };
   return {
@@ -15310,6 +15525,7 @@ function frame(step) {
   if (!PC.on) safe('keys', () => keyboardCam(dt));
   safe('fly', () => flyCam(dt));
   safe('camera', updateCamera);
+  if (balade.dom) sky.position.set(camera.position.x, 0, camera.position.z); else if (sky.position.z) sky.position.set(0, 0, 0);
   safe('sun', () => updateSunShadow(cam().target));
   safe('plots', () => updatePlots(dt));
   safe('animals', () => updateAnimals(dt));
@@ -15750,7 +15966,7 @@ setInterval(tick, 1000);
 tick();
 
 // pour déboguer dans la console
-window.ferme = { BUILD, scene, gameCabane, mgStart, MG, printStart, printTick, spawnColl, pickColl, collOnMap, trophyStart, openAch, achTick, openStand, sfxAt, snowPiles, pickSnow, critterTap, critters, startRide, endRide, throwSnow, openFriends, netAvatar, net, visit: () => VISIT, goRoom, openRooms, enterBuilding, leaveBuilding, inside, coverPen, collectGreens, roomData, openAdvent, openAdventDay, calPending, applesReady, setDate: d => { dateShift = d || null; lookN = -1; applySeasonLook(); evTick(); }, openCalendar, openEvent, spawnEv, evCollect, buyVehicle, rideMoto, frame, startDrive, stopDrive, handPick, hand, cleanSave, migrate, stashFarm, stashOf, switchFarmTo, askNewAccount, addXp, chapterDone, fps, balade, startWalk, stopWalk, walkable, room, zoneFits, edRot, edMove, edDel, startZoneMove, getMoving: () => moving, select: s => select(s),
+window.ferme = { trainGo, trainArrive, openGare, openDomShop, DOMAINS, BUILD, scene, gameCabane, mgStart, MG, printStart, printTick, spawnColl, pickColl, collOnMap, trophyStart, openAch, achTick, openStand, sfxAt, snowPiles, pickSnow, critterTap, critters, startRide, endRide, throwSnow, openFriends, netAvatar, net, visit: () => VISIT, goRoom, openRooms, enterBuilding, leaveBuilding, inside, coverPen, collectGreens, roomData, openAdvent, openAdventDay, calPending, applesReady, setDate: d => { dateShift = d || null; lookN = -1; applySeasonLook(); evTick(); }, openCalendar, openEvent, spawnEv, evCollect, buyVehicle, rideMoto, frame, startDrive, stopDrive, handPick, hand, cleanSave, migrate, stashFarm, stashOf, switchFarmTo, askNewAccount, addXp, chapterDone, fps, balade, startWalk, stopWalk, walkable, room, zoneFits, edRot, edMove, edDel, startZoneMove, getMoving: () => moving, select: s => select(s),
   get S() { return S; }, camFarm, isleViews, scene, vehObjs, objMeshes, animalObjs, findPath,
   enterHouse, exitHouse, PC, tripTractor, openTractorPlan, tripFeed, tripHarvester, tripWater, openAtelier, animalTap,
   toggleBuild, objMenu, startMove, startNewPlacement, moveGhostTo, commitMove, cancelMove, gather, rotateObj,
