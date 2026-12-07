@@ -169,6 +169,32 @@
   #splat { position: fixed; inset: 0; pointer-events: none; z-index: 7; opacity: 0;
     background: radial-gradient(circle at 42% 46%, #fff 0 11%, transparent 12%), radial-gradient(circle at 57% 55%, #fffffff2 0 8%, transparent 9%), radial-gradient(circle at 50% 38%, #ffffffd8 0 14%, transparent 15%), radial-gradient(circle at 35% 60%, #ffffffc0 0 6%, transparent 7%); }
   #splat.on { animation: splat 1.8s ease-out; }
+  /* mini-jeux des ateliers en vue FPS */
+  body.mg > :not(canvas):not(#mgLayer):not(#mgHud):not(#mgIntro):not(#modal):not(#toast) { visibility: hidden !important; }
+  #mgLayer { position: fixed; inset: 0; z-index: 8; touch-action: none; cursor: grab; }
+  #mgHud { position: fixed; inset: 0; z-index: 9; pointer-events: none; }
+  #mgTop { position: absolute; top: calc(env(safe-area-inset-top) + 8px); left: 50%; transform: translateX(-50%); display: flex; gap: 10px; align-items: center; background: rgba(35, 64, 74, .88); color: #fff; padding: 5px 6px 5px 14px; border-radius: 20px; font-weight: 800; white-space: nowrap; pointer-events: auto; box-shadow: 0 4px 10px #0004; }
+  #mgQuit { border: 2px solid #fff; background: #c0453a; color: #fff; border-radius: 14px; padding: 5px 12px; font: inherit; font-weight: 800; cursor: pointer; }
+  #mgMsg { position: absolute; top: calc(env(safe-area-inset-top) + 54px); left: 50%; transform: translateX(-50%); width: max-content; max-width: min(560px, 92vw); background: rgba(255, 250, 235, .95); color: #3b2a1a; padding: 8px 14px; border-radius: 14px; text-align: center; font-weight: 700; font-size: 15px; box-shadow: 0 4px 10px #0004; }
+  #mgGuide { position: absolute; left: calc(env(safe-area-inset-left) + 8px); top: calc(env(safe-area-inset-top) + 110px); width: min(240px, 40vw); max-height: 48vh; overflow: auto; background: rgba(255, 250, 235, .94); border-radius: 14px; padding: 8px 10px; font-size: 12.5px; color: #3b2a1a; box-shadow: 0 4px 10px #0004; }
+  #mgGuide ol { margin: 4px 0 0; padding-left: 20px; } #mgGuide li { margin: 3px 0; opacity: .55; }
+  #mgGuide li.cur { opacity: 1; font-weight: 800; color: #b85a00; } #mgGuide li.ok { opacity: .85; text-decoration: line-through; color: #2a7d1b; }
+  #mgCtl { position: absolute; bottom: calc(env(safe-area-inset-bottom) + 16px); left: 50%; transform: translateX(-50%); display: flex; gap: 10px; flex-wrap: wrap; justify-content: center; width: max-content; max-width: 96vw; pointer-events: auto; }
+  #mgCtl button { font: inherit; font-weight: 800; font-size: 17px; padding: 14px 22px; border-radius: 999px; border: 3px solid #fff; background: linear-gradient(#ffb347, #e07b1a); color: #fff; box-shadow: 0 4px 10px #0005; cursor: pointer; touch-action: none; user-select: none; -webkit-user-select: none; -webkit-touch-callout: none; text-shadow: 0 1px 1px #0006; }
+  #mgCtl button.blue { background: linear-gradient(#7cc4ee, #3a8fd0); } #mgCtl button.green { background: linear-gradient(#8fd46a, #3fae2a); }
+  #mgCtl button.held { transform: scale(.94); filter: brightness(1.2); } #mgCtl button:disabled { opacity: .5; }
+  #mgGauge { position: absolute; right: calc(env(safe-area-inset-right) + 16px); top: 50%; transform: translateY(-50%); width: 30px; height: min(240px, 42vh); background: rgba(0, 0, 0, .5); border: 3px solid #fff; border-radius: 16px; overflow: hidden; }
+  #mgGauge .z { position: absolute; left: 0; right: 0; background: rgba(90, 230, 90, .45); border-top: 2px solid #9f9; border-bottom: 2px solid #9f9; z-index: 1; }
+  #mgGauge .v { position: absolute; left: 0; right: 0; bottom: 0; }
+  #mgGaugeLbl { position: absolute; right: calc(env(safe-area-inset-right) + 6px); top: calc(50% + min(120px, 21vh) + 10px); width: 52px; text-align: center; color: #fff; font-weight: 800; font-size: 13px; text-shadow: 0 1px 2px #000; }
+  #mgBar { position: absolute; left: 50%; bottom: calc(env(safe-area-inset-bottom) + 92px); transform: translateX(-50%); width: min(420px, 80vw); height: 26px; background: rgba(0, 0, 0, .5); border: 3px solid #fff; border-radius: 14px; overflow: hidden; }
+  #mgBar .z { position: absolute; top: 0; bottom: 0; background: rgba(90, 230, 90, .65); }
+  #mgBar .k { position: absolute; top: -2px; bottom: -2px; width: 6px; margin-left: -3px; background: #fff; box-shadow: 0 0 6px #ff0; }
+  #mgIntro { position: fixed; inset: 0; z-index: 11; background: rgba(15, 40, 45, .55); display: flex; align-items: center; justify-content: center; padding: 12px; }
+  #mgIntro .card { background: #fffaf0; color: #3b2a1a; border-radius: 18px; padding: 16px 18px; max-width: 440px; max-height: 88vh; overflow: auto; box-shadow: 0 10px 30px #0006; }
+  #mgIntro ol { padding-left: 22px; margin: 8px 0 12px; } #mgIntro li { margin: 4px 0; }
+  #mgIntro button { width: 100%; }
+  @media (max-aspect-ratio: 1/1) { #mgGuide { left: 8px; right: 8px; width: auto; top: auto; bottom: calc(env(safe-area-inset-bottom) + 84px); max-height: 20vh; } }
   @keyframes splat { 0% { opacity: 1; transform: scale(0.85); } 55% { opacity: 0.9; } 100% { opacity: 0; transform: scale(1.12) translateY(30px); } }
   #visitBar { display: none; }
   body.visit #visitBar { display: flex; }
@@ -345,6 +371,16 @@
 <button id="driveBtn" class="hidden">🚪 Descendre du véhicule</button>
 <button id="snowBtn" class="hidden" data-act="snow">❄️ Boule de neige</button>
 <div id="splat"></div>
+<div id="mgLayer" class="hidden"></div>
+<div id="mgHud" class="hidden">
+  <div id="mgTop"><span id="mgTitle" data-notr2>Atelier</span><button id="mgQuit">✖ Quitter</button></div>
+  <div id="mgMsg" class="hidden"></div>
+  <div id="mgGuide" class="hidden"></div>
+  <div id="mgGauge" class="hidden"><div class="z"></div><div class="v"></div></div><div id="mgGaugeLbl" class="hidden"></div>
+  <div id="mgBar" class="hidden"><div class="z"></div><div class="k"></div></div>
+  <div id="mgCtl"></div>
+</div>
+<div id="mgIntro" class="hidden"><div class="card"><h3>📖 Guide obligatoire : changer une roue</h3><p style="font-size:14px">Un vrai mécanicien suit toujours ces étapes, dans cet ordre. Le guide reste affiché pendant le travail.</p><ol id="mgIntroList"></ol><button class="btn big blue" id="mgIntroOk">📖 J'ai lu le guide, on commence !</button></div></div>
 <div id="crossHelp" class="hidden">⌨️ <b>Z Q S D</b> ou flèches : marcher · 🖱️ glisser : regarder · clic : un meuble</div>
 <div id="houseBar" class="bar hidden">
   <button data-act="view" id="viewBtn"><span>🗺️</span><b id="viewTxt">Plan</b></button>
@@ -1674,6 +1710,100 @@ const FERME_LANG = [
 ["🏡 Bienvenue chez {} ! Promène-toi 🚶, monte dans les manèges 🎡, lance des boules de neige ❄️.","🏡 Welcome to {}'s! Walk around 🚶, hop on the rides 🎡, throw snowballs ❄️.","🏡 Bem-vindo a casa de {}! Passeia 🚶, anda nas diversões 🎡, atira bolas de neve ❄️."],
 ["{} {} de {} : entre en marchant dans la porte !","{} {} of {}: walk into the door to go in!","{} {} de {}: entra caminhando pela porta!"],
 ["👀 En visite : promène-toi, monte dans les manèges et lance des boules de neige !","👀 Visiting: walk around, hop on the rides and throw snowballs!","👀 De visita: passeia, anda nas diversões e atira bolas de neve!"],
+["🎮 Atelier", "🎮 Workshop", "🎮 Oficina"],
+["Couler du métal", "Cast metal", "Fundir metal"],
+["Forger une épée", "Forge a sword", "Forjar uma espada"],
+["Couler", "Cast", "Fundir"], ["Forger", "Forge", "Forjar"],
+["Jusqu'à 2 lingots si la coulée est réussie", "Up to 2 ingots if the casting goes well", "Até 2 lingotes se a fundição correr bem"],
+["Vaut {} 🪙 · beaucoup d'expérience de forgeron", "Worth {} 🪙 · lots of blacksmith experience", "Vale {} 🪙 · muita experiência de ferreiro"],
+["🎮 Fais-le toi-même, en vue à la première personne ! Tu gagnes plus de lingots et de l'expérience de forgeron. (Le forgeron travaille toujours tout seul dans l'onglet Fonderie.)", "🎮 Do it yourself, in first-person view! You get more ingots and blacksmith experience. (The blacksmith still works on his own in the Foundry tab.)", "🎮 Faz tu mesmo, na vista na primeira pessoa! Ganhas mais lingotes e experiência de ferreiro. (O ferreiro continua a trabalhar sozinho no separador Fundição.)"],
+["⛏️ La maîtrise du forgeron débloque la pioche niveau 4 (⭐ 3) et 5 (⭐ 6), dans l'onglet Outils.", "⛏️ Blacksmith mastery unlocks pickaxe level 4 (⭐ 3) and 5 (⭐ 6), in the Tools tab.", "⛏️ A mestria de ferreiro desbloqueia a picareta nível 4 (⭐ 3) e 5 (⭐ 6), no separador Ferramentas."],
+["Maîtrise {} : niveau {}", "Mastery {}: level {}", "Mestria {}: nível {}"],
+["du forgeron", "of the blacksmith", "do ferreiro"], ["du broyeur", "of the grinder", "do triturador"], ["du mécanicien", "of the mechanic", "do mecânico"],
+["{} / {} XP", "{} / {} XP", "{} / {} XP"],
+["Minerai de platine", "Platinum ore", "Minério de platina"], ["Lingot de platine", "Platinum ingot", "Lingote de platina"],
+["Épée en fer", "Iron sword", "Espada de ferro"], ["Épée en or", "Gold sword", "Espada de ouro"], ["Épée en platine", "Platinum sword", "Espada de platina"],
+["✖ Quitter", "✖ Quit", "✖ Sair"], ["Mini-jeu arrêté.", "Mini-game stopped.", "Minijogo parado."],
+["Guide", "Guide", "Guia"],
+["📖 Guide obligatoire : changer une roue", "📖 Required guide: changing a wheel", "📖 Guia obrigatório: mudar uma roda"],
+["Un vrai mécanicien suit toujours ces étapes, dans cet ordre. Le guide reste affiché pendant le travail.", "A real mechanic always follows these steps, in this order. The guide stays on screen while you work.", "Um verdadeiro mecânico segue sempre estes passos, por esta ordem. O guia fica no ecrã enquanto trabalhas."],
+["📖 J'ai lu le guide, on commence !", "📖 I've read the guide, let's start!", "📖 Li o guia, vamos começar!"],
+["📖 Lis le guide… ({})", "📖 Read the guide… ({})", "📖 Lê o guia… ({})"],
+["📖 Lis bien le guide avant de commencer !", "📖 Read the guide carefully before you start!", "📖 Lê bem o guia antes de começar!"],
+["Prends la clé en croix 🔧", "Take the cross wrench 🔧", "Pega na chave de cruz 🔧"],
+["Desserre les 5 écrous d'un quart de tour, roue encore au sol", "Loosen the 5 nuts a quarter turn, wheel still on the ground", "Desaperta as 5 porcas um quarto de volta, com a roda ainda no chão"],
+["Place le cric sous le point de levage", "Put the jack under the lifting point", "Coloca o macaco debaixo do ponto de elevação"],
+["Lève le véhicule avec le cric", "Lift the vehicle with the jack", "Levanta o veículo com o macaco"],
+["Dévisse complètement les 5 écrous", "Fully unscrew the 5 nuts", "Desaperta completamente as 5 porcas"],
+["Retire la roue crevée", "Take off the flat wheel", "Tira a roda furada"],
+["Pose la roue de secours", "Put on the spare wheel", "Põe a roda sobressalente"],
+["Revisse les 5 écrous à la main", "Screw the 5 nuts back on by hand", "Volta a pôr as 5 porcas à mão"],
+["Redescends le cric", "Lower the jack", "Baixa o macaco"],
+["Serre en étoile : 1 → 2 → 3 → 4 → 5", "Tighten in a star: 1 → 2 → 3 → 4 → 5", "Aperta em estrela: 1 → 2 → 3 → 4 → 5"],
+["Range le cric", "Put the jack away", "Arruma o macaco"],
+["Étape {} / {} : {}", "Step {} / {}: {}", "Passo {} / {}: {}"],
+["📖 Suis le guide : {}", "📖 Follow the guide: {}", "📖 Segue o guia: {}"],
+["Le véhicule est levé, la roue ne touche plus le sol ✅", "The vehicle is up, the wheel is off the ground ✅", "O veículo está levantado, a roda já não toca no chão ✅"],
+["📖 Touche les écrous dans l'ordre des numéros : 1 → 2 → 3 → 4 → 5", "📖 Tap the nuts in number order: 1 → 2 → 3 → 4 → 5", "📖 Toca nas porcas pela ordem dos números: 1 → 2 → 3 → 4 → 5"],
+["❌ Mauvais ordre ! On serre toujours en étoile : recommence au 1.", "❌ Wrong order! Always tighten in a star: start again at 1.", "❌ Ordem errada! Aperta-se sempre em estrela: recomeça no 1."],
+["🎉 Roue changée en suivant le guide ! +{} 🪙 de prime", "🎉 Wheel changed by the guide! +{} 🪙 bonus", "🎉 Roda mudada seguindo o guia! +{} 🪙 de prémio"],
+["Roue pas changée : le véhicule est toujours en panne.", "Wheel not changed: the vehicle is still broken down.", "Roda não mudada: o veículo continua avariado."],
+["🎮 En FPS", "🎮 In FPS", "🎮 Em FPS"],
+["Changer la roue : {}", "Change the wheel: {}", "Mudar a roda: {}"],
+["⬆️ Pomper", "⬆️ Pump", "⬆️ Bombear"], ["⬇️ Descendre", "⬇️ Lower", "⬇️ Baixar"],
+["🌬️ Soufflet (maintenir)", "🌬️ Bellows (hold)", "🌬️ Fole (manter)"], ["🫗 Verser (maintenir)", "🫗 Pour (hold)", "🫗 Verter (manter)"],
+["🔨 Frapper", "🔨 Strike", "🔨 Bater"], ["🔄 Tourner", "🔄 Turn", "🔄 Rodar"], ["🧤 Sortir le creuset", "🧤 Take out the crucible", "🧤 Tirar o cadinho"], ["💧 Refroidir", "💧 Cool down", "💧 Arrefecer"], ["✨ Démouler", "✨ Unmould", "✨ Desenformar"], ["🧤 Poser sur l'enclume", "🧤 Put on the anvil", "🧤 Pôr na bigorna"], ["💧 Tremper", "💧 Quench", "💧 Temperar"], ["🗡️ Prendre l'épée", "🗡️ Take the sword", "🗡️ Pegar na espada"], ["✅ Terminer", "✅ Finish", "✅ Terminar"],
+["Coulée : {}", "Casting: {}", "Fundição: {}"], ["Épée en {}", "{} sword", "Espada de {}"],
+["Fer", "Iron", "Ferro"], ["Or", "Gold", "Ouro"], ["Platine", "Platinum", "Platina"], ["fer", "iron", "ferro"], ["or", "gold", "ouro"], ["platine", "platinum", "platina"],
+["1. Chauffe le four : garde le bouton Soufflet appuyé pour monter à {} °C (zone verte) jusqu'à ce que la barre soit pleine.", "1. Heat the furnace: hold the Bellows button to reach {} °C (green zone) until the bar is full.", "1. Aquece o forno: mantém o botão Fole carregado para chegar a {} °C (zona verde) até a barra encher."],
+["2. Le {} est fondu ! Touche le creuset pour le sortir du four avec la pince.", "2. The {} has melted! Tap the crucible to take it out of the furnace with the tongs.", "2. O {} fundiu! Toca no cadinho para o tirar do forno com a tenaz."],
+["3. Maintiens Verser (ou appuie sur le creuset) pour couler dans le moule. Lâche quand c'est entre 90 et 100 % !", "3. Hold Pour (or press on the crucible) to fill the mould. Let go between 90 and 100%!", "3. Mantém Verter (ou carrega no cadinho) para encher o molde. Larga entre 90 e 100%!"],
+["Encore un peu : remplis jusqu'au trait vert (90 à 100 %).", "A bit more: fill up to the green line (90 to 100%).", "Mais um pouco: enche até ao traço verde (90 a 100%)."],
+["4. Bien rempli ! Touche le seau d'eau pour refroidir le moule.", "4. Nicely filled! Tap the water bucket to cool the mould.", "4. Bem cheio! Toca no balde de água para arrefecer o molde."],
+["5. Pschhh ! Touche les lingots pour les démouler.", "5. Pssssh! Tap the ingots to take them out of the mould.", "5. Pschhh! Toca nos lingotes para os desenformar."],
+["😬 Ça déborde ! Lâche vite…", "😬 It's overflowing! Let go quickly…", "😬 Está a transbordar! Larga depressa…"],
+["🔥 Trop chaud ! Lâche le soufflet.", "🔥 Too hot! Let go of the bellows.", "🔥 Demasiado quente! Larga o fole."],
+["🌬️ Appuie sur le soufflet pour chauffer le four.", "🌬️ Press the bellows to heat the furnace.", "🌬️ Carrega no fole para aquecer o forno."],
+["🌬️ Appuie sur le soufflet pour chauffer.", "🌬️ Press the bellows to heat up.", "🌬️ Carrega no fole para aquecer."],
+["Il manque du minerai ou du charbon !", "Some ore or coal is missing!", "Falta minério ou carvão!"],
+["Il manque des lingots ou du charbon !", "Some ingots or coal are missing!", "Faltam lingotes ou carvão!"],
+["🔥 Coulée réussie !", "🔥 Casting done!", "🔥 Fundição feita!"],
+["Qualité :", "Quality:", "Qualidade:"], ["qualité", "quality", "qualidade"],
+["(au-dessus de 75 %, tu en gagnes 2 !)", "(above 75%, you get 2!)", "(acima de 75%, ganhas 2!)"],
+["1. Chauffe la barre de {} au rouge vif : garde Soufflet appuyé pour rester dans la zone verte.", "1. Heat the {} bar to bright red: hold Bellows to stay in the green zone.", "1. Aquece a barra de {} ao rubro: mantém o Fole carregado para ficar na zona verde."],
+["2. Rouge vif ! Touche la barre pour la poser sur l'enclume.", "2. Bright red! Tap the bar to put it on the anvil.", "2. Ao rubro! Toca na barra para a pôr na bigorna."],
+["3. Frappe quand le curseur passe dans le vert ! ({}/{})", "3. Strike when the cursor is in the green! ({}/{})", "3. Bate quando o cursor passar no verde! ({}/{})"],
+["❄️ La lame a refroidi ! Remets-la au feu.", "❄️ The blade has cooled! Put it back in the fire.", "❄️ A lâmina arrefeceu! Volta a pô-la no fogo."],
+["🔨 Presque…", "🔨 Almost…", "🔨 Quase…"],
+["🔨 Raté ! Frappe quand le curseur est dans le vert.", "🔨 Missed! Strike when the cursor is in the green.", "🔨 Falhaste! Bate quando o cursor estiver no verde."],
+["4. La lame est formée ! Touche le seau pour la tremper dans l'eau.", "4. The blade is shaped! Tap the bucket to quench it in water.", "4. A lâmina está formada! Toca no balde para a temperar na água."],
+["5. Pschhh ! Le forgeron ajoute la poignée. Touche l'épée pour la prendre !", "5. Pssssh! The blacksmith adds the handle. Tap the sword to take it!", "5. Pschhh! O ferreiro põe o punho. Toca na espada para a pegar!"],
+["⚔️ Épée forgée !", "⚔️ Sword forged!", "⚔️ Espada forjada!"],
+["Elle vaut {} 🪙 à la grange. Chaque épée fait monter ta maîtrise du forgeron, qui débloque la pioche niveau 4 et 5 ⛏️.", "It's worth {} 🪙 at the barn. Each sword raises your blacksmith mastery, which unlocks pickaxe level 4 and 5 ⛏️.", "Vale {} 🪙 no celeiro. Cada espada aumenta a tua mestria de ferreiro, que desbloqueia a picareta nível 4 e 5 ⛏️."],
+["Broyeur à aliment", "Feed grinder", "Triturador de ração"],
+["🎮 Broyer moi-même (vue FPS)", "🎮 Grind it myself (FPS view)", "🎮 Triturar eu mesmo (vista FPS)"],
+["🛑 Bourrage ! Touche la trémie 3 fois pour la débloquer.", "🛑 Jammed! Tap the hopper 3 times to clear it.", "🛑 Encravou! Toca 3 vezes na tremonha para desencravar."],
+["Tourne la manivelle (touche-la vite ou le bouton) : garde la vitesse dans la zone verte. Dans la trémie : {} · aliment fait : {} 🥣", "Turn the crank (tap it quickly or the button): keep the speed in the green zone. In the hopper: {} · feed made: {} 🥣", "Roda a manivela (toca-lhe depressa ou no botão): mantém a velocidade na zona verde. Na tremonha: {} · ração feita: {} 🥣"],
+["Touche un sac (blé 🌾 ou maïs 🌽) pour verser une poignée dans la trémie. Aliment fait : {} 🥣", "Tap a sack (wheat 🌾 or corn 🌽) to pour a handful into the hopper. Feed made: {} 🥣", "Toca num saco (trigo 🌾 ou milho 🌽) para deitar uma mão-cheia na tremonha. Ração feita: {} 🥣"],
+["La trémie est pleine ! Tourne la manivelle.", "The hopper is full! Turn the crank.", "A tremonha está cheia! Roda a manivela."],
+["Plus de {} dans la grange !", "No more {} in the barn!", "Já não há {} no celeiro!"],
+["Mets d'abord du grain dans la trémie : touche un sac.", "First put grain in the hopper: tap a sack.", "Primeiro põe grão na tremonha: toca num saco."],
+["🛑 Trop vite : ça bourre !", "🛑 Too fast: it's jamming!", "🛑 Demasiado rápido: está a encravar!"],
+["✅ Débloqué ! Doucement cette fois.", "✅ Cleared! Gently this time.", "✅ Desencravado! Com calma desta vez."],
+["vitesse", "speed", "velocidade"],
+["⚙️ Broyage terminé !", "⚙️ Grinding done!", "⚙️ Trituração terminada!"],
+["Tu as fait {} aliments pour les animaux.", "You made {} feed for the animals.", "Fizeste {} rações para os animais."],
+["Sans bourrage, chaque poignée donne +1 aliment en bonus. La maîtrise du broyeur donne encore plus d'aliment.", "Without a jam, each handful gives +1 bonus feed. Grinder mastery gives even more feed.", "Sem encravar, cada mão-cheia dá +1 ração de bónus. A mestria do triturador dá ainda mais ração."],
+["🔒 Il faut la maîtrise du forgeron niveau {} : forge des épées dans l'onglet 🎮 Atelier !", "🔒 You need blacksmith mastery level {}: forge swords in the 🎮 Workshop tab!", "🔒 Precisas da mestria de ferreiro nível {}: forja espadas no separador 🎮 Oficina!"],
+["🔒 Maîtrise du forgeron niveau {} (forge des épées dans 🎮 Atelier)", "🔒 Blacksmith mastery level {} (forge swords in 🎮 Workshop)", "🔒 Mestria de ferreiro nível {} (forja espadas em 🎮 Oficina)"],
+["Chez un ami, on regarde seulement 👀", "At a friend's, you can only look 👀", "Em casa de um amigo, só se pode ver 👀"],
+["Tu peux couler de l'or 🥇 !", "You can cast gold 🥇!", "Podes fundir ouro 🥇!"],
+["Épée en or ⚔️ et pioche niveau 4 ⛏️ !", "Gold sword ⚔️ and pickaxe level 4 ⛏️!", "Espada de ouro ⚔️ e picareta nível 4 ⛏️!"],
+["Tu peux couler du platine 🥈 !", "You can cast platinum 🥈!", "Podes fundir platina 🥈!"],
+["Épée en platine ⚔️ !", "Platinum sword ⚔️!", "Espada de platina ⚔️!"], ["Pioche niveau 5 ⛏️ !", "Pickaxe level 5 ⛏️!", "Picareta nível 5 ⛏️!"],
+["Plus d'expérience à la forge !", "More experience at the forge!", "Mais experiência na forja!"],
+["Le broyeur donne +{} % d'aliment !", "The grinder gives +{}% feed!", "O triturador dá +{}% de ração!"],
+["+{} 🪙 de prime à chaque roue changée !", "+{} 🪙 bonus for every wheel changed!", "+{} 🪙 de prémio por cada roda mudada!"],
 // ---------- langue ----------
 ["Langue", "Language", "Idioma"],
 ["({})", "({})", "({})"],
@@ -1893,6 +2023,11 @@ const PRODUCTS = {
   pepite:     { name: 'Pépite d\'or',     emoji: '✨', value: 30,  xp: 4 },
   lingotFer:  { name: 'Lingot de fer',    emoji: '🔩', value: 28,  xp: 4 },
   lingotOr:   { name: 'Lingot d\'or',     emoji: '🥇', value: 80,  xp: 8 },
+  platine:    { name: 'Minerai de platine', emoji: '🔘', value: 40, xp: 5 },
+  lingotPlatine: { name: 'Lingot de platine', emoji: '🥈', value: 150, xp: 12 },
+  epeeFer:    { name: 'Épée en fer',      emoji: '🗡️', value: 150, xp: 10 },
+  epeeOr:     { name: 'Épée en or',       emoji: '🗡️', value: 380, xp: 20 },
+  epeePlatine: { name: 'Épée en platine', emoji: '🗡️', value: 800, xp: 35 },
   // laiterie
   creme:      { name: 'Crème',            emoji: '🍶', value: 60,  xp: 5 },
   beurre:     { name: 'Beurre',           emoji: '🧈', value: 140, xp: 8 },
@@ -1974,11 +2109,13 @@ const RECIPES = {
     { id: 'fer',     in: { eau: 2 }, qty: 2, time: 60,  level: 2 },
     { id: 'pepite',  in: { eau: 2 }, qty: 1, time: 150, level: 4 },
     { id: 'diamant', in: { eau: 3 }, qty: 1, time: 240, level: 6, blvl: 4 },
+    { id: 'platine', in: { eau: 3 }, qty: 1, time: 200, level: 7 },
   ],
   // Le forgeron fond le minerai avec du charbon pour faire des lingots.
   forge: [
     { id: 'lingotFer', in: { fer: 2, charbon: 1 },    time: 60,  level: 2 },
     { id: 'lingotOr',  in: { pepite: 2, charbon: 1 }, time: 120, level: 4 },
+    { id: 'lingotPlatine', in: { platine: 2, charbon: 2 }, time: 180, level: 7 },
     { id: 'bijou',     in: { lingotOr: 2 },           time: 150, level: 5 },
     { id: 'couronne',  in: { lingotOr: 3, diamant: 1 }, time: 300, level: 6, blvl: 4 },
     { id: 'trophee',   in: { lingotOr: 4, diamant: 2 }, time: 420, level: 6, blvl: 5 },
@@ -2088,6 +2225,11 @@ const TOOLS = {
 };
 const TOOL_MAX = 3;
 const TOOL_UPG = { 2: { coins: 60, pierre: 6, lingotFer: 2 }, 3: { coins: 180, lingotFer: 5, lingotOr: 1 } };
+const PIOCHE_UPG = { 4: { coins: 400, lingotFer: 6, lingotPlatine: 2 }, 5: { coins: 900, lingotOr: 4, lingotPlatine: 5 } };
+const PIOCHE_MET = { 4: 3, 5: 6 }; // niveau de maîtrise du forgeron demandé
+const toolMax = id => id === 'pioche' ? 5 : TOOL_MAX;
+const toolUpg = (id, l) => l >= toolMax(id) ? null : l + 1 > 3 ? PIOCHE_UPG[l + 1] : TOOL_UPG[l + 1];
+const toolNeed = (id, l) => id === 'pioche' ? PIOCHE_MET[l + 1] || 0 : 0;
 const toolLvl = id => S.tools[id] || 1;
 const VEH_ORDER = ['tracteur', 'citerne', 'pickup', 'moissonneuse', 'charrette', 'moto'];
 const cartCap = () => [6, 10, 15][vehLvl('charrette') - 1]; // parcelles récoltées par voyage
@@ -7886,6 +8028,8 @@ const ACTIONS = {
   J.addEventListener('pointerup', stop); J.addEventListener('pointercancel', stop);
 }
 document.querySelectorAll('.bar button, #side button[data-act], #quick button[data-act]').forEach(b => b.onclick = () => safe('menu', ACTIONS[b.dataset.act]));
+// la boule de neige part dès qu'on appuie (même en marchant avec l'autre doigt sur le joystick)
+$('snowBtn').addEventListener('pointerdown', e => { e.preventDefault(); e.stopPropagation(); safe('snow', throwSnow); });
 const meter = (pct, color = '#3fae2a') => `<div class="meter"><i style="width:${clamp(pct, 0, 100)}%;background:${color}"></i></div>`;
 
 // ---------- Coûts (pièces + matériaux) ----------
@@ -7939,8 +8083,10 @@ function upgradeObj(o) {
 }
 function upgradeTool(id) {
   const l = toolLvl(id);
-  if (l >= TOOL_MAX) return;
-  const c = TOOL_UPG[l + 1];
+  const c = toolUpg(id, l);
+  if (!c) return;
+  const need = toolNeed(id, l);
+  if (need && metLvl('forge') < need) return toast(`🔒 Il faut la maîtrise du forgeron niveau ${need} : forge des épées dans l'onglet 🎮 Atelier !`);
   if (!hasCost(c)) return toast('Il manque des matériaux !');
   payCost(c);
   S.tools[id] = l + 1;
@@ -7963,10 +8109,10 @@ function upgradeVehicle(id) {
 }
 function toolRows() {
   return Object.entries(TOOLS).map(([id, T]) => {
-    const l = toolLvl(id), c = TOOL_UPG[l + 1];
+    const l = toolLvl(id), c = toolUpg(id, l), need = c ? toolNeed(id, l) : 0, lock = need && metLvl('forge') < need;
     return `<div class="row" style="flex-wrap:wrap"><div class="ico">${T.emoji}</div><div class="info"><div class="name">${T.name} <span style="font-size:13px">niv ${l}</span></div>
       <div class="sub">${T.eff(l)}</div>${c ? `<div class="sub">Niveau ${l + 1} : <b>${T.eff(l + 1)}</b></div>` : '<div class="sub">⭐ Niveau maximum</div>'}</div>
-      ${c ? `<button class="btn blue" data-tool="${id}" ${hasCost(c) ? '' : 'disabled'}>⬆️ Améliorer</button><div class="oitems" style="flex:1 1 100%">${costHtml(c)}</div>` : ''}</div>`;
+      ${c ? `${lock ? `<button class="btn" disabled>🔒 ⭐ ${need}</button>` : `<button class="btn blue" data-tool="${id}" ${hasCost(c) ? '' : 'disabled'}>⬆️ Améliorer</button>`}${lock ? `<div class="sub" style="flex:1 1 100%">🔒 Maîtrise du forgeron niveau ${need} (forge des épées dans 🎮 Atelier)</div>` : ''}<div class="oitems" style="flex:1 1 100%">${costHtml(c)}</div>` : ''}</div>`;
   }).join('');
 }
 
@@ -8128,6 +8274,8 @@ function openBarn() {
       <div class="btns"><button class="btn orange" data-mill="ble" data-n="1" ${ble ? '' : 'disabled'}>Broyer 1</button><button class="btn" data-mill="ble" data-n="${ble}" ${ble ? '' : 'disabled'}>Tout</button></div></div>
     <div class="row ${S.level < 2 ? 'locked' : ''}"><div class="ico">🌽</div><div class="info"><div class="name">1 Maïs → ${feedRate('mais')} 🥣</div><div class="sub">Tu as ${mais} maïs</div></div>
       <div class="btns"><button class="btn orange" data-mill="mais" data-n="1" ${mais ? '' : 'disabled'}>Broyer 1</button><button class="btn" data-mill="mais" data-n="${mais}" ${mais ? '' : 'disabled'}>Tout</button></div></div>
+    <div class="btnrow"><button class="btn blue" data-mgb="1">🎮 Broyer moi-même (vue FPS)</button></div>
+    ${metHtml('barn')}
     ${barn ? upgHtml(barn) : ''}
     ${S.pets.chat ? '' : '<p style="font-size:13px">🐭 Attention aux souris qui grignotent les céréales ! Un chat 🐈 les attrape.</p>'}
     <h3>📦 Stock</h3>`;
@@ -8141,6 +8289,7 @@ function openBarn() {
   }).join('') : '<p>Ta grange est vide. Récolte des cultures !</p>';
   openModal('🏚️ Grange', h, d => {
     if (d.upg) { if (!upgradeObj(objById(Number(d.upg)))) openBarn(); return; }
+    if (d.mgb) return mgStart(gameGrinder());
     if (d.mill) {
       const n = Math.min(Number(d.n), S.inv[d.mill] || 0), out = n * feedRate(d.mill);
       if (!n) return;
@@ -8271,7 +8420,7 @@ function renderAtelier() {
   }
   const h = `<p style="font-size:44px">${d.emoji}</p><p>État : <b>${v.cond}%</b>${revision ? ' — révision : on change l\'huile pour remettre à neuf.' : ''}</p>` +
     queue.map(f => `<div class="row"><div class="ico">${FAULTS[f].emoji}</div><div class="info"><div class="name">${revision ? 'Vidange / révision' : FAULTS[f].name}</div><div class="sub">Pièces : ${FAULTS[f].cost} 🪙</div></div>
-      <button class="btn orange" data-f="${f}" ${S.coins < FAULTS[f].cost ? 'disabled' : ''}>Réparer</button></div>`).join('');
+      <div class="btns"><button class="btn orange" data-f="${f}" ${S.coins < FAULTS[f].cost ? 'disabled' : ''}>Réparer</button>${f === 'pneu' ? `<button class="btn blue" data-f="${f}" data-fps="1" ${S.coins < FAULTS[f].cost ? 'disabled' : ''}>🎮 En FPS</button>` : ''}</div></div>`).join('') + metHtml('garage');
   openModal(`🔧 Atelier : ${d.name}`, h, b => {
     const f = b.f;
     if (S.coins < FAULTS[f].cost) return;
@@ -8288,6 +8437,7 @@ function renderAtelier() {
       changed();
     };
     modalClick = null;
+    if (b.fps && f === 'pneu') return startWheelFps(id, () => { if (atelier === sess) renderAtelier(); done(); });
     ({ pneu: gamePneu, huile: gameHuile, batterie: gameBatterie, moteur: gameMoteur })[f](done);
   });
   modalKind = 'atelier'; // les mini-jeux écrivent dans cette même fenêtre
@@ -8527,7 +8677,15 @@ function openProd(type, tab) {
   const b = OBJ[type], P = S.prod[type], n = now(), o = objOf(type);
   if (!o) return;
   prodTab = type === 'forge' ? (tab || prodTab) : 'prod';
-  let h = type === 'forge' ? `<div class="tabs"><button class="tab ${prodTab === 'prod' ? 'on' : ''}" data-ptab="prod">🔥 Fonderie</button><button class="tab ${prodTab === 'tools' ? 'on' : ''}" data-ptab="tools">🔨 Outils</button></div>` : '';
+  let h = type === 'forge' ? `<div class="tabs"><button class="tab ${prodTab === 'prod' ? 'on' : ''}" data-ptab="prod">🔥 Fonderie</button><button class="tab ${prodTab === 'tools' ? 'on' : ''}" data-ptab="tools">🔨 Outils</button><button class="tab ${prodTab === 'mg' ? 'on' : ''}" data-ptab="mg">🎮 Atelier</button></div>` : '';
+  if (prodTab === 'mg') {
+    openModal(`${b.emoji} ${b.name}`, h + forgeGamesHtml(), d => {
+      if (d.ptab) return openProd(type, d.ptab);
+      if (d.cast) mgStart(gameCast(d.cast));
+      else if (d.sword) mgStart(gameSword(d.sword));
+    });
+    return;
+  }
   if (prodTab === 'tools') {
     h += '<p style="font-size:14px">🔨 Le forgeron améliore tes outils avec la pierre de la mine et ses lingots.</p>' + toolRows();
     openModal(`${b.emoji} ${b.name}`, h, d => {
@@ -10574,6 +10732,832 @@ function updateButterflies(dt) {
 }
 
 // =================================================================
+// MINI-JEUX DES ATELIERS EN VUE FPS : forge (couler le métal, forger une épée),
+// broyeur de la grange, changement de roue au garage (avec un guide obligatoire).
+// Une petite scène 3D à part : on regarde autour en glissant, on touche les objets.
+// Les menus vus du dessus restent là : ces mini-jeux sont en plus.
+// =================================================================
+// ---------- maîtrise (niveaux) des ateliers ----------
+const MET_XP = [0, 40, 100, 180, 280, 400, 550, 720, 900, 1100];
+const MET_NAMES = { forge: ['🔥', 'du forgeron'], barn: ['⚙️', 'du broyeur'], garage: ['🔧', 'du mécanicien'] };
+function met(id) { S.metier = S.metier || {}; return S.metier[id] = S.metier[id] || { xp: 0 }; }
+function metLvl(id) { const x = met(id).xp; let l = 1; while (l < MET_XP.length && x >= MET_XP[l]) l++; return l; }
+function metPerk(id, l) {
+  if (id === 'forge') return ({ 2: 'Tu peux couler de l\'or 🥇 !', 3: 'Épée en or ⚔️ et pioche niveau 4 ⛏️ !', 4: 'Tu peux couler du platine 🥈 !', 5: 'Épée en platine ⚔️ !', 6: 'Pioche niveau 5 ⛏️ !' })[l] || 'Plus d\'expérience à la forge !';
+  if (id === 'barn') return `Le broyeur donne +${(l - 1) * 10} % d'aliment !`;
+  return `+${5 * l} 🪙 de prime à chaque roue changée !`;
+}
+function metXp(id, n) {
+  const before = metLvl(id); met(id).xp += Math.round(n);
+  const after = metLvl(id);
+  if (after > before) setTimeout(() => toast(`${MET_NAMES[id][0]} Maîtrise ${MET_NAMES[id][1]} : niveau ${after} ! ${metPerk(id, after)}`), 1200);
+}
+function metHtml(id) {
+  const l = metLvl(id), x = met(id).xp, a = MET_XP[l - 1], b = MET_XP[l];
+  return `<div class="row"><div class="ico">⭐</div><div class="info"><div class="name">Maîtrise ${MET_NAMES[id][1]} : niveau ${l}</div><div class="sub">${b ? `${x - a} / ${b - a} XP` : 'Niveau maximum'}</div>${b ? meter((x - a) / (b - a) * 100, '#e0a020') : ''}</div></div>`;
+}
+
+// ---------- le moteur des mini-jeux ----------
+const MG = { on: false, objs: [], parts: [], tweens: [], held: new Set(), look: { yaw: 0, pitch: 0 } };
+const mgRay = new THREE.Raycaster(), mgNdc = new THREE.Vector2();
+const mgMat = (c, o = {}) => new THREE.MeshStandardMaterial(Object.assign({ color: c, roughness: 0.75 }, o));
+function mgMesh(geo, c, x, y, z, o, parent) {
+  const m = new THREE.Mesh(geo, c && c.isMaterial ? c : mgMat(c, o));
+  m.position.set(x, y, z); m.userData.own = true;
+  (parent || MG.scene).add(m); return m;
+}
+const mB = (w, h, d, c, x, y, z, o, p) => mgMesh(new THREE.BoxGeometry(w, h, d), c, x, y, z, o, p);
+const mC = (rt, rb, h, c, x, y, z, o, p, seg = 20) => mgMesh(new THREE.CylinderGeometry(rt, rb, h, seg), c, x, y, z, o, p);
+const mS = (r, c, x, y, z, o, p) => mgMesh(new THREE.SphereGeometry(r, 16, 12), c, x, y, z, o, p);
+const mT = (kind, color, size, pos, p) => { const m = tb(kind, color, size, pos); (p || MG.scene).add(m); return m; };
+function mgAct(m, act) { m.userData.mg = act; MG.objs.push(m); return m; }
+// une grande zone invisible à toucher (les petits objets sont durs à viser au doigt)
+function mgHit(parent, r, act, x = 0, y = 0, z = 0) {
+  const h = new THREE.Mesh(new THREE.SphereGeometry(r, 8, 6), new THREE.MeshBasicMaterial({ visible: false }));
+  h.position.set(x, y, z); h.userData.own = true; parent.add(h); return mgAct(h, act);
+}
+function mgLabel(txt, size = 0.12, color = '#fff', bg = '#c0453a') {
+  const c = document.createElement('canvas'); c.width = c.height = 128;
+  const g = c.getContext('2d');
+  g.fillStyle = bg; g.beginPath(); g.arc(64, 64, 58, 0, 7); g.fill();
+  g.lineWidth = 8; g.strokeStyle = '#fff'; g.stroke();
+  g.fillStyle = color; g.font = 'bold 72px sans-serif'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText(txt, 64, 68);
+  const s = new THREE.Sprite(new THREE.SpriteMaterial({ map: new THREE.CanvasTexture(c), depthTest: false, fog: false }));
+  s.scale.setScalar(size); s.renderOrder = 5; s.userData.own = true; return s;
+}
+function mgLookAt(from, to) { const dx = to.x - from.x, dy = to.y - from.y, dz = to.z - from.z; return [Math.atan2(-dx, -dz), Math.atan2(dy, Math.hypot(dx, dz))]; }
+function mgGo(pos, target, snap) {
+  const [yaw, pitch] = mgLookAt(pos, target);
+  MG.st = { p: pos.clone(), yaw, pitch };
+  MG.look.yaw = 0; MG.look.pitch = 0;
+  if (snap) { MG.cam.position.copy(pos); MG.yaw = yaw; MG.pitch = pitch; }
+}
+function mgTween(o, { pos, rot, scale }, dur, done) {
+  MG.tweens = MG.tweens.filter(w => w.o !== o);
+  MG.tweens.push({ o, t: 0, dur, done, p0: o.position.clone(), p1: pos, r0: o.rotation.clone(), r1: rot, s0: o.scale.clone(), s1: scale });
+}
+function mgBurst(p, { n = 10, color = 0xffaa33, size = 0.03, up = 1.5, spread = 1, life = 0.6, grav = 5, glow = true } = {}) {
+  for (let k = 0; k < n; k++) {
+    const m = mS(size * rand(0.6, 1.3), color, p.x, p.y, p.z, glow ? { emissive: color, emissiveIntensity: 1.2 } : { transparent: true, opacity: 0.8 });
+    MG.parts.push({ m, v: V3(rand(-1, 1) * spread, rand(0.4, 1) * up, rand(-1, 1) * spread), life, max: life, grav });
+  }
+}
+const mgSteam = p => mgBurst(p, { n: 18, color: 0xf4f4f4, size: 0.07, up: 1.2, spread: 0.35, life: 1.3, grav: -0.6, glow: false });
+// la main : un outil au bas de l'écran (marteau, clé)
+function mgHand(build) {
+  if (MG.hand) { MG.cam.remove(MG.hand); MG.hand = null; }
+  if (!build) return;
+  const g = new THREE.Group(); build(g);
+  g.position.set(0.28, -0.26, -0.55); g.userData.base = g.position.clone();
+  MG.cam.add(g); MG.hand = g; MG.swing = 0;
+}
+// ---------- l'interface (consignes, guide, boutons, jauge) ----------
+function mgSay(txt) { $('mgMsg').textContent = txt; $('mgMsg').classList.toggle('hidden', !txt); }
+function mgSteps(list, cur) {
+  const G = $('mgGuide');
+  if (!list) { G.classList.add('hidden'); return; }
+  G.classList.remove('hidden');
+  G.innerHTML = '<b>📖 Guide</b><ol>' + list.map((s, k) => `<li class="${k < cur ? 'ok' : k === cur ? 'cur' : ''}">${s}</li>`).join('') + '</ol>';
+  const c = G.querySelector('.cur'); if (c) c.scrollIntoView({ block: 'nearest' });
+}
+function mgButtons(list) {
+  $('mgCtl').innerHTML = (list || []).map(b => `<button class="${b.c || ''}" ${b.hold ? `data-hold="${b.a}"` : `data-mg="${b.a}"`} ${b.off ? 'disabled' : ''}>${b.t}</button>`).join('');
+  MG.held.clear();
+}
+function mgGauge(g) {
+  const E = $('mgGauge');
+  if (!g) { E.classList.add('hidden'); $('mgGaugeLbl').classList.add('hidden'); return; }
+  E.classList.remove('hidden'); $('mgGaugeLbl').classList.remove('hidden');
+  const z = E.querySelector('.z'), v = E.querySelector('.v');
+  z.style.bottom = g.zone[0] + '%'; z.style.height = (g.zone[1] - g.zone[0]) + '%';
+  v.style.height = clamp(g.v, 0, 100) + '%';
+  v.style.background = g.v > g.zone[1] ? 'linear-gradient(#ff5544,#c0201a)' : g.v >= g.zone[0] ? 'linear-gradient(#9be86a,#3fae2a)' : 'linear-gradient(#ffdd55,#ff8a00)';
+  $('mgGaugeLbl').textContent = g.label || '';
+}
+function mgTiming(t) {
+  const E = $('mgBar');
+  if (!t) { E.classList.add('hidden'); return; }
+  E.classList.remove('hidden');
+  const z = E.querySelector('.z'); z.style.left = t.zone[0] + '%'; z.style.width = (t.zone[1] - t.zone[0]) + '%';
+  E.querySelector('.k').style.left = t.v + '%';
+}
+function mgStart(game) {
+  if (VISIT) return toast('Chez un ami, on regarde seulement 👀');
+  if (MG.on) mgStop(true);
+  closeModal();
+  const sc = new THREE.Scene(), bg = new THREE.Color(game.bg || 0x2a2320);
+  sc.background = bg; sc.fog = new THREE.Fog(bg, 7, 18);
+  sc.add(new THREE.HemisphereLight(0xfff4e0, 0x4a3a2c, 1.25));
+  const sl = new THREE.DirectionalLight(0xffffff, 1.1); sl.position.set(2, 5, 4); sc.add(sl);
+  const cam = new THREE.PerspectiveCamera(70, innerWidth / innerHeight, 0.03, 40);
+  sc.add(cam);
+  Object.assign(MG, { on: true, scene: sc, cam, game, objs: [], parts: [], tweens: [], t: 0, yaw: 0, pitch: 0, hi: null, hand: null, done: false });
+  MG.look.yaw = MG.look.pitch = 0; MG.held.clear();
+  document.body.classList.add('mg');
+  ['mgLayer', 'mgHud'].forEach(i => $(i).classList.remove('hidden'));
+  $('mgTitle').textContent = game.title;
+  mgSay(''); mgSteps(null); mgButtons([]); mgGauge(null); mgTiming(null);
+  game.build(sc);
+  mgResize();
+}
+function mgStop(quiet) {
+  if (!MG.on) return;
+  const g = MG.game;
+  MG.on = false;
+  document.body.classList.remove('mg');
+  ['mgLayer', 'mgHud', 'mgIntro'].forEach(i => $(i).classList.add('hidden'));
+  MG.scene.traverse(o => { if (o.userData.own) { o.geometry?.dispose(); if (o.material) { o.material.map?.dispose(); o.material.dispose(); } } });
+  MG.scene = null; MG.objs = []; MG.parts = []; MG.tweens = []; MG.hand = null;
+  if (!MG.done && g.quit) safe('mg', () => g.quit(quiet));
+}
+function mgFinish(title, html) {
+  MG.done = true;
+  setTimeout(() => {
+    if (!MG.on) return;
+    mgStop(true); changed();
+    openModal(title, html + '<button class="btn big" data-ok="1">Super !</button>', closeModal);
+  }, 900);
+}
+function mgResize() { if (MG.cam) { MG.cam.aspect = innerWidth / innerHeight; MG.cam.fov = innerHeight > innerWidth ? 82 : 66; MG.cam.updateProjectionMatrix(); } }
+addEventListener('resize', mgResize);
+function mgPick(x, y) {
+  mgNdc.set(x / innerWidth * 2 - 1, -(y / innerHeight) * 2 + 1);
+  mgRay.setFromCamera(mgNdc, MG.cam);
+  for (const h of mgRay.intersectObjects(MG.objs, true)) {
+    let off = false, act = null, o = null;
+    for (let q = h.object; q; q = q.parent) { if (q.userData.off) off = true; if (!act && q.userData.mg) { act = q.userData.mg; o = q; } }
+    if (!off && act) return { act, o, p: h.point };
+  }
+  return null;
+}
+function mgUpdate(dt) {
+  MG.t += dt;
+  const g = MG.game;
+  if (g.update) g.update(dt);
+  // la caméra glisse vers son poste ; on peut regarder autour en glissant le doigt
+  if (MG.st) {
+    const k = 1 - Math.exp(-5 * dt);
+    const back = innerHeight > innerWidth * 1.1 ? 0.75 : 0, cp = Math.cos(MG.st.pitch);
+    MG.cam.position.lerp(V3(MG.st.p.x + Math.sin(MG.st.yaw) * cp * back, MG.st.p.y - Math.sin(MG.st.pitch) * back, MG.st.p.z + Math.cos(MG.st.yaw) * cp * back), k);
+    MG.yaw += (MG.st.yaw + MG.look.yaw - MG.yaw) * k * 1.6;
+    MG.pitch += (MG.st.pitch + MG.look.pitch - MG.pitch) * k * 1.6;
+    MG.cam.rotation.set(MG.pitch, MG.yaw, 0, 'YXZ');
+  }
+  // l'objet à toucher clignote doucement
+  const pulse = 0.22 + 0.14 * Math.sin(MG.t * 6);
+  (MG.hi || []).forEach(m => m.traverse(x => { if (x.isMesh && x.material.emissive && x.material.visible !== false && !x.userData.glow) { x.material.emissive.setHex(0xffd060); x.material.emissiveIntensity = pulse; } }));
+  for (let i = MG.tweens.length - 1; i >= 0; i--) {
+    const w = MG.tweens[i]; w.t = Math.min(1, w.t + dt / w.dur);
+    const e = w.t < 0.5 ? 2 * w.t * w.t : 1 - (-2 * w.t + 2) ** 2 / 2;
+    if (w.p1) w.o.position.lerpVectors(w.p0, w.p1, e);
+    if (w.r1) w.o.rotation.set(w.r0.x + (w.r1[0] - w.r0.x) * e, w.r0.y + (w.r1[1] - w.r0.y) * e, w.r0.z + (w.r1[2] - w.r0.z) * e);
+    if (w.s1) w.o.scale.lerpVectors(w.s0, w.s1, e);
+    if (w.t >= 1) { MG.tweens.splice(i, 1); if (w.done) w.done(); }
+  }
+  for (let i = MG.parts.length - 1; i >= 0; i--) {
+    const p = MG.parts[i]; p.life -= dt;
+    p.v.y -= p.grav * dt; p.m.position.addScaledVector(p.v, dt);
+    p.m.scale.setScalar(Math.max(0.05, p.life / p.max) * (p.grav < 0 ? 2 - p.life / p.max : 1));
+    if (p.life <= 0) { MG.scene.remove(p.m); p.m.geometry.dispose(); p.m.material.dispose(); MG.parts.splice(i, 1); }
+  }
+  if (MG.hand) {
+    MG.swing = Math.max(0, MG.swing - dt * 4);
+    const s = Math.sin(MG.swing * Math.PI);
+    MG.hand.rotation.set(-s * 1.1, 0, s * 0.3);
+    MG.hand.position.copy(MG.hand.userData.base).add(V3(0, Math.sin(MG.t * 2) * 0.005, s * -0.08));
+  }
+}
+function mgSetHi(...m) {
+  (MG.hi || []).forEach(o => o.traverse(x => { if (x.isMesh && x.material.emissive && !x.userData.glow) x.material.emissiveIntensity = 0; }));
+  MG.hi = m.filter(Boolean);
+}
+// les commandes : toucher / glisser sur la scène, boutons du bas, clavier
+(() => {
+  const L = $('mgLayer'); let p = null;
+  L.addEventListener('pointerdown', e => {
+    if (!MG.on) return;
+    e.preventDefault();
+    p = { id: e.pointerId, x: e.clientX, y: e.clientY, moved: false, yaw: MG.look.yaw, pitch: MG.look.pitch, hit: mgPick(e.clientX, e.clientY) };
+    try { L.setPointerCapture(e.pointerId); } catch (er) {}
+    if (p.hit) MG.held.add(p.hit.act);
+  });
+  L.addEventListener('pointermove', e => {
+    if (!p || e.pointerId !== p.id || !MG.on) return;
+    const dx = e.clientX - p.x, dy = e.clientY - p.y;
+    if (Math.hypot(dx, dy) > 10) p.moved = true;
+    if (p.moved) { MG.look.yaw = clamp(p.yaw - dx * 0.004, -0.8, 0.8); MG.look.pitch = clamp(p.pitch - dy * 0.004, -0.55, 0.55); }
+  });
+  const up = (e, cancel) => {
+    if (!p || e.pointerId !== p.id) return;
+    const was = p; p = null;
+    if (was.hit) MG.held.delete(was.hit.act);
+    if (!MG.on || cancel || was.moved) return;
+    const h = mgPick(e.clientX, e.clientY);
+    if (h && MG.game.tap) safe('mg', () => MG.game.tap(h.act, h));
+  };
+  L.addEventListener('pointerup', e => up(e));
+  L.addEventListener('pointercancel', e => up(e, true));
+  const C = $('mgCtl');
+  C.addEventListener('pointerdown', e => {
+    const b = e.target.closest('button[data-hold]'); if (!b || b.disabled) return;
+    e.preventDefault(); MG.held.add(b.dataset.hold); b.classList.add('held');
+    try { b.setPointerCapture(e.pointerId); } catch (er) {}
+  });
+  const rel = e => { const b = e.target.closest('button[data-hold]'); if (b) { MG.held.delete(b.dataset.hold); b.classList.remove('held'); } };
+  C.addEventListener('pointerup', rel); C.addEventListener('pointercancel', rel);
+  C.addEventListener('click', e => {
+    const b = e.target.closest('button[data-mg]');
+    if (b && !b.disabled && MG.on && MG.game.btn) safe('mg', () => MG.game.btn(b.dataset.mg));
+  });
+  $('mgQuit').onclick = () => { if (MG.on) { mgStop(); toast('Mini-jeu arrêté.'); } };
+  $('mgIntroOk').onclick = () => { $('mgIntro').classList.add('hidden'); if (MG.on && MG.game.introDone) safe('mg', () => MG.game.introDone()); };
+  addEventListener('keydown', e => {
+    if (!MG.on) return;
+    e.stopPropagation();
+    const k = e.key.toLowerCase();
+    if (k === 'escape') { mgStop(); toast('Mini-jeu arrêté.'); return; }
+    if (e.repeat) return;
+    if (k === ' ' || k === 'enter') { e.preventDefault(); MG.held.add('key'); if (MG.game.key) safe('mg', () => MG.game.key()); }
+  }, true);
+  addEventListener('keyup', e => { if (MG.on && (e.key === ' ' || e.key === 'Enter')) MG.held.delete('key'); }, true);
+})();
+const mgHeld = (...a) => a.some(x => MG.held.has(x));
+
+// ---------- décor commun de la forge ----------
+const METALS = {
+  fer:     { name: 'Fer',     ore: 'fer',     ingot: 'lingotFer',     sword: 'epeeFer',     lvl: 1, slvl: 1, zone: [1540, 1700], hot: 0xff7a1a, cold: 0x8d939a, xp: 12, sxp: 30 },
+  or:      { name: 'Or',      ore: 'pepite',  ingot: 'lingotOr',      sword: 'epeeOr',      lvl: 2, slvl: 3, zone: [1070, 1260], hot: 0xffb52e, cold: 0xe8b93a, xp: 18, sxp: 50 },
+  platine: { name: 'Platine', ore: 'platine', ingot: 'lingotPlatine', sword: 'epeePlatine', lvl: 4, slvl: 5, zone: [1770, 1880], hot: 0xfff0c8, cold: 0xd5dae0, xp: 28, sxp: 80 },
+};
+const CAST_COST = m => ({ [METALS[m].ore]: 2, charbon: 1 });
+const SWORD_COST = m => ({ [METALS[m].ingot]: 2, charbon: 1 });
+function forgeRoom(F) {
+  mT('stone', 0x6e675e, [8, 0.1, 8], [0, -0.05, 0]);
+  mT('stone', 0x8d8478, [8, 4, 0.2], [0, 2, -2.6]);
+  mT('stone', 0x8d8478, [0.2, 4, 8], [-3.2, 2, 0]); mT('stone', 0x8d8478, [0.2, 4, 8], [3.2, 2, 0]);
+  mT('plank', 0x6a4a30, [8, 0.15, 8], [0, 3.6, 0]);
+  // le four
+  mT('stone', 0x7a7068, [1.4, 1.7, 1.1], [-1.2, 0.85, -1.9]);
+  mT('stone', 0x6a625a, [0.5, 1.2, 0.5], [-1.2, 2.3, -2.1]);
+  mB(0.8, 0.6, 0.05, 0x111111, -1.2, 0.95, -1.33);
+  F.glow = mB(0.7, 0.5, 0.05, 0xff6a00, -1.2, 0.95, -1.3, { emissive: 0xff6a00, emissiveIntensity: 0.6 });
+  F.glow.userData.glow = true;
+  F.fire = new THREE.PointLight(0xff7a2a, 1.5, 5); F.fire.position.set(-1.2, 1, -1); MG.scene.add(F.fire);
+  mgAct(F.glow, 'four');
+  // le soufflet (on appuie dessus pour attiser le feu)
+  F.bel = new THREE.Group(); F.bel.position.set(-2.1, 0.55, -1.3); MG.scene.add(F.bel);
+  mB(0.6, 0.06, 0.35, 0x6a4026, 0, -0.08, 0, {}, F.bel);
+  F.belTop = mB(0.6, 0.06, 0.35, 0x6a4026, 0, 0.12, 0, {}, F.bel);
+  F.belBag = mB(0.5, 0.18, 0.3, 0x9a6a3a, 0, 0.02, 0, {}, F.bel);
+  mC(0.03, 0.05, 0.5, 0x555555, 0.45, 0.02, 0, {}, F.bel).rotation.z = Math.PI / 2;
+  mgAct(F.bel, 'soufflet'); mgHit(F.bel, 0.42, 'soufflet');
+  // l'établi, le moule, le seau
+  mT('plank', 0x8a6a48, [1.6, 0.08, 0.8], [0.7, 0.86, -1.5]);
+  [[-0.05, -1.85], [1.45, -1.85], [-0.05, -1.15], [1.45, -1.15]].forEach(([x, z]) => mT('plank', 0x6a4a30, [0.08, 0.86, 0.08], [x, 0.43, z]));
+  F.bucket = new THREE.Group(); F.bucket.position.set(1.9, 0, -0.9); MG.scene.add(F.bucket);
+  mC(0.26, 0.21, 0.5, 0x7a5232, 0, 0.25, 0, {}, F.bucket);
+  mC(0.24, 0.24, 0.02, 0x3a7fb0, 0, 0.45, 0, { roughness: 0.2 }, F.bucket);
+  mgAct(F.bucket, 'seau'); mgHit(F.bucket, 0.4, 'seau', 0, 0.3, 0);
+  // l'enclume
+  F.anvil = new THREE.Group(); F.anvil.position.set(0.3, 0, -0.5); MG.scene.add(F.anvil);
+  mT('plank', 0x6a4a30, [0.5, 0.5, 0.5], [0, 0.25, 0], F.anvil);
+  mB(0.3, 0.16, 0.2, 0x3a3d42, 0, 0.58, 0, { metalness: 0.6, roughness: 0.4 }, F.anvil);
+  mB(0.7, 0.12, 0.26, 0x44474d, 0, 0.72, 0, { metalness: 0.6, roughness: 0.35 }, F.anvil);
+  mgAct(F.anvil, 'enclume');
+  // quelques outils au mur pour l'ambiance
+  [[-0.2, 'pince'], [0.3, 'marteau'], [0.8, 'lime']].forEach(([x]) => mB(0.05, 0.6, 0.05, 0x5a5a5a, x, 2, -2.48));
+  mgHand(null);
+}
+function heatGlow(F, T) { const k = clamp((T - 400) / 1500, 0, 1); F.glow.material.emissiveIntensity = 0.4 + k * 2.2; F.fire.intensity = 0.8 + k * 3; }
+const hammerHand = g => { mC(0.018, 0.022, 0.42, 0x7a5232, 0, 0, 0, {}, g); mB(0.16, 0.07, 0.07, 0x44474d, 0, 0.2, 0, { metalness: 0.6, roughness: 0.4 }, g); };
+// la chauffe : on souffle sur le feu pour monter la température dans la zone verte
+function heatStep(F, dt, zone, need) {
+  const up = mgHeld('soufflet', 'souffle', 'key');
+  F.T += (up ? 430 : -190) * dt; F.T = clamp(F.T, 500, 2000);
+  F.belTop.position.y = up ? 0.05 + Math.sin(MG.t * 14) * 0.04 : 0.12;
+  F.belBag.scale.y = up ? 0.6 : 1;
+  heatGlow(F, F.T);
+  const z0 = (zone[0] - 500) / 15, z1 = (zone[1] - 500) / 15;
+  mgGauge({ v: (F.T - 500) / 15, zone: [z0, z1], label: `${Math.round(F.T)} °C` });
+  if (F.T >= zone[0] && F.T <= zone[1]) F.cook += dt;
+  else if (F.T > zone[1]) { F.over += dt; if (F.over > 0.6) { F.over = 0; F.score -= 4; mgBurst(V3(-1.2, 1.1, -1.2), { n: 6, color: 0xff3a1a }); toast('🔥 Trop chaud ! Lâche le soufflet.'); } }
+  F.ring.scale.x = Math.max(0.001, Math.min(1, F.cook / need));
+  return F.cook >= need;
+}
+function heatBar(F) {
+  // petite barre de cuisson au-dessus du four
+  mB(0.9, 0.06, 0.02, 0x222222, -1.2, 1.55, -1.3);
+  F.ring = mB(0.88, 0.04, 0.03, 0x5ad04a, -1.2, 1.55, -1.29, { emissive: 0x3fae2a, emissiveIntensity: 0.6 });
+  F.ring.userData.glow = true; F.ring.geometry.translate(0.44, 0, 0); F.ring.position.x -= 0.44; F.ring.scale.x = 0.001;
+}
+
+// ---------- 🔥 Couler du métal ----------
+function gameCast(metal) {
+  const M = METALS[metal], F = { T: 700, cook: 0, over: 0, score: 100, fill: 0, tilt: 0, phase: 'heat', spilled: false };
+  return {
+    title: `🔥 Coulée : ${M.name}`, bg: 0x2b211c,
+    build() {
+      forgeRoom(F); heatBar(F);
+      // le creuset dans le four
+      F.cru = new THREE.Group(); F.cru.position.set(-1.2, 0.8, -1.55); MG.scene.add(F.cru);
+      mC(0.17, 0.12, 0.28, 0x3c3c40, 0, 0.14, 0, { metalness: 0.4 }, F.cru);
+      F.melt = mC(0.15, 0.15, 0.02, M.hot, 0, 0.27, 0, { emissive: M.hot, emissiveIntensity: 0 }, F.cru);
+      F.melt.userData.glow = true;
+      mgAct(F.cru, 'creuset'); mgHit(F.cru, 0.3, 'creuset', 0, 0.15, 0);
+      // le moule à deux lingots sur l'établi
+      F.mold = new THREE.Group(); F.mold.position.set(0.7, 0.9, -1.5); MG.scene.add(F.mold);
+      mB(0.95, 0.14, 0.45, 0x2e3034, 0, 0.07, 0, { metalness: 0.5 }, F.mold);
+      F.fills = [-0.22, 0.22].map(x => { mB(0.34, 0.01, 0.3, 0x111111, x, 0.145, 0, {}, F.mold); const f = mB(0.32, 0.012, 0.28, M.hot, x, 0.152, 0, { emissive: M.hot, emissiveIntensity: 1.4 }, F.mold); f.userData.glow = true; f.visible = false; return f; });
+      mgAct(F.mold, 'moule');
+      F.stream = mC(0.025, 0.025, 1, M.hot, 0, 0, 0, { emissive: M.hot, emissiveIntensity: 1.6 }); F.stream.visible = false; F.stream.userData.glow = true;
+      mgGo(V3(-0.5, 1.5, 0.6), V3(-1.2, 0.9, -1.5), true);
+      mgSay(`1. Chauffe le four : garde le bouton Soufflet appuyé pour monter à ${M.zone[0]}-${M.zone[1]} °C (zone verte) jusqu'à ce que la barre soit pleine.`);
+      mgButtons([{ a: 'souffle', t: '🌬️ Soufflet (maintenir)', hold: true }]);
+      mgSetHi(F.bel);
+    },
+    update(dt) {
+      if (F.phase === 'heat') {
+        F.melt.material.emissiveIntensity = clamp((F.T - 900) / 800, 0, 1.6);
+        if (heatStep(F, dt, M.zone, 3)) {
+          F.phase = 'move'; mgGauge(null); mgButtons([{ a: 'creuset', t: '🧤 Sortir le creuset' }]); mgSetHi(F.cru);
+          mgSay(`2. Le ${M.name.toLowerCase()} est fondu ! Touche le creuset pour le sortir du four avec la pince.`);
+        }
+      } else if (F.phase === 'pour') {
+        const hold = mgHeld('verse', 'creuset', 'moule', 'key');
+        F.tilt = clamp(F.tilt + (hold ? 0.9 : -1.6) * dt, 0, 1);
+        F.cru.rotation.z = -F.tilt * 1.7;
+        const flow = Math.max(0, F.tilt - 0.3) * 1.25;
+        F.stream.visible = flow > 0 && !F.spilled;
+        if (flow > 0) {
+          F.fill += flow * 38 * dt;
+          F.stream.position.set(0.68, 1.13, -1.5); F.stream.scale.y = 0.2 + Math.random() * 0.02;
+          if (Math.random() < 0.3) mgBurst(V3(0.7 + rand(-0.2, 0.2), 1.04, -1.5), { n: 1, size: 0.02, up: 0.8, spread: 0.4, life: 0.35 });
+        }
+        F.fills.forEach(f => { const k = Math.min(1.05, F.fill / 100); f.visible = k > 0.01; f.scale.set(0.15 + 0.85 * Math.min(1, k), 1, 0.15 + 0.85 * Math.min(1, k)); f.position.y = 0.148 + k * 0.01; });
+        mgGauge({ v: F.fill / 1.1, zone: [90 / 1.1, 100 / 1.1], label: `${Math.round(F.fill)} %` });
+        if (F.fill > 103 && !F.spilled) { F.spilled = true; F.score -= 30; toast('😬 Ça déborde ! Lâche vite…'); mgBurst(V3(0.7, 1.05, -1.3), { n: 16, color: M.hot }); }
+        if (!hold && F.tilt < 0.05 && F.fill > 5) {
+          if (F.fill >= 90) {
+            F.phase = 'cool'; F.stream.visible = false; mgGauge(null); mgButtons([{ a: 'seau', t: '💧 Refroidir', c: 'blue' }]);
+            if (F.fill < 97) F.score -= 5;
+            mgTween(F.cru, { pos: V3(-1.2, 0.8, -1.55), rot: [0, 0, 0] }, 0.8);
+            mgGo(V3(1.0, 1.5, 0.5), V3(1.3, 0.6, -1.2)); mgSetHi(F.bucket);
+            mgSay('4. Bien rempli ! Touche le seau d\'eau pour refroidir le moule.');
+          } else if (!F.told) { F.told = true; mgSay('Encore un peu : remplis jusqu\'au trait vert (90 à 100 %).'); }
+        }
+      }
+    },
+    tap(a) {
+      if (F.phase === 'move' && (a === 'creuset' || a === 'four')) {
+        F.phase = 'moving'; mgSetHi(); mgButtons([]);
+        mgTween(F.cru, { pos: V3(0.42, 1.18, -1.5) }, 1.2, () => {
+          F.phase = 'pour'; mgSetHi(F.cru);
+          mgSay('3. Maintiens Verser (ou appuie sur le creuset) pour couler dans le moule. Lâche quand c\'est entre 90 et 100 % !');
+          mgButtons([{ a: 'verse', t: '🫗 Verser (maintenir)', hold: true }]);
+        });
+        mgGo(V3(0.6, 1.65, -0.35), V3(0.7, 0.95, -1.5));
+      } else if (F.phase === 'cool' && a === 'seau') {
+        F.phase = 'steam'; mgSetHi(); mgButtons([]);
+        mgTween(F.bucket, { pos: V3(1.2, 1.05, -1.4), rot: [0, 0, 1.2] }, 0.6, () => {
+          mgSteam(V3(0.7, 1.1, -1.5)); mgSteam(V3(0.5, 1.1, -1.5));
+          F.fills.forEach(f => { f.material.color.setHex(M.cold); f.material.emissiveIntensity = 0; f.material.metalness = 0.8; f.material.roughness = 0.3; });
+          mgTween(F.bucket, { pos: V3(1.9, 0, -0.9), rot: [0, 0, 0] }, 0.6);
+          F.phase = 'take'; mgSetHi(F.mold); mgButtons([{ a: 'moule', t: '✨ Démouler', c: 'green' }]);
+          mgGo(V3(0.7, 1.6, -0.4), V3(0.7, 0.95, -1.5));
+          mgSay('5. Pschhh ! Touche les lingots pour les démouler.');
+        });
+      } else if (F.phase === 'take' && a === 'moule') {
+        F.phase = 'end'; mgSetHi(); mgButtons([]);
+        F.fills.forEach((f, k) => { f.scale.set(1, 6, 1); mgTween(f, { pos: V3(f.position.x, 0.45, 0.1), rot: [0, k ? 0.4 : -0.4, 0] }, 0.7); });
+        const c = CAST_COST(metal);
+        if (!hasCost(c)) { mgSay('Il manque du minerai ou du charbon !'); return; }
+        payCost(c);
+        const sc = clamp(F.score, 10, 100), n = sc >= 75 ? 2 : 1;
+        S.inv[M.ingot] = (S.inv[M.ingot] || 0) + n;
+        questEvent('craft', M.ingot, n);
+        metXp('forge', M.xp * sc / 100 * n);
+        addXp(item(M.ingot).xp * n, true);
+        mgSay(`🎉 +${n} ${item(M.ingot).emoji} ${item(M.ingot).name} !`);
+        mgFinish('🔥 Coulée réussie !', `<p style="font-size:46px">${item(M.ingot).emoji.repeat(n)}</p><p>Qualité : <b>${sc} %</b> → <b>${n} × ${item(M.ingot).name}</b>${n < 2 ? ' (au-dessus de 75 %, tu en gagnes 2 !)' : ''}</p>` + metHtml('forge'));
+      } else if (F.phase === 'heat' && a !== 'soufflet') toast('🌬️ Appuie sur le soufflet pour chauffer le four.');
+    },
+    btn(a) { this.tap(a); },
+  };
+}
+
+// ---------- ⚔️ Forger une épée ----------
+function gameSword(metal) {
+  const M = METALS[metal], F = { T: 700, cook: 0, over: 0, score: 100, phase: 'heat', hits: 0, need: 8, mk: 0, dir: 1, blade: 1 };
+  const zone = [M.zone[0] - 250, M.zone[1] - 150]; // pour forger, on chauffe au rouge vif (pas besoin de fondre)
+  const zw = metal === 'platine' ? 14 : metal === 'or' ? 18 : 22;
+  let bar;
+  const toFire = () => { F.phase = 'heat'; F.cook = 0; mgGo(V3(-0.5, 1.5, 0.6), V3(-1.2, 0.9, -1.5)); mgSetHi(F.bel); mgButtons([{ a: 'souffle', t: '🌬️ Soufflet (maintenir)', hold: true }]); mgTiming(null); mgHand(null);
+    mgTween(bar, { pos: V3(-1.2, 0.86, -1.2), rot: [0, 0.3, 0] }, 0.8); };
+  return {
+    title: `⚔️ Épée en ${M.name.toLowerCase()}`, bg: 0x2b211c,
+    build() {
+      forgeRoom(F); heatBar(F);
+      bar = new THREE.Group(); MG.scene.add(bar);
+      F.bl = mB(0.07, 0.025, 0.5, M.cold, 0, 0, 0, { emissive: M.hot, emissiveIntensity: 0, metalness: 0.6, roughness: 0.4 }, bar);
+      F.tip = mgMesh(new THREE.ConeGeometry(0.035, 0.12, 4), M.cold, 0, 0, -0.3, { emissive: M.hot, emissiveIntensity: 0, metalness: 0.6 }, bar);
+      F.tip.rotation.x = -Math.PI / 2; F.tip.scale.set(1, 1, 0.35); F.tip.visible = false;
+      F.bl.userData.glow = F.tip.userData.glow = true;
+      F.hilt = new THREE.Group(); F.hilt.visible = false; bar.add(F.hilt);
+      mB(0.26, 0.04, 0.05, 0x6a4a30, 0, 0, 0.27, {}, F.hilt);
+      mC(0.022, 0.022, 0.18, 0x4a2a1a, 0, 0, 0.39, {}, F.hilt).rotation.x = Math.PI / 2;
+      mS(0.035, 0xd0a030, 0, 0, 0.49, { metalness: 0.7 }, F.hilt);
+      bar.position.set(-1.2, 0.86, -1.2); bar.rotation.y = 0.3;
+      mgAct(F.bl, 'lame'); mgHit(bar, 0.28, 'lame');
+      mgGo(V3(-0.5, 1.5, 0.6), V3(-1.2, 0.9, -1.5), true);
+      mgSay(`1. Chauffe la barre de ${M.name.toLowerCase()} au rouge vif : garde Soufflet appuyé pour rester dans la zone verte.`);
+      mgButtons([{ a: 'souffle', t: '🌬️ Soufflet (maintenir)', hold: true }]);
+      mgSetHi(F.bel);
+    },
+    update(dt) {
+      if (F.phase === 'heat') {
+        F.blade = Math.min(1, F.blade + dt * 0.4);
+        if (heatStep(F, dt, zone, F.hits ? 1.5 : 2.5)) {
+          F.phase = 'toAnvil'; F.blade = 1; mgGauge(null); mgButtons([{ a: 'lame', t: '🧤 Poser sur l\'enclume' }]); mgSetHi(bar);
+          mgSay('2. Rouge vif ! Touche la barre pour la poser sur l\'enclume.');
+        }
+      }
+      const hot = F.phase === 'heat' ? clamp((F.T - 900) / 700, 0, 1) : F.blade;
+      F.bl.material.emissiveIntensity = F.tip.material.emissiveIntensity = hot * 1.4;
+      if (F.phase === 'hammer') {
+        F.blade -= dt * 0.045;
+        F.mk += F.dir * dt * (70 + F.hits * 6);
+        if (F.mk > 100) { F.mk = 100; F.dir = -1; } if (F.mk < 0) { F.mk = 0; F.dir = 1; }
+        mgTiming({ v: F.mk, zone: [50 - zw / 2, 50 + zw / 2] });
+        if (F.blade < 0.25) { mgSay('❄️ La lame a refroidi ! Remets-la au feu.'); toFire(); }
+      }
+    },
+    strike() {
+      if (F.phase !== 'hammer') return;
+      MG.swing = 1;
+      const good = Math.abs(F.mk - 50) <= zw / 2, near = Math.abs(F.mk - 50) <= zw;
+      const p = V3(0.3, 0.8, -0.5);
+      if (good) { F.hits++; mgBurst(p, { n: 14, color: M.hot }); }
+      else if (near) { F.hits++; F.score -= 4; mgBurst(p, { n: 6, color: M.hot }); toast('🔨 Presque…'); }
+      else { F.score -= 8; mgBurst(p, { n: 3, color: 0x888888, glow: false }); toast('🔨 Raté ! Frappe quand le curseur est dans le vert.'); }
+      const k = F.hits / F.need;
+      F.bl.scale.set(1 - 0.35 * k, 1 - 0.3 * k, 1 + 1.1 * k); F.bl.position.z = -0.27 * k;
+      F.tip.visible = k >= 0.5; F.tip.position.z = -0.27 * k - (0.25 + 0.275 * k) - 0.05;
+      mgSay(`3. Frappe quand le curseur passe dans le vert ! (${F.hits}/${F.need})`);
+      if (F.hits >= F.need) {
+        F.phase = 'quench'; mgTiming(null); mgButtons([{ a: 'seau', t: '💧 Tremper', c: 'blue' }]); mgHand(null); mgSetHi(F.bucket);
+        mgGo(V3(1.2, 1.4, 0.6), V3(1.8, 0.4, -0.9));
+        mgSay('4. La lame est formée ! Touche le seau pour la tremper dans l\'eau.');
+      }
+    },
+    btn(a) { if (a === 'frappe') this.strike(); else this.tap(a); },
+    key() { if (F.phase === 'hammer') this.strike(); },
+    tap(a) {
+      if (F.phase === 'toAnvil' && (a === 'lame' || a === 'four' || a === 'enclume')) {
+        F.phase = 'hammer'; mgSetHi();
+        mgTween(bar, { pos: V3(0.3, 0.8, -0.5), rot: [0, Math.PI / 2, 0] }, 0.8);
+        mgGo(V3(0.3, 1.45, 0.25), V3(0.3, 0.78, -0.5));
+        mgHand(hammerHand);
+        mgButtons([{ a: 'frappe', t: '🔨 Frapper', c: 'blue' }]);
+        mgSay(`3. Frappe quand le curseur passe dans le vert ! (${F.hits}/${F.need})`);
+      } else if (F.phase === 'hammer' && (a === 'lame' || a === 'enclume')) this.strike();
+      else if (F.phase === 'hammer' && (a === 'four' || a === 'soufflet')) toFire();
+      else if (F.phase === 'quench' && (a === 'seau' || a === 'lame')) {
+        F.phase = 'steam'; mgSetHi(); mgButtons([]);
+        mgTween(bar, { pos: V3(1.9, 0.55, -0.9), rot: [Math.PI / 2, 0, 0] }, 0.7, () => {
+          mgSteam(V3(1.9, 0.5, -0.9)); mgSteam(V3(1.9, 0.6, -0.9));
+          F.blade = 0; F.bl.material.color.setHex(M.cold); F.tip.material.color.setHex(M.cold);
+          F.bl.material.metalness = F.tip.material.metalness = 0.45; F.bl.material.roughness = F.tip.material.roughness = 0.3;
+          setTimeout(() => {
+            if (!MG.on) return;
+            F.hilt.visible = true;
+            mgTween(bar, { pos: V3(1.55, 1.15, -0.55), rot: [0.25, Math.PI / 2, 0.35] }, 0.9);
+            F.phase = 'admire'; mgSetHi(bar); mgGo(V3(0.8, 1.35, 0.7), V3(1.5, 1.1, -0.6)); mgButtons([{ a: 'lame', t: '🗡️ Prendre l\'épée', c: 'green' }]);
+            mgSay('5. Pschhh ! Le forgeron ajoute la poignée. Touche l\'épée pour la prendre !');
+          }, 900);
+        });
+      } else if (F.phase === 'admire' && a === 'lame') {
+        F.phase = 'end'; mgSetHi(); mgButtons([]);
+        const c = SWORD_COST(metal);
+        if (!hasCost(c)) { mgSay('Il manque des lingots ou du charbon !'); return; }
+        payCost(c);
+        const sc = clamp(F.score, 10, 100), id = M.sword;
+        S.inv[id] = (S.inv[id] || 0) + 1;
+        questEvent('craft', id, 1);
+        metXp('forge', M.sxp * (0.5 + sc / 200));
+        addXp(item(id).xp, true);
+        mgFinish('⚔️ Épée forgée !', `<p style="font-size:50px">🗡️</p><p><b>${item(id).name}</b> · qualité <b>${sc} %</b></p><p style="font-size:14px">Elle vaut ${item(id).value} 🪙 à la grange. Chaque épée fait monter ta maîtrise du forgeron, qui débloque la pioche niveau 4 et 5 ⛏️.</p>` + metHtml('forge'));
+      } else if (F.phase === 'heat' && a !== 'soufflet') toast('🌬️ Appuie sur le soufflet pour chauffer.');
+    },
+  };
+}
+
+// ---------- ⚙️ Le broyeur de la grange ----------
+function gameGrinder() {
+  const F = { speed: 0, prog: 0, hopper: [], jam: 0, jammed: false, unjam: 0, made: 0, ground: 0, clean: true };
+  const rate = id => Math.round(feedRate(id) * (1 + 0.1 * (metLvl('barn') - 1)));
+  const say = () => mgSay(F.jammed ? '🛑 Bourrage ! Touche la trémie 3 fois pour la débloquer.'
+    : F.hopper.length ? `Tourne la manivelle (touche-la vite ou le bouton) : garde la vitesse dans la zone verte. Dans la trémie : ${F.hopper.length} · aliment fait : ${F.made} 🥣`
+    : `Touche un sac (blé 🌾 ou maïs 🌽) pour verser une poignée dans la trémie. Aliment fait : ${F.made} 🥣`);
+  const btns = () => mgButtons([{ a: 'tourne', t: '🔄 Tourner', c: 'blue' }, { a: 'fin', t: '✅ Terminer', c: 'green' }]);
+  return {
+    title: '⚙️ Broyeur à aliment', bg: 0x3a2a20,
+    build() {
+      mT('thatch', 0xd8c27a, [8, 0.1, 8], [0, -0.05, 0]);
+      mT('plank', 0x9a4a32, [8, 4, 0.2], [0, 2, -2.6]);
+      mT('plank', 0x9a4a32, [0.2, 4, 8], [-3.2, 2, 0]); mT('plank', 0x9a4a32, [0.2, 4, 8], [3.2, 2, 0]);
+      mT('plank', 0x6a3a26, [8, 0.15, 8], [0, 3.6, 0]);
+      // bottes de foin
+      [[-2.4, -2], [-1.6, -2.1], [2.4, -1.8]].forEach(([x, z]) => mT('thatch', 0xe0c870, [0.8, 0.5, 0.5], [x, 0.25, z]));
+      // le broyeur : bâti, trémie, manivelle, goulotte, sac de sortie
+      const G = new THREE.Group(); G.position.set(0.2, 0, -1.4); MG.scene.add(G);
+      mB(0.9, 0.7, 0.7, 0x5a7a3a, 0, 0.55, 0, {}, G);
+      mB(1.0, 0.2, 0.8, 0x4a3020, 0, 0.1, 0, {}, G);
+      F.hop = mC(0.55, 0.2, 0.5, 0x6f8f4a, 0, 1.15, 0, {}, G, 4); F.hop.rotation.y = Math.PI / 4;
+      F.grain = mC(0.3, 0.12, 0.3, 0xd9b04a, 0, 1.12, 0, {}, G, 4); F.grain.rotation.y = Math.PI / 4; F.grain.scale.y = 0.001;
+      mgAct(F.hop, 'tremie');
+      F.crank = new THREE.Group(); F.crank.position.set(0.5, 0.65, 0); G.add(F.crank);
+      mC(0.3, 0.3, 0.05, 0x7a7a7a, 0, 0, 0, { metalness: 0.6 }, F.crank).rotation.z = Math.PI / 2;
+      const arm = mB(0.04, 0.3, 0.04, 0x555555, 0.05, 0.15, 0, {}, F.crank);
+      mC(0.03, 0.03, 0.16, 0xc03a2a, 0.12, 0.3, 0, {}, F.crank).rotation.z = Math.PI / 2;
+      mgAct(F.crank, 'manivelle'); mgHit(F.crank, 0.35, 'manivelle');
+      mB(0.25, 0.12, 0.45, 0x6f8f4a, -0.2, 0.32, 0.45, {}, G).rotation.x = 0.5;
+      F.sack = mC(0.2, 0.24, 0.45, 0xcdb78a, -0.2, 0.22, 0.75, {}, G);
+      F.sack.scale.set(0.7, 0.5, 0.7);
+      F.arm = arm;
+      // les sacs de grain
+      F.sacks = {};
+      [['ble', 0xe8c860, -1.65, -0.9], ['mais', 0xf0d040, -0.98, -0.9]].forEach(([id, c, x, z]) => {
+        const s = new THREE.Group(); s.position.set(x, 0, z); MG.scene.add(s);
+        mC(0.25, 0.3, 0.6, 0xcdb78a, 0, 0.3, 0, {}, s);
+        mC(0.22, 0.22, 0.05, c, 0, 0.62, 0, {}, s);
+        const l = mgLabel(CROPS[id].emoji, 0.28, '#000', '#fff'); l.position.set(0, 0.95, 0); s.add(l);
+        mgAct(s, 'sac_' + id); mgHit(s, 0.33, 'sac_' + id, 0, 0.35, 0); F.sacks[id] = s;
+      });
+      mgGo(V3(-0.1, 1.65, 1.5), V3(-0.4, 0.65, -1.1), true);
+      btns(); say(); mgSetHi(F.sacks.ble, F.sacks.mais);
+    },
+    load(id) {
+      if (F.jammed) return say();
+      if (F.hopper.length >= 6) return toast('La trémie est pleine ! Tourne la manivelle.');
+      if (!(S.inv[id] > 0)) return toast(`Plus de ${CROPS[id].name.toLowerCase()} dans la grange !`);
+      if (id === 'mais' && S.level < 2) return;
+      S.inv[id]--; F.hopper.push(id);
+      const s = F.sacks[id]; mgTween(s, { scale: V3(1.1, 0.9, 1.1) }, 0.12, () => mgTween(s, { scale: V3(1, 1, 1) }, 0.15));
+      mgBurst(V3(0.2, 1.4, -1.4), { n: 8, color: id === 'ble' ? 0xe8c860 : 0xf0d040, size: 0.03, up: 0.5, spread: 0.3, life: 0.6, glow: false, grav: 3 });
+      mgSetHi(F.crank); say();
+    },
+    turn() {
+      if (F.jammed) return say();
+      if (!F.hopper.length) { toast('Mets d\'abord du grain dans la trémie : touche un sac.'); return; }
+      F.speed = Math.min(110, F.speed + 15);
+    },
+    update(dt) {
+      F.speed = Math.max(0, F.speed - 32 * dt);
+      F.crank.rotation.x -= F.speed * dt * 0.12;
+      F.grain.scale.y = Math.max(0.001, F.hopper.length / 6);
+      if (F.hopper.length && !F.jammed) {
+        mgGauge({ v: F.speed / 1.1, zone: [45 / 1.1, 78 / 1.1], label: '🔄 vitesse' });
+        if (F.speed > 88) { F.jam += dt; if (F.jam > 0.7) { F.jammed = true; F.jam = 0; F.speed = 0; F.clean = false; F.unjam = 0; toast('🛑 Trop vite : ça bourre !'); mgSetHi(F.hop); say(); } }
+        else F.jam = Math.max(0, F.jam - dt);
+        F.prog += dt * (F.speed >= 45 && F.speed <= 78 ? 0.55 : F.speed > 20 ? 0.15 : 0);
+        if (Math.random() < F.speed / 400) mgBurst(V3(0, 0.45, -0.75), { n: 1, color: 0xc8a860, size: 0.025, up: 0.3, spread: 0.2, life: 0.5, glow: false, grav: 2 });
+        if (F.prog >= 1) {
+          F.prog = 0; const id = F.hopper.shift(), out = rate(id) + (F.clean ? 1 : 0);
+          F.clean = true; F.made += out; F.ground++;
+          S.inv.aliment = (S.inv.aliment || 0) + out;
+          questEvent('makeFeed', null, out); metXp('barn', 3);
+          mgBurst(V3(0, 0.5, -0.65), { n: 10, color: 0xb8a070, size: 0.04, up: 1, spread: 0.4, life: 0.7, glow: false });
+          const k = Math.min(1.4, 0.5 + F.made / 60); F.sack.scale.set(0.7 + k * 0.3, k, 0.7 + k * 0.3);
+          toast(`+${out} 🥣`);
+          if (!F.hopper.length) { mgSetHi(F.sacks.ble, F.sacks.mais); mgGauge(null); }
+          say();
+        }
+      } else mgGauge(null);
+    },
+    btn(a) { if (a === 'tourne') this.turn(); else if (a === 'fin') this.end(); },
+    key() { this.turn(); },
+    tap(a) {
+      if (a.startsWith('sac_')) this.load(a.slice(4));
+      else if (a === 'manivelle') this.turn();
+      else if (a === 'tremie' && F.jammed) {
+        F.unjam++; mgBurst(V3(0.2, 1.4, -1.4), { n: 5, color: 0xd9b04a, size: 0.03, glow: false });
+        if (F.unjam >= 3) { F.jammed = false; mgSetHi(F.crank); toast('✅ Débloqué ! Doucement cette fois.'); say(); }
+      }
+    },
+    end() {
+      // le grain resté dans la trémie retourne à la grange
+      F.hopper.forEach(id => { S.inv[id] = (S.inv[id] || 0) + 1; }); F.hopper = [];
+      if (!F.ground) { mgStop(true); changed(); return; }
+      addXp(F.ground * 2, true);
+      mgFinish('⚙️ Broyage terminé !', `<p style="font-size:46px">🥣</p><p>Tu as fait <b>${F.made} aliments</b> pour les animaux.</p><p style="font-size:14px">Sans bourrage, chaque poignée donne +1 aliment en bonus. La maîtrise du broyeur donne encore plus d'aliment.</p>` + metHtml('barn'));
+    },
+    quit() { F.hopper.forEach(id => { S.inv[id] = (S.inv[id] || 0) + 1; }); F.hopper = []; if (F.ground) addXp(F.ground * 2, true); changed(); },
+  };
+}
+
+// ---------- 🛞 Changer une roue en FPS (guide obligatoire) ----------
+const WHEEL_GUIDE = [
+  'Prends la clé en croix 🔧',
+  'Desserre les 5 écrous d\'un quart de tour, roue encore au sol',
+  'Place le cric sous le point de levage',
+  'Lève le véhicule avec le cric',
+  'Dévisse complètement les 5 écrous',
+  'Retire la roue crevée',
+  'Pose la roue de secours',
+  'Revisse les 5 écrous à la main',
+  'Redescends le cric',
+  'Serre en étoile : 1 → 2 → 3 → 4 → 5',
+  'Range le cric',
+];
+function gameWheel(vid, done) {
+  const F = { step: -1, nuts: [], k: 0, lift: 0, order: [0, 2, 4, 1, 3] };
+  const NUT_A = k => -Math.PI / 2 + k * 2 * Math.PI / 5;
+  const WPOS = V3(0.45, 0.42, 0.05); // la roue, dans le repère du véhicule
+  const nutLocal = k => V3(WPOS.x + Math.cos(NUT_A(k)) * 0.12, WPOS.y + Math.sin(NUT_A(k)) * 0.12, WPOS.z + 0.16);
+  const tray = k => V3(1.38 + (k % 3) * 0.07, 0.06, 0.26 + Math.floor(k / 3) * 0.07);
+  const wheel = (parent, flat) => {
+    const w = new THREE.Group();
+    const tire = mC(0.4, 0.4, 0.26, 0x222222, 0, 0, 0, { roughness: 0.95 }, w); tire.rotation.x = Math.PI / 2;
+    const rim = mC(0.25, 0.25, 0.27, 0xb8bcc2, 0, 0, 0, { metalness: 0.7, roughness: 0.3 }, w); rim.rotation.x = Math.PI / 2;
+    const hub = mC(0.08, 0.08, 0.29, 0x8a8e94, 0, 0, 0, { metalness: 0.7 }, w); hub.rotation.x = Math.PI / 2;
+    if (flat) { tire.scale.set(1.04, 1, 0.86); w.userData.flat = true; }
+    parent.add(w); return w;
+  };
+  const go = s => {
+    F.step = s; F.k = 0;
+    mgSteps(WHEEL_GUIDE, s);
+    mgSay(`Étape ${s + 1} / ${WHEEL_GUIDE.length} : ${WHEEL_GUIDE[s]}`);
+    const hi = [[F.key], [F.old], [F.jack], [F.jack], [F.old], [F.old], [F.spare], [F.tray], [F.jack], F.nuts, [F.jack]][s] || [];
+    mgSetHi(...hi);
+    mgButtons(s === 3 ? [{ a: 'pompe', t: '⬆️ Pomper', c: 'blue' }] : s === 8 ? [{ a: 'baisse', t: '⬇️ Descendre', c: 'blue' }] : []);
+    if (s === 9) F.nuts.forEach(n => { n.userData.lbl.visible = true; });
+  };
+  const wrong = () => toast(`📖 Suis le guide : ${WHEEL_GUIDE[F.step]}`);
+  const nextNut = test => F.nuts.findIndex((n, k) => test(n, k));
+  return {
+    title: `🛞 Changer la roue : ${VEHICLES[vid].name}`, bg: 0x3a4048,
+    build() {
+      mT('dalle', 0x8a8a84, [8, 0.1, 8], [0, -0.05, 0]);
+      mT('brick', 0xa86a50, [8, 4, 0.2], [0, 2, -2.6]);
+      mT('brick', 0xa86a50, [0.2, 4, 8], [-3.2, 2, 0]); mT('brick', 0xa86a50, [0.2, 4, 8], [3.2, 2, 0]);
+      mT('plank', 0x5a5048, [8, 0.15, 8], [0, 3.6, 0]);
+      mB(2.2, 0.05, 0.8, 0x3a3a3a, -1.6, 2.2, -2.48); // panneau à outils
+      // le véhicule (vu de côté) : sa roue avant est devant nous
+      F.car = new THREE.Group(); MG.scene.add(F.car);
+      const col = { tracteur: 0xc0392b, citerne: 0x2f7fc1, pickup: 0x3a8a4a, moissonneuse: 0xd8a62a, charrette: 0x8a5a30, moto: 0x333333 }[vid] || 0xc0392b;
+      mB(2.6, 0.55, 1.5, col, -0.7, 0.85, -0.7, { roughness: 0.5 }, F.car);
+      mB(1.2, 0.55, 1.3, col, -1.2, 1.4, -0.7, { roughness: 0.5 }, F.car);
+      mB(1.1, 0.4, 0.02, 0x9ad0ff, -1.2, 1.45, 0.0, { roughness: 0.1, metalness: 0.3 }, F.car);
+      mB(0.95, 0.12, 0.02, 0x222222, WPOS.x, 0.86, WPOS.z + 0.02, {}, F.car); // le garde-boue
+      wheel(F.car, false).position.set(-1.6, 0.42, 0.05);
+      F.old = wheel(F.car, true); F.old.position.copy(WPOS); F.old.position.y -= 0.03;
+      mgAct(F.old, 'roue'); mgHit(F.old, 0.42, 'roue');
+      // les 5 écrous
+      for (let k = 0; k < 5; k++) {
+        const n = new THREE.Group(); n.position.copy(nutLocal(k)); F.car.add(n);
+        const m = mC(0.035, 0.035, 0.05, 0xd0d0d0, 0, 0, 0, { metalness: 0.8, roughness: 0.25 }, n, 6); m.rotation.x = Math.PI / 2;
+        const l = mgLabel(String(F.order.indexOf(k) + 1), 0.1); l.position.set(0, 0, 0.06); l.visible = false; n.add(l);
+        n.userData.lbl = l; n.userData.k = k;
+        mgAct(n, 'ecrou'); mgHit(n, 0.06, 'ecrou'); F.nuts.push(n);
+      }
+      // le cric, la clé, la roue de secours, le plateau à écrous
+      F.jack = new THREE.Group(); F.jack.position.set(1.55, 0, -0.35); MG.scene.add(F.jack);
+      mB(0.45, 0.07, 0.22, 0xd03a2a, 0, 0.035, 0, { metalness: 0.4 }, F.jack);
+      F.post = mB(0.07, 0.25, 0.07, 0x9a9a9a, 0, 0.18, 0, { metalness: 0.6 }, F.jack);
+      F.head = mB(0.16, 0.04, 0.16, 0x555555, 0, 0.3, 0, {}, F.jack);
+      mB(0.5, 0.03, 0.03, 0x9a9a9a, 0.4, 0.08, 0, {}, F.jack).rotation.z = 0.25;
+      mgAct(F.jack, 'cric'); mgHit(F.jack, 0.35, 'cric', 0, 0.15, 0);
+      F.key = new THREE.Group(); F.key.position.set(1.0, 0.04, 0.75); MG.scene.add(F.key);
+      mB(0.5, 0.03, 0.03, 0x8a8e94, 0, 0, 0, { metalness: 0.8 }, F.key); mB(0.03, 0.03, 0.5, 0x8a8e94, 0, 0, 0, { metalness: 0.8 }, F.key);
+      F.key.rotation.y = 0.4; mgAct(F.key, 'cle'); mgHit(F.key, 0.3, 'cle');
+      F.spare = new THREE.Group(); MG.scene.add(F.spare);
+      wheel(F.spare, false); F.spare.position.set(-0.55, 0.42, 0.7); F.spare.rotation.set(0, 0.5, -0.12);
+      mgAct(F.spare, 'secours'); mgHit(F.spare, 0.42, 'secours');
+      F.tray = mC(0.18, 0.15, 0.04, 0x5a6a7a, 1.45, 0.02, 0.31, { metalness: 0.5 }); mgAct(F.tray, 'plateau'); mgHit(F.tray, 0.25, 'plateau');
+      mgGo(V3(0.5, 1.2, 2.15), V3(0.45, 0.35, 0.0), true);
+      mgSteps(WHEEL_GUIDE, -1);
+      mgSay('📖 Lis bien le guide avant de commencer !');
+      // le guide est obligatoire : on le lit avant de pouvoir commencer
+      $('mgIntroList').innerHTML = WHEEL_GUIDE.map(s => `<li>${s}</li>`).join('');
+      $('mgIntro').classList.remove('hidden');
+      const b = $('mgIntroOk'); b.disabled = true; let n = 4;
+      const tick = () => { if (!MG.on || MG.game !== this) return; if (n <= 0) { b.disabled = false; b.textContent = '📖 J\'ai lu le guide, on commence !'; return; } b.textContent = `📖 Lis le guide… (${n})`; n--; setTimeout(tick, 1000); };
+      tick();
+    },
+    introDone() { go(0); },
+    update(dt) {
+      F.car.position.y += (F.lift - F.car.position.y) * Math.min(1, dt * 6);
+      F.post.scale.y = 1 + F.car.position.y * 4.5; F.post.position.y = 0.06 + 0.125 * F.post.scale.y;
+      F.head.position.y = 0.06 + 0.25 * F.post.scale.y + 0.02;
+      if (F.step === 3 && mgHeld('cric')) { F.pumpT = (F.pumpT || 0) + dt; if (F.pumpT > 0.35) { F.pumpT = 0; this.pump(); } }
+    },
+    pump() {
+      F.lift = Math.min(0.2, F.lift + 0.04); MG.swing = 1;
+      if (F.lift >= 0.2) { mgSay('Le véhicule est levé, la roue ne touche plus le sol ✅'); setTimeout(() => MG.on && F.step === 3 && go(4), 600); }
+    },
+    btn(a) {
+      if (a === 'pompe' && F.step === 3) this.pump();
+      else if (a === 'baisse' && F.step === 8) { F.lift = 0; setTimeout(() => MG.on && go(9), 900); mgButtons([]); }
+    },
+    tap(a, h) {
+      if (F.step < 0) return;
+      const s = F.step;
+      const nutHit = a === 'ecrou' ? (() => { let o = h.o; while (o && o.userData.k === undefined) o = o.parent; return o; })() : null;
+      if (s === 0) {
+        if (a !== 'cle') return wrong();
+        MG.scene.remove(F.key); F.key.userData.off = true;
+        mgHand(g => { mB(0.34, 0.025, 0.025, 0x8a8e94, 0, 0, 0, { metalness: 0.8 }, g); mB(0.025, 0.025, 0.34, 0x8a8e94, 0, 0, 0, { metalness: 0.8 }, g); g.rotation.y = 0.5; });
+        go(1);
+      } else if (s === 1) {
+        if (a !== 'ecrou' && a !== 'roue') return wrong();
+        const k = nutHit && !nutHit.userData.loose ? F.nuts.indexOf(nutHit) : nextNut(n => !n.userData.loose);
+        if (k < 0) return;
+        const n = F.nuts[k]; n.userData.loose = true; MG.swing = 1;
+        mgTween(n, { rot: [0, 0, -Math.PI / 2] }, 0.3);
+        if (F.nuts.every(x => x.userData.loose)) setTimeout(() => MG.on && go(2), 400);
+      } else if (s === 2) {
+        if (a !== 'cric') return wrong();
+        mgSetHi();
+        mgTween(F.jack, { pos: V3(0.0, 0, -0.2), rot: [0, 0, 0] }, 1, () => go(3));
+      } else if (s === 3) {
+        if (a !== 'cric') return wrong();
+        this.pump();
+      } else if (s === 4) {
+        if (a !== 'ecrou' && a !== 'roue') return wrong();
+        const k = nutHit && !nutHit.userData.out ? F.nuts.indexOf(nutHit) : nextNut(n => !n.userData.out);
+        if (k < 0) return;
+        const n = F.nuts[k]; n.userData.out = true; n.userData.off = true; MG.swing = 1;
+        MG.scene.attach(n);
+        mgTween(n, { pos: tray(k), rot: [Math.PI / 2, 0, 0] }, 0.6);
+        if (F.nuts.every(x => x.userData.out)) setTimeout(() => MG.on && go(5), 700);
+      } else if (s === 5) {
+        if (a !== 'roue') return wrong();
+        F.old.userData.off = true; mgSetHi();
+        mgTween(F.old, { pos: V3(WPOS.x, WPOS.y - 0.03, 0.7) }, 0.6, () => { MG.scene.attach(F.old); mgTween(F.old, { pos: V3(-1.6, 0.2, 1.3), rot: [Math.PI / 2, 0, 0.3] }, 0.8, () => go(6)); });
+      } else if (s === 6) {
+        if (a !== 'secours') return wrong();
+        F.spare.userData.off = true; mgSetHi();
+        F.car.attach(F.spare);
+        mgTween(F.spare, { pos: V3(WPOS.x, WPOS.y, 0.6), rot: [0, 0, 0] }, 0.8, () => mgTween(F.spare, { pos: WPOS.clone() }, 0.5, () => go(7)));
+      } else if (s === 7) {
+        if (!['plateau', 'secours', 'ecrou', 'roue'].includes(a)) return wrong();
+        const k = nextNut(n => n.userData.out);
+        if (k < 0) return;
+        const n = F.nuts[k]; n.userData.out = false; n.userData.loose = true; n.userData.off = false;
+        F.car.attach(n);
+        mgTween(n, { pos: nutLocal(k), rot: [0, 0, 0] }, 0.5);
+        if (F.nuts.every(x => !x.userData.out)) setTimeout(() => MG.on && go(8), 600);
+      } else if (s === 8) {
+        if (a !== 'cric') return wrong();
+        this.btn('baisse');
+      } else if (s === 9) {
+        if (a !== 'ecrou') return toast('📖 Touche les écrous dans l\'ordre des numéros : 1 → 2 → 3 → 4 → 5');
+        if (!nutHit) return;
+        const k = F.nuts.indexOf(nutHit), want = F.order[F.k];
+        if (k !== want) {
+          toast('❌ Mauvais ordre ! On serre toujours en étoile : recommence au 1.');
+          F.k = 0; F.nuts.forEach(n => { n.userData.tight = false; n.userData.lbl.material.color.setHex(0xffffff); });
+          return;
+        }
+        nutHit.userData.tight = true; nutHit.userData.lbl.material.color.setHex(0x66ff66); MG.swing = 1;
+        mgTween(nutHit, { rot: [0, 0, nutHit.rotation.z + Math.PI] }, 0.3);
+        F.k++;
+        if (F.k >= 5) { F.nuts.forEach(n => { n.userData.lbl.visible = false; n.userData.off = true; }); setTimeout(() => MG.on && go(10), 500); }
+      } else if (s === 10) {
+        if (a !== 'cric') return wrong();
+        mgSetHi(); mgSteps(WHEEL_GUIDE, 11);
+        mgTween(F.jack, { pos: V3(1.55, 0, -0.35) }, 0.8, () => {
+          const bonus = 5 * metLvl('garage');
+          metXp('garage', 25); S.coins += bonus;
+          mgSay(`🎉 Roue changée en suivant le guide ! +${bonus} 🪙 de prime`);
+          MG.done = true;
+          setTimeout(() => { if (!MG.on) return; mgStop(true); safe('repair', done); }, 1300);
+        });
+      }
+    },
+    quit() { toast('Roue pas changée : le véhicule est toujours en panne.'); },
+  };
+}
+
+// ---------- les menus qui lancent les mini-jeux ----------
+function forgeGamesHtml() {
+  const L = metLvl('forge');
+  let h = '<p style="font-size:14px">🎮 Fais-le toi-même, en vue à la première personne ! Tu gagnes plus de lingots et de l\'expérience de forgeron. (Le forgeron travaille toujours tout seul dans l\'onglet Fonderie.)</p>' + metHtml('forge');
+  h += '<h3>🫗 Couler du métal</h3>' + Object.entries(METALS).map(([id, M]) => {
+    const c = CAST_COST(id), it = item(M.ingot), lock = L < M.lvl;
+    return `<div class="row ${lock ? 'locked' : ''}" style="flex-wrap:wrap"><div class="ico">${it.emoji}</div><div class="info"><div class="name">${it.name}</div><div class="sub">Jusqu'à 2 lingots si la coulée est réussie</div></div>
+      ${lock ? `<button class="btn" disabled>⭐ ${M.lvl}</button>` : `<button class="btn orange" data-cast="${id}" ${hasCost(c) ? '' : 'disabled'}>🎮 Couler</button>`}<div class="oitems" style="flex:1 1 100%">${costHtml(c)}</div></div>`;
+  }).join('');
+  h += '<h3>⚔️ Forger une épée</h3>' + Object.entries(METALS).map(([id, M]) => {
+    const c = SWORD_COST(id), it = item(M.sword), lock = L < M.slvl;
+    return `<div class="row ${lock ? 'locked' : ''}" style="flex-wrap:wrap"><div class="ico">${it.emoji}</div><div class="info"><div class="name">${it.name}</div><div class="sub">Vaut ${it.value} 🪙 · beaucoup d'expérience de forgeron</div></div>
+      ${lock ? `<button class="btn" disabled>⭐ ${M.slvl}</button>` : `<button class="btn blue" data-sword="${id}" ${hasCost(c) ? '' : 'disabled'}>🎮 Forger</button>`}<div class="oitems" style="flex:1 1 100%">${costHtml(c)}</div></div>`;
+  }).join('');
+  return h + '<p style="font-size:13px">⛏️ La maîtrise du forgeron débloque la pioche niveau 4 (⭐ 3) et 5 (⭐ 6), dans l\'onglet Outils.</p>';
+}
+function startWheelFps(vid, done) { mgStart(gameWheel(vid, done)); }
+
+// =================================================================
 // BOUCLE
 // =================================================================
 const clock = new THREE.Clock();
@@ -10604,6 +11588,7 @@ function frame(step) {
   safe('birds', () => updateBirds(dt));
   safe('fish', () => updateFish(dt));
   fires.forEach((f, k) => { f.scale.set(0.2 + Math.sin(t * 13 + k) * 0.03, 0.4 + Math.sin(t * 9 + k) * 0.08, 0.2); });
+  if (MG.on) { safe('mg', () => mgUpdate(dt)); if (MG.on) { renderer.render(MG.scene, MG.cam); return; } }
   renderer.render(scene, camera);
 }
 renderer.setAnimationLoop(() => frame());
