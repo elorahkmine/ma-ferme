@@ -3790,7 +3790,11 @@ function openMainMenu() {
     <div class="btns langs">${Object.entries(KB_LAYOUTS).map(([id, [n, sub]]) => `<button class="btn ${id === kbLayout() ? 'on' : 'grey'}" data-kb="${id}" title="${sub}">${n}</button>`).join('')}</div></div>`;
   const tmRow = `<div class="mrow"><div class="ico">📱</div><div class="info"><b>Se déplacer au doigt (tactile)</b><small>Molette : glisse vers le haut pour avancer. Croix : 4 flèches à appuyer.</small></div>
     <div class="btns langs"><button class="btn ${touchMode() === 'joy' ? 'on' : 'grey'}" data-tm="joy">🕹️ Molette</button><button class="btn ${touchMode() === 'pad' ? 'on' : 'grey'}" data-tm="pad">✚ Croix</button></div></div>`;
-  openModal('⚙️ Menu', plRow + fullRow + saveRow + accRow + instRow + calRow + tutoRow + kbRow + tmRow + langRow, async d => {
+  const onOff = (k, on, a, b) => `<button class="btn ${on ? 'on' : 'grey'}" data-snd="${k}" data-v="1">${a}</button><button class="btn ${!on ? 'on' : 'grey'}" data-snd="${k}" data-v="0">${b}</button>`;
+  const sndRow = `<div class="mrow"><div class="ico">🔊</div><div class="info"><b>Sons et vibrations</b><small>Bruitages (pièces, outils, mini-jeux), ambiance (vent, oiseaux) et vibrations du téléphone.</small></div>
+    <div class="btns langs">${onOff('Son', sndPref('Son'), '🔊 Sons', '🔇 Muet')}${onOff('Amb', sndPref('Amb'), '🌬️ Ambiance', '🤫 Sans')}${onOff('Vib', sndPref('Vib'), '📳 Vibrer', '📴 Non')}</div></div>`;
+  openModal('⚙️ Menu', plRow + fullRow + saveRow + sndRow + accRow + instRow + calRow + tutoRow + kbRow + tmRow + langRow, async d => {
+    if (d.snd) { sndSet(d.snd, d.v === '1'); sndInit(); if (d.v === '1') { if (d.snd === 'Vib') vib(60); else sfx('coin'); } return openMainMenu(); }
     if (d.tm) { try { localStorage.setItem('fermeTouch', d.tm); } catch (_) {} joy.x = joy.y = 0; updateHouseUI(); toast(d.tm === 'pad' ? '✚ Croix directionnelle' : '🕹️ Molette : glisse vers le haut pour avancer'); return openMainMenu(); }
     if (d.kb) { try { localStorage.setItem('fermeKb', d.kb); } catch (_) {} keys.clear(); toast(`⌨️ Clavier : ${KB_LAYOUTS[d.kb][0]} · marcher avec ${kbMove()}`); return openMainMenu(); }
     if (d.cal) return openCalendar();
@@ -4341,7 +4345,8 @@ const WATER_GLSL = `
     float sp = pow(max(0.0, sin(p.x * 6.7 + t * 3.1) * sin(p.y * 5.9 - t * 2.3) * sin((p.x - p.y) * 4.1 + t)), 18.0);
     col += vec3(1.0, 0.98, 0.9) * sp * 0.9 * k;
     return col;
-  }`;
+  }
+`;
 // à poser sur n'importe quel matériau d'eau (la mare, l'eau de Cubeterre, les mini-jeux)
 function waterify(mat, k = 1, scale = 1) {
   const prev = mat.onBeforeCompile;
@@ -7440,7 +7445,7 @@ document.querySelectorAll('#walkBar [data-wb]').forEach(b => b.onpointerdown = e
 function chopHit(o) {
   const d = OBJ[o.type], G = d.gather, tool = G.tool;
   if (hand.cur !== tool) { const n = { hache: 2, pioche: 3 }[tool]; return toast(`${tool === 'hache' ? '🪓' : '⛏️'} Prends ${tool === 'hache' ? 'la hache' : 'la pioche'} (touche ${n} ou la barre en bas) pour ${G.verb.split(' ').slice(1).join(' ').toLowerCase()} : ${d.emoji} ${d.name}.`); }
-  hand.swing = 1;
+  hand.swing = 1; sfx(tool === 'hache' ? 'chop' : 'pick');
   const g = objMeshes.get(o.id), lvl = (S.tools && S.tools[tool]) || 1, need = Math.max(2, (d.tree ? 6 : 4) - lvl);
   o._chop = (o._chop || 0) + 1;
   if (g) {
@@ -7448,7 +7453,7 @@ function chopHit(o) {
     setTimeout(() => { fxBurst(g.position.x, d.tree ? 1.0 : 0.4, g.position.z, { n: 7, color: col, size: 0.09, up: 2, spread: 1.4, life: 0.7, grav: 7 }); bump(g, d.tree ? 0.35 : 0.5); }, 120);
     if (d.tree && o._chop < need) setTimeout(() => fxBurst(g.position.x, 2.6, g.position.z, { n: 5, color: 0x4f9a3a, size: 0.12, up: 0.4, spread: 1.6, life: 1.2, grav: 2 }), 150);
   }
-  if (o._chop >= need) { o._chop = 0; setTimeout(() => { gather(o); changed(); }, 180); if (d.tree) toast('🌲 Attention, ça tombe !'); }
+  if (o._chop >= need) { o._chop = 0; setTimeout(() => { gather(o); changed(); if (d.tree) sfx('crash'); }, 180); if (d.tree) toast('🌲 Attention, ça tombe !'); }
   else toast(`${tool === 'hache' ? '🪓 Tchac !' : '⛏️ Tac !'} ${'▮'.repeat(o._chop)}${'▯'.repeat(need - o._chop)}`);
 }
 // 🫴 l'écran de statut dans la main : tes objets et une mini-carte de la ferme et des îles
@@ -9750,7 +9755,7 @@ function pcWin(title, body) {
   $('pcBack').onclick = pcDesktop;
 }
 function pcFrame(dt) {
-  TIME_U.value = t;
+  TIME_U.value = t; safe('sound', () => updateSound(dt));
   keys.clear(); joy.x = joy.y = 0;
   for (const W of Object.values(PC.w)) if (W.app && W.app.update && !W.el.classList.contains('min')) safe('pc', () => W.app.update(dt));
   if ((t * 2 | 0) !== pcFrame.tk) { pcFrame.tk = t * 2 | 0; if ((pcFrame.tk & 15) === 0) pwTask(); }
@@ -10601,7 +10606,7 @@ function cubePlay(mode) {
       }
       if (x + 1 > p.x - R && x < p.x + R && z + 1 > p.z - R && z < p.z + R && y + 1 > p.y && y < p.y + PH) return;
       if (SURV && !(inv[b] > 0)) return toast(`Tu n'as plus de ${CUBE_T[b].e} ${CUBE_T[b].n} : casse-en ou échange avec un villageois.`);
-      if (setB(hit.prev, b) && SURV) { inv[b]--; hud(); }
+      if (setB(hit.prev, b)) { sfx('pop'); if (SURV) { inv[b]--; hud(); } }
     }
   };
   // ----- inventaire, fabrication (2×2, ou 3×3 à l'établi) et four -----
@@ -10653,6 +10658,7 @@ function cubePlay(mode) {
       if (done) return;
       const H = $('fgHam'); H.animate([{ transform: 'rotate(-50deg)' }, { transform: 'rotate(25deg)' }, { transform: 'rotate(0)' }], { duration: 220 });
       const ok = v + 3 >= zone && v + 3 <= zone + 18;
+      sfx(ok ? 'clang' : 'miss'); vib(ok ? 25 : [10, 30, 10]);
       if (ok) { hits++; $('fgTool').style.filter = `grayscale(${1 - hits / steps}) brightness(${0.7 + 0.3 * hits / steps})`; $('fgTool').animate([{ transform: 'scale(1.25)' }, { transform: 'scale(1)' }], { duration: 200 }); $('fgMsg').textContent = `✨ Clang ! ${hits}/${steps}`; place(); }
       else { miss++; $('fgMsg').textContent = `💥 Raté ! (${hits}/${steps}) · vise le vert`; $('fgTool').animate([{ transform: 'translateX(-6px)' }, { transform: 'translateX(6px)' }, { transform: 'none' }], { duration: 200 }); }
       if (hits >= steps) {
@@ -10916,9 +10922,9 @@ function cubePlay(mode) {
         if (hit.c[1] < 1 || tier() < need) { if (performance.now() - brk.msg > 1500) { brk.msg = performance.now(); act(false); } brk.auto = false; }
         else if (brk.k === k) {
           const T = breakTime(v), was = brk.t; brk.t += dt;
-          if (Math.floor(was / 0.22) !== Math.floor(brk.t / 0.22)) chip(hit.c, v);
+          if (Math.floor(was / 0.22) !== Math.floor(brk.t / 0.22)) { chip(hit.c, v); sfx('tick'); }
           crack.visible = true; crack.position.set(hit.c[0] + 0.5, hit.c[1] + 0.5, hit.c[2] + 0.5); crackMat.map = crackTex[Math.min(7, Math.floor(brk.t / T * 8))];
-          if (brk.t >= T) { for (let q = 0; q < 4; q++) chip(hit.c, v); act(false); brk.k = null; brk.t = 0; brk.auto = false; crack.visible = false; }
+          if (brk.t >= T) { for (let q = 0; q < 4; q++) chip(hit.c, v); sfx('breakB'); act(false); brk.k = null; brk.t = 0; brk.auto = false; crack.visible = false; }
         }
       } else { brk.k = null; brk.t = 0; crack.visible = false; }
       for (let i = chips.length - 1; i >= 0; i--) { const m = chips[i]; m.userData.l -= dt; m.userData.v.y -= 12 * dt; m.position.addScaledVector(m.userData.v, dt); m.rotation.x += dt * 8; if (m.userData.l <= 0) { sc.remove(m); m.geometry.dispose(); m.material.dispose(); chips.splice(i, 1); } }
@@ -13007,7 +13013,7 @@ function mgStop(quiet) {
   if (!MG.done && g.quit) safe('mg', () => g.quit(quiet));
 }
 function mgFinish(title, html) {
-  MG.done = true;
+  MG.done = true; sfx('win'); vib([30, 40, 60]);
   setTimeout(() => {
     if (!MG.on) return;
     mgStop(true); changed();
@@ -13028,6 +13034,7 @@ function mgPick(x, y) {
 }
 function mgUpdate(dt) {
   TIME_U.value = t;
+  if ((MG.swing || 0) > 0.95 && !MG._sw) { MG._sw = 1; sfx('whoosh'); vib(12); } else if ((MG.swing || 0) < 0.5) MG._sw = 0;
   MG.t += dt;
   const g = MG.game;
   if (g.update) g.update(dt);
@@ -13110,7 +13117,7 @@ function mgSetHi(...m) {
       if (was.hit) MG.held.delete(was.hit.act); MG.held.delete('key');
       if (!MG.on || cancel) return;
       const [cx, cy] = C2(), h = mgPick(cx, cy);
-      if (h) { MG.reach = 1; if (MG.game.tap) safe('mg', () => MG.game.tap(h.act, h)); }
+      if (h) { MG.reach = 1; sfx('click'); if (MG.game.tap) safe('mg', () => MG.game.tap(h.act, h)); }
       else if (MG.game.key) safe('mg', () => MG.game.key());
       return;
     }
@@ -14053,7 +14060,7 @@ function gameMine(rid) {
       if (F.cool > 0) {
         const before = 1 - F.cool / ST; F.cool = Math.max(0, F.cool - dt); const a = 1 - F.cool / ST;
         if (before < 0.55 && a >= 0.55) { // l'impact !
-          if (F.target && !F.target.b.userData.off) hitBlock(F.target.b, F.target.p);
+          if (F.target && !F.target.b.userData.off) { hitBlock(F.target.b, F.target.p); sfx(F.target.b.userData.off ? 'breakB' : 'pick'); vib(F.target.b.userData.off ? 40 : 18); }
           else mgBurst(MG.cam.position.clone().add(V3(0, -0.3, -1.4)), { n: 3, color: 0x8a867e, size: 0.02, glow: false });
           MG.shake = 0.06;
         }
@@ -14671,6 +14678,77 @@ function startWheelFps(vid, done) { mgStart(gameWheel(vid, done)); }
 // =================================================================
 const clock = new THREE.Clock();
 let t = 0;
+// 🔊 sons, ambiance et vibrations (chacun se coupe dans ⚙️ Menu)
+const SND = { ctx: null, master: null, amb: null, lastCoins: null, coinT: 0, ambT: 0, birdT: 3 };
+const sndPref = (k, d = '1') => { try { return (localStorage.getItem('ferme' + k) ?? d) === '1'; } catch (_) { return d === '1'; } };
+const sndSet = (k, on) => { try { localStorage.setItem('ferme' + k, on ? '1' : '0'); } catch (_) {} };
+function sndInit() {
+  if (SND.ctx) { if (SND.ctx.state === 'suspended') SND.ctx.resume(); return; }
+  const AC = window.AudioContext || window.webkitAudioContext; if (!AC) return;
+  try {
+    SND.ctx = new AC(); SND.master = SND.ctx.createGain(); SND.master.gain.value = 0.5; SND.master.connect(SND.ctx.destination);
+    // un bruit blanc qui sert au vent, à la pluie et aux chocs
+    const n = SND.ctx.sampleRate * 2, b = SND.ctx.createBuffer(1, n, SND.ctx.sampleRate), d = b.getChannelData(0);
+    for (let i = 0; i < n; i++) d[i] = Math.random() * 2 - 1;
+    SND.noise = b;
+    // l'ambiance : le vent (bruit filtré qui ondule)
+    const src = SND.ctx.createBufferSource(); src.buffer = b; src.loop = true;
+    const f = SND.ctx.createBiquadFilter(); f.type = 'lowpass'; f.frequency.value = 400;
+    const g = SND.ctx.createGain(); g.gain.value = 0;
+    src.connect(f); f.connect(g); g.connect(SND.master); src.start();
+    SND.amb = { f, g };
+  } catch (_) { SND.ctx = null; }
+}
+addEventListener('pointerdown', sndInit, true); addEventListener('keydown', sndInit, true);
+function tone(freq, dur, { type = 'sine', vol = 0.25, slide = 0, delay = 0, attack = 0.005 } = {}) {
+  const c = SND.ctx, t0 = c.currentTime + delay, o = c.createOscillator(), g = c.createGain();
+  o.type = type; o.frequency.setValueAtTime(freq, t0); if (slide) o.frequency.exponentialRampToValueAtTime(Math.max(30, freq + slide), t0 + dur);
+  g.gain.setValueAtTime(0.0001, t0); g.gain.exponentialRampToValueAtTime(vol, t0 + attack); g.gain.exponentialRampToValueAtTime(0.0001, t0 + dur);
+  o.connect(g); g.connect(SND.master); o.start(t0); o.stop(t0 + dur + 0.02);
+}
+function noiseHit(dur, { freq = 1200, q = 1, vol = 0.3, type = 'bandpass', delay = 0 } = {}) {
+  const c = SND.ctx, t0 = c.currentTime + delay, src = c.createBufferSource(), f = c.createBiquadFilter(), g = c.createGain();
+  src.buffer = SND.noise; f.type = type; f.frequency.value = freq; f.Q.value = q;
+  g.gain.setValueAtTime(vol, t0); g.gain.exponentialRampToValueAtTime(0.0001, t0 + dur);
+  src.connect(f); f.connect(g); g.connect(SND.master); src.start(t0, Math.random()); src.stop(t0 + dur + 0.02);
+}
+const SFX = {
+  coin: () => { tone(988, 0.08, { type: 'square', vol: 0.08 }); tone(1319, 0.22, { type: 'square', vol: 0.08, delay: 0.07 }); },
+  lose: () => { tone(520, 0.12, { type: 'triangle', vol: 0.18 }); tone(390, 0.22, { type: 'triangle', vol: 0.16, delay: 0.1, slide: -120 }); },
+  pop: () => tone(600, 0.1, { vol: 0.2, slide: 500 }),
+  click: () => tone(1400, 0.03, { type: 'square', vol: 0.05 }),
+  hop: () => tone(180, 0.22, { type: 'sine', vol: 0.22, slide: 420 }),
+  crunch: () => noiseHit(0.12, { freq: 2600, q: 0.7, vol: 0.12 }),
+  chop: () => { noiseHit(0.09, { freq: 900, q: 2, vol: 0.4 }); tone(140, 0.12, { vol: 0.25, slide: -60 }); },
+  crash: () => { noiseHit(0.7, { freq: 300, q: 0.6, vol: 0.5, type: 'lowpass' }); tone(70, 0.6, { vol: 0.3, slide: -30 }); },
+  pick: () => { tone(2200, 0.06, { type: 'triangle', vol: 0.12 }); noiseHit(0.07, { freq: 3000, q: 3, vol: 0.25 }); },
+  breakB: () => noiseHit(0.25, { freq: 700, q: 0.8, vol: 0.45 }),
+  tick: () => noiseHit(0.04, { freq: 1800, q: 2, vol: 0.12 }),
+  clang: () => { tone(1250, 0.35, { type: 'triangle', vol: 0.18 }); tone(1873, 0.25, { type: 'sine', vol: 0.1 }); },
+  miss: () => tone(200, 0.18, { type: 'sawtooth', vol: 0.08, slide: -80 }),
+  whoosh: () => noiseHit(0.18, { freq: 1500, q: 0.5, vol: 0.12 }),
+  splash: () => noiseHit(0.4, { freq: 1100, q: 0.4, vol: 0.3 }),
+  win: () => [523, 659, 784, 1047].forEach((f, i) => tone(f, 0.25, { type: 'triangle', vol: 0.16, delay: i * 0.09 })),
+  gift: () => [880, 1175, 1568].forEach((f, i) => tone(f, 0.18, { type: 'sine', vol: 0.14, delay: i * 0.06 })),
+  bird: () => { const b = 2200 + Math.random() * 1200; for (let i = 0; i < 3; i++) tone(b, 0.07, { vol: 0.04, slide: 600, delay: i * 0.11 }); },
+};
+function sfx(name, vol) { if (!SND.ctx || !sndPref('Son') || !SFX[name]) return; try { SFX[name](); } catch (_) {} void vol; }
+function vib(p) { if (sndPref('Vib') && navigator.vibrate) try { navigator.vibrate(p); } catch (_) {} }
+// le son suit tes pièces : ding quand tu gagnes, petit son triste quand tu dépenses
+function updateSound(dt) {
+  if (!SND.ctx) return;
+  if (SND.lastCoins == null) SND.lastCoins = S.coins;
+  const dc = S.coins - SND.lastCoins; SND.coinT -= dt;
+  if (dc && SND.coinT <= 0) { SND.lastCoins = S.coins; SND.coinT = 0.12; sfx(dc > 0 ? 'coin' : 'lose'); if (dc > 0 && MG.on) vib(15); }
+  // l'ambiance : le vent (plus fort en hiver et en automne), les oiseaux les beaux jours
+  const on = sndPref('Amb') && sndPref('Son') && !document.hidden;
+  const season = typeof lookSeason === 'string' ? lookSeason : '';
+  const wind = !on ? 0 : PC.on ? 0.01 : MG.on ? 0.015 : season === 'hiver' ? 0.07 : season === 'automne' ? 0.055 : 0.035;
+  const g = SND.amb.g.gain, tt = SND.ctx.currentTime;
+  g.setTargetAtTime(wind * (0.75 + 0.25 * Math.sin(t * 0.37) + 0.15 * Math.sin(t * 1.3)), tt, 0.5);
+  SND.amb.f.frequency.setTargetAtTime(season === 'hiver' ? 700 + Math.sin(t * 0.5) * 250 : 380 + Math.sin(t * 0.4) * 120, tt, 0.5);
+  if (on && !PC.on && !MG.on && season !== 'hiver' && (SND.birdT -= dt) < 0) { SND.birdT = 3 + Math.random() * 7; sfx('bird'); }
+}
 function frame(step) {
   const dt = step || Math.min(clock.getDelta(), 0.1); // reste fluide même sur un PC lent
   t += dt;
@@ -14685,6 +14763,7 @@ function frame(step) {
   safe('objects', () => updateObjects(dt));
   safe('critters', () => updateCritters(dt));
   safe('water', updateWater);
+  safe('sound', () => updateSound(dt));
   safe('clouds', () => updateClouds(dt));
   safe('butterflies', () => updateButterflies(dt));
   safe('bridges', () => updateBridges(dt));
@@ -14865,6 +14944,7 @@ function evCollect(u, auto) {
   }
   dropEvMesh(u);
   addXp(2);
+  sfx('gift'); if (!auto) vib(20);
   if (auto) toast(`🎁 Ramassé tout seul : +${n} ${cur.emoji} (touche-les toi-même pour en avoir 2× plus !)`);
   else if (jack) toast(`🎉 Jackpot ! ${E.spawnName} cachait ${n} ${cur.emoji} !`);
   else if (!S.ev.got[e.ev + 'Tip']) { S.ev.got[e.ev + 'Tip'] = 1; toast(`${cur.emoji} Échange tes ${cur.name.toLowerCase()} dans la boutique de la fête (bouton ${E.emoji} à gauche) !`); }
@@ -14912,12 +14992,13 @@ function updateEv(dt) {
         if (kind === 'bonhomme') {
           m.rotation.z = Math.sin(t * 5 + ph) * 0.07; // il se dandine
           m.userData.trail = (m.userData.trail || 0) + sp;
-          if (m.userData.trail > 0.9) { m.userData.trail = 0; const p = part(G.sph, 0xfbfdff, [nx + rand(-0.15, 0.15), 0.03, nz + rand(-0.15, 0.15)], [rand(0.45, 0.7), 0.13, rand(0.45, 0.7)]); p.userData.life = 90; scene.add(p); snowTrail.push(p); if (snowTrail.length > 60) scene.remove(snowTrail.shift()); }
+          if (m.userData.trail > 0.9) { m.userData.trail = 0; if (m.position.distanceTo(camera.position) < 14) sfx('crunch'); const p = part(G.sph, 0xfbfdff, [nx + rand(-0.15, 0.15), 0.03, nz + rand(-0.15, 0.15)], [rand(0.45, 0.7), 0.13, rand(0.45, 0.7)]); p.userData.life = 90; scene.add(p); snowTrail.push(p); if (snowTrail.length > 60) scene.remove(snowTrail.shift()); }
         } else {
           // la citrouille saute, s'écrase un peu en retombant, et rebondit
           const h = Math.abs(Math.sin(t * 3.2 + ph));
           m.position.y = h * 0.55;
           const sq = h < 0.15 ? 1 - (0.15 - h) * 1.6 : 1 + h * 0.06;
+          if (h < 0.06 && !m.userData.landed) { m.userData.landed = 1; if (m.position.distanceTo(camera.position) < 22) sfx('hop'); } else if (h > 0.3) m.userData.landed = 0;
           m.scale.set(1 / Math.sqrt(sq), sq, 1 / Math.sqrt(sq));
         }
       }
