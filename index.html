@@ -1865,6 +1865,12 @@ const FERME_LANG = [
 ["Gauche : avancer · Droite : regarder", "Left: move · Right: look", "Esquerda: andar · Direita: olhar"],
 ["ZQSD/WASD : marcher · Espace : sauter · Glisser : regarder · Clic : casser · Clic droit : poser", "WASD: walk · Space: jump · Drag: look · Click: break · Right-click: place", "WASD: andar · Espaço: saltar · Arrastar: olhar · Clique: partir · Clique direito: pôr"],
 ["Trop dur à casser ! 💎", "Too hard to break! 💎", "Demasiado duro para partir! 💎"],
+["Cochon", "Pig", "Porco"], ["Truffe", "Truffle", "Trufa"],
+["Gauche : avancer · Droite : regarder · Touche un animal ou un villageois !", "Left: move · Right: look · Tap an animal or a villager!", "Esquerda: andar · Direita: olhar · Toca num animal ou num aldeão!"],
+["Clique dans le jeu pour diriger avec la souris · ZQSD/WASD : marcher · Espace : sauter · Clic : casser · Clic droit : poser · Échap : libérer la souris", "Click in the game to steer with the mouse · WASD: walk · Space: jump · Click: break · Right-click: place · Esc: free the mouse", "Clica no jogo para dirigir com o rato · WASD: andar · Espaço: saltar · Clique: partir · Clique direito: pôr · Esc: soltar o rato"],
+["Clique dans le jeu pour diriger avec la souris · ZQSD/WASD : marcher · Espace : sauter · Clic : casser · Clic droit : poser", "Click in the game to steer with the mouse · WASD: walk · Space: jump · Click: break · Right-click: place", "Clica no jogo para dirigir com o rato · WASD: andar · Espaço: saltar · Clique: partir · Clique direito: pôr"],
+["Souris capturée 🖱️ · Échap pour la libérer", "Mouse captured 🖱️ · Esc to free it", "Rato capturado 🖱️ · Esc para soltar"],
+["🧊 Bienvenue au village de Cubeterre ! Casse ⛏️, pose 🧱, et va parler aux villageois.", "🧊 Welcome to the Cubeterre village! Break ⛏️, place 🧱, and go talk to the villagers.", "🧊 Bem-vindo à aldeia de Cubeterre! Parte ⛏️, põe 🧱 e vai falar com os aldeões."],
 // ---------- langue ----------
 ["Langue", "Language", "Idioma"],
 ["({})", "({})", "({})"],
@@ -2059,11 +2065,13 @@ const ANIMALS = {
   poule:  { name: 'Poule',  emoji: '🐔', product: 'oeuf',  time: 60,  cost: 60,  level: 2 },
   vache:  { name: 'Vache',  emoji: '🐄', product: 'lait',  time: 120, cost: 250, level: 3 },
   mouton: { name: 'Mouton', emoji: '🐑', product: 'laine', time: 180, cost: 400, level: 5 },
+  cochon: { name: 'Cochon', emoji: '🐷', product: 'truffe', time: 150, cost: 320, level: 4 },
 };
 const PRODUCTS = {
   oeuf:       { name: 'Œuf',              emoji: '🥚', value: 10,  xp: 2 },
   lait:       { name: 'Lait',             emoji: '🥛', value: 25,  xp: 4 },
   laine:      { name: 'Laine',            emoji: '🧶', value: 40,  xp: 6 },
+  truffe:     { name: 'Truffe',           emoji: '🟤', value: 34,  xp: 5 },
   aliment:    { name: 'Aliment',          emoji: '🥣', value: 1,   xp: 0 },
   bois:       { name: 'Bois',             emoji: '🪵', value: 5,   xp: 1 },
   pomme:      { name: 'Pomme',            emoji: '🍎', value: 12,  xp: 2 },
@@ -6005,6 +6013,18 @@ function animalModel(type, variant = 0) {
     tail.add(part(G.cyl, cw, [0, -0.3, 0], [0.025, 0.6, 0.025]), part(G.sph, spot, [0, -0.62, 0], [0.06, 0.1, 0.06]));
     for (const [x, z] of [[0.24, 0.45], [-0.24, 0.45], [0.24, -0.45], [-0.24, -0.45]]) g.add(animalLeg(legs, x, 0.75, z, cw, 0.1, hoof));
     addBlob(g, 0.62, 1.05);
+  } else if (type === 'cochon') {
+    const pk = variant ? 0xe89aa6 : 0xf4b0bb, dk = 0xd9808f;
+    b.add(part(capGeo(0.34, 0.5), pk, [0, 0.62, 0], [1, 1, 0.95], [P2, 0, 0]));
+    head.position.set(0, 0.7, 0.42);
+    head.add(part(G.sph, pk, [0, 0.05, 0.12], [0.27, 0.25, 0.24]), part(G.cyl, dk, [0, 0.0, 0.36], [0.12, 0.08, 0.1], [P2, 0, 0]),
+      part(G.sph, 0x7a3a44, [0.05, 0.0, 0.41], 0.025), part(G.sph, 0x7a3a44, [-0.05, 0.0, 0.41], 0.025));
+    for (const s of [-1, 1]) head.add(part(G.sph, 0x111111, [s * 0.11, 0.12, 0.31], 0.03),
+      part(G.cone, pk, [s * 0.16, 0.28, 0.08], [0.08, 0.14, 0.05], [0.5, 0, -0.5 * s]));
+    tail.position.set(0, 0.72, -0.5);
+    tail.add(part(new THREE.TorusGeometry(0.06, 0.018, 6, 10, 5), dk, [0, 0.04, -0.03], 1, [0, P2, 0]));
+    for (const [x, z] of [[0.17, 0.26], [-0.17, 0.26], [0.17, -0.26], [-0.17, -0.26]]) g.add(animalLeg(legs, x, 0.38, z, pk, 0.06, 0x9a5a64));
+    addBlob(g, 0.48, 0.7);
   } else {
     const face = 0x2f2a28;
     b.add(part(G.sph, woolMat, [0, 0.82, 0], [0.46, 0.4, 0.58]));
@@ -6021,7 +6041,7 @@ function animalModel(type, variant = 0) {
     addBlob(g, 0.5, 0.7);
   }
   const marker = makeSprite(PRODUCTS[ANIMALS[type].product].emoji, 0.9);
-  marker.position.y = type === 'poule' ? 1.4 : type === 'vache' ? 2.3 : 1.8;
+  marker.position.y = type === 'poule' ? 1.4 : type === 'vache' ? 2.3 : type === 'cochon' ? 1.5 : 1.8;
   marker.visible = false;
   g.add(marker);
   return { group: g, body: b, head, legs, tail, wings, marker, markerY: marker.position.y, type,
@@ -6033,6 +6053,7 @@ const ANIM_RIG = {
   poule:  { speed: 1.2,  stride: 13,  swing: 0.8,  r: 0.32 },
   vache:  { speed: 0.75, stride: 5.5, swing: 0.45, r: 0.8 },
   mouton: { speed: 0.85, stride: 7.5, swing: 0.5,  r: 0.52 },
+  cochon: { speed: 0.8,  stride: 8,   swing: 0.5,  r: 0.55 },
 };
 // que faire en attendant : brouter, regarder autour, picorer, battre des ailes, se reposer
 function pickIdle(o) {
@@ -9133,7 +9154,7 @@ setInterval(() => {
 // un ordinateur ridiculement puissant : bureau FermOS, Cubeterre (jeu de blocs en 3D), Serpent RGB et un benchmark
 const PC = { on: false, app: null, idx: -1 };
 let pcRGB = [], pcFans = [];
-function pcState() { if (!S.pc || typeof S.pc !== 'object') S.pc = {}; if (!S.pc.e || typeof S.pc.e !== 'object') S.pc.e = {}; return S.pc; }
+function pcState() { if (!S.pc || typeof S.pc !== 'object') S.pc = {}; if (!S.pc.e2 || typeof S.pc.e2 !== 'object') S.pc.e2 = {}; delete S.pc.e; return S.pc; }
 function pcScreenTex() {
   const c = document.createElement('canvas'); c.width = 256; c.height = 144;
   const x = c.getContext('2d'), g = x.createLinearGradient(0, 0, 256, 144);
@@ -9259,7 +9280,7 @@ const pcKeys = new Set();
 addEventListener('keydown', e => {
   if (!PC.on) return;
   const k = e.key.toLowerCase();
-  if (k === 'escape') { PC.app ? pcDesktop() : pcClose(); }
+  if (k === 'escape') { if (document.pointerLockElement) return; PC.app ? pcDesktop() : pcClose(); }
   else { pcKeys.add(k); if (PC.app && PC.app.key) safe('pc', () => PC.app.key(k)); }
   e.stopImmediatePropagation(); if (k === ' ' || k.startsWith('arrow')) e.preventDefault();
 }, true);
@@ -9328,90 +9349,211 @@ function snakeStart() {
   };
 }
 
-// ----- Cubeterre : un monde en blocs à casser et à poser -----
-const CUBE_N = 40, CUBE_H = 24;
+// ----- Cubeterre : un grand monde en blocs (villages, animaux, villageois, sable qui tombe) -----
+const CUBE_N = 112, CUBE_H = 40, CUBE_SEA = 9, CUBE_CH = 16;
+// top / côtés ; tr = transparent (on voit à travers), sand = tombe s'il n'y a rien dessous
 const CUBE_T = [null,
-  { n: 'Herbe', e: '🟩', c: 0x5cb83c }, { n: 'Terre', e: '🟫', c: 0x8a5a32 }, { n: 'Pierre', e: '🪨', c: 0x8d8d92 },
-  { n: 'Tronc', e: '🪵', c: 0x6b4423 }, { n: 'Feuilles', e: '🍃', c: 0x2e8b3a }, { n: 'Sable', e: '🟨', c: 0xe8d38a },
+  { n: 'Herbe', e: '🟩', c: 0x6cc04a, s: 0x8a9a48 }, { n: 'Terre', e: '🟫', c: 0x8a5a32 }, { n: 'Pierre', e: '🪨', c: 0x8d8d92 },
+  { n: 'Tronc', e: '🪵', c: 0xa47c4a, s: 0x6b4423 }, { n: 'Feuilles', e: '🍃', c: 0x3a9a3a, tr: 1 }, { n: 'Sable', e: '🟨', c: 0xe8d38a, sand: 1 },
   { n: 'Planches', e: '🟧', c: 0xc89048 }, { n: 'Brique', e: '🧱', c: 0xb0483a }, { n: 'Neige', e: '⬜', c: 0xf4f8ff },
-  { n: 'Bloc RGB', e: '🌈', c: 0xff00ff, rgb: true }];
-const CUBE_BAR = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10];
+  { n: 'Bloc RGB', e: '🌈', c: 0xffffff, rgb: 1 }, { n: 'Eau', e: '💧', c: 0x3a7ee0, tr: 1, water: 1 }, { n: 'Verre', e: '🪟', c: 0xcfefff, tr: 1 },
+  { n: 'Pavés', e: '◻️', c: 0x707076 }, { n: 'Charbon', e: '⚫', c: 0x4a4a50 }, { n: 'Minerai d\'or', e: '🟡', c: 0xc8a84a },
+  { n: 'Gravier', e: '🔘', c: 0x9a8f86, sand: 1 }];
+const CUBE_BAR = [1, 2, 3, 4, 7, 8, 6, 12, 13, 10];
+const CUBE_FACES = [
+  { n: [1, 0, 0], c: [[1, 0, 1], [1, 0, 0], [1, 1, 0], [1, 1, 1]], l: 0.8 }, { n: [-1, 0, 0], c: [[0, 0, 0], [0, 0, 1], [0, 1, 1], [0, 1, 0]], l: 0.8 },
+  { n: [0, 1, 0], c: [[0, 1, 1], [1, 1, 1], [1, 1, 0], [0, 1, 0]], l: 1 }, { n: [0, -1, 0], c: [[0, 0, 0], [1, 0, 0], [1, 0, 1], [0, 0, 1]], l: 0.5 },
+  { n: [0, 0, 1], c: [[0, 0, 1], [1, 0, 1], [1, 1, 1], [0, 1, 1]], l: 0.66 }, { n: [0, 0, -1], c: [[1, 0, 0], [0, 0, 0], [0, 1, 0], [1, 1, 0]], l: 0.66 }];
+const VILLAGER_LINES = ['Hmmm.', 'Hmm hmm ? HMMM.', 'Mon métier ? Regarder les vaches. C\'est fatigant.', 'J\'ai perdu mon chapeau. Ah non, il est sur ma tête.',
+  'Tu veux échanger ta pelle contre un caillou ? C\'est un très beau caillou.', 'Ne casse pas ma maison s\'il te plaît. Enfin si tu veux. Non, ne fais pas ça.',
+  'Il paraît qu\'il y a de l\'or sous la montagne. Moi j\'ai peur du noir.', 'Bonjour ! Enfin bonsoir. Il est quelle heure ?', 'Hmm… tu sens le cochon.',
+  'Mon cousin habite dans un PC gamer, il paraît.', 'Le sable, ça tombe. Les villageois, non. Sauf moi des fois.'];
+const CUBE_SOUNDS = { vache: '🐮 Meuuuh !', cochon: '🐷 Groin groin !', mouton: '🐑 Bêêêê !', poule: '🐔 Cot cot codet !' };
+function cubeNoise(seed) {
+  const h = (x, z) => { let n = Math.imul(x, 374761393) + Math.imul(z, 668265263) + seed * 982451653; n = Math.imul(n ^ (n >>> 13), 1274126177); return ((n ^ (n >>> 16)) >>> 0) / 4294967296; };
+  const sm = v => v * v * (3 - 2 * v);
+  return (x, z) => {
+    const x0 = Math.floor(x), z0 = Math.floor(z), fx = sm(x - x0), fz = sm(z - z0);
+    const a = h(x0, z0), b = h(x0 + 1, z0), c = h(x0, z0 + 1), d = h(x0 + 1, z0 + 1);
+    return a + (b - a) * fx + (c - a) * fz + (a - b - c + d) * fx * fz;
+  };
+}
 function cubeGen() {
   const N = CUBE_N, H = CUBE_H, w = new Uint8Array(N * H * N);
   const I = (x, y, z) => (y * N + z) * N + x;
-  const hgt = (x, z) => Math.round(7 + Math.sin(x * 0.21) * 2.2 + Math.cos(z * 0.17) * 2.4 + Math.sin((x + z) * 0.09) * 3);
+  const n1 = cubeNoise(7), n2 = cubeNoise(21), n3 = cubeNoise(55), rnd = cubeNoise(99);
+  const hm = new Int16Array(N * N);
+  const villages = [[30, 34], [80, 72], [70, 24]];
   for (let x = 0; x < N; x++) for (let z = 0; z < N; z++) {
-    const h = hgt(x, z);
-    for (let y = 0; y <= h; y++) w[I(x, y, z)] = y === h ? (h <= 5 ? 6 : h >= 12 ? 9 : 1) : y > h - 3 ? 2 : 3;
+    const m = n3(x / 38, z / 38);
+    let h = 8 + n1(x / 22, z / 22) * 9 + n2(x / 7, z / 7) * 2.5 + Math.max(0, m - 0.55) * 60;
+    for (const [vx, vz] of villages) { const d = Math.hypot(x - vx, z - vz); if (d < 21) { const k = Math.min(1, (21 - d) / 6); h = h * (1 - k) + 13 * k; } } // les villages sont sur du plat
+    hm[z * N + x] = Math.max(2, Math.min(H - 8, Math.round(h)));
   }
-  // des arbres (toujours les mêmes)
-  for (let k = 0; k < 26; k++) {
-    const x = 3 + (k * 17 + 5) % (N - 6), z = 3 + (k * 29 + 11) % (N - 6), h = hgt(x, z);
-    if (h <= 5 || h >= 12 || Math.abs(x - N / 2) < 3 && Math.abs(z - N / 2) < 3) continue;
-    for (let y = 1; y <= 4; y++) w[I(x, h + y, z)] = 4;
-    for (let dx = -2; dx <= 2; dx++) for (let dz = -2; dz <= 2; dz++) for (let dy = 3; dy <= 5; dy++) {
-      if (Math.abs(dx) + Math.abs(dz) + Math.max(0, dy - 4) * 2 > 3) continue;
-      const i = I(x + dx, h + dy, z + dz); if (!w[i]) w[i] = 5;
+  for (let x = 0; x < N; x++) for (let z = 0; z < N; z++) {
+    const h = hm[z * N + x];
+    for (let y = 0; y <= h; y++) {
+      let v = y === h ? (h <= CUBE_SEA + 1 ? 6 : h >= 24 ? 9 : 1) : y > h - 3 ? (h <= CUBE_SEA + 1 ? 6 : 2) : 3;
+      if (v === 3) { const r = rnd(x * 3.1 + y * 7.7, z * 3.1 - y * 5.3); if (r > 0.93) v = 14; else if (r < 0.02 && y < 8) v = 15; else if (r > 0.9 && r < 0.905) v = 16; }
+      w[I(x, y, z)] = v;
+    }
+    for (let y = h + 1; y <= CUBE_SEA; y++) w[I(x, y, z)] = 11;
+  }
+  const top = (x, z) => hm[z * N + x];
+  const set = (x, y, z, v) => { if (x >= 0 && z >= 0 && x < N && z < N && y > 0 && y < H) w[I(x, y, z)] = v; };
+  const inVillage = (x, z, r) => villages.some(([vx, vz]) => Math.hypot(x - vx, z - vz) < r);
+  // arbres
+  for (let k = 0; k < 420; k++) {
+    const x = 2 + Math.floor(rnd(k * 1.37, 5.5) * (N - 4)), z = 2 + Math.floor(rnd(9.1, k * 1.91) * (N - 4)), h = top(x, z);
+    if (w[I(x, h, z)] !== 1 || inVillage(x, z, 16)) continue;
+    const th = 4 + (k % 3);
+    for (let y = 1; y <= th; y++) set(x, h + y, z, 4);
+    for (let dx = -2; dx <= 2; dx++) for (let dz = -2; dz <= 2; dz++) for (let dy = th - 2; dy <= th + 1; dy++) {
+      if (Math.abs(dx) + Math.abs(dz) > (dy >= th ? 2 : 3)) continue;
+      if (!w[I(x + dx, h + dy, z + dz)]) set(x + dx, h + dy, z + dz, 5);
     }
   }
+  // villages : maisons en planches, fenêtres en verre, toit, porte ; une allée de gravier, un puits
+  const houses = [];
+  villages.forEach(([vx, vz], vi) => {
+    for (let x = vx - 13; x <= vx + 13; x++) { set(x, 13, vz, 16); }
+    for (let z = vz - 13; z <= vz + 13; z++) { set(vx, 13, z, 16); }
+    for (let x = vx - 1; x <= vx + 1; x++) for (let z = vz - 1; z <= vz + 1; z++) { set(x, 13, z, 13); set(x, 14, z, x === vx && z === vz ? 11 : 13); }
+    [[-8, -7], [6, -8], [-8, 5], [5, 5]].forEach(([ox, oz], hi) => {
+      const x0 = vx + ox, z0 = vz + oz, W = 5 + (hi % 2), D = 5, Hh = 3, wall = hi % 2 ? 8 : 7;
+      houses.push([x0 + W / 2, z0 + D / 2]);
+      for (let x = x0; x < x0 + W; x++) for (let z = z0; z < z0 + D; z++) {
+        set(x, 13, z, 13);
+        const edge = x === x0 || z === z0 || x === x0 + W - 1 || z === z0 + D - 1, corner = (x === x0 || x === x0 + W - 1) && (z === z0 || z === z0 + D - 1);
+        for (let y = 14; y < 14 + Hh; y++) set(x, y, z, edge ? (corner ? 4 : wall) : 0);
+        for (let y = 14 + Hh; y < 30; y++) set(x, y, z, 0);
+      }
+      // toit en escalier
+      for (let k = 0; k <= Math.ceil(D / 2); k++) for (let x = x0 - 1; x <= x0 + W; x++) { set(x, 14 + Hh + k, z0 - 1 + k, 8); set(x, 14 + Hh + k, z0 + D - k, 8); }
+      for (let k = 1; k <= Math.ceil(D / 2); k++) for (let z = z0 - 1 + k; z <= z0 + D - k; z++) { set(x0, 14 + Hh + k - 1, z, wall); set(x0 + W - 1, 14 + Hh + k - 1, z, wall); }
+      const dz = oz < 0 ? z0 + D - 1 : z0, dx = x0 + 2; // porte du côté de l'allée
+      set(dx, 14, dz, 0); set(dx, 15, dz, 0);
+      set(x0, 15, z0 + 2, 12); set(x0 + W - 1, 15, z0 + 2, 12); set(x0 + 4, 15, oz < 0 ? z0 : z0 + D - 1, 12);
+    });
+  });
   // les blocs que tu as changés (sauvegardés)
-  for (const [k, v] of Object.entries(pcState().e)) { const i = +k; if (i >= 0 && i < w.length) w[i] = v; }
-  return { w, I, hgt };
+  for (const [k, v] of Object.entries(pcState().e2)) {
+    const [x, y, z] = k.split(',').map(Number);
+    if (x >= 0 && z >= 0 && x < N && z < N && y >= 0 && y < H) w[I(x, y, z)] = v;
+  }
+  return { w, I, hm, villages, houses };
+}
+function cubeMob(kind) {
+  const g = new THREE.Group(), legs = [], B = (c, p, s) => part(G.box, c, p, s);
+  const leg = (c, x, z, h, s = 0.2) => { const l = new THREE.Group(); l.position.set(x, h, z); l.add(B(c, [0, -h / 2, 0], [s, h, s])); legs.push(l); g.add(l); };
+  if (kind === 'vache') {
+    g.add(B(0xf2f0ea, [0, 1.0, 0], [0.9, 0.75, 1.4]), B(0x2a2a2a, [0.46, 1.05, 0.2], [0.02, 0.4, 0.5]), B(0x2a2a2a, [-0.46, 1.0, -0.3], [0.02, 0.45, 0.4]),
+      B(0x2a2a2a, [0, 1.38, -0.2], [0.5, 0.02, 0.5]), B(0xf2f0ea, [0, 1.25, 0.85], [0.6, 0.55, 0.45]), B(0xf2a7b5, [0, 1.12, 1.1], [0.4, 0.22, 0.08]),
+      B(0x111111, [0.2, 1.35, 1.08], [0.08, 0.08, 0.02]), B(0x111111, [-0.2, 1.35, 1.08], [0.08, 0.08, 0.02]), B(0xeee6cc, [0.34, 1.55, 0.85], [0.1, 0.16, 0.08]), B(0xeee6cc, [-0.34, 1.55, 0.85], [0.1, 0.16, 0.08]));
+    for (const [x, z] of [[0.28, 0.5], [-0.28, 0.5], [0.28, -0.5], [-0.28, -0.5]]) leg(0xf2f0ea, x, z, 0.62, 0.22);
+  } else if (kind === 'cochon') {
+    g.add(B(0xf4b0bb, [0, 0.62, 0], [0.75, 0.6, 1.0]), B(0xf4b0bb, [0, 0.72, 0.62], [0.55, 0.5, 0.4]), B(0xd9808f, [0, 0.66, 0.86], [0.28, 0.2, 0.08]),
+      B(0x111111, [0.17, 0.82, 0.83], [0.07, 0.07, 0.02]), B(0x111111, [-0.17, 0.82, 0.83], [0.07, 0.07, 0.02]), B(0xd9808f, [0, 0.8, -0.52], [0.08, 0.08, 0.08]));
+    for (const [x, z] of [[0.22, 0.3], [-0.22, 0.3], [0.22, -0.3], [-0.22, -0.3]]) leg(0xf4b0bb, x, z, 0.33, 0.2);
+  } else if (kind === 'mouton') {
+    g.add(B(0xf4f4f0, [0, 0.85, 0], [0.85, 0.7, 1.1]), B(0x6a6460, [0, 1.0, 0.7], [0.42, 0.42, 0.38]), B(0xf4f4f0, [0, 1.25, 0.62], [0.46, 0.14, 0.3]),
+      B(0x111111, [0.13, 1.05, 0.9], [0.07, 0.07, 0.02]), B(0x111111, [-0.13, 1.05, 0.9], [0.07, 0.07, 0.02]));
+    for (const [x, z] of [[0.24, 0.34], [-0.24, 0.34], [0.24, -0.34], [-0.24, -0.34]]) leg(0x6a6460, x, z, 0.5, 0.16);
+  } else if (kind === 'poule') {
+    g.add(B(0xfbfaf6, [0, 0.38, 0], [0.36, 0.34, 0.46]), B(0xfbfaf6, [0, 0.62, 0.2], [0.24, 0.3, 0.22]), B(0xe0392f, [0, 0.82, 0.2], [0.06, 0.1, 0.16]),
+      B(0xf2a024, [0, 0.62, 0.36], [0.1, 0.08, 0.1]), B(0x111111, [0.1, 0.68, 0.3], [0.04, 0.04, 0.02]), B(0x111111, [-0.1, 0.68, 0.3], [0.04, 0.04, 0.02]));
+    for (const x of [0.08, -0.08]) leg(0xf2a024, x, 0, 0.22, 0.05);
+  } else { // villageois : un fermier à chapeau de paille et salopette (bien à nous)
+    const skin = [0xf0c8a0, 0xc68e64, 0x8d5a3b][Math.floor(Math.random() * 3)], shirt = [0xc0504d, 0x3fae2a, 0xe8a33a, 0x8e44ad][Math.floor(Math.random() * 4)];
+    g.add(B(0x3a5ea8, [0, 0.95, 0], [0.55, 0.55, 0.32]), B(shirt, [0, 1.35, 0], [0.56, 0.3, 0.33]), B(0x3a5ea8, [0, 1.3, 0.17], [0.3, 0.22, 0.02]),
+      B(skin, [0, 1.75, 0], [0.48, 0.48, 0.46]), B(0x111111, [0.11, 1.8, 0.235], [0.07, 0.07, 0.02]), B(0x111111, [-0.11, 1.8, 0.235], [0.07, 0.07, 0.02]),
+      B(0x6b4a3a, [0, 1.63, 0.235], [0.22, 0.05, 0.02]), B(0xe8cf6a, [0, 2.02, 0], [0.9, 0.05, 0.9]), B(0xd9b850, [0, 2.12, 0], [0.5, 0.2, 0.5]), B(0xc0504d, [0, 2.06, 0], [0.52, 0.05, 0.52]));
+    for (const x of [0.3, -0.3]) { const a = new THREE.Group(); a.position.set(x, 1.48, 0); a.add(B(shirt, [0, -0.25, 0], [0.16, 0.5, 0.18]), B(skin, [0, -0.54, 0], [0.14, 0.1, 0.16])); legs.push(a); g.add(a); }
+    for (const x of [0.13, -0.13]) leg(0x2b3f70, x, 0, 0.68, 0.2);
+  }
+  g.traverse(o => { if (o.isMesh) { o.castShadow = false; o.userData.mob = g; } });
+  return { g, legs, kind };
 }
 function cubeStart() {
   pcStopApp();
+  const lockable = !MOBILE && !!document.body.requestPointerLock;
   $('pcOS').className = 'cube';
-  $('pcOS').innerHTML = `<div class="cbTop"><b>🧊 Cubeterre</b><span id="cbHelp">${MOBILE ? 'Gauche : avancer · Droite : regarder' : 'ZQSD/WASD : marcher · Espace : sauter · Glisser : regarder · Clic : casser · Clic droit : poser'}</span><button id="pcBack">✖</button></div>
+  $('pcOS').innerHTML = `<div class="cbTop"><b>🧊 Cubeterre</b><span id="cbHelp">${MOBILE ? 'Gauche : avancer · Droite : regarder · Touche un animal ou un villageois !' : 'Clique dans le jeu pour diriger avec la souris · ZQSD/WASD : marcher · Espace : sauter · Clic : casser · Clic droit : poser · Échap : libérer la souris'}</span><button id="pcBack">✖</button></div>
     <div id="cbCross">+</div>
     <div id="cbBtns"><button id="cbJump">⬆️</button><button id="cbBreak">⛏️</button><button id="cbPut">🧱</button></div>
     <div id="cbBar">${CUBE_BAR.map((b, k) => `<button data-cb="${k}" title="${CUBE_T[b].n}">${CUBE_T[b].e}</button>`).join('')}</div>
     <div id="cbStick"><i></i></div>`;
   $('pcBack').onclick = pcDesktop;
-  const W = cubeGen(), N = CUBE_N, H = CUBE_H, I = W.I;
-  const sc = new THREE.Scene(); sc.background = new THREE.Color(0x8fd3ff); sc.fog = new THREE.Fog(0x8fd3ff, 22, 46);
-  sc.add(new THREE.HemisphereLight(0xffffff, 0x445533, 0.7));
-  const sun = new THREE.DirectionalLight(0xffffff, 1.3); sun.position.set(0.5, 1, 0.3); sc.add(sun);
-  const cam = new THREE.PerspectiveCamera(72, innerWidth / innerHeight, 0.05, 80);
-  const geo = new THREE.BoxGeometry(1, 1, 1);
-  const mats = CUBE_T.map(T => T && (T.rgb ? new THREE.MeshBasicMaterial({ color: T.c }) : new THREE.MeshLambertMaterial({ color: T.c })));
-  let meshes = [];
+  const W = cubeGen(), N = CUBE_N, H = CUBE_H, I = W.I, CH = CUBE_CH, NC = N / CH;
+  const sc = new THREE.Scene(); sc.background = new THREE.Color(0x8fd3ff); sc.fog = new THREE.Fog(0x8fd3ff, 30, 62);
+  sc.add(new THREE.HemisphereLight(0xffffff, 0x667755, 2.2));
+  const cam = new THREE.PerspectiveCamera(72, innerWidth / innerHeight, 0.05, 90);
+  const opq = new THREE.MeshBasicMaterial({ vertexColors: true });
+  const trm = new THREE.MeshBasicMaterial({ vertexColors: true, transparent: true, opacity: 0.62, depthWrite: false, side: THREE.DoubleSide });
+  const rgbm = new THREE.MeshBasicMaterial({ color: 0xff00ff });
   const get = (x, y, z) => x < 0 || z < 0 || x >= N || z >= N || y < 0 ? 3 : y >= H ? 0 : W.w[I(x, y, z)];
-  const rebuild = () => {
-    meshes.forEach(m => { sc.remove(m); m.dispose(); }); meshes = [];
-    const lists = CUBE_T.map(() => []);
-    for (let y = 0; y < H; y++) for (let z = 0; z < N; z++) for (let x = 0; x < N; x++) {
+  const solidV = v => v && !CUBE_T[v].water;
+  const chunks = new Map(), dirty = new Set();
+  const col = new THREE.Color();
+  const buildChunk = (cx, cz) => {
+    const key = cx + ',' + cz, old = chunks.get(key);
+    if (old) old.forEach(m => { sc.remove(m); m.geometry.dispose(); });
+    const bufs = [[], [], []].map(() => ({ p: [], c: [], i: [] }));
+    for (let y = 0; y < H; y++) for (let z = cz * CH; z < cz * CH + CH; z++) for (let x = cx * CH; x < cx * CH + CH; x++) {
       const v = W.w[I(x, y, z)]; if (!v) continue;
-      if (get(x + 1, y, z) && get(x - 1, y, z) && get(x, y + 1, z) && get(x, y - 1, z) && get(x, y, z + 1) && get(x, y, z - 1) && y > 0) continue;
-      lists[v].push(x, y, z);
-    }
-    const M = new THREE.Matrix4(), col = new THREE.Color();
-    lists.forEach((L, v) => {
-      if (!v || !L.length) return;
-      const im = new THREE.InstancedMesh(geo, mats[v], L.length / 3);
-      for (let k = 0; k < L.length; k += 3) {
-        M.makeTranslation(L[k] + 0.5, L[k + 1] + 0.5, L[k + 2] + 0.5); im.setMatrixAt(k / 3, M);
-        const s = 0.9 + ((L[k] * 73 + L[k + 1] * 37 + L[k + 2] * 19) % 11) / 55; im.setColorAt(k / 3, col.setRGB(s, s, s));
+      const T = CUBE_T[v], B = T.rgb ? bufs[2] : T.tr && !(v === 5) ? bufs[1] : bufs[0];
+      const vary = 0.92 + ((x * 73 + y * 37 + z * 19) % 9) / 70;
+      for (let f = 0; f < 6; f++) {
+        const F = CUBE_FACES[f], nb = get(x + F.n[0], y + F.n[1], z + F.n[2]);
+        if (nb && (!CUBE_T[nb].tr || nb === v)) continue;
+        if (T.water && nb) continue;
+        const base = B.p.length / 3;
+        col.setHex(f === 2 || f === 3 || !T.s ? T.c : T.s); const L = F.l * vary;
+        const top = T.water && f === 2 ? 0.88 : 1;
+        for (const c of F.c) { B.p.push(x + c[0], y + (c[1] ? top : 0), z + c[2]); B.c.push(col.r * L, col.g * L, col.b * L); }
+        B.i.push(base, base + 1, base + 2, base, base + 2, base + 3);
       }
-      sc.add(im); meshes.push(im);
+    }
+    const ms = [];
+    [opq, trm, rgbm].forEach((m, k) => {
+      const B = bufs[k]; if (!B.i.length) return;
+      const g = new THREE.BufferGeometry();
+      g.setAttribute('position', new THREE.Float32BufferAttribute(B.p, 3)); g.setAttribute('color', new THREE.Float32BufferAttribute(B.c, 3)); g.setIndex(B.i);
+      const mesh = new THREE.Mesh(g, m); if (k === 1) mesh.renderOrder = 1; sc.add(mesh); ms.push(mesh);
     });
+    chunks.set(key, ms);
   };
-  rebuild();
+  for (let cx = 0; cx < NC; cx++) for (let cz = 0; cz < NC; cz++) buildChunk(cx, cz);
+  const touch = (x, z) => { for (const [dx, dz] of [[0, 0], [1, 0], [-1, 0], [0, 1], [0, -1]]) { const cx = Math.floor((x + dx) / CH), cz = Math.floor((z + dz) / CH); if (cx >= 0 && cz >= 0 && cx < NC && cz < NC) dirty.add(cx + ',' + cz); } };
   const sel = new THREE.LineSegments(new THREE.EdgesGeometry(new THREE.BoxGeometry(1.01, 1.01, 1.01)), new THREE.LineBasicMaterial({ color: 0x000000 }));
   sc.add(sel);
-  const p = { x: N / 2 + 0.5, y: W.hgt(N / 2, N / 2) + 1.05, z: N / 2 + 0.5, vy: 0, yaw: 0.8, pitch: -0.1, ground: false };
-  // on apparaît sur une colline d'herbe (avec de la vue), posé sur le dessus même si tu as construit ici
-  let bx = N / 2, bz = N / 2, bh = -1;
-  for (let x = 6; x < N - 6; x += 2) for (let z = 6; z < N - 6; z += 2) { const h = W.hgt(x, z); if (h <= 10 && h > bh && !W.w[I(x, h + 1, z)]) { bh = h; bx = x; bz = z; } }
-  p.x = bx + 0.5; p.z = bz + 0.5; p.yaw = Math.atan2(-(N / 2 - p.x), -(N / 2 - p.z)); p.pitch = -0.35;
-  for (let y = H - 2; y > 0; y--) if (W.w[I(bx, y, bz)]) { p.y = y + 1.05; break; }
-  let cur = 0, hit = null, mv = { x: 0, y: 0 };
+  // le joueur apparaît au milieu du premier village, devant le puits
+  const [vx0, vz0] = W.villages[0];
+  const p = { x: vx0 + 0.5, y: 14.05, z: vz0 + 4.5, vy: 0, yaw: 0, pitch: -0.15, ground: false };
+  for (let y = H - 2; y > 0; y--) if (solidV(get(Math.floor(p.x), y, Math.floor(p.z)))) { p.y = y + 1.05; break; }
+  // animaux et villageois
+  const mobs = [];
+  const groundAt = (x, z, fromY) => { const bx = Math.floor(x), bz = Math.floor(z); for (let y = Math.min(H - 1, Math.floor(fromY) + 1); y >= 0; y--) { const v = get(bx, y, bz); if (v) return CUBE_T[v].water ? -1 : y + 1; } return -1; };
+  const addMob = (kind, x, z, home) => {
+    const y = groundAt(x, z, H - 1); if (y < 0) return;
+    const M = cubeMob(kind); M.x = x; M.z = z; M.y = y; M.yaw = Math.random() * 6.28; M.walk = 0; M.wait = Math.random() * 3; M.home = home; M.hop = 0;
+    M.g.position.set(x, y, z); sc.add(M.g); mobs.push(M);
+  };
+  W.villages.forEach(([vx, vz]) => { for (let k = 0; k < 3; k++) addMob('villageois', vx + 0.5 + (k - 1) * 3, vz + 2.5, [vx, vz]); });
+  const kinds = ['vache', 'cochon', 'mouton', 'poule'];
+  for (let k = 0, tries = 0; k < 44 && tries < 400; tries++) {
+    const x = 3 + Math.random() * (N - 6), z = 3 + Math.random() * (N - 6), y = groundAt(x, z, H - 1);
+    if (y < 0 || get(Math.floor(x), y - 1, Math.floor(z)) !== 1) continue;
+    addMob(kinds[k % 4], x, z, null); k++;
+  }
+  let cur = 0, hit = null, mv = { x: 0, y: 0 }, locked = false;
   const R = 0.3, PH = 1.7;
-  const solid = (x, y, z) => get(Math.floor(x), Math.floor(y), Math.floor(z)) !== 0;
   const coll = (x, y, z) => {
     for (let bx = Math.floor(x - R); bx <= Math.floor(x + R); bx++) for (let bz = Math.floor(z - R); bz <= Math.floor(z + R); bz++)
-      for (let by = Math.floor(y); by <= Math.floor(y + PH); by++) if (get(bx, by, bz)) return true;
+      for (let by = Math.floor(y); by <= Math.floor(y + PH); by++) if (solidV(get(bx, by, bz))) return true;
     return false;
   };
+  const ray = new THREE.Raycaster(), mobMeshes = () => mobs.map(m => m.g);
   const look = () => {
     const d = new THREE.Vector3(-Math.sin(p.yaw) * Math.cos(p.pitch), Math.sin(p.pitch), -Math.cos(p.yaw) * Math.cos(p.pitch));
     const o = new THREE.Vector3(p.x, p.y + 1.55, p.z);
@@ -9419,19 +9561,48 @@ function cubeStart() {
     for (let s = 0; s < 6; s += 0.04) {
       const q = o.clone().addScaledVector(d, s), c = [Math.floor(q.x), Math.floor(q.y), Math.floor(q.z)];
       if (last && c[0] === last[0] && c[1] === last[1] && c[2] === last[2]) continue;
-      if (c[1] >= 0 && solid(q.x, q.y, q.z) && c[0] >= 0 && c[2] >= 0 && c[0] < N && c[2] < N) return { c, prev: last };
+      if (c[0] >= 0 && c[2] >= 0 && c[0] < N && c[2] < N && c[1] >= 0 && solidV(get(...c))) return { c, prev: last, dist: s };
       last = c;
     }
     return null;
   };
+  // le sable et le gravier tombent quand il n'y a plus rien dessous
+  const falling = [];
+  const queueFall = (x, y, z) => { if (y > 0 && y < H && CUBE_T[get(x, y, z)]?.sand) falling.push([x, y, z]); };
+  const E = pcState().e2;
+  const setRaw = (x, y, z, v) => {
+    W.w[I(x, y, z)] = v; const k = x + ',' + y + ',' + z;
+    if (Object.keys(E).length < 9000 || k in E) E[k] = v;
+    touch(x, z);
+  };
   const setB = (c, v) => {
-    if (c[1] < 1 || c[1] >= H || c[0] < 0 || c[2] < 0 || c[0] >= N || c[2] >= N) return false;
-    const i = I(...c); W.w[i] = v;
-    const E = pcState().e;
-    if (Object.keys(E).length < 6000 || i in E) { E[i] = v; changed(); }
-    rebuild(); return true;
+    const [x, y, z] = c;
+    if (y < 1 || y >= H || x < 0 || z < 0 || x >= N || z >= N) return false;
+    setRaw(x, y, z, v); changed();
+    queueFall(x, y + 1, z); queueFall(x, y, z);
+    return true;
+  };
+  let fallT = 0;
+  const fallTick = () => {
+    const list = falling.splice(0);
+    for (const [x, y, z] of list) {
+      const v = get(x, y, z); if (!CUBE_T[v]?.sand) continue;
+      const below = get(x, y - 1, z);
+      if (y - 1 < 1 || (below && !CUBE_T[below].water)) continue;
+      setRaw(x, y - 1, z, v); setRaw(x, y, z, below && CUBE_T[below].water ? 11 : 0);
+      falling.push([x, y - 1, z]); queueFall(x, y + 1, z);
+    }
+    if (list.length) changed();
+  };
+  const talk = M => {
+    if (M.kind === 'villageois') { M.wait = 3; M.walk = 0; M.yaw = Math.atan2(p.x - M.x, p.z - M.z); toast('🧑‍🌾 « ' + VILLAGER_LINES[Math.floor(Math.random() * VILLAGER_LINES.length)] + ' »'); }
+    else { M.hop = 0.35; toast(CUBE_SOUNDS[M.kind]); }
   };
   const act = put => {
+    // un animal ou un villageois devant toi : on lui parle au lieu de casser
+    ray.setFromCamera(new THREE.Vector2(0, 0), cam); ray.far = 5;
+    const mh = ray.intersectObjects(mobMeshes(), true)[0];
+    if (mh && (!hit || mh.distance < hit.dist)) { const M = mobs.find(m => m.g === mh.object.userData.mob); if (M) return talk(M); }
     if (!hit) return;
     if (!put) { if (hit.c[1] < 1) return toast('Trop dur à casser ! 💎'); setB(hit.c, 0); }
     else if (hit.prev) {
@@ -9446,35 +9617,68 @@ function cubeStart() {
   const tapBtn = (id, f) => { $(id).onpointerdown = e => { e.preventDefault(); e.stopPropagation(); f(); }; };
   tapBtn('cbJump', () => { if (p.ground) p.vy = 7.6; });
   tapBtn('cbBreak', () => act(false)); tapBtn('cbPut', () => act(true));
-  // toucher / souris : à gauche on marche (joystick), ailleurs on regarde ; un petit clic casse, clic droit pose
   const OS = $('pcOS'), ptr = new Map();
+  const turn = (dx, dy, k) => { p.yaw -= dx * k; p.pitch = clamp(p.pitch - dy * k, -1.5, 1.5); };
+  // la souris dirige la vue (comme un vrai jeu PC) : on la « capture » au premier clic
+  const onLock = () => { locked = document.pointerLockElement === OS; $('cbHelp').textContent = locked ? 'Souris capturée 🖱️ · Échap pour la libérer' : 'Clique dans le jeu pour diriger avec la souris · ZQSD/WASD : marcher · Espace : sauter · Clic : casser · Clic droit : poser'; };
+  document.addEventListener('pointerlockchange', onLock);
+  const onMouse = e => { if (locked) turn(e.movementX, e.movementY, 0.0025); };
+  document.addEventListener('mousemove', onMouse);
   OS.oncontextmenu = e => e.preventDefault();
   OS.onpointerdown = e => {
     if (e.target.closest('button')) return;
+    if (e.pointerType === 'mouse' && lockable) {
+      if (!locked) { try { const r = OS.requestPointerLock(); if (r && r.catch) r.catch(() => {}); } catch (_) {} }
+      else { act(e.button === 2); return; }
+    }
     const stick = MOBILE && e.clientX < innerWidth * 0.4;
     ptr.set(e.pointerId, { x: e.clientX, y: e.clientY, sx: e.clientX, sy: e.clientY, stick, btn: e.button, moved: 0 });
     if (stick) { const s = $('cbStick'); s.style.left = e.clientX - 50 + 'px'; s.style.top = e.clientY - 50 + 'px'; s.classList.add('on'); }
   };
   OS.onpointermove = e => {
-    const q = ptr.get(e.pointerId); if (!q) return;
+    if (locked) return;
+    const q = ptr.get(e.pointerId);
+    if (!q) { if (e.pointerType === 'mouse' && !lockable) turn(e.movementX || 0, e.movementY || 0, 0.004); return; } // sans capture : la souris tourne quand même
     const dx = e.clientX - q.x, dy = e.clientY - q.y; q.x = e.clientX; q.y = e.clientY;
     q.moved += Math.abs(dx) + Math.abs(dy);
     if (q.stick) {
       let ax = (e.clientX - q.sx) / 45, ay = (e.clientY - q.sy) / 45; const l = Math.hypot(ax, ay); if (l > 1) { ax /= l; ay /= l; }
       mv = { x: ax, y: ay }; $('cbStick').firstChild.style.transform = `translate(${ax * 30}px,${ay * 30}px)`;
-    } else { p.yaw -= dx * 0.006; p.pitch = clamp(p.pitch - dy * 0.006, -1.5, 1.5); }
+    } else turn(dx, dy, 0.006);
   };
   const up = e => {
     const q = ptr.get(e.pointerId); if (!q) return; ptr.delete(e.pointerId);
     if (q.stick) { mv = { x: 0, y: 0 }; $('cbStick').classList.remove('on'); $('cbStick').firstChild.style.transform = ''; }
-    else if (q.moved < 8 && e.type === 'pointerup') act(q.btn === 2);
+    else if (q.moved < 8 && e.type === 'pointerup' && !(e.pointerType === 'mouse' && lockable)) act(q.btn === 2);
   };
   OS.onpointerup = up; OS.onpointercancel = up;
   let rgbT = 0;
+  const stepMob = (M, dt) => {
+    if (Math.abs(M.x - p.x) > 40 || Math.abs(M.z - p.z) > 40) return; // trop loin : il dort
+    M.hop = Math.max(0, M.hop - dt);
+    if (M.wait > 0) { M.wait -= dt; M.legs.forEach(l => { l.rotation.x *= 0.8; }); }
+    else {
+      if (M.walk <= 0) { M.walk = 1.5 + Math.random() * 3; M.yaw += (Math.random() - 0.5) * 2.5; if (M.home && Math.hypot(M.x - M.home[0], M.z - M.home[1]) > 11) M.yaw = Math.atan2(M.home[0] - M.x, M.home[1] - M.z); }
+      const sp = (M.kind === 'poule' ? 1.4 : M.kind === 'villageois' ? 1.3 : 1) * dt;
+      const nx = M.x + Math.sin(M.yaw) * sp, nz = M.z + Math.cos(M.yaw) * sp, ny = groundAt(nx, nz, M.y + 0.5);
+      const clear = ny >= 0 && ny - M.y <= 1 && !solidV(get(Math.floor(nx), ny, Math.floor(nz))) && !solidV(get(Math.floor(nx), ny + 1, Math.floor(nz)));
+      if (clear && nx > 1 && nz > 1 && nx < N - 1 && nz < N - 1) { M.x = nx; M.z = nz; M.y += (ny - M.y) * Math.min(1, dt * 12); }
+      else M.yaw += 1.6 + Math.random();
+      M.walk -= dt; if (M.walk <= 0) M.wait = 1 + Math.random() * 4;
+      M.legs.forEach((l, k) => { l.rotation.x = Math.sin(t * 9 + k * Math.PI) * 0.6 * (k % 2 ? 1 : -1); });
+    }
+    const fy = groundAt(M.x, M.z, M.y + 0.5); if (fy >= 0 && fy < M.y - 0.05) M.y = Math.max(fy, M.y - dt * 8); // il tombe si on creuse dessous
+    M.g.position.set(M.x, M.y + Math.sin(Math.max(0, M.hop) * 9) * 0.25, M.z);
+    M.g.rotation.y += (((M.yaw - M.g.rotation.y + Math.PI) % (2 * Math.PI) + 2 * Math.PI) % (2 * Math.PI) - Math.PI) * Math.min(1, dt * 6);
+  };
   PC.app = {
-    scene: sc, cam,
+    scene: sc, cam, dbg: { p, mobs, talk, get, setB, act },
     key(k) { const n = +k; if (n >= 1 && n <= 9) pick(n - 1); if (k === '0') pick(9); if (k === ' ' && p.ground) p.vy = 7.6; },
-    stop() { meshes.forEach(m => m.dispose()); geo.dispose(); mats.forEach(m => m && m.dispose()); save(); },
+    stop() {
+      document.removeEventListener('pointerlockchange', onLock); document.removeEventListener('mousemove', onMouse);
+      if (document.pointerLockElement) document.exitPointerLock();
+      chunks.forEach(ms => ms.forEach(m => m.geometry.dispose())); save();
+    },
     update(dt) {
       cam.aspect = innerWidth / innerHeight; cam.updateProjectionMatrix();
       let fx = mv.x, fz = mv.y;
@@ -9482,23 +9686,29 @@ function cubeStart() {
       if (pcKeys.has('s') || pcKeys.has('arrowdown')) fz += 1;
       if (pcKeys.has('q') || pcKeys.has('a') || pcKeys.has('arrowleft')) fx -= 1;
       if (pcKeys.has('d') || pcKeys.has('arrowright')) fx += 1;
-      if (pcKeys.has(' ') && p.ground) p.vy = 7.6;
-      const sp = 4.3 * dt, c = Math.cos(p.yaw), s = Math.sin(p.yaw);
+      const inWater = CUBE_T[get(Math.floor(p.x), Math.floor(p.y + 0.5), Math.floor(p.z))]?.water;
+      if (pcKeys.has(' ') && (p.ground || inWater)) p.vy = inWater ? 3.5 : 7.6;
+      const sp = (inWater ? 2.4 : 4.3) * dt, c = Math.cos(p.yaw), s = Math.sin(p.yaw);
       const dx = (fx * c + fz * s) * sp, dz = (-fx * s + fz * c) * sp;
-      if (!coll(p.x + dx, p.y, p.z)) p.x += dx;
-      if (!coll(p.x, p.y, p.z + dz)) p.z += dz;
-      p.vy -= 22 * dt; const ny = p.y + p.vy * dt;
+      if (!coll(p.x + dx, p.y, p.z)) p.x += dx; else if (p.ground && !coll(p.x + dx, p.y + 1.05, p.z) && fz < 0 && MOBILE) { p.y += 1.05; p.x += dx; } // sur téléphone on monte les marches tout seul
+      if (!coll(p.x, p.y, p.z + dz)) p.z += dz; else if (p.ground && !coll(p.x, p.y + 1.05, p.z + dz) && fz < 0 && MOBILE) { p.y += 1.05; p.z += dz; }
+      p.vy -= (inWater ? 8 : 22) * dt; if (inWater) p.vy = Math.max(p.vy, -2.5);
+      const ny = p.y + p.vy * dt;
       if (coll(p.x, ny, p.z)) { if (p.vy < 0) { p.ground = true; p.y = Math.max(p.y, Math.floor(ny) + 1); } p.vy = 0; }
       else { p.y = ny; p.ground = false; }
-      if (p.y < -5) { p.y = W.hgt(Math.floor(p.x), Math.floor(p.z)) + 3; p.vy = 0; }
+      if (coll(p.x, p.y, p.z)) p.y = Math.floor(p.y) + 1; // du sable t'est tombé dessus : tu remontes
+      if (p.y < -5) { p.y = H - 2; p.vy = 0; }
       cam.position.set(p.x, p.y + 1.55, p.z);
       cam.rotation.set(p.pitch, p.yaw, 0, 'YXZ');
       hit = look();
       sel.visible = !!hit; if (hit) sel.position.set(hit.c[0] + 0.5, hit.c[1] + 0.5, hit.c[2] + 0.5);
-      rgbT += dt; mats[10].color.setHSL((rgbT * 0.3) % 1, 1, 0.55);
+      fallT += dt; if (fallT > 0.07) { fallT = 0; fallTick(); }
+      if (dirty.size) { dirty.forEach(k => { const [a, b] = k.split(',').map(Number); buildChunk(a, b); }); dirty.clear(); }
+      mobs.forEach(M => stepMob(M, dt));
+      rgbT += dt; rgbm.color.setHSL((rgbT * 0.3) % 1, 1, 0.55);
     }
   };
-  toast('🧊 Bienvenue dans Cubeterre ! Casse ⛏️ et pose 🧱 des blocs pour construire ce que tu veux.');
+  toast('🧊 Bienvenue au village de Cubeterre ! Casse ⛏️, pose 🧱, et va parler aux villageois.');
 }
 
 // ---------- Maison ----------
@@ -12493,7 +12703,7 @@ tick();
 // pour déboguer dans la console
 window.ferme = { startRide, endRide, throwSnow, openFriends, netAvatar, net, visit: () => VISIT, goRoom, openRooms, enterBuilding, leaveBuilding, inside, coverPen, collectGreens, roomData, openAdvent, openAdventDay, calPending, applesReady, setDate: d => { dateShift = d || null; lookN = -1; applySeasonLook(); evTick(); }, openCalendar, openEvent, spawnEv, evCollect, buyVehicle, rideMoto, frame, startDrive, stopDrive, handPick, hand, cleanSave, migrate, stashFarm, stashOf, switchFarmTo, askNewAccount, addXp, chapterDone, fps, balade, startWalk, stopWalk, walkable, room, zoneFits, edRot, edMove, edDel, startZoneMove, getMoving: () => moving, select: s => select(s),
   get S() { return S; }, camFarm, isleViews, scene, vehObjs, objMeshes, animalObjs, findPath,
-  enterHouse, exitHouse, tripTractor, openTractorPlan, tripFeed, tripHarvester, tripWater, openAtelier, animalTap,
+  enterHouse, exitHouse, PC, tripTractor, openTractorPlan, tripFeed, tripHarvester, tripWater, openAtelier, animalTap,
   toggleBuild, objMenu, startMove, startNewPlacement, moveGhostTo, commitMove, cancelMove, gather, rotateObj,
   openProd, startJob, collectProd, pickApples, openRuche, collectHoney, objTap, openShop, openGarage, openQuests, tap,
   upgradeObj, upgradeTool, upgradeVehicle, buyPet, spawnFox, spawnMouse, regrowTick, critters, grantVehicle,
