@@ -3716,8 +3716,29 @@ const IPHONE = /iPhone|iPod/.test(navigator.userAgent);
 const APP_URL = 'https://ma-ferme-8b3d1.web.app/'; // version appli (plein écran + compte Google), hébergée sur Firebase
 // garde le jeu sur le téléphone : il se lance même avec une connexion faible ou coupée (en voyage…)
 if ('serviceWorker' in navigator && /(\.web\.app|\.firebaseapp\.com|\.github\.io|^localhost)$/.test(location.hostname)) {
-  addEventListener('load', () => navigator.serviceWorker.register('sw.js').catch(() => { /* pas grave : le jeu marche sans */ }));
+  addEventListener('load', () => navigator.serviceWorker.register('sw.js').then(r => { SW_REG = r; }).catch(() => { /* pas grave : le jeu marche sans */ }));
 }
+// 🔄 mises à jour : l'appli installée (ou un onglet resté ouvert) vérifie s'il y a une nouvelle version du jeu
+const BUILD_ID = '2026-12-07a';
+let SW_REG = null, updShown = false;
+async function checkUpdate() {
+  if (updShown || !/^https?:$/.test(location.protocol) || IN_FRAME) return;
+  try {
+    const t = await (await fetch('./?v=' + Date.now(), { cache: 'no-store' })).text();
+    const m = t.match(/const BUILD_ID = '([^']+)'/);
+    if (SW_REG) SW_REG.update().catch(() => {});
+    if (!m || m[1] === BUILD_ID) return;
+    updShown = true;
+    const b = document.createElement('button');
+    b.id = 'updBar'; b.textContent = '🔄 Nouvelle version du jeu ! Touche ici pour la charger';
+    b.style.cssText = 'position:fixed;left:50%;top:max(10px,env(safe-area-inset-top));transform:translateX(-50%);z-index:99999;background:#2f9e44;color:#fff;border:2px solid #fff;border-radius:14px;padding:10px 16px;font:700 15px system-ui;box-shadow:0 4px 14px #0006;cursor:pointer';
+    b.onclick = () => { try { save(); } catch (e) {} location.reload(); };
+    document.body.appendChild(b);
+  } catch (e) { /* pas de réseau : on réessaiera */ }
+}
+setInterval(checkUpdate, 10 * 60 * 1000);
+document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') checkUpdate(); });
+addEventListener('online', checkUpdate);
 $('syncBtn').title = 'Ma partie';
 if (!cloud.doc && cloud.state === 'off') syncShow('off', IN_FRAME ? cloud.msg : LOGIN_MSG);
 function openSaveMenu() {
