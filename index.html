@@ -201,6 +201,11 @@
   body.visit #houseBar:not(.hidden) ~ #visitBar { display: none; }
   body.visit #farmBar, body.visit #side, body.visit #questTrack, body.visit #quick .rbtn:not(#qWalk):not(#qFriends), body.visit #menuBtn, body.visit #syncBtn, body.visit #acctBtn,
   body.visit #houseBar [data-act=furn], body.visit #houseBar [data-act=colors] { display: none !important; }
+  /* les raccourcis sont rangés dans le menu (bouton en haut à gauche) ; en balade, seul 🚶 reste à l'écran */
+  body:not(.walking):not(.visit) #quick { top: calc(var(--sT) + 50px) !important; bottom: auto !important; left: var(--sL) !important; transform: none !important; flex-direction: row !important; flex-wrap: wrap; width: 244px; gap: 18px 14px !important; padding: 14px 12px 18px; background: #fffdf3f5; border: 3px solid var(--teal); border-radius: 18px; box-shadow: 0 8px 24px #0004; z-index: 8; justify-content: center; }
+  body:not(.walking):not(.visit) #quick:not(.open) { display: none; }
+  #quick .rbtn { --rb: 46px !important; }
+  #menuBtn .badge { top: -5px; right: -5px; left: auto; bottom: auto; }
   @media (max-height: 460px) { body.walking #quick { left: auto; right: calc(var(--sL) + var(--rb) + 22px); } }
   #crossHelp { position: fixed; left: 50%; transform: translateX(-50%); bottom: calc(var(--sB) + var(--rb) + 30px); background: #23404acc; color: #fff; padding: 5px 12px; border-radius: 999px; font-size: 13.5px; pointer-events: none; white-space: nowrap; }
   .badge { position: absolute; top: -8px; right: -6px; background: radial-gradient(circle at 35% 35%, #ff5a4a, #d4281c); color: #fff; font-style: normal; font-weight: 800; border-radius: 999px; min-width: 18px; height: 18px; padding: 0 4px; display: flex; align-items: center; justify-content: center; font-size: 11px; border: 2px solid #fff; box-shadow: 0 1px 3px #0004; animation: pop 1s infinite; }
@@ -329,7 +334,7 @@
   <div class="ri">🪨<span id="stone"></span></div>
   <span id="resMore" class="ri hidden"></span>
 </div></div>
-<div id="corner"><button id="menuBtn" class="rbtn" title="Menu : plein écran, sauvegarde, Google, langue">⚙️<i></i><b id="menuLang" data-notr>FR</b></button><button id="fullBtn" class="rbtn old" title="Plein écran">⛶</button><button id="syncBtn" class="rbtn old hidden" title="Sauvegarde en ligne">☁️<i></i></button><button id="acctBtn" class="rbtn old hidden" title="Mon compte Google">👤</button><button id="langBtn" class="rbtn old" title="Langue">🌐<b id="langTag" data-notr>FR</b></button></div>
+<div id="corner"><button id="menuBtn" class="rbtn" title="Menu : raccourcis, amis, paramètres">☰<i></i><b id="menuLang" data-notr>FR</b><span id="menuN" class="badge hidden">!</span></button><button id="fullBtn" class="rbtn old" title="Plein écran">⛶</button><button id="syncBtn" class="rbtn old hidden" title="Sauvegarde en ligne">☁️<i></i></button><button id="acctBtn" class="rbtn old hidden" title="Mon compte Google">👤</button><button id="langBtn" class="rbtn old" title="Langue">🌐<b id="langTag" data-notr>FR</b></button></div>
 
 <script>addEventListener('beforeinstallprompt', e => { e.preventDefault(); window.__fermeInstall = e; });</script>
 <div id="chip" class="hidden"><span id="chipText"></span><button id="chipRot" class="hidden" title="Tourner (touche R)">🔄</button><button id="chipClear">✕</button></div>
@@ -350,6 +355,8 @@
   <button id="qIsles" class="rbtn lbl" data-act="isles" data-l="Îles" title="Aller sur une île"><span>🧭</span></button>
   <button id="qWalk" class="rbtn lbl" data-act="walk" data-l="Balade" title="Se promener sur la ferme (vue à la première personne)"><span>🚶</span></button>
   <button id="qFriends" class="rbtn lbl" data-act="friends" data-l="Amis" title="Amis : visiter leurs fermes"><span>👥</span></button>
+  <button id="qInvite" class="rbtn lbl" data-act="invite" data-l="Inviter" title="Inviter un ami à jouer"><span>💌</span></button>
+  <button id="qSettings" class="rbtn lbl" data-act="settings" data-l="Paramètres" title="Plein écran, sauvegarde, Google, langue"><span>⚙️</span></button>
 </div>
 <!-- en bas à gauche : le jour qui passe ; en bas à droite : tes animaux, îles et bâtiments -->
 <div id="dayW"><div id="dial"><i id="dayHand"></i></div><div id="dayTxt" class="hud">Jour 1</div></div>
@@ -1811,6 +1818,7 @@ const FERME_LANG = [
 ["Le broyeur donne +{} % d'aliment !", "The grinder gives +{}% feed!", "O triturador dá +{}% de ração!"],
 ["+{} 🪙 de prime à chaque roue changée !", "+{} 🪙 bonus for every wheel changed!", "+{} 🪙 de prémio por cada roda mudada!"],
 ["🎯 Suivre", "🎯 Track", "🎯 Seguir"], ["👆 Touche ici !", "👆 Tap here!", "👆 Toca aqui!"],
+["Inviter", "Invite", "Convidar"], ["Paramètres", "Settings", "Definições"], ["Inviter un ami à jouer", "Invite a friend to play", "Convidar um amigo para jogar"], ["Menu : raccourcis, amis, paramètres", "Menu: shortcuts, friends, settings", "Menu: atalhos, amigos, definições"],
 // ---------- langue ----------
 ["Langue", "Language", "Idioma"],
 ["({})", "({})", "({})"],
@@ -3564,7 +3572,12 @@ function openMainMenu() {
     if (d.lang) { L.set(d.lang); openMainMenu(); }
   });
 }
-$('menuBtn').onclick = openMainMenu;
+$('menuBtn').onclick = e => { e.stopPropagation(); $('quick').classList.toggle('open'); };
+// un raccourci touché, ou un toucher ailleurs : le menu se referme
+addEventListener('pointerdown', e => { const q = $('quick'); if (q.classList.contains('open') && !q.contains(e.target) && !$('menuBtn').contains(e.target)) q.classList.remove('open'); }, true);
+$('quick').addEventListener('click', e => { if (e.target.closest('button')) setTimeout(() => $('quick').classList.remove('open'), 0); });
+// pastille sur le bouton menu quand un raccourci a quelque chose à montrer (récolte prête, pommes…)
+setInterval(() => { const n = [...document.querySelectorAll('#quick .rbtn:not(.hidden) .badge:not(.hidden)')].length; $('menuN').classList.toggle('hidden', !n); $('menuN').textContent = n; }, 1000);
 // installer le jeu comme une appli (gratuit, sans Google Play) : Android le fait en un toucher, l'iPhone par Safari
 const ANDROID = /Android/i.test(navigator.userAgent), SAMSUNG = /SamsungBrowser/i.test(navigator.userAgent);
 async function installGame() {
@@ -8018,6 +8031,7 @@ $('questTrack').onclick = () => {
 $('buildBtn').onclick = toggleBuild;
 
 const ACTIONS = {
+  invite: () => shareGame(), settings: () => openMainMenu(),
   seeds: () => openSeeds(null), barn: openBarn, market: () => openMarket(), orders: openOrders, garage: openGarage, shop: () => openShop(),
   quests: openQuests, furn: openFurnShop, colors: openColors, exit: exitHouse, rooms: () => openRooms(),
   friends: () => openFriends(), snow: () => throwSnow(), home: () => goHome(),
