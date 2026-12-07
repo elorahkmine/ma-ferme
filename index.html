@@ -376,7 +376,23 @@
   #cbBtns button.off { opacity: .45; } #cbBtns button.on { background: #2f9e44; }
   #cbHurt { position: absolute; inset: 0; pointer-events: none; background: radial-gradient(circle, transparent 45%, #ff000090); opacity: 0; }
   #cbHurt.on { animation: cbHurt .45s; } @keyframes cbHurt { from { opacity: 1; } to { opacity: 0; } }
-  #cbInv { position: absolute; left: 50%; top: 50%; transform: translate(-50%, -50%); width: min(94vw, 460px); max-height: 86vh; overflow: auto; background: #3a3530f2; border: 3px solid #b8b0a0; border-radius: 14px; padding: 10px; touch-action: pan-y; }
+  #cbHolo, #farmHolo { position: absolute; right: 2vw; bottom: 9vh; width: min(92vw, 440px); z-index: 8; perspective: 900px; pointer-events: none; }
+  #cbHolo { right: 78px; }
+  #farmHolo { position: fixed; z-index: 7; right: 90px; }
+  .holoPane { transform: rotateY(-13deg) rotateX(7deg); transform-origin: 70% 100%; background: linear-gradient(160deg, #0b2a4ad8, #10345ccc), repeating-linear-gradient(0deg, #ffffff08 0 2px, transparent 2px 4px);
+    border: 2px solid #6fe3ff; border-radius: 16px; box-shadow: 0 0 22px #3fd0ffaa, inset 0 0 18px #3fd0ff55; color: #dff8ff; padding: 10px; animation: holoIn .35s ease-out; }
+  @keyframes holoIn { from { opacity: 0; transform: rotateY(-13deg) rotateX(7deg) translateY(40px) scale(.85); } }
+  .holoTop { display: flex; gap: 10px; align-items: flex-start; }
+  .holoTop canvas { width: 128px; height: 128px; border-radius: 12px; border: 2px solid #6fe3ff; background: #052036; flex: none; image-rendering: pixelated; }
+  .holoInfo { flex: 1; font: 700 12px system-ui; line-height: 1.5; }
+  .holoInfo b { font-size: 15px; color: #fff; text-shadow: 0 0 6px #3fd0ff; }
+  .holoHint { margin-top: 6px; font: 700 11px system-ui; color: #9fe8ff; }
+  .holoHand { text-align: right; font-size: 64px; line-height: .8; margin: -6px 18px 0 0; filter: drop-shadow(0 0 10px #3fd0ff); }
+  #cbInv { margin-top: 8px; max-height: 46vh; overflow: auto; background: #0008; border: 1px solid #6fe3ff88; border-radius: 12px; padding: 8px; touch-action: pan-y; }
+  #pcOS.cbAlt #cbHolo, #pcOS.touch #cbHolo { pointer-events: auto; }
+  #pcOS.cbAlt .holoPane { border-color: #ffe36f; box-shadow: 0 0 26px #ffd23faa, inset 0 0 18px #ffd23f55; }
+  .fhGrid { display: flex; flex-wrap: wrap; gap: 4px; margin-top: 8px; max-height: 30vh; overflow: auto; }
+  .fhGrid span { background: #0007; border: 1px solid #6fe3ff66; border-radius: 8px; padding: 2px 6px; font: 700 12px system-ui; }
   .cbSlots { display: flex; flex-wrap: wrap; gap: 4px; margin-top: 8px; padding-top: 8px; border-top: 1px solid #ffffff30; }
   .cbSlot { position: relative; width: 44px; height: 44px; border-radius: 8px; border: 2px solid #ffffff30; background: #00000040; color: #fff; padding: 0; font-size: 22px; }
   .cbSlot.on { border-color: #7dff5a; background: #7dff5a40; } .cbSlot.empty { background: #00000025; }
@@ -510,8 +526,9 @@
 </div></div>
 
 <div id="toast"></div>
+<div id="farmHolo" class="hidden"><div class="holoPane"><div class="holoTop"><canvas id="fhMap" width="128" height="128"></canvas><div class="holoInfo" id="fhInfo"></div></div><div class="fhGrid" id="fhGrid"></div></div><div class="holoHand">🫴</div></div>
 <div id="lockCross"><b>+</b><small>🖱️ Échap pour libérer la souris</small></div>
-<div id="walkTools"><button id="wtView">🎥 3e personne</button><button id="wtSky">🦅 Vue du ciel</button><button id="wtFair">🎪 Fête foraine</button></div>
+<div id="walkTools"><button id="wtView">🎥 3e personne</button><button id="wtSky">🦅 Vue du ciel</button><button id="wtFair">🎪 Fête foraine</button><button id="wtInv">🫴 Inventaire (I)</button></div>
 <div id="pcOS" class="hidden"></div>
 <div id="qArrow"><svg viewBox="0 0 40 40"><path d="M14 2h12v16h9L20 38 5 18h9z" fill="#e02a2a" stroke="#fff" stroke-width="2.5" stroke-linejoin="round"/></svg></div>
 <div id="qTag"></div>
@@ -1956,6 +1973,7 @@ const FERME_LANG = [
 ["Fais-le toi-même en vue FPS", "Do it yourself in FPS view", "Faz tu mesmo em vista FPS"], ["🎮 En FPS", "🎮 In FPS", "🎮 Em FPS"],
 ["🖱️ Échap pour libérer la souris", "🖱️ Esc to free the mouse", "🖱️ Esc para libertar o rato"],
 ["🖱️ Bouge la souris pour regarder autour de toi (clic = agir).", "🖱️ Move the mouse to look around (click = act).", "🖱️ Mexe o rato para olhar à volta (clique = agir)."],
+["🫴 Inventaire (I)", "🫴 Inventory (I)", "🫴 Inventário (I)"],
 // ---------- langue ----------
 ["Langue", "Language", "Idioma"],
 ["({})", "({})", "({})"],
@@ -7258,7 +7276,7 @@ function startWalk(at) {
 }
 function stopWalk(quiet) {
   if (!balade.on) return;
-  unlockMouse();
+  unlockMouse(); $('farmHolo').classList.add('hidden');
   stopDrive(true);
   leaveBuilding(true);
   balade.ride = null;
@@ -7277,6 +7295,35 @@ function setWalkView(tp) { balade.tp = !!tp; $('wtView').textContent = balade.tp
 $('wtView').onclick = e => { e.stopPropagation(); setWalkView(!balade.tp); toast(balade.tp ? '🎥 Vue à la 3e personne' : '👁️ Vue à la 1re personne'); };
 $('wtSky').onclick = e => { e.stopPropagation(); stopWalk(); };
 $('wtFair').onclick = e => { e.stopPropagation(); openFair(); };
+$('wtInv').onclick = e => { e.stopPropagation(); toggleFarmHolo(); };
+// 🫴 l'écran de statut dans la main : tes objets et une mini-carte de la ferme et des îles
+let fhT = 0;
+function toggleFarmHolo(on) {
+  const H = $('farmHolo'), show = on === undefined ? H.classList.contains('hidden') : on;
+  H.classList.toggle('hidden', !show || !balade.on);
+  if (show && balade.on) drawFarmHolo(true);
+}
+function drawFarmHolo(full) {
+  const cv = $('fhMap'), g = cv.getContext('2d'), R = 75, k = 64 / R; // 64 px = 75 m autour de la ferme
+  g.fillStyle = '#1a6fb0'; g.fillRect(0, 0, 128, 128);
+  const P = (x, z) => [64 + x * k, 64 + z * k];
+  const isle = (x, z, r, col, label) => { const [a, b] = P(x, z); g.fillStyle = col; g.beginPath(); g.arc(a, b, r * k, 0, 7); g.fill(); if (label) { g.fillStyle = '#fff'; g.font = 'bold 8px system-ui'; g.textAlign = 'center'; g.fillText(label, a, b + 3); } };
+  isle(0, 0, 31, '#5aa040', '🏡');
+  ISLANDS.forEach(I => isle(I.x, I.z, I.H * 0.9, S.islands[I.id] ? '#6cc04a' : '#8a9a80', I.name.replace(/^Île (de la |des |du |de l'|d')?/, '').slice(0, 7)));
+  // toi : une flèche qui montre où tu regardes
+  const [a, b] = P(balade.x, balade.z);
+  g.save(); g.translate(a, b); g.rotate(-balade.yaw + Math.PI);
+  g.fillStyle = '#fff'; g.strokeStyle = '#000'; g.lineWidth = 1.5; g.beginPath(); g.moveTo(0, -7); g.lineTo(5, 5); g.lineTo(0, 2); g.lineTo(-5, 5); g.closePath(); g.fill(); g.stroke(); g.restore();
+  // l'île la plus proche
+  let best = null, bd = 1e9; ISLANDS.forEach(I => { const d = Math.hypot(I.x - balade.x, I.z - balade.z) - I.H; if (d < bd) { bd = d; best = I; } });
+  const onMain = Math.hypot(balade.x, balade.z) < 31;
+  const here = !onMain && best && bd < 0 ? best.name : onMain ? 'La ferme' : 'Sur un pont';
+  $('fhInfo').innerHTML = `<b>📜 Statut</b><br>📍 ${here}<br>🪙 ${S.coins} · ⭐ niv ${S.level}<br>🧭 Plus proche : ${best ? best.name : '—'}${best && !S.islands[best.id] ? ' (à acheter)' : ''}<div class="holoHint">${MOBILE ? 'Touche 🫴 pour fermer' : 'I : fermer · tu peux marcher et regarder'}</div>`;
+  if (full) {
+    const items = Object.entries(S.inv).filter(([id, q]) => q > 0 && item(id)).sort((x, y) => y[1] - x[1]);
+    $('fhGrid').innerHTML = items.map(([id, q]) => `<span title="${item(id).name}">${item(id).emoji} ${q}</span>`).join('') || '<small>Ton inventaire est vide.</small>';
+  }
+}
 function walkMove(dt) {
   if (balade.drive) return driveMove(dt);
   if (balade.ride) return; // assis dans un manège
@@ -9403,9 +9450,9 @@ addEventListener('keydown', e => {
   const k = e.key.toLowerCase();
   if (k === 'escape') { if (document.pointerLockElement) return; PC.app ? pcDesktop() : pcClose(); }
   else { pcKeys.add(k); if (PC.app && PC.app.key) safe('pc', () => PC.app.key(k)); }
-  e.stopImmediatePropagation(); if (k === ' ' || k.startsWith('arrow')) e.preventDefault();
+  e.stopImmediatePropagation(); if (k === ' ' || k === 'alt' || k.startsWith('arrow')) e.preventDefault();
 }, true);
-addEventListener('keyup', e => { if (PC.on) { pcKeys.delete(e.key.toLowerCase()); e.stopImmediatePropagation(); } }, true);
+addEventListener('keyup', e => { if (PC.on) { pcKeys.delete(e.key.toLowerCase()); e.stopImmediatePropagation(); if (e.key === 'Alt') e.preventDefault(); } }, true);
 addEventListener('blur', () => pcKeys.clear());
 
 // ----- Benchmark RTX (totalement sérieux) -----
@@ -9841,7 +9888,9 @@ function cubePlay(mode) {
     <div id="cbCross">+</div>${SURV ? '<div id="cbStats"><span id="cbHp"></span><span id="cbFood"></span><span id="cbGem"></span><span id="cbTool"></span></div>' : ''}
     <div id="cbBtns"><button id="cbInvB">🎒</button><button id="cbJump">⬆️</button>${SURV ? '<button id="cbEat">🍖</button>' : '<button id="cbFly">✈️</button><button id="cbDown" class="hidden">⬇️</button>'}<button id="cbBreak">⛏️</button><button id="cbPut">🧱</button></div>
     <div id="cbBar"></div>
-    <div id="cbStick"><i></i></div><div id="cbHurt"></div><div id="cbTrade" class="hidden"></div><div id="cbInv" class="hidden"></div>`;
+    <div id="cbStick"><i></i></div><div id="cbHurt"></div><div id="cbTrade" class="hidden"></div>
+    <div id="cbHolo" class="hidden"><div class="holoPane"><div class="holoTop"><canvas id="cbMap" width="128" height="128"></canvas><div class="holoInfo" id="cbMapInfo"></div></div><div id="cbInv"></div></div><div class="holoHand">🫴</div></div>`;
+  if (MOBILE) $('pcOS').classList.add('touch');
   $('pcBack').onclick = cubeStart;
   $('cbBourse').onclick = () => { if (document.pointerLockElement) document.exitPointerLock(); changed(); browserStart('bourse'); };
   const W = cubeGen(), N = CUBE_N, H = CUBE_H, I = W.I, CH = CUBE_CH, NC = N / CH;
@@ -10082,18 +10131,52 @@ function cubePlay(mode) {
   const closeInv = () => {
     if (!invOpen) return;
     invOpen.grid.forEach(k => { if (k) give0(k, 1); });
-    invOpen = null; $('cbInv').classList.add('hidden'); hud(); changed();
+    invOpen = null; $('cbHolo').classList.add('hidden'); $('pcOS').classList.remove('cbAlt'); hud(); changed();
   };
-  const openInv = (size, furnace) => {
-    if (document.pointerLockElement) document.exitPointerLock();
+  // l'inventaire s'ouvre dans ta main, comme un écran de statut : tu peux continuer à marcher et regarder.
+  // Alt = on lâche la souris pour cliquer dedans (fabriquer). L'établi et le four l'ouvrent directement en mode Alt.
+  const setAlt = on => {
+    $('pcOS').classList.toggle('cbAlt', on);
+    if (on) { if (document.pointerLockElement) document.exitPointerLock(); }
+    else if (lockable && !document.pointerLockElement) { try { const r = $('pcOS').requestPointerLock(); if (r && r.catch) r.catch(() => {}); } catch (_) {} }
+  };
+  const openInv = (size, furnace, passive) => {
     closeInv(); $('cbTrade').classList.add('hidden');
     invOpen = { size, grid: Array(size * size).fill(0), sel: null, furnace };
+    $('cbHolo').classList.remove('hidden');
+    if (!passive || MOBILE) setAlt(true);
+    mapBase = mapBase || buildMap(); mapT = 9;
     drawInv();
+  };
+  // la mini-carte : le relief vu du ciel, les villages, et toi au milieu
+  let mapBase = null, mapT = 0;
+  const buildMap = () => {
+    const c = document.createElement('canvas'); c.width = c.height = N; const g = c.getContext('2d'), im = g.createImageData(N, N);
+    for (let z = 0; z < N; z++) for (let x = 0; x < N; x++) {
+      const h = W.hm[z * N + x], i = (z * N + x) * 4;
+      const col = h <= CUBE_SEA ? [47, 120, 216] : h <= CUBE_SEA + 1 ? [232, 211, 138] : h >= 25 ? [240, 246, 255] : h >= 19 ? [141, 141, 146] : [80 + h * 2, 150 + h * 3, 60];
+      im.data[i] = col[0]; im.data[i + 1] = col[1]; im.data[i + 2] = col[2]; im.data[i + 3] = 255;
+    }
+    g.putImageData(im, 0, 0);
+    g.fillStyle = '#c0504d'; W.villages.forEach(([vx, vz]) => { g.fillRect(vx - 3, vz - 3, 7, 7); });
+    return c;
+  };
+  const drawMap = () => {
+    const cv = $('cbMap'); if (!cv) return; const g = cv.getContext('2d'), R = 48;
+    g.imageSmoothingEnabled = false; g.fillStyle = '#052036'; g.fillRect(0, 0, 128, 128);
+    g.drawImage(mapBase, p.x - R, p.z - R, R * 2, R * 2, 0, 0, 128, 128);
+    g.save(); g.translate(64, 64); g.rotate(-p.yaw + Math.PI);
+    g.fillStyle = '#fff'; g.strokeStyle = '#000'; g.lineWidth = 1.5; g.beginPath(); g.moveTo(0, -8); g.lineTo(6, 6); g.lineTo(0, 3); g.lineTo(-6, 6); g.closePath(); g.fill(); g.stroke(); g.restore();
+    g.fillStyle = '#fff'; g.font = 'bold 11px system-ui'; g.fillText('N', 60, 11);
+    let best = null, bd = 1e9; W.villages.forEach(([vx, vz]) => { const d = Math.hypot(vx - p.x, vz - p.z); if (d < bd) { bd = d; best = [vx, vz]; } });
+    const dir = best ? ['nord', 'nord-est', 'est', 'sud-est', 'sud', 'sud-ouest', 'ouest', 'nord-ouest'][Math.round((Math.atan2(best[0] - p.x, -(best[1] - p.z)) / (Math.PI / 4) + 8)) % 8] : '';
+    $('cbMapInfo').innerHTML = `<b>📜 Statut</b><br>❤️ ${SURV ? sv.hp + '/20' : '∞'} · 🍗 ${SURV ? sv.food + '/20' : '∞'}<br>⛏️ ${SURV ? (tier() ? TIER_NAME[tier()].replace('une ', '') : 'mains nues') : 'créatif'}<br>📍 ${Math.floor(p.x)}, ${Math.floor(p.y)}, ${Math.floor(p.z)}<br>🏘️ Village à ${Math.round(bd)} blocs (${dir})
+      <div class="holoHint">${MOBILE ? 'Touche pour fabriquer' : $('pcOS').classList.contains('cbAlt') ? '🖱️ Souris libre : clique pour fabriquer · Alt pour reprendre' : '⌨️ Alt : utiliser la souris · E : fermer'}</div>`;
   };
   const slot = (k, n, attr, on) => { const I = cubeInfo(k); return `<button class="cbSlot ${on ? 'on' : ''}" ${attr} title="${I.n}"><b>${I.e}</b>${I.tag ? `<i>${I.tag}</i>` : ''}${n != null ? `<sub>${n}</sub>` : ''}</button>`; };
   const drawInv = () => {
     const U = invOpen; if (!U) return;
-    const el = $('cbInv'); el.classList.remove('hidden');
+    const el = $('cbInv'); $('cbHolo').classList.remove('hidden');
     const keys = SURV ? Object.keys(inv).filter(k => inv[k] > 0) : CUBE_T.map((T, k) => T && !T.water ? k : 0).filter(Boolean);
     const itemsH = `<div class="cbSlots">${keys.map(k => slot(k, SURV ? inv[k] : null, `data-it="${k}"`, String(U.sel) === String(k))).join('') || '<small>Ton inventaire est vide : casse des troncs 🪵 pour commencer !</small>'}</div>`;
     let h = `<div class="cbTrHead"><b>${U.furnace ? '🔥 Four' : U.size === 3 ? '🛠️ Établi' : '🎒 Inventaire'}</b><span class="brSmall">${SURV ? '⛏️ ' + (tier() ? TIER_NAME[tier()].replace('une ', '') : 'à mains nues') : 'Créatif : touche un bloc pour le mettre dans ta barre'}</span><button data-x="1">✖</button></div>`;
@@ -10168,6 +10251,7 @@ function cubePlay(mode) {
       if (F.p >= FURN_T) { F.p = 0; F.n--; const o = CUBE_SMELT[F.in]; F.out[o] = (F.out[o] || 0) + 1; changed(); }
     }
     if (invOpen && invOpen.furnace && (invT += dt) > 0.4) { invT = 0; drawInv(); }
+    if (invOpen && (mapT += dt) > 0.2) { mapT = 0; drawMap(); }
   };
   const pick = k => { cur = k; $('pcOS').querySelectorAll('[data-cb]').forEach((b, j) => b.classList.toggle('on', j === k)); };
   pick(0); hud();
@@ -10177,17 +10261,17 @@ function cubePlay(mode) {
   tapBtn('cbDown', () => { downHeld = true; }, () => { downHeld = false; });
   tapBtn('cbFly', () => { p.fly = !p.fly; p.vy = 0; $('cbDown').classList.toggle('hidden', !p.fly); $('cbFly').classList.toggle('on', p.fly); toast(p.fly ? '✈️ Tu voles ! ⬆️ monter, ⬇️ descendre (Espace / Maj).' : '🦶 Retour au sol.'); });
   tapBtn('cbEat', eat);
-  function tapBtnI() { $('cbInvB').onpointerdown = e => { e.preventDefault(); e.stopPropagation(); invOpen ? closeInv() : openInv(2); }; }
+  function tapBtnI() { $('cbInvB').onpointerdown = e => { e.preventDefault(); e.stopPropagation(); invOpen ? closeInv() : openInv(2, null, true); }; }
   tapBtn('cbBreak', () => act(false)); tapBtn('cbPut', () => act(true));
   const OS = $('pcOS'), ptr = new Map();
   const turn = (dx, dy, k) => { p.yaw -= dx * k; p.pitch = clamp(p.pitch - dy * k, -1.5, 1.5); };
-  const onLock = () => { locked = document.pointerLockElement === OS; $('cbHelp').textContent = locked ? 'Souris capturée 🖱️ · Échap pour la libérer' : 'Clique dans le jeu pour diriger avec la souris · ZQSD/WASD : marcher · Espace : sauter · Clic : casser · Clic droit : poser'; };
+  const onLock = () => { locked = document.pointerLockElement === OS; if (locked) OS.classList.remove('cbAlt'); $('cbHelp').textContent = locked ? 'Souris capturée 🖱️ · Échap pour la libérer' : 'Clique dans le jeu pour diriger avec la souris · ZQSD/WASD : marcher · Espace : sauter · Clic : casser · Clic droit : poser'; };
   document.addEventListener('pointerlockchange', onLock);
   const onMouse = e => { if (locked) turn(e.movementX, e.movementY, 0.0025); };
   document.addEventListener('mousemove', onMouse);
   OS.oncontextmenu = e => e.preventDefault();
   OS.onpointerdown = e => {
-    if (e.target.closest('button') || e.target.closest('#cbTrade') || e.target.closest('#cbInv')) return;
+    if (e.target.closest('button') || e.target.closest('#cbTrade') || e.target.closest('#cbHolo')) return;
     if (e.pointerType === 'mouse' && lockable) {
       if (!locked) { try { const r = OS.requestPointerLock(); if (r && r.catch) r.catch(() => {}); } catch (_) {} }
       else { act(e.button === 2); return; }
@@ -10240,7 +10324,7 @@ function cubePlay(mode) {
   };
   PC.app = {
     scene: sc, cam, dbg: { p, mobs, talk, get, setB, act, inv, sv, hurt, eat, kill, openInv, closeInv, tier },
-    key(k) { const n = +k; if (n >= 1 && n <= 9) pick(n - 1); if (k === '0') pick(9); if (k === ' ' && p.ground && !p.fly) p.vy = 7.6; if (k === 'e') invOpen ? closeInv() : openInv(2); if (k === 'r' && SURV) eat(); if (k === 'f' && !SURV) $('cbFly').onpointerdown(new PointerEvent('pointerdown')); },
+    key(k) { const n = +k; if (n >= 1 && n <= 9) pick(n - 1); if (k === '0') pick(9); if (k === ' ' && p.ground && !p.fly) p.vy = 7.6; if (k === 'e') invOpen ? closeInv() : openInv(2, null, true); if (k === 'alt' && invOpen) setAlt(!$('pcOS').classList.contains('cbAlt')); if (k === 'r' && SURV) eat(); if (k === 'f' && !SURV) $('cbFly').onpointerdown(new PointerEvent('pointerdown')); },
     stop() {
       document.removeEventListener('pointerlockchange', onLock); document.removeEventListener('mousemove', onMouse);
       if (document.pointerLockElement) document.exitPointerLock();
@@ -11092,6 +11176,7 @@ const camHouse = { target: new THREE.Vector3(), dist: 11, theta: 0.7, phi: 0.75 
 const cam = () => mode === 'farm' ? camFarm : camHouse;
 const clampDist = d => mode === 'farm' ? clamp(d, 10, 60) : clamp(d, 6, 18);
 function updateCamera() {
+  if (balade.on && !$('farmHolo').classList.contains('hidden') && (fhT += 1) % 12 === 0) safe('holo', () => drawFarmHolo(fhT % 120 === 0));
   if (mode === 'house') return fpsCamera();
   if (balade.on) return walkCamera();
   const c = cam();
@@ -11249,6 +11334,7 @@ addEventListener('keydown', e => {
   if (k === 'escape') { if (moving) { cancelMove(); changed(); } else if (buildMode) { edDone(); } else if (balade.ride) endRide(); else if (balade.drive) stopDrive(); else if (balade.on) stopWalk(); return; }
   if (k === 'f' && balade.drive) { stopDrive(); return; }
   if (balade.on && mode === 'farm' && k === 'b') { throwSnow(); return; }
+  if (balade.on && mode === 'farm' && k === 'i') { toggleFarmHolo(); return; }
   if (balade.on && mode === 'farm' && (k === 'e' || k === ' ')) { e.preventDefault(); safe('tap', () => tap(innerWidth / 2, innerHeight / 2)); return; }
   keys.add(k);
 });
