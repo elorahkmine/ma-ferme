@@ -3730,7 +3730,7 @@ if ('serviceWorker' in navigator && /(\.web\.app|\.firebaseapp\.com|\.github\.io
   addEventListener('load', () => navigator.serviceWorker.register('sw.js').then(r => { SW_REG = r; }).catch(() => { /* pas grave : le jeu marche sans */ }));
 }
 // 🔄 mises à jour : l'appli installée (ou un onglet resté ouvert) vérifie s'il y a une nouvelle version du jeu
-const BUILD_ID = '2026-12-08c';
+const BUILD_ID = '2026-12-08d';
 let SW_REG = null, updShown = false;
 async function checkUpdate() {
   if (updShown || !/^https?:$/.test(location.protocol) || IN_FRAME) return;
@@ -3870,8 +3870,11 @@ function openMainMenu() {
     <div class="btns langs"><button class="btn ${touchMode() === 'joy' ? 'on' : 'grey'}" data-tm="joy">🕹️ Molette</button><button class="btn ${touchMode() === 'pad' ? 'on' : 'grey'}" data-tm="pad">✚ Croix</button></div></div>`;
   const onOff = (k, on, a, b) => `<button class="btn ${on ? 'on' : 'grey'}" data-snd="${k}" data-v="1">${a}</button><button class="btn ${!on ? 'on' : 'grey'}" data-snd="${k}" data-v="0">${b}</button>`;
   const sndRow = `<div class="mrow"><div class="ico">🔊</div><div class="info"><b>Sons et vibrations</b><small>Bruitages (pièces, outils, mini-jeux), ambiance (vent, oiseaux) et vibrations du téléphone.</small></div>
-    <div class="btns langs">${onOff('Son', sndPref('Son'), '🔊 Sons', '🔇 Muet')}${onOff('Amb', sndPref('Amb'), '🌬️ Ambiance', '🤫 Sans')}${onOff('Vib', sndPref('Vib'), '📳 Vibrer', '📴 Non')}</div></div>`;
+    <div class="btns langs">${onOff('Son', sndPref('Son'), '🔊 Sons', '🔇 Muet')}${onOff('Amb', sndPref('Amb'), '🌬️ Ambiance', '🤫 Sans')}${onOff('Vib', sndPref('Vib'), '📳 Vibrer', '📴 Non')}</div></div>
+    <div class="mrow" style="flex-wrap:wrap"><div class="ico">🎚️</div><div class="info"><b>Volume de chaque son</b><small>Glisse chaque barre pour régler le pourcentage.</small></div>
+    <div style="flex:1 1 100%;display:grid;grid-template-columns:auto 1fr 3em;gap:4px 10px;align-items:center;padding:4px 8px">${VOL_CAT.map(([k, n]) => `<span>${n}</span><input type="range" min="0" max="100" step="5" value="${volGet(k)}" data-vol="${k}" style="width:100%"><b id="volV_${k}">${volGet(k)} %</b>`).join('')}</div></div>`;
   const achRow = `<div class="mrow"><div class="ico">📖</div><div class="info"><b>Livret de succès</b><small>${Object.keys(S.ach || {}).length} / ${ACH.length} débloqués</small></div><div class="btns"><button class="btn" data-achb="1">📖 Ouvrir</button></div></div>`;
+  setTimeout(() => document.querySelectorAll('[data-vol]').forEach(r => { r.oninput = () => { try { localStorage.setItem('fermeVol' + r.dataset.vol, r.value); } catch (_) {} $('volV_' + r.dataset.vol).textContent = r.value + ' %'; sndInit(); volApply(); }; r.onchange = () => { const k = r.dataset.vol; sfx(k === 'anim' ? 'vache' : k === 'amb' ? 'bird' : k === 'fx' ? 'pick' : 'coin'); }; r.onkeydown = e => e.stopPropagation(); }), 0);
   openModal('⚙️ Menu', achRow + plRow + fullRow + saveRow + sndRow + accRow + instRow + calRow + tutoRow + kbRow + tmRow + langRow, async d => {
     if (d.snd) { sndSet(d.snd, d.v === '1'); sndInit(); if (d.v === '1') { if (d.snd === 'Vib') vib(60); else sfx('coin'); } return openMainMenu(); }
     if (d.achb) return openAch();
@@ -7472,7 +7475,7 @@ function handPick() {
 function updateHand(dt) {
   const on = balade.on && mode === 'farm' && !balade.drive && !balade.ride;
   HAND.visible = on && !balade.tp;
-  document.body.classList.toggle('noCur', on && freeLook && !lookPaused);
+  document.body.classList.toggle('noCur', on && freeLook && !lookPaused && !PC.on);
   if (!on) return;
   if ((hand.pickT -= dt) <= 0) {
     hand.pickT = 0.15;
@@ -7688,6 +7691,7 @@ function walkMove(dt) {
   balade.dip = Math.max(0, balade.dip - dt);
   const cw = walkCrouch() || balade.dip > 0 ? 1 : 0; balade.crk += (cw - balade.crk) * Math.min(1, dt * 10);
   document.body.classList.toggle('crouch', cw > 0);
+  if (PC.on) return; // devant l'ordinateur : on ne bouge plus
   let f = 0, s = 0;
   if (keys.has('arrowup') || keys.has('fwd')) f += 1;
   if (keys.has('arrowdown') || keys.has('back')) f -= 1;
@@ -9437,13 +9441,13 @@ function pickColl(g) {
 }
 // ---------- 🖨️ Fermo3D : modélise en petits cubes, puis imprime en 3D ----------
 const VX = 8, VOX_COL = [0, 0xe53935, 0xff9800, 0xf2c12e, 0x43a047, 0x1e88e5, 0x8e44ad, 0xf5f5f5, 0x3a3a3a, 0x8a5a30, 0xff8ab0];
-const voxGeo = new THREE.BoxGeometry(1, 1, 1), voxMats = {};
+const voxGeo = new THREE.BoxGeometry(1, 1, 1), voxMats = {}, voxEdge = new THREE.EdgesGeometry(voxGeo), voxLine = new THREE.LineBasicMaterial({ color: 0x000000, transparent: true, opacity: 0.35 });
 function voxGroup(v, size, upTo = 99) {
   const g = new THREE.Group(), o = (VX - 1) / 2;
   for (let y = 0; y < VX && y < upTo; y++) for (let z = 0; z < VX; z++) for (let x = 0; x < VX; x++) {
     const c = +v[(y * VX + z) * VX + x]; if (!c) continue;
     const m = new THREE.Mesh(voxGeo, voxMats[c] || (voxMats[c] = new THREE.MeshStandardMaterial({ color: VOX_COL[c], roughness: 0.55 })));
-    m.scale.setScalar(size); m.position.set((x - o) * size, (y + 0.5) * size, (z - o) * size); g.add(m);
+    m.scale.setScalar(size); m.position.set((x - o) * size, (y + 0.5) * size, (z - o) * size); m.add(new THREE.LineSegments(voxEdge, voxLine)); g.add(m);
   }
   return g;
 }
@@ -9488,7 +9492,8 @@ function printStart() {
   };
   let painting = false;
   const paint = e => { const t2 = e.target.closest('#p3Grid i'); if (!t2) return; const i = +t2.dataset.i; PR.v[i] = String(PR.col); if (PR.mir) { const x = i % VX; PR.v[i - x + (VX - 1 - x)] = String(PR.col); } draw(); };
-  grid.onpointerdown = e => { painting = true; paint(e); }; grid.onpointerover = e => { if (painting) paint(e); };
+  grid.onpointerdown = e => { e.preventDefault(); painting = true; paint(e); }; grid.onpointerover = e => { if (painting && (e.buttons & 1 || e.pointerType === 'touch')) paint(e); else painting = false; };
+  grid.onpointermove = e => { if (!painting || !(e.buttons & 1)) return; const t2 = document.elementFromPoint(e.clientX, e.clientY); if (t2 && t2.closest('#p3Grid i')) paint({ target: t2 }); };
   addEventListener('pointerup', () => { painting = false; });
   el.querySelectorAll('[data-col]').forEach(b => b.onclick = () => { PR.col = +b.dataset.col; draw(); });
   el.querySelectorAll('[data-p3]').forEach(b => b.onclick = () => {
@@ -10340,7 +10345,7 @@ function notesStart() {
 function pcOpen(idx) {
   if (VISIT) return toast('Chez un ami, on regarde seulement 👀');
   closeModal();
-  PC.on = true; PC.idx = idx; keys.clear(); joy.x = joy.y = 0;
+  PC.on = true; PC.idx = idx; keys.clear(); joy.x = joy.y = 0; unlockMouse(); document.body.classList.remove('noCur'); if (typeof balade !== 'undefined') { balade.vy = 0; }
   document.body.classList.add('pcMode');
   $('pcOS').classList.remove('hidden'); $('pcWins').classList.remove('hidden');
   pcDesktop(); pwTask();
@@ -15725,12 +15730,18 @@ let t = 0;
 // 🔊 sons, ambiance et vibrations (chacun se coupe dans ⚙️ Menu)
 const SND = { vm: 1, animT: 4, hamT: 0, clopT: 0, ctx: null, master: null, amb: null, lastCoins: null, coinT: 0, ambT: 0, birdT: 3 };
 const sndPref = (k, d = '1') => { try { return (localStorage.getItem('ferme' + k) ?? d) === '1'; } catch (_) { return d === '1'; } };
+const VOL_CAT = [['gen', '🔊 Général'], ['veh', '🚜 Véhicules'], ['amb', '🌬️ Ambiance'], ['anim', '🐄 Animaux'], ['fx', '⛏️ Bruitages'], ['ui', '🪙 Menus et pièces']];
+const volGet = k => { try { const v = localStorage.getItem('fermeVol' + k); return v == null ? 100 : Math.max(0, Math.min(100, +v)); } catch (_) { return 100; } };
+const SFX_CAT = { coin: 'ui', lose: 'ui', click: 'ui', win: 'ui', gift: 'ui', pop: 'ui', vache: 'anim', poule: 'anim', mouton: 'anim', cochon: 'anim', chien: 'anim', chat: 'anim', golem: 'anim', villageois: 'anim', hamster: 'anim', roue: 'anim', clop: 'veh', grince: 'veh', bird: 'amb' };
+function volApply() { if (!SND.bus) return; const tt = SND.ctx.currentTime; SND.master.gain.setTargetAtTime(0.5 * volGet('gen') / 100, tt, 0.05); for (const k in SND.bus) SND.bus[k].gain.setTargetAtTime(volGet(k) / 100, tt, 0.05); }
 const sndSet = (k, on) => { try { localStorage.setItem('ferme' + k, on ? '1' : '0'); } catch (_) {} };
 function sndInit() {
   if (SND.ctx) { if (SND.ctx.state === 'suspended') SND.ctx.resume(); return; }
   const AC = window.AudioContext || window.webkitAudioContext; if (!AC) return;
   try {
     SND.ctx = new AC(); SND.master = SND.ctx.createGain(); SND.master.gain.value = 0.5; SND.master.connect(SND.ctx.destination);
+    SND.bus = {}; for (const [k] of VOL_CAT) if (k !== 'gen') { const g = SND.ctx.createGain(); g.connect(SND.master); SND.bus[k] = g; }
+    SND.out = SND.bus.fx; volApply();
     // un bruit blanc qui sert au vent, à la pluie et aux chocs
     const n = SND.ctx.sampleRate * 2, b = SND.ctx.createBuffer(1, n, SND.ctx.sampleRate), d = b.getChannelData(0);
     for (let i = 0; i < n; i++) d[i] = Math.random() * 2 - 1;
@@ -15739,12 +15750,17 @@ function sndInit() {
     const src = SND.ctx.createBufferSource(); src.buffer = b; src.loop = true;
     const f = SND.ctx.createBiquadFilter(); f.type = 'lowpass'; f.frequency.value = 400;
     const g = SND.ctx.createGain(); g.gain.value = 0;
-    src.connect(f); f.connect(g); g.connect(SND.master); src.start();
+    src.connect(f); f.connect(g); g.connect(SND.bus.amb); src.start();
     SND.amb = { f, g };
-    const eo = SND.ctx.createOscillator(), eo2 = SND.ctx.createOscillator(), ef = SND.ctx.createBiquadFilter(), eg = SND.ctx.createGain();
-    eo.type = 'sawtooth'; eo2.type = 'square'; eo.frequency.value = 45; eo2.frequency.value = 22.5; ef.type = 'lowpass'; ef.frequency.value = 380; eg.gain.value = 0;
-    eo.connect(ef); eo2.connect(ef); ef.connect(eg); eg.connect(SND.master); eo.start(); eo2.start();
-    SND.eng = { o: eo, o2: eo2, f: ef, g: eg };
+    const C = SND.ctx, eo = C.createOscillator(), eo2 = C.createOscillator(), eo3 = C.createOscillator(), ws = C.createWaveShaper(), ef = C.createBiquadFilter(), am = C.createGain(), lfo = C.createOscillator(), lfoD = C.createGain(), eg = C.createGain();
+    eo.type = 'sawtooth'; eo2.type = 'square'; eo3.type = 'sawtooth'; eo.frequency.value = 40; eo2.frequency.value = 20; eo3.frequency.value = 80.6;
+    const cu = new Float32Array(1024); for (let i = 0; i < 1024; i++) { const x = i / 512 - 1; cu[i] = Math.tanh(x * 3.2); } ws.curve = cu;
+    ef.type = 'lowpass'; ef.frequency.value = 1400; ef.Q.value = 3; am.gain.value = 0.65; lfo.type = 'square'; lfo.frequency.value = 10; lfoD.gain.value = 0.35; eg.gain.value = 0;
+    const m1 = C.createGain(), m2 = C.createGain(), m3 = C.createGain(); m1.gain.value = 0.5; m2.gain.value = 0.35; m3.gain.value = 0.25;
+    eo.connect(m1); eo2.connect(m2); eo3.connect(m3); m1.connect(ws); m2.connect(ws); m3.connect(ws); ws.connect(ef); ef.connect(am); lfo.connect(lfoD); lfoD.connect(am.gain); am.connect(eg);
+    const ns = C.createBufferSource(); ns.buffer = b; ns.loop = true; const nf = C.createBiquadFilter(), ng = C.createGain(); nf.type = 'bandpass'; nf.frequency.value = 1800; nf.Q.value = 0.8; ng.gain.value = 0.12; ns.connect(nf); nf.connect(ng); ng.connect(am);
+    eg.connect(SND.bus.veh); eo.start(); eo2.start(); eo3.start(); lfo.start(); ns.start();
+    SND.eng = { o: eo, o2: eo2, o3: eo3, lfo, f: ef, nf, ng, g: eg };
   } catch (_) { SND.ctx = null; }
 }
 addEventListener('pointerdown', sndInit, true); addEventListener('keydown', sndInit, true);
@@ -15752,13 +15768,13 @@ function tone(freq, dur, { type = 'sine', vol = 0.25, slide = 0, delay = 0, atta
   vol *= SND.vm; const c = SND.ctx, t0 = c.currentTime + delay, o = c.createOscillator(), g = c.createGain();
   o.type = type; o.frequency.setValueAtTime(freq, t0); if (slide) o.frequency.exponentialRampToValueAtTime(Math.max(30, freq + slide), t0 + dur);
   g.gain.setValueAtTime(0.0001, t0); g.gain.exponentialRampToValueAtTime(vol, t0 + attack); g.gain.exponentialRampToValueAtTime(0.0001, t0 + dur);
-  o.connect(g); g.connect(SND.master); o.start(t0); o.stop(t0 + dur + 0.02);
+  o.connect(g); g.connect(SND.out || SND.master); o.start(t0); o.stop(t0 + dur + 0.02);
 }
 function noiseHit(dur, { freq = 1200, q = 1, vol = 0.3, type = 'bandpass', delay = 0 } = {}) {
   vol *= SND.vm; const c = SND.ctx, t0 = c.currentTime + delay, src = c.createBufferSource(), f = c.createBiquadFilter(), g = c.createGain();
   src.buffer = SND.noise; f.type = type; f.frequency.value = freq; f.Q.value = q;
   g.gain.setValueAtTime(vol, t0); g.gain.exponentialRampToValueAtTime(0.0001, t0 + dur);
-  src.connect(f); f.connect(g); g.connect(SND.master); src.start(t0, Math.random()); src.stop(t0 + dur + 0.02);
+  src.connect(f); f.connect(g); g.connect(SND.out || SND.master); src.start(t0, Math.random()); src.stop(t0 + dur + 0.02);
 }
 const SFX = {
   coin: () => { tone(988, 0.08, { type: 'square', vol: 0.08 }); tone(1319, 0.22, { type: 'square', vol: 0.08, delay: 0.07 }); },
@@ -15795,7 +15811,7 @@ const SFX = {
 };
 // un son qui vient d'un endroit : plus il est loin, moins on l'entend
 function sfxAt(name, pos, range = 30, from = camera.position) { const d = Math.hypot(pos.x - from.x, pos.z - from.z); if (d < range) { SND.vm = (1 - d / range) ** 1.5; sfx(name); SND.vm = 1; } }
-function sfx(name, vol) { if (!SND.ctx || !sndPref('Son') || !SFX[name]) return; try { SFX[name](); } catch (_) {} void vol; }
+function sfx(name, vol) { if (!SND.ctx || !sndPref('Son') || !SFX[name]) return; SND.out = SND.bus ? SND.bus[SFX_CAT[name] || 'fx'] : null; try { SFX[name](); } catch (_) {} SND.out = SND.bus && SND.bus.fx; void vol; }
 function vib(p) { if (sndPref('Vib') && navigator.vibrate) try { navigator.vibrate(p); } catch (_) {} }
 // le son suit tes pièces : ding quand tu gagnes, petit son triste quand tu dépenses
 function updateSound(dt) {
@@ -15822,7 +15838,7 @@ function updateSound(dt) {
     if (id === 'charrette') { if ((SND.clopT -= dt) < 0 && near > 0) { SND.clopT = 0.42; SND.vm = near; sfx('clop'); if (Math.random() < 0.25) sfx('grince'); SND.vm = 1; } }
     else if (near * (0.4 + Math.min(1, sp / 8)) > eng) { eng = near * (0.4 + Math.min(1, sp / 8)); rpm = sp; }
   }
-  if (SND.eng) { const E = SND.eng; E.g.gain.setTargetAtTime(eng * 0.09, tt, 0.15); E.o.frequency.setTargetAtTime(42 + rpm * 7, tt, 0.2); E.o2.frequency.setTargetAtTime(21 + rpm * 3.5, tt, 0.2); E.f.frequency.setTargetAtTime(300 + rpm * 60, tt, 0.2); }
+  if (SND.eng) { const E = SND.eng, hz = 32 + Math.min(rpm, 16) * 6.5 + (eng ? Math.sin(t * 2.3) * 1.5 : 0); E.g.gain.setTargetAtTime(eng * 0.16, tt, 0.15); E.o.frequency.setTargetAtTime(hz, tt, 0.25); E.o2.frequency.setTargetAtTime(hz / 2, tt, 0.25); E.o3.frequency.setTargetAtTime(hz * 2.015, tt, 0.25); E.lfo.frequency.setTargetAtTime(hz / 2, tt, 0.25); E.f.frequency.setTargetAtTime(900 + rpm * 160, tt, 0.25); E.nf.frequency.setTargetAtTime(1200 + rpm * 120, tt, 0.3); E.ng.gain.setTargetAtTime(0.06 + Math.min(rpm, 16) * 0.012, tt, 0.3); }
   // 🐄 les animaux de la ferme crient de temps en temps
   if (fx && (SND.animT -= dt) < 0) {
     SND.animT = 2.5 + Math.random() * 5;
