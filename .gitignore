@@ -1,1 +1,9 @@
 .firebase/
+# secrets : jamais dans le dépôt
+.env
+.env.*
+*.pem
+*.p12
+*.key
+service-account*.json
+credentials*.json
