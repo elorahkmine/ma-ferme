@@ -2791,7 +2791,7 @@ const FLOOR_COLORS = ['#b07a4a', '#8a5a2b', '#d8b78a', '#7d7d7d', '#e8e2d6', '#5
 // Objets posés sur la ferme : on peut les déplacer, les tourner, et (souvent) les casser.
 // mat = matériaux demandés en plus des pièces ; gather = ce qu'on récolte en le cassant ; lvlMax = améliorations
 const OBJ = {
-  house:       { name: 'Maison',          emoji: '🏠', size: [8, 6.8], unique: true, breakable: true, price: 300, mat: { bois: 10 }, level: 1, shop: 'bat', desc: 'Ta maison, à décorer à l\'intérieur.' },
+  house:       { name: 'Maison',          emoji: '🏠', size: [8, 6.8], unique: true, breakable: true, price: 300, mat: { bois: 10 }, level: 1, shop: 'bat', lvlMax: 3, desc: 'Ta maison, à décorer à l\'intérieur.' },
   barn:        { name: 'Grange',          emoji: '🏚️', size: [5.4, 6.4], unique: true, breakable: true, price: 200, mat: { bois: 8 },  level: 1, shop: 'bat', lvlMax: 3, desc: 'Le pick-up y charge l\'aliment. Son broyeur fait l\'aliment des animaux.' },
   stand:       { name: 'Stand de vente',  emoji: '🪧', size: [2.8, 1.6], unique: true, breakable: true, price: 80,  mat: { bois: 2 },  level: 1, shop: 'bat', lvlMax: 3, desc: 'Des clients achètent tes produits.' },
   mine:        { name: 'Mine',            emoji: '⛏️', size: [6, 5.2],   unique: true, breakable: true, price: 150, mat: { bois: 5 },  level: 2, shop: 'bat', lvlMax: 3, desc: 'Le mineur extrait pierre, charbon, fer et or : de quoi améliorer outils et véhicules.' },
@@ -2892,6 +2892,7 @@ function upgCost(o) {
   return { coins: Math.round(base * 7), brique: 25, lingotOr: 6, diamant: 2 };
 }
 const UPG_EFFECT = {
+  house: l => ['', 'maison paysanne', 'une belle maison de ferme 🏡', 'la grande ferme avec balcon et jardinières 🏰'][l],
   barn: l => `Broyeur : 1 blé → ${l + 2} 🥣, 1 maïs → ${2 * l + 4} 🥣`,
   stand: l => l === 1 ? 'Clients au rythme normal' : `Les clients viennent ${l === 2 ? '25 %' : '45 %'} plus vite`,
   tank: l => `Capacité : ${60 + 30 * (l - 1)} 💧`,
@@ -3255,7 +3256,7 @@ function regionSpot(region, m) {
 const mainAvoid = (x, z) => oldTreeZone(x, z) || x * 0.52 + z * 0.85 > 8 || (x > -18 && x < 6 && z > 6 && z < 22);
 function defaultObjects() {
   const list = [
-    { id: 1, type: 'house', x: 11, z: -9, rot: 0 },
+    { id: 1, type: 'house', x: 11, z: -9, rot: 0, lvl: 1 },
     { id: 2, type: 'barn', x: -17, z: -1, rot: 0 },
     { id: 3, type: 'garage', x: -3, z: -13, rot: 0 },
     { id: 4, type: 'tank', x: -15, z: 8, rot: 0 },
@@ -4028,7 +4029,7 @@ if ('serviceWorker' in navigator && /(\.web\.app|\.firebaseapp\.com|\.github\.io
   addEventListener('load', () => navigator.serviceWorker.register('sw.js').then(r => { SW_REG = r; }).catch(() => { /* pas grave : le jeu marche sans */ }));
 }
 // 🔄 mises à jour : l'appli installée (ou un onglet resté ouvert) vérifie s'il y a une nouvelle version du jeu
-const BUILD_ID = '2026-12-10f';
+const BUILD_ID = '2026-12-10g';
 let SW_REG = null, updShown = false;
 async function checkUpdate() {
   if (updShown || !/^https?:$/.test(location.protocol) || IN_FRAME) return;
@@ -4687,6 +4688,39 @@ function doorMesh(x, y, z, w = 1.1, h = 2, ry = 0, color = 0x5b3a1e) {
 }
 const DODE0 = new THREE.DodecahedronGeometry(1, 0); // caillou
 // tonneau cerclé de fer
+// 🏡 les 3 niveaux de la maison (d'après le modèle : maison paysanne → maison de ferme → grande ferme)
+function leanTo(x, z, w, d, h, side = 1) { // un appentis : 4 poteaux et un toit de planches en pente
+  const g = new THREE.Group();
+  for (const a of [-1, 1]) for (const b of [-1, 1]) g.add(tb('plank', 0x5a3a20, [0.16, h - (a === side ? 0.5 : 0), 0.16], [x + a * (w / 2 - 0.1), (h - (a === side ? 0.5 : 0)) / 2, z + b * (d / 2 - 0.1)]));
+  g.add(tb('plank', 0x9a6a3a, [w + 0.5, 0.12, d + 0.4], [x, h - 0.25, z], [0, 0, side * 0.22]));
+  return g;
+}
+function woodPile(x, z) { const g = new THREE.Group(); for (let r = 0; r < 3; r++) for (let k = 0; k < 4 - r; k++) g.add(part(G.cyl, 0x9a6a3a, [x + (k - (3 - r) / 2) * 0.28, 0.15 + r * 0.25, z], [0.13, 1.0, 0.13], [Math.PI / 2, 0, 0])); return g; }
+function planter(x, z, w, flower = 0xe8c040) { const g = new THREE.Group(); g.add(tb('plank', 0x9a6a3a, [w, 0.4, 0.7], [x, 0.2, z])); for (let k = 0; k < Math.round(w * 2.5); k++) { const fx = x - w / 2 + 0.2 + k * (w - 0.4) / Math.max(1, Math.round(w * 2.5) - 1); g.add(part(G.sph, 0x4f8a3a, [fx, 0.5, z], 0.16), part(G.sph, k % 2 ? flower : 0xe05a4a, [fx, 0.64, z + 0.05], 0.08)); } return g; }
+function houseCabin() { // niv 1 : petite maison paysanne en planches
+  const W = 5.4, D = 4.6, H = 2.6, fz = D / 2;
+  const g = grp(tb('stone', 0x8f877a, [W + 0.2, 0.25, D + 0.2], [0, 0.125, 0]), tb('plank', 0x6e4428, [W, H, D], [0, 0.25 + H / 2, 0]),
+    doorMesh(-0.9, 0.25, fz + 0.06, 1.3, 2.0, 0, 0x4a2e18), windowMesh(1.3, 1.5, fz + 0.05, 0.8, 0.8, 0, 0x4a2e18), windowMesh(W / 2 + 0.05, 1.5, 0, 0.8, 0.8, Math.PI / 2, 0x4a2e18),
+    tb('stone', 0x9a9284, [1.4, 0.1, 0.7], [-0.9, 0.05, fz + 0.45]), barrel(W / 2 + 0.6, fz - 0.2, 0.85), barrel(W / 2 + 0.6, fz - 1.1, 0.75),
+    part(G.box, 0xd8c060, [-W / 2 - 0.5, 0.25, fz - 0.4], [0.6, 0.5, 0.5]), part(G.box, 0xc8b050, [-W / 2 - 0.4, 0.7, fz - 0.4], [0.5, 0.4, 0.45]));
+  for (let k = -2; k <= 2; k++) g.add(tb('plank', 0x5a3820, [0.06, H, 0.04], [k * 1.05, 0.25 + H / 2, fz + 0.02]));
+  for (const x of [-W / 2 - 1.6, -W / 2 - 0.4]) g.add(tb('plank', 0x6e4a2a, [0.12, 0.8, 0.12], [x, 0.4, fz + 0.6])); g.add(tb('plank', 0x7a5232, [1.4, 0.1, 0.08], [-W / 2 - 1.0, 0.6, fz + 0.6]));
+  const roof = gableRoof('thatch', 0xc2a060, W, D, 1.9, 0.25 + H, { kind: 'plank', color: 0x6e4428 }); g.add(roof);
+  const s = makeSprite('🏠', 1.5); s.position.y = 6.2; g.add(s); return g;
+}
+function houseFarm() { // niv 2 : maison de ferme à colombages, cheminée, volets verts et bûcher
+  const W = 6.2, D = 5.2, y0 = 0.45, H = 3.0, plaster = 0xeee4cc, fz = D / 2;
+  const g = grp(tb('stone', 0xa49b8a, [W + 0.2, y0, D + 0.2], [0, y0 / 2, 0]), tb('plaster', plaster, [W, H, D], [0, y0 + H / 2, 0]),
+    doorMesh(0, y0, fz + 0.06, 1.1, 2.0), tb('stone', 0x8f877a, [1.5, 0.15, 0.7], [0, 0.075, fz + 0.4]),
+    windowMesh(-1.9, 1.7, fz + 0.05, 1.0, 0.9, 0, 0x3f8a3a), windowMesh(1.9, 1.7, fz + 0.05, 1.0, 0.9, 0, 0x3f8a3a), windowMesh(-W / 2 - 0.05, 1.7, 0, 0.9, 0.8, -Math.PI / 2, 0x3f8a3a),
+    part(G.box, 0x4f8a3a, [-1.9, 1.15, fz + 0.2], [1.0, 0.2, 0.22]), part(G.box, 0xe05a4a, [-1.9, 1.3, fz + 0.2], [0.8, 0.1, 0.15]),
+    tb('stone', 0x968e80, [0.7, 3.0, 0.7], [1.6, y0 + H + 1.2, -1.0]), tb('stone', 0x7d766a, [0.86, 0.16, 0.86], [1.6, y0 + H + 2.7, -1.0]),
+    leanTo(W / 2 + 1.1, 0, 2.0, D - 0.6, 2.6, 1), woodPile(W / 2 + 1.1, 0.4), woodPile(W / 2 + 1.1, -0.8), barrel(W / 2 + 0.6, fz + 0.4, 0.8),
+    part(G.box, 0xc89048, [-W / 2 + 0.6, 0.3, fz + 0.5], [0.5, 0.45, 0.45]));
+  timber(g, W, D, y0, H, { mid: false });
+  const roof = gableRoof('thatch', 0xc2a060, D, W, 2.3, y0 + H, { kind: 'plaster', color: plaster }); roof.rotation.y = Math.PI / 2; g.add(roof);
+  const s = makeSprite('🏠', 1.5); s.position.y = 7.6; g.add(s); return g;
+}
 function barrel(x, z, s = 1, y = 0) {
   return grp(part(new THREE.CylinderGeometry(0.32, 0.32, 0.8, 14), tmat('plank', 0x8a6440, [2, 1, Math.PI / 2]), [x, y + 0.4 * s, z], s),
     part(G.cyl, 0x2e2e2e, [x, y + 0.18 * s, z], [0.335 * s, 0.05 * s, 0.335 * s]), part(G.cyl, 0x2e2e2e, [x, y + 0.62 * s, z], [0.335 * s, 0.05 * s, 0.335 * s]));
@@ -5222,7 +5256,9 @@ const BUILD = {
   },
   // chaumière à colombages sur soubassement de pierre
   // la maison à étage : rez-de-chaussée, étage avec balcon, grand toit de chaume
-  house() {
+  house(o) {
+    if (o && o.lvl == null) o.lvl = 3; // les maisons d'avant étaient déjà la grande ferme (une nouvelle partie commence en niv 1)
+    const L = lvlOf(o); if (L === 1) return houseCabin(); if (L === 2) return houseFarm();
     const W = 7.6, D = 6.4, y0 = 0.5, H = 5.0, plaster = 0xeadfc6, F2 = y0 + 2.6, fz = D / 2;
     const g = grp(
       tb('stone', 0xa49b8a, [W + 0.2, y0, D + 0.2], [0, y0 / 2, 0]),
@@ -5247,6 +5283,9 @@ const BUILD = {
     g.add(tb('plank', 0x3b2a1a, [W + 0.04, 0.14, D + 0.04], [0, F2 - 0.2, 0])); // la poutre entre les deux étages
     const roof = gableRoof('thatch', 0xc2a060, D, W, 2.8, y0 + H, { kind: 'plaster', color: plaster });
     roof.rotation.y = Math.PI / 2; g.add(roof);
+    // niv 3 : la grande ferme, avec ses jardinières, son auvent rayé et son grand appentis
+    g.add(planter(-2.4, fz + 1.7, 2.0), planter(2.6, fz + 1.7, 1.6, 0xe85a8a), leanTo(-W / 2 - 1.4, 0, 2.6, D - 0.4, 3.0, -1), woodPile(-W / 2 - 1.4, 0.8), barrel(-W / 2 - 1.2, -1.4, 0.9));
+    for (let k = 0; k < 5; k++) g.add(tb('plaster', k % 2 ? 0xffffff : 0xd84a4a, [0.36, 0.06, 0.7], [1.6 + (k - 2) * 0.36, 2.45, fz + 0.35], [0.35, 0, 0]));
     const s = makeSprite('🏠', 1.5); s.position.y = 9.9; g.add(s);
     return g;
   },
@@ -7010,14 +7049,24 @@ function vehicleModel(id) {
   const g = new THREE.Group(), wheels = [];
   let cargo = null, reel = null, ox = null, my = 2.6, rider = null;
   const addW = (...a) => { const w = wheel(...a); wheels.push(w); g.add(w); };
+  const L = S.vehicles && S.vehicles[id] ? vehLvl(id) : 1;
   if (id === 'tracteur') {
-    g.add(part(G.box, 0x3f6a36, [0, 0.8, 0.2], [0.9, 0.5, 2.2]), part(G.box, 0x3f6a36, [0, 1.15, 0.8], [0.8, 0.4, 1.0]),
-          part(G.box, 0x333333, [0, 1.0, 1.32], [0.6, 0.4, 0.05]), part(G.box, 0x222222, [0, 1.2, -0.6], [0.5, 0.15, 0.4]),
-          part(G.box, 0x3f6a36, [0, 2.15, -0.55], [1.05, 0.08, 1.0]), part(G.cyl, 0x555555, [0.3, 1.6, 1.0], [0.05, 0.7, 0.05]),
-          part(G.box, 0xfff6b0, [0.3, 1.15, 1.31], [0.15, 0.1, 0.03]), part(G.box, 0xfff6b0, [-0.3, 1.15, 1.31], [0.15, 0.1, 0.03]));
-    for (const x of [-0.45, 0.45]) for (const z of [-0.15, -0.95]) g.add(part(G.box, 0x333333, [x, 1.6, z], [0.06, 1.1, 0.06]));
-    addW(0.65, 0.62, -0.55, 0.62, 0.35); addW(-0.65, 0.62, -0.55, 0.62, 0.35);
-    addW(0.55, 0.38, 0.95, 0.38, 0.25); addW(-0.55, 0.38, 0.95, 0.38, 0.25);
+    // 🚜 niv 1 rouge sans cabine · niv 2 vert avec toit · niv 3 bleu, cabine vitrée et gyrophare
+    const C = [0, 0xc8382a, 0x3f8a3a, 0x2f62b0][L], hub = L === 1 ? 0xd8d8d8 : 0xf2c232, roofC = 0xeee6d0;
+    g.add(part(G.box, C, [0, 0.85, 0.35], [0.85, 0.55, 2.0]), part(G.box, C, [0, 1.2, 0.85], [0.78, 0.35, 0.9]),
+          part(G.box, 0x2a2a2a, [0, 0.95, 1.32], [0.6, 0.38, 0.06]), part(G.box, 0x444444, [0, 0.7, -0.55], [0.9, 0.25, 0.9]),
+          part(G.cyl, 0x555555, [0.28, 1.65, 1.0], [0.05, 0.8, 0.05]), part(G.cyl, 0x777777, [0.28, 2.06, 1.0], [0.07, 0.06, 0.07]),
+          part(G.box, glowMat(0xfff2b0), [0.3, 1.15, 1.33], [0.16, 0.12, 0.03]), part(G.box, glowMat(0xfff2b0), [-0.3, 1.15, 1.33], [0.16, 0.12, 0.03]),
+          part(G.box, C, [0.62, 1.05, -0.55], [0.35, 0.1, 1.2]), part(G.box, C, [-0.62, 1.05, -0.55], [0.35, 0.1, 1.2])); // les garde-boue
+    if (L === 1) g.add(part(G.box, 0xb02a20, [0, 1.15, -0.4], [0.55, 0.12, 0.5]), part(G.box, 0xb02a20, [0, 1.45, -0.65], [0.55, 0.5, 0.1])); // le siège
+    else {
+      for (const x of [-0.42, 0.42]) for (const z of [-0.1, -1.0]) g.add(part(G.box, 0x333333, [x, 1.6, z], [0.06, 1.1, 0.06]));
+      g.add(part(G.box, roofC, [0, 2.17, -0.55], [1.05, 0.1, 1.15]));
+      if (L === 3) { for (const [x, z, w, d] of [[0, -0.06, 0.8, 0.03], [0.43, -0.55, 0.03, 0.85], [-0.43, -0.55, 0.03, 0.85], [0, -1.02, 0.8, 0.03]]) g.add(part(G.box, 0x9ad7ff, [x, 1.6, z], [w, 0.95, d]));
+        g.add(part(G.cyl, glowMat(0xff9a1a), [0, 2.3, -0.55], [0.1, 0.16, 0.1])); }
+    }
+    addW(0.65, 0.62, -0.55, 0.62, 0.35, hub); addW(-0.65, 0.62, -0.55, 0.62, 0.35, hub);
+    addW(0.55, 0.38, 0.95, 0.38, 0.25, hub); addW(-0.55, 0.38, 0.95, 0.38, 0.25, hub);
     my = 2.9;
   } else if (id === 'citerne') {
     g.add(part(G.box, 0x333333, [0, 0.6, 0], [1.3, 0.3, 3.4]), part(G.box, 0x2f4a6a, [0, 1.25, 1.15], [1.35, 1.1, 1.0]),
@@ -7027,14 +7076,20 @@ function vehicleModel(id) {
     for (const z of [1.1, -0.4, -1.2]) { addW(0.62, 0.38, z, 0.38, 0.3, 0xcccccc); addW(-0.62, 0.38, z, 0.38, 0.3, 0xcccccc); }
     my = 2.8;
   } else if (id === 'pickup') {
-    g.add(part(G.box, 0x333333, [0, 0.55, 0], [1.2, 0.25, 3]), part(G.box, 0x7a2e22, [0, 1.25, 0.25], [1.25, 0.8, 1.1]),
-          part(G.box, 0x7a2e22, [0, 0.95, 1.2], [1.25, 0.45, 0.9]), part(G.box, 0x9ad7ff, [0, 1.35, 0.81], [1.05, 0.4, 0.03]),
-          part(G.box, 0x7a2e22, [0, 0.75, -0.85], [1.25, 0.1, 1.3]), part(G.box, 0x7a2e22, [0.6, 0.95, -0.85], [0.08, 0.35, 1.3]),
-          part(G.box, 0x7a2e22, [-0.6, 0.95, -0.85], [0.08, 0.35, 1.3]), part(G.box, 0x7a2e22, [0, 0.95, -1.5], [1.25, 0.35, 0.08]));
+    // 🛻 niv 1 pick-up rouge · niv 2 voiture fermière (cabine crème, ridelles en bois) · niv 3 camionnette bleue bâchée
+    const body = [0, 0xc8382a, 0x4a8a3a, 0x2f62b0][L], cab = L === 2 ? 0xeee4cc : body;
+    g.add(part(G.box, 0x333333, [0, 0.55, 0], [1.2, 0.25, 3]), part(G.box, cab, [0, 1.3, 0.3], [1.25, 0.8, 1.05]),
+          part(G.box, body, [0, 0.95, 1.2], [1.25, 0.45, 0.9]), part(G.box, 0x9ad7ff, [0, 1.38, 0.84], [1.05, 0.42, 0.03]),
+          part(G.box, 0x9ad7ff, [0.63, 1.38, 0.3], [0.03, 0.4, 0.8]), part(G.box, 0x9ad7ff, [-0.63, 1.38, 0.3], [0.03, 0.4, 0.8]),
+          part(G.box, glowMat(0xfff2b0), [0.42, 1.0, 1.66], [0.2, 0.14, 0.03]), part(G.box, glowMat(0xfff2b0), [-0.42, 1.0, 1.66], [0.2, 0.14, 0.03]),
+          part(G.box, 0x222222, [0, 0.82, 1.67], [0.5, 0.16, 0.03]), part(G.box, body, [0, 0.75, -0.85], [1.25, 0.1, 1.3]));
+    if (L === 2) for (const [x, z, w, d] of [[0.6, -0.85, 0.08, 1.3], [-0.6, -0.85, 0.08, 1.3], [0, -1.5, 1.25, 0.08]]) for (const y of [0.92, 1.12]) g.add(tb('plank', 0x9a6a3a, [w, 0.14, d], [x, y, z]));
+    else for (const [x, z, w, d] of [[0.6, -0.85, 0.08, 1.3], [-0.6, -0.85, 0.08, 1.3], [0, -1.5, 1.25, 0.08]]) g.add(part(G.box, body, [x, 0.95, z], [w, 0.35, d]));
+    if (L === 3) { const cov = part(G.box, 0xeee6d0, [0, 1.45, -0.85], [1.3, 1.0, 1.4]); g.add(cov, part(G.sph, 0x4f9a3a, [0.66, 1.5, -0.85], [0.02, 0.25, 0.25])); }
     cargo = grp(part(G.sph, 0xe8d9a8, [0.3, 1.0, -0.6], [0.28, 0.2, 0.35]), part(G.sph, 0xe8d9a8, [-0.3, 1.0, -0.6], [0.28, 0.2, 0.35]), part(G.sph, 0xe8d9a8, [0, 1.05, -1.1], [0.3, 0.22, 0.3]));
     cargo.visible = false; g.add(cargo);
     for (const z of [-1.0, 1.0]) { addW(0.6, 0.36, z, 0.36, 0.28, 0xdddddd); addW(-0.6, 0.36, z, 0.36, 0.28, 0xdddddd); }
-    my = 2.4;
+    my = L === 3 ? 2.7 : 2.4;
   } else if (id === 'charrette') {
     // charrette en bois à deux grandes roues, tirée par un bœuf
     const plank = 0x7a5634, dark = 0x5a4028;
@@ -9595,6 +9650,7 @@ function upgradeVehicle(id) {
   payCost(c);
   S.vehicles[id].lvl = l + 1;
   S.vehicles[id].cond = 100;
+  if (o) safe('vehLook', () => { scene.remove(o.group); const j = farmClick.indexOf(o.group); if (j >= 0) farmClick.splice(j, 1); spawnVehicle(id); }); // 🎨 il change de look avec son niveau
   toast(`${VEHICLES[id].emoji} ${VEHICLES[id].name} niveau ${l + 1} : plus rapide et plus solide !`);
   questEvent('upgradeVeh');
   return addXp(8 * (l + 1));
@@ -13729,7 +13785,7 @@ function objMenu(o) {
     <button class="btn orange" data-a="rot" ${garageBusy ? 'disabled' : ''}>🔄 Tourner</button>`;
   if (d.breakable) h += d.gather ? `<button class="btn red" data-a="cut">${d.gather.verb} (+${gatherQty(o)} ${item(d.gather.item).emoji})</button>` : `<button class="btn red" data-a="demo">💥 Démolir</button>`;
   h += '</div>';
-  if (d.lvlMax > 1) h += `<p style="font-size:13px">Niveau ${lvlOf(o)}/${d.lvlMax} — touche-le (hors mode 🏗️) pour l'améliorer.</p>`;
+  if (d.lvlMax > 1) h += o.type === 'house' ? `<p style="font-size:13px">🏡 Niveau ${lvlOf(o)}/${d.lvlMax} : ${['', 'Maison paysanne', 'Maison de ferme', 'Grande ferme'][lvlOf(o)]}</p>${lvlOf(o) < d.lvlMax ? `<button class="btn blue" data-a="upg">⬆️ Agrandir en ${['', '', 'Maison de ferme', 'Grande ferme'][lvlOf(o) + 1]} (${Object.entries(upgCost(o)).map(([k, n]) => n + ' ' + (k === 'coins' ? '🪙' : item(k).emoji)).join(' + ')})</button>` : ''}` : `<p style="font-size:13px">Niveau ${lvlOf(o)}/${d.lvlMax} — touche-le (hors mode 🏗️) pour l'améliorer.</p>`;
   if (garageBusy) h += '<p style="font-size:13px">Attends que tous les véhicules soient rentrés pour bouger le garage.</p>';
   if (!d.breakable) h += '<p style="font-size:13px">Ce bâtiment est indispensable : tu peux le déplacer mais pas le démolir.</p>';
   if (jobs) h += '<p style="font-size:13px">Production en cours : attends qu\'elle finisse pour démolir.</p>';
@@ -13738,6 +13794,7 @@ function objMenu(o) {
     else if (b.a === 'rot') rotateObj(o);
     else if (b.a === 'cut') { closeModal(); gather(o); }
     else if (b.a === 'demo') confirmDemolish(o);
+    else if (b.a === 'upg') { closeModal(); upgradeObj(o); }
   });
 }
 function applyObjTransform(o) {
@@ -18134,7 +18191,7 @@ setInterval(tick, 1000);
 tick();
 
 // pour déboguer dans la console
-window.ferme = { startWalk, objTap, balade, hand, objMeshes, mgStop, GAMES: { gamePneu, gameHuile, gameBatterie, gameMoteur, gameCast, gameSword, gamePain, gameGateau, gameGlace, gameWork, gameMine, gameVidange, gameCans, gameTrain, gameDucks, gameGrinder, gameWheel }, MUS, SND, openVitrine, RDOORS, GHOSTS, toggleDoor, showGhost, pcOpen, cubePlay, pcState, trainGo, trainArrive, openGare, openDomShop, DOMAINS, BUILD, scene, gameCabane, mgStart, MG, printStart, printTick, spawnColl, pickColl, collOnMap, trophyStart, openAch, achTick, openStand, sfxAt, snowPiles, pickSnow, critterTap, critters, startRide, endRide, throwSnow, openFriends, netAvatar, net, visit: () => VISIT, goRoom, openRooms, enterBuilding, leaveBuilding, inside, coverPen, collectGreens, roomData, openAdvent, openAdventDay, calPending, applesReady, setDate: d => { dateShift = d || null; lookN = -1; applySeasonLook(); evTick(); }, openCalendar, openEvent, spawnEv, evCollect, buyVehicle, rideMoto, frame, startDrive, stopDrive, handPick, hand, cleanSave, migrate, stashFarm, stashOf, switchFarmTo, askNewAccount, addXp, chapterDone, fps, balade, startWalk, stopWalk, walkable, room, zoneFits, edRot, edMove, edDel, startZoneMove, getMoving: () => moving, select: s => select(s),
+window.ferme = { rebuildObjMesh, vehObjs, spawnVehicle, startWalk, objTap, balade, hand, objMeshes, mgStop, GAMES: { gamePneu, gameHuile, gameBatterie, gameMoteur, gameCast, gameSword, gamePain, gameGateau, gameGlace, gameWork, gameMine, gameVidange, gameCans, gameTrain, gameDucks, gameGrinder, gameWheel }, MUS, SND, openVitrine, RDOORS, GHOSTS, toggleDoor, showGhost, pcOpen, cubePlay, pcState, trainGo, trainArrive, openGare, openDomShop, DOMAINS, BUILD, scene, gameCabane, mgStart, MG, printStart, printTick, spawnColl, pickColl, collOnMap, trophyStart, openAch, achTick, openStand, sfxAt, snowPiles, pickSnow, critterTap, critters, startRide, endRide, throwSnow, openFriends, netAvatar, net, visit: () => VISIT, goRoom, openRooms, enterBuilding, leaveBuilding, inside, coverPen, collectGreens, roomData, openAdvent, openAdventDay, calPending, applesReady, setDate: d => { dateShift = d || null; lookN = -1; applySeasonLook(); evTick(); }, openCalendar, openEvent, spawnEv, evCollect, buyVehicle, rideMoto, frame, startDrive, stopDrive, handPick, hand, cleanSave, migrate, stashFarm, stashOf, switchFarmTo, askNewAccount, addXp, chapterDone, fps, balade, startWalk, stopWalk, walkable, room, zoneFits, edRot, edMove, edDel, startZoneMove, getMoving: () => moving, select: s => select(s),
   get S() { return S; }, camFarm, isleViews, scene, vehObjs, objMeshes, animalObjs, findPath,
   enterHouse, exitHouse, PC, tripTractor, openTractorPlan, tripFeed, tripHarvester, tripWater, openAtelier, animalTap,
   toggleBuild, objMenu, startMove, startNewPlacement, moveGhostTo, commitMove, cancelMove, gather, rotateObj,
