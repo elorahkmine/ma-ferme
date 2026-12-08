@@ -542,6 +542,12 @@
   #pcOS.cbAlt #cbHolo, #pcOS.touch #cbHolo { pointer-events: auto; }
   #pcOS.cbAlt .holoPane { border-color: #ffe36f; box-shadow: 0 0 26px #ffd23faa, inset 0 0 18px #ffd23f55; }
   .fhGrid { display: flex; flex-wrap: wrap; gap: 4px; margin-top: 8px; max-height: 30vh; overflow: auto; }
+  img.ico3d { height: 1.3em; width: 1.3em; vertical-align: -0.3em; object-fit: contain; display: inline-block; pointer-events: none; filter: drop-shadow(0 1px 1px #0006); }
+  .fhGrid span.fhHold { cursor: pointer; } .fhGrid span.fhHold:active { background: #6fe3ff55; }
+  #heldBar { position: fixed; z-index: 21; left: 50%; transform: translateX(-50%); top: calc(var(--sT,0px) + 58px); display: flex; gap: 6px; align-items: center; background: #0b1a22cc; border: 1px solid #6fe3ff66; border-radius: 22px; padding: 4px 6px 4px 12px; color: #fff; font: 700 13px system-ui; }
+  #heldBar button { width: 38px; height: 38px; border-radius: 50%; border: 2px solid #fff; background: #1a2a33; color: #fff; font-size: 18px; }
+  #heldBar.hidden { display: none; }
+  body.mobile #heldBar { top: auto; bottom: calc(var(--sB,0px) + 74px); left: calc(50% + 148px); transform: none; padding: 3px; gap: 4px; font-size: 0; } body.mobile #heldBar img.ico3d { font-size: 20px; } body.mobile #heldBar button { width: 34px; height: 34px; font-size: 16px; }
   .fhGrid span { background: #0007; border: 1px solid #6fe3ff66; border-radius: 8px; padding: 2px 6px; font: 700 12px system-ui; }
   .cbSlots { display: flex; flex-wrap: wrap; gap: 4px; margin-top: 8px; padding-top: 8px; border-top: 1px solid #ffffff30; }
   img.cbIc { width: 30px; height: 30px; display: block; margin: auto; pointer-events: none; }
@@ -4237,7 +4243,7 @@ if ('serviceWorker' in navigator && /(\.web\.app|\.firebaseapp\.com|\.github\.io
   addEventListener('load', () => navigator.serviceWorker.register('sw.js').then(r => { SW_REG = r; }).catch(() => { /* pas grave : le jeu marche sans */ }));
 }
 // 🔄 mises à jour : l'appli installée (ou un onglet resté ouvert) vérifie s'il y a une nouvelle version du jeu
-const BUILD_ID = '2026-12-11w';
+const BUILD_ID = '2026-12-11x';
 let SW_REG = null, updShown = false;
 async function checkUpdate() {
   if (updShown || !/^https?:$/.test(location.protocol) || IN_FRAME) return;
@@ -4960,6 +4966,7 @@ function drawCoin(g, x, y, r) {
 // dessine un émoji ; si la police ne donne rien (certains iPhone), on réessaie avec d'autres polices
 const EMO_FONTS = ['"Apple Color Emoji","Segoe UI Emoji","Noto Color Emoji",sans-serif', 'system-ui', 'sans-serif'];
 function drawEmoji(g, e, x, y, px) {
+  if (window.I3 && I3.KEY[e]) { const s = px * 1.3; g.drawImage(I3.photo(I3.KEY[e]).canvas, x - s / 2, y - s / 2 - px * 0.06, s, s); return; } // 🍓 ressource en 3D
   const tc = document.createElement('canvas'); tc.width = tc.height = px * 2; const tg = tc.getContext('2d', { willReadFrequently: true });
   for (const f of EMO_FONTS) {
     tg.clearRect(0, 0, tc.width, tc.height); tg.font = `${px}px ${f}`; tg.textAlign = 'center'; tg.textBaseline = 'middle'; tg.fillText(e, px, px);
@@ -9055,6 +9062,249 @@ function walkSpot(x, z) {
   return [-3, -2];
 }
 // ---------- ce qu'on tient en main en balade (change selon ce qu'on vise) ----------
+// =================================================================
+// 🍓 RESSOURCES EN VRAIE 3D : un modèle par ressource, le MÊME partout
+// (icône des menus = photo du modèle 3D ; objet tenu en main en 1re et 3e personne = ce modèle)
+// Les ressources qui en ont un reçoivent un petit signe privé (zone « usage privé » d'Unicode) à la place de leur émoji :
+// le jeu le remplace tout seul par l'image du modèle, dans TOUTES les fenêtres (Grange, Mine, Briquetorio, boutique…).
+// Rien ne change dans la sauvegarde, les prix, les recettes ou les quantités.
+// =================================================================
+const I3 = (() => {
+  const mc = {};
+  const M = (c, o = {}) => { const k = c + JSON.stringify(o); return mc[k] || (mc[k] = new THREE.MeshStandardMaterial({ color: c, roughness: o.r ?? 0.65, metalness: o.m ?? 0, flatShading: !!o.flat, map: o.map || null, transparent: !!o.op, opacity: o.op || 1, emissive: o.e || 0, emissiveIntensity: o.ei ?? 1, side: o.ds ? THREE.DoubleSide : THREE.FrontSide })); };
+  const P = (geo, m, pos = [0, 0, 0], sc = 1, rot) => { const x = new THREE.Mesh(geo, m); x.position.set(...pos); Array.isArray(sc) ? x.scale.set(...sc) : x.scale.setScalar(sc); if (rot) x.rotation.set(...rot); return x; };
+  const g = (...c) => { const o = new THREE.Group(); c.forEach(x => o.add(x)); return o; };
+  const SPH = new THREE.SphereGeometry(1, 14, 10), SPHs = new THREE.SphereGeometry(1, 8, 6), CYL = new THREE.CylinderGeometry(1, 1, 1, 14), CONE = new THREE.ConeGeometry(1, 1, 12), BOX = new THREE.BoxGeometry(1, 1, 1);
+  const TOR = new THREE.TorusGeometry(1, 0.22, 8, 20);
+  // petite graine de hasard fixe (même modèle à chaque partie)
+  let sd = 7; const rnd = () => { sd = (sd * 16807) % 2147483647; return sd / 2147483647; };
+  // caillou : un icosaèdre cabossé (les sommets partagés bougent ensemble : pas de trous)
+  function rock(r, bump, seed, colorFn) {
+    sd = seed; const geo = new THREE.IcosahedronGeometry(r, 1), p = geo.attributes.position, off = {}, col = [];
+    for (let i = 0; i < p.count; i++) {
+      const k = p.getX(i).toFixed(3) + p.getY(i).toFixed(3) + p.getZ(i).toFixed(3);
+      if (!off[k]) off[k] = [1 + (rnd() - 0.5) * bump, rnd()];
+      p.setXYZ(i, p.getX(i) * off[k][0], p.getY(i) * off[k][0] * 0.85, p.getZ(i) * off[k][0]);
+      if (colorFn) { const c = new THREE.Color(colorFn(off[k][1])); col.push(c.r, c.g, c.b); }
+    }
+    if (colorFn) geo.setAttribute('color', new THREE.Float32BufferAttribute(col, 3));
+    geo.computeVertexNormals(); return geo;
+  }
+  const VC = o => { const m = M(0xffffff, { flat: true, ...o }); m.vertexColors = true; return m; };
+  // texture dessinée (grain, motifs) : un petit canevas
+  const txc = {};
+  function ctex(key, w, h, draw) { if (txc[key]) return txc[key]; const c = document.createElement('canvas'); c.width = w; c.height = h; draw(c.getContext('2d'), w, h); const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; t.wrapS = t.wrapT = THREE.RepeatWrapping; return (txc[key] = t); }
+  const speck = (key, base, dots, n = 400, s = 2) => ctex(key, 64, 64, (x, w, h) => { x.fillStyle = base; x.fillRect(0, 0, w, h); sd = 11; for (let i = 0; i < n; i++) { x.fillStyle = dots[i % dots.length]; x.fillRect(rnd() * w, rnd() * h, s, s); } });
+  const leaf = (c = 0x4caf3a) => { const l = P(SPH, M(c, { r: 0.55 }), [0, 0, 0], [0.13, 0.025, 0.28]); return l; };
+  const lathe = (pts, m, seg = 24) => new THREE.Mesh(new THREE.LatheGeometry(pts.map(([a, b]) => new THREE.Vector2(a, b)), seg), m);
+  const bowl = (c, opt = {}) => lathe([[0, -0.2], [0.22, -0.2], [0.36, -0.12], [0.44, 0.04], [0.46, 0.1], [0.43, 0.1], [0.4, 0.03], [0.32, -0.1], [0, -0.14]], M(c, { r: 0.4, ...opt }));
+  // ---------- les modèles (taille ~1, posés sur y = -0.4) ----------
+  const B = {
+    framboise() {
+      const o = g(), red = M(0xd42a4a, { r: 0.35 }), dk = M(0xa81c38, { r: 0.4 });
+      sd = 3;
+      for (let i = 0; i < 46; i++) { const y = -1 + 2 * (i + 0.5) / 46, a = i * 2.4, rr = Math.sqrt(1 - y * y); const sh = 1 - (y + 1) * 0.12;
+        o.add(P(SPH, i % 3 ? red : dk, [Math.cos(a) * rr * 0.3 * sh, y * 0.36, Math.sin(a) * rr * 0.3 * sh], 0.085)); }
+      for (let k = 0; k < 5; k++) { const a = k / 5 * Math.PI * 2; o.add(P(CONE, M(0x3f9a32), [Math.cos(a) * 0.12, 0.38, Math.sin(a) * 0.12], [0.06, 0.2, 0.02], [Math.sin(a) * 1.3, 0, -Math.cos(a) * 1.3])); }
+      o.add(P(CYL, M(0x5a7a2a), [0, 0.46, 0], [0.025, 0.14, 0.025]));
+      const l = leaf(0x3f9a32); l.position.set(0.18, 0.47, 0); l.rotation.set(0.2, 0.6, 0.4); o.add(l); return o;
+    },
+    myrtille() {
+      const o = g(), b = M(0x4652b8, { r: 0.75 });
+      [[-0.18, -0.18, 0.05], [0.18, -0.2, 0], [0, 0.08, -0.05]].forEach(([x, y, z]) => {
+        o.add(P(SPH, b, [x, y, z], [0.22, 0.2, 0.22]));
+        for (let k = 0; k < 5; k++) { const a = k / 5 * Math.PI * 2; o.add(P(CONE, M(0x2a2a50), [x + Math.cos(a) * 0.05, y + 0.19, z + Math.sin(a) * 0.05], [0.025, 0.06, 0.025])); }
+      });
+      const l = leaf(0x4a9a3a); l.position.set(0.12, 0.25, 0); l.rotation.set(0, 0.3, 0.5); o.add(l); return o;
+    },
+    pomme() {
+      const tex = ctex('apple', 64, 64, (x, w, h) => { const gr = x.createLinearGradient(0, 0, 0, h); gr.addColorStop(0, '#e8502a'); gr.addColorStop(0.25, '#d8202a'); gr.addColorStop(1, '#9a1018'); x.fillStyle = gr; x.fillRect(0, 0, w, h); sd = 5; for (let i = 0; i < 40; i++) { x.strokeStyle = 'rgba(255,200,120,0.12)'; x.beginPath(); const xx = rnd() * w; x.moveTo(xx, 0); x.lineTo(xx + rnd() * 6 - 3, h * 0.6); x.stroke(); } });
+      const o = g(P(SPH, M(0xffffff, { r: 0.3, map: tex }), [0, -0.02, 0], [0.4, 0.37, 0.4]));
+      o.add(P(SPH, M(0x8a1a1a), [0, 0.32, 0], [0.08, 0.03, 0.08]), P(CYL, M(0x5a3a1a), [0.02, 0.42, 0], [0.025, 0.2, 0.025], [0, 0, -0.25]));
+      const l = leaf(); l.position.set(0.15, 0.45, 0); l.rotation.set(0.3, 0.4, 0.5); o.add(l); return o;
+    },
+    tomate() {
+      const o = g(P(SPH, M(0xd8281e, { r: 0.28 }), [0, -0.05, 0], [0.42, 0.32, 0.42]));
+      for (let k = 0; k < 6; k++) { const a = k / 6 * Math.PI * 2; o.add(P(SPH, M(0x2f8a2a), [Math.cos(a) * 0.1, 0.27, Math.sin(a) * 0.1], [0.12, 0.015, 0.035], [0, -a, 0])); }
+      o.add(P(CYL, M(0x2f7a2a), [0, 0.33, 0], [0.025, 0.12, 0.025])); return o;
+    },
+    carotte() {
+      const tex = ctex('carrot', 32, 64, (x, w, h) => { x.fillStyle = '#ee7a22'; x.fillRect(0, 0, w, h); x.strokeStyle = '#c85a12'; for (let y = 4; y < h; y += 7) { x.beginPath(); x.moveTo(0, y); x.lineTo(w * 0.6, y + 1); x.stroke(); } });
+      const o = g(P(CONE, M(0xffffff, { r: 0.5, map: tex }), [0, -0.05, 0], [0.16, 0.72, 0.16], [Math.PI, 0, 0]));
+      for (let k = 0; k < 4; k++) o.add(P(CONE, M(0x4caf3a), [Math.sin(k) * 0.04, 0.42, Math.cos(k) * 0.04], [0.035, 0.38, 0.035], [Math.cos(k * 1.7) * 0.35, 0, Math.sin(k * 1.7) * 0.35]));
+      const r = g(...o.children.splice(0)); r.rotation.z = -0.6; return g(r);
+    },
+    mais() {
+      const tex = ctex('corn', 64, 64, (x, w, h) => { x.fillStyle = '#c8961a'; x.fillRect(0, 0, w, h); for (let j = 0; j < 10; j++) for (let i = 0; i < 8; i++) { const gr = x.createRadialGradient(i * 8 + 3, j * 6.4 + 2, 0.5, i * 8 + 4, j * 6.4 + 3, 4); gr.addColorStop(0, '#fff2a0'); gr.addColorStop(1, '#f0c030'); x.fillStyle = gr; x.beginPath(); x.ellipse(i * 8 + 4, j * 6.4 + 3.2, 3.5, 2.8, 0, 0, 7); x.fill(); } });
+      const cob = P(CYL, M(0xffffff, { r: 0.45, map: tex }), [0, 0, 0], [0.15, 0.7, 0.15]); cob.add(P(SPH, M(0xffffff, { map: tex }), [0, 0.5, 0], [1, 0.25, 1]));
+      const o = g(cob);
+      for (const s of [-1, 1]) o.add(P(SPH, M(0x7ab83a, { r: 0.6, ds: true }), [s * 0.12, -0.12, 0.02], [0.08, 0.42, 0.16], [0, 0, s * 0.18]));
+      o.rotation.z = -0.5; return g(o);
+    },
+    ble() {
+      const o = g(), gold = M(0xe0b040, { r: 0.6 }), st = M(0xd8a838, { r: 0.7 });
+      for (let k = 0; k < 7; k++) { const a = (k - 3) * 0.12, h = g(P(CYL, st, [0, 0, 0], [0.015, 0.85, 0.015]));
+        for (let j = 0; j < 7; j++) for (const s of [-1, 1]) h.add(P(SPH, gold, [s * 0.028, 0.32 + j * 0.035, 0], [0.025, 0.04, 0.02], [0, 0, s * 0.5]));
+        h.rotation.z = a; h.rotation.y = k * 0.9; o.add(h); }
+      o.add(P(CYL, M(0xb02a2a), [0, -0.1, 0], [0.08, 0.06, 0.08])); return o;
+    },
+    betterave() {
+      const o = g(P(SPH, M(0x8a1f55, { r: 0.4 }), [0, -0.08, 0], [0.3, 0.28, 0.3]), P(CONE, M(0x7a1a4a), [0, -0.42, 0], [0.09, 0.3, 0.09], [Math.PI, 0, 0]));
+      for (let k = 0; k < 4; k++) { const l = leaf(0x3a9a3a); l.scale.set(0.12, 0.02, 0.3); l.position.set(Math.cos(k * 1.6) * 0.08, 0.38, Math.sin(k * 1.6) * 0.08); l.rotation.set(Math.cos(k * 1.6) * 0.8, k * 1.6, 0); o.add(l);
+        o.add(P(CYL, M(0xb0306a), [Math.cos(k * 1.6) * 0.05, 0.24, Math.sin(k * 1.6) * 0.05], [0.015, 0.2, 0.015], [Math.sin(k * 1.6) * 0.4, 0, -Math.cos(k * 1.6) * 0.4])); }
+      return o;
+    },
+    vanille() {
+      const o = g(), pod = M(0x3a2414, { r: 0.5 });
+      for (let k = 0; k < 3; k++) { const p = P(CYL, pod, [(k - 1) * 0.07, -0.12, 0], [0.025, 0.8, 0.025], [0, 0, (k - 1) * 0.12 + 0.9]); o.add(p); }
+      const fl = g(); for (let k = 0; k < 5; k++) { const a = k / 5 * Math.PI * 2; fl.add(P(SPH, M(0xf6eaa0, { r: 0.5 }), [Math.cos(a) * 0.12, 0, Math.sin(a) * 0.12], [0.13, 0.025, 0.06], [0, -a, 0])); }
+      fl.add(P(SPH, M(0xf0c030), [0, 0.03, 0], 0.05)); fl.position.set(0.05, 0.15, 0.05); fl.rotation.x = 0.9; o.add(fl);
+      const l = leaf(0x3f8a32); l.position.set(-0.2, 0.08, -0.05); l.rotation.set(0, 1, 0.3); o.add(l); return o;
+    },
+    creme() {
+      const o = g(bowl(0x8fb8d8, { r: 0.3 }));
+      const cr = M(0xfff8e8, { r: 0.35 });
+      o.add(P(SPH, cr, [0, 0.06, 0], [0.38, 0.1, 0.38]));
+      for (let k = 0; k < 3; k++) o.add(P(TOR, cr, [0, 0.12 + k * 0.07, 0], [0.2 - k * 0.055, 0.2 - k * 0.055, 0.25], [Math.PI / 2, 0, 0]));
+      o.add(P(CONE, cr, [0, 0.36, 0], [0.05, 0.1, 0.05])); return o;
+    },
+    truffe() { return g(P(rock(0.32, 0.35, 21, v => v < 0.5 ? 0x3a2618 : 0x4c3322), VC({ r: 0.95 }), [0, -0.08, 0])); },
+    charbon() {
+      const m = VC({ r: 0.45, m: 0.25 }), cf = v => v < 0.3 ? 0x2a2a2e : v < 0.8 ? 0x1a1a1c : 0x4a4a52;
+      return g(P(rock(0.3, 0.6, 3, cf), m, [-0.13, -0.15, 0]), P(rock(0.24, 0.6, 9, cf), m, [0.2, -0.18, 0.05]), P(rock(0.22, 0.5, 17, cf), m, [0.02, 0.1, -0.02]));
+    },
+    fer() { return g(P(rock(0.38, 0.45, 5, v => v < 0.28 ? 0xb0582a : v < 0.4 ? 0x8a4020 : 0x6e6a66), VC({ r: 0.8 }), [0, -0.05, 0])); },
+    cuivre() { return g(P(rock(0.38, 0.45, 33, v => v < 0.3 ? 0xe08a3a : v < 0.42 ? 0x3aa88a : 0x6e6660), VC({ r: 0.6, m: 0.3 }), [0, -0.05, 0])); },
+    platine() {
+      const o = g(P(rock(0.36, 0.4, 41, v => v < 0.5 ? 0x5e5a58 : 0x74706c), VC({ r: 0.85 }), [0, -0.08, 0]));
+      const pt = M(0xe4e8ee, { r: 0.3, m: 0.45, flat: true, e: 0xe4e8ee, ei: 0.15 });
+      [[0.15, 0.12, 0.15], [-0.18, 0.05, 0.12], [0.02, 0.22, -0.1], [0.22, -0.08, -0.12]].forEach(([x, y, z], k) => o.add(P(new THREE.OctahedronGeometry(1, 0), pt, [x, y, z], 0.12 - k * 0.015, [k, k * 2, 0])));
+      return o;
+    },
+    pepite() { return g(P(rock(0.26, 0.55, 51, v => v < 0.5 ? 0xf2c230 : 0xd9a020), VC({ r: 0.3, m: 0.45, e: 0x3a2a00 }), [0, -0.15, 0])); },
+    quartz() {
+      const o = g(), q = M(0xf4f2ff, { r: 0.1, op: 0.8 }), H6 = new THREE.CylinderGeometry(1, 1, 1, 6), C6 = new THREE.ConeGeometry(1, 1, 6);
+      [[0, 0, 0, 0.6, 0], [0.15, -0.1, 0.05, 0.4, -0.4], [-0.15, -0.1, -0.02, 0.45, 0.45], [0.05, -0.15, -0.15, 0.3, 0.2]].forEach(([x, y, z, h, r]) => { const c = g(P(H6, q, [0, 0, 0], [0.08, h, 0.08]), P(C6, q, [0, h / 2 + 0.06, 0], [0.08, 0.12, 0.08])); c.position.set(x, y - 0.1 + h / 2 - 0.3, z); c.rotation.z = r; o.add(c); });
+      o.add(P(rock(0.28, 0.4, 61, () => 0x8a8078), VC({ r: 0.9 }), [0, -0.38, 0], [1, 0.4, 1])); return o;
+    },
+    argile() {
+      const geo = rock(0.38, 0.12, 71); const o = g(P(geo, M(0xb0603e, { r: 0.85 }), [0, -0.12, 0], [1, 0.7, 1]));
+      o.add(P(SPH, M(0x8a4428, { r: 0.9 }), [0.1, 0.1, 0.12], [0.1, 0.03, 0.08])); // trace de pouce
+      return o;
+    },
+    brique() {
+      const tex = ctex('brick', 64, 32, (x, w, h) => { x.fillStyle = '#c4582e'; x.fillRect(0, 0, w, h); sd = 2; for (let i = 0; i < 140; i++) { x.fillStyle = rnd() < 0.5 ? '#a8401e' : '#dc7a4a'; x.fillRect(rnd() * w, rnd() * h, 2, 2); } });
+      const m = M(0xffffff, { r: 0.9, map: tex }), o = g();
+      [[-0.17, -0.3, 0], [0.17, -0.3, 0], [0, -0.1, 0], [0, 0.1, 0.02]].forEach(([x, y, z], k) => o.add(P(BOX, m, [x, y, z], [0.33, 0.17, 0.2], [0, k === 3 ? 0.4 : 0, 0])));
+      return o;
+    },
+    tuile() {
+      const geo = new THREE.CylinderGeometry(0.16, 0.13, 0.7, 14, 1, true, 0, Math.PI), m = M(0xb8502c, { r: 0.75, ds: true }), o = g();
+      for (let k = 0; k < 3; k++) { const t = P(geo, m, [0, -0.3 + k * 0.1, (k - 1) * 0.16], [1.3, 1, 1.3], [Math.PI / 2, 0, Math.PI]); o.add(t); }
+      o.rotation.y = 0.9; return g(o);
+    },
+    farine() {
+      const tex = ctex('sack', 64, 64, (x, w, h) => { x.fillStyle = '#e8d6b0'; x.fillRect(0, 0, w, h); x.strokeStyle = 'rgba(150,120,80,0.35)'; for (let i = 0; i < w; i += 3) { x.beginPath(); x.moveTo(i, 0); x.lineTo(i, h); x.stroke(); x.beginPath(); x.moveTo(0, i); x.lineTo(w, i); x.stroke(); }
+        x.strokeStyle = '#b07a2a'; x.lineWidth = 2; x.beginPath(); x.moveTo(32, 50); x.lineTo(32, 22); x.stroke(); x.fillStyle = '#c8902a'; for (let j = 0; j < 5; j++) for (const s of [-1, 1]) { x.beginPath(); x.ellipse(32 + s * 4, 24 + j * 5, 2.5, 4, s * 0.5, 0, 7); x.fill(); } });
+      const o = g(P(SPH, M(0xffffff, { r: 0.95, map: tex }), [0, -0.12, 0], [0.34, 0.34, 0.3]), P(CONE, M(0xe0ccA0, { r: 0.95 }), [0, 0.3, 0], [0.12, 0.2, 0.1]), P(TOR, M(0x8a5a2a), [0, 0.22, 0], [0.12, 0.12, 0.2], [Math.PI / 2, 0, 0]));
+      o.add(P(SPH, M(0xffffff, { r: 1 }), [0, 0.42, 0], [0.09, 0.04, 0.08])); return o;
+    },
+    salade() {
+      const o = g(bowl(0xf4f0ea, { r: 0.3 }));
+      sd = 9; for (let k = 0; k < 16; k++) { const a = rnd() * 6.3, r = rnd() * 0.25; o.add(P(SPHs, M(k % 2 ? 0x6ac040 : 0x4a9a2a, { r: 0.6, flat: true }), [Math.cos(a) * r, 0.08 + rnd() * 0.08, Math.sin(a) * r], [0.14, 0.06, 0.12], [rnd(), rnd() * 3, rnd()])); }
+      [[0.15, 0.16, 0.05], [-0.12, 0.17, -0.08], [0.02, 0.2, 0.15]].forEach(([x, y, z]) => o.add(P(SPH, M(0xd8281e, { r: 0.3 }), [x, y, z], [0.08, 0.05, 0.08])));
+      [[-0.1, 0.17, 0.12], [0.16, 0.15, -0.12]].forEach(([x, y, z]) => o.add(P(CYL, M(0xee7a22), [x, y, z], [0.05, 0.02, 0.05], [0.3, 0, 0.2])));
+      for (let k = 0; k < 5; k++) o.add(P(SPHs, M(0xf2c830), [-0.05 + k * 0.03, 0.2, -0.02 + (k % 2) * 0.04], 0.025));
+      return o;
+    },
+    cadeau() {
+      const o = g(P(BOX, M(0xd8283a, { r: 0.5 }), [0, -0.15, 0], [0.55, 0.45, 0.55]), P(BOX, M(0xe23046, { r: 0.5 }), [0, 0.1, 0], [0.6, 0.1, 0.6]));
+      const rb = M(0xf6c832, { r: 0.35, m: 0.3 });
+      o.add(P(BOX, rb, [0, -0.07, 0], [0.12, 0.62, 0.62]), P(BOX, rb, [0, -0.07, 0], [0.62, 0.62, 0.12]));
+      for (const s of [-1, 1]) o.add(P(TOR, rb, [s * 0.1, 0.22, 0], [0.1, 0.08, 0.3], [0, 0, s * 0.5]));
+      o.add(P(SPH, rb, [0, 0.2, 0], 0.05)); return o;
+    },
+    brownie() {
+      const tex = speck('brownie', '#4a2a18', ['#3a1e10', '#5e3820', '#2e160a'], 500, 2);
+      const o = g(P(BOX, M(0xffffff, { r: 0.85, map: tex }), [0, -0.15, 0], [0.6, 0.36, 0.6]), P(BOX, M(0x5a341e, { r: 0.6 }), [0, 0.04, 0], [0.58, 0.04, 0.58]));
+      sd = 4; for (let k = 0; k < 9; k++) o.add(P(SPHs, M(0xd8a868, { r: 0.6 }), [(rnd() - 0.5) * 0.45, 0.08, (rnd() - 0.5) * 0.45], [0.05, 0.035, 0.045], [rnd(), rnd(), 0]));
+      return o;
+    },
+    cacaoPoudre() {
+      const o = g(bowl(0x9a6a3a, { r: 0.7 }));
+      o.add(P(SPH, M(0x6a3a1e, { r: 1, map: speck('cacao', '#6a3a1e', ['#5a2e14', '#7e4a28']) }), [0, 0.06, 0], [0.38, 0.2, 0.38]));
+      const l = leaf(0x3f8a32); l.position.set(-0.32, 0.05, 0.25); l.rotation.set(0.2, 0.8, 0.2); o.add(l); return o;
+    },
+    cacao() {
+      const o = g(), m = M(0xb8642a, { r: 0.55 });
+      for (let k = 0; k < 10; k++) { const a = k / 10 * Math.PI * 2; o.add(P(SPH, m, [Math.cos(a) * 0.12, 0, Math.sin(a) * 0.12], [0.12, 0.42, 0.12])); }
+      o.add(P(CYL, M(0x5a3a1a), [0, 0.45, 0], [0.025, 0.12, 0.025])); o.rotation.z = -0.5; return g(o);
+    },
+    angora() { const o = g(), m = M(0xffffff, { r: 1 }); sd = 8; for (let k = 0; k < 9; k++) o.add(P(SPH, m, [(rnd() - 0.5) * 0.5, (rnd() - 0.5) * 0.3 - 0.05, (rnd() - 0.5) * 0.3], 0.14 + rnd() * 0.08)); return o; },
+  };
+  // lingots : un tronc de pyramide brillant
+  const ING = new THREE.CylinderGeometry(0.7071, 1, 1, 4, 1).rotateY(Math.PI / 4);
+  for (const [k, c, r] of [['lingotFer', 0x9aa0a8, 0.35], ['lingotCuivre', 0xd8783a, 0.3], ['lingotOr', 0xf2c230, 0.2], ['lingotPlatine', 0xe4e8ee, 0.18]])
+    B[k] = () => { const mm = M(c, { r: r + 0.15, m: 0.45, flat: true, e: c, ei: 0.12 }); const o = g(P(ING, mm, [0, -0.2, 0], [0.34, 0.14, 0.2]), P(ING, mm, [0.04, -0.06, 0.02], [0.34, 0.14, 0.2], [0, 0.5, 0])); o.rotation.x = 0.5; return g(o); };
+  B.pierre = () => g(P(rock(0.36, 0.4, 81, v => v < 0.5 ? 0x8a8680 : 0x9e9a92), VC({ r: 0.95 }), [0, -0.1, 0]));
+
+  // ---------- l'icône : une « photo » du modèle (un petit moteur 3D à part, fond transparent) ----------
+  let R = null, SC = null, CAM = null;
+  const icons = {}, SZ = 96;
+  function photo(key) {
+    if (icons[key]) return icons[key];
+    if (!R) {
+      R = new THREE.WebGLRenderer({ alpha: true, antialias: true, preserveDrawingBuffer: true }); R.setPixelRatio(1); R.setSize(SZ, SZ); R.outputColorSpace = THREE.SRGBColorSpace;
+      R.toneMapping = THREE.ACESFilmicToneMapping; R.toneMappingExposure = 1.15;
+      SC = new THREE.Scene(); CAM = new THREE.PerspectiveCamera(30, 1, 0.1, 20);
+      SC.add(new THREE.HemisphereLight(0xffffff, 0x8a7a6a, 1.6)); const d = new THREE.DirectionalLight(0xffffff, 2.4); d.position.set(2, 4, 3); SC.add(d); const f = new THREE.DirectionalLight(0xbfd8ff, 0.8); f.position.set(-3, 1, 2); SC.add(f);
+    }
+    const m = model(key); m.rotation.y += -0.35; m.rotation.x = 0.18; SC.add(m);
+    const box = new THREE.Box3().setFromObject(m), c = box.getCenter(new THREE.Vector3()), s = box.getSize(new THREE.Vector3());
+    const r = Math.max(s.x, s.y, s.z) * 0.62; CAM.position.set(c.x, c.y + r * 0.35, c.z + r / Math.tan(15 * Math.PI / 180) * 1.02); CAM.lookAt(c);
+    R.render(SC, CAM); SC.remove(m);
+    const cv = document.createElement('canvas'); cv.width = cv.height = SZ; cv.getContext('2d').drawImage(R.domElement, 0, 0);
+    return (icons[key] = { canvas: cv, url: cv.toDataURL('image/png') });
+  }
+  function model(key) { const o = B[key](); o.traverse(x => { if (x.isMesh) { x.castShadow = true; x.receiveShadow = false; x.raycast = () => {}; } }); return o; }
+  // ---------- signes privés ↔ ressources ----------
+  const CH = {}, KEY = {}, E0 = {};
+  let n = 0;
+  for (const k of Object.keys(B)) { const it = (CROPS[k] || PRODUCTS[k]); if (!it) continue; const ch = String.fromCharCode(0xE300 + n++); CH[k] = ch; KEY[ch] = k; E0[k] = it.emoji; it.emoji0 = it.emoji; it.emoji = ch; }
+  const RE = /[-]/;
+  const RE_G = /[-]/g;
+  const orig = s => s.replace(RE_G, c => E0[KEY[c]] || c);
+  const fixAttr = (el, at) => { const v = el.getAttribute(at); if (!v || !RE.test(v)) return; const o = orig(v); if (o !== v) el.setAttribute(at, o); };
+  // remplace les signes privés d'un nœud de texte par les images
+  function fixText(tn) {
+    const p = tn.parentNode; if (!p) return;
+    const tag = p.nodeName;
+    if (tag === 'SCRIPT' || tag === 'STYLE' || tag === 'NOSCRIPT') return; // (jamais toucher au code de la page : sinon boucle sans fin)
+    if (tag === 'OPTION' || tag === 'TEXTAREA' || tag === 'TITLE') { const o = orig(tn.nodeValue); if (o !== tn.nodeValue) tn.nodeValue = o; return; }
+    const s = tn.nodeValue, f = document.createDocumentFragment(); let last = 0;
+    if (![...s].some(c => KEY[c])) return; // (signe privé qui n'est pas une ressource : on n'y touche pas)
+    s.replace(RE_G, (c, i) => { if (!KEY[c]) return c; if (i > last) f.appendChild(document.createTextNode(s.slice(last, i))); const im = document.createElement('img'); const k = KEY[c]; im.className = 'ico3d'; im.alt = E0[k]; im.draggable = false; im.src = photo(k).url; im.title = item(k).name; im.dataset.it = k; f.appendChild(im); last = i + 1; return c; });
+    if (last < s.length) f.appendChild(document.createTextNode(s.slice(last)));
+    p.replaceChild(f, tn);
+  }
+  function scan(root) {
+    if (root.nodeType === 3) { if (RE.test(root.nodeValue)) fixText(root); return; }
+    if (root.nodeType !== 1) return;
+    if (root.hasAttribute && root.hasAttribute('title')) fixAttr(root, 'title');
+    if (root.nodeName === 'INPUT' && RE.test(root.value || '')) { const o = orig(root.value); if (o !== root.value) root.value = o; }
+    if (!RE.test(root.textContent || '') && !root.querySelector?.('[title]')) return;
+    const w = document.createTreeWalker(root, NodeFilter.SHOW_TEXT | NodeFilter.SHOW_ELEMENT), list = [];
+    for (let x = w.nextNode(); x; x = w.nextNode()) { if (x.nodeType === 3) { if (RE.test(x.nodeValue)) list.push(x); } else if (x.hasAttribute('title')) fixAttr(x, 'title'); }
+    list.forEach(fixText);
+  }
+  new MutationObserver(ms => { for (const m of ms) { if (m.type === 'characterData') { if (RE.test(m.target.nodeValue)) fixText(m.target); } else if (m.type === 'attributes') fixAttr(m.target, m.attributeName); else m.addedNodes.forEach(scan); } })
+    .observe(document.body, { childList: true, subtree: true, characterData: true, attributes: true, attributeFilter: ['title', 'alt', 'placeholder'] });
+  scan(document.body);
+  // notifications système / titres : le texte brut garde l'émoji d'origine
+  return { B, CH, KEY, E0, photo, model, orig, has: k => !!CH[k], RE };
+})();
+
+window.I3 = I3;
 const HAND = new THREE.Group(); HAND.position.set(0.32, -0.3, -0.62); HAND.rotation.set(0.12, -0.35, 0); HAND.visible = false;
 camera.add(HAND); scene.add(camera);
 const HALF_RING = new THREE.TorusGeometry(1, 0.08, 5, 14, Math.PI);
@@ -9121,9 +9371,10 @@ function updateHand(dt) {
   const on = balade.on && mode === 'farm' && !balade.drive && !balade.ride;
   HAND.visible = on && !balade.tp;
   document.body.classList.toggle('noCur', on && freeLook && !lookPaused && !PC.on);
-  if (!on) return;
+  heldTick(dt);
+  if (!on) { if ((hand.uiT = (hand.uiT || 0) - dt) <= 0) { hand.uiT = 0.3; heldUI(); } return; }
   if ((hand.pickT -= dt) <= 0) {
-    hand.pickT = 0.15;
+    hand.pickT = 0.15; heldUI();
     let want = hand.force && hand.force !== 'main' ? hand.force : handPick();
     if (!want && S.seed) want = 'seed'; // sinon on garde le sac de graines choisi
     if (want === 'seed') setSprite(handItems.seed.userData.label, CROPS[S.seed]?.emoji || '🌱');
@@ -9317,6 +9568,95 @@ $('wtSky').onclick = e => { e.stopPropagation(); stopWalk(); };
 $('wtFair').onclick = e => { e.stopPropagation(); openFair(); };
 $('wtInv').onclick = e => { e.stopPropagation(); toggleFarmHolo(); };
 $('wtBuild').onclick = e => { e.stopPropagation(); if (document.pointerLockElement) document.exitPointerLock(); balade.fpsBuild = true; openShop('bat'); toast('🏗️ Choisis ce que tu veux construire : il apparaîtra devant toi. Regarde où le poser, clic pour poser, R pour tourner, Échap pour annuler.'); };
+// ✋ tenir une ressource dans la main (balade) : on la prend dans l'inventaire 🤲 ; elle se balance quand on marche,
+// 🔄 on la fait tourner devant soi pour la regarder, 🫳 on la pose par terre (elle retourne ensuite dans l'inventaire : rien n'est perdu)
+handItems.objet = grp(); handItems.objet.visible = false; HAND.add(handItems.objet);
+const held = { key: null, anim: null, t: 0, m: null, tp: null, drops: [] };
+function holdItem(k) {
+  if (!I3.has(k) || !((S.inv[k] || 0) > 0)) return;
+  held.key = k; const H = handItems.objet; H.clear();
+  const m = I3.model(k); m.traverse(x => { if (x.isMesh) x.castShadow = false; });
+  const box = new THREE.Box3().setFromObject(m), s = box.getSize(new THREE.Vector3());
+  m.scale.setScalar(0.1 / Math.max(s.x, s.y, s.z, 0.01)); // la vraie taille d'un objet tenu dans la paume
+  held.m = m; H.add(m); H.position.set(-0.04, 0.02, -0.02);
+  hand.force = 'objet'; hand.pickT = 0; hand.pop = 0; held.anim = 'pick'; held.t = 0; sfx('pop');
+  heldTPSet(); heldUI();
+  toast(`✋ ${item(k).emoji} ${item(k).name} en main`);
+}
+function heldUse() { if (held.key && !held.anim) { held.anim = 'use'; held.t = 0; sfx('click'); } }
+function heldDrop() {
+  if (!held.key || held.anim === 'drop') return;
+  held.anim = 'drop'; held.t = 0;
+  // un double tombe vraiment devant toi, rebondit, puis rentre dans l'inventaire
+  const w = I3.model(held.key), box = new THREE.Box3().setFromObject(w), s = box.getSize(new THREE.Vector3());
+  w.scale.setScalar(0.34 / Math.max(s.x, s.y, s.z, 0.01));
+  const fx = -Math.sin(balade.yaw), fz = -Math.cos(balade.yaw);
+  w.position.set(balade.x + fx * 0.9, balade.tp ? 1.1 : WALK_EYE - 0.35, balade.z + fz * 0.9);
+  scene.add(w); held.drops.push({ o: w, vy: 1.2, vx: fx * 0.8, vz: fz * 0.8, life: 2.4, spin: (Math.random() - 0.5) * 6, k: held.key });
+  sfx('clop');
+}
+function heldUI() {
+  let b = $('heldBar');
+  if (!b) {
+    b = document.createElement('div'); b.id = 'heldBar';
+    b.innerHTML = '<span id="heldIco"></span><button data-h="use" title="Regarder / utiliser">🔄</button><button data-h="drop" title="Poser par terre">🫳</button>';
+    document.body.appendChild(b);
+    b.addEventListener('pointerdown', e => { e.stopPropagation(); e.preventDefault(); const h = e.target.closest('button')?.dataset.h; if (h === 'use') heldUse(); else if (h === 'drop') heldDrop(); });
+  }
+  const on = !!held.key && hand.force === 'objet' && balade.on && !balade.drive;
+  b.classList.toggle('hidden', !on);
+  if (on && b.dataset.k !== held.key) { b.dataset.k = held.key; $('heldIco').innerHTML = `<img class="ico3d" src="${I3.photo(held.key).url}" alt=""> ${item(held.key).name}`; }
+}
+// 3e personne : le même modèle dans la main droite de ton personnage
+function heldTPSet() {
+  if (held.tp) { held.tp.removeFromParent(); held.tp = null; }
+  if (!held.key) return;
+  const m = I3.model(held.key), box = new THREE.Box3().setFromObject(m), s = box.getSize(new THREE.Vector3());
+  m.scale.setScalar(0.3 / Math.max(s.x, s.y, s.z, 0.01)); held.tp = grp(m); held.tp.position.set(0, -0.64, 0.16);
+}
+function heldTP() {
+  if (!meAv) return;
+  const on = !!held.key && hand.force === 'objet' && held.anim !== 'drop';
+  if (on && held.tp && held.tp.parent !== meAv.armR) meAv.armR.add(held.tp);
+  if (held.tp) held.tp.visible = on;
+  meAv.armR.rotation.z = on ? 0.6 : 0; // (le bras s'écarte un peu : l'objet se voit aussi de dos)
+  if (on) { // le bras droit porte l'objet devant lui (il ne balance plus)
+    const u = held.anim === 'use' ? Math.sin(Math.min(1, held.t / 0.9) * Math.PI) : 0;
+    meAv.armR.rotation.x = -0.45 - u * 0.8 + Math.sin(balade.bob) * 0.06;
+    if (held.tp) held.tp.rotation.y = held.anim === 'use' ? held.t / 0.9 * Math.PI * 2 : 0;
+  }
+}
+function heldTick(dt) {
+  // les objets posés tombent, rebondissent puis rentrent dans l'inventaire
+  for (let i = held.drops.length - 1; i >= 0; i--) {
+    const d = held.drops[i], p = d.o.position;
+    d.vy -= 9.8 * dt; p.x += d.vx * dt; p.z += d.vz * dt; p.y += d.vy * dt; d.o.rotation.y += d.spin * dt;
+    if (p.y < 0.12) { p.y = 0.12; d.vy = Math.abs(d.vy) > 0.8 ? -d.vy * 0.35 : 0; d.vx *= 0.6; d.vz *= 0.6; d.spin *= 0.6; }
+    if ((d.life -= dt) < 0.4) d.o.scale.multiplyScalar(Math.max(0.01, 1 - dt * 8));
+    if (d.life <= 0) { scene.remove(d.o); held.drops.splice(i, 1); fxBurst(p.x, 0.2, p.z, { n: 6, color: 0xfff2b0, size: 0.1, up: 1, spread: 0.4, life: 0.6, grav: 1 }); }
+  }
+  const H = handItems.objet;
+  if (!held.key) return;
+  if (!(S.inv[held.key] > 0)) { held.key = null; if (hand.force === 'objet') hand.force = 'main'; heldTPSet(); heldUI(); return; } // (plus en stock : vendu, utilisé…)
+  held.t += dt;
+  H.rotation.set(0, 0, 0); H.position.set(-0.04, 0.02, -0.02);
+  if (held.anim === 'pick') { // ✋ on l'attrape : il monte dans la paume en tournant
+    const e = Math.min(1, held.t / 0.4), k = 1 - (1 - e) ** 3;
+    H.scale.setScalar(0.5 + 0.5 * k); H.rotation.y = (1 - k) * 2.5; H.position.y = -0.12 * (1 - k);
+    if (e >= 1) held.anim = null;
+  } else if (held.anim === 'use') { // 🔄 on l'approche et on le fait tourner pour le regarder
+    const e = Math.min(1, held.t / 0.9), u = Math.sin(e * Math.PI);
+    H.position.set(-0.04 - u * 0.2, 0.02 + u * 0.12, -0.02 - u * 0.05); H.rotation.y = e * Math.PI * 2; H.rotation.x = -u * 0.3;
+    if (e >= 1) held.anim = null;
+  } else if (held.anim === 'drop') { // 🫳 la main s'ouvre et le lâche
+    const e = Math.min(1, held.t / 0.3); H.position.y = -0.25 * e; H.scale.setScalar(1 - e);
+    if (e >= 1) { held.key = null; held.anim = null; H.clear(); H.scale.setScalar(1); hand.force = 'main'; heldTPSet(); heldUI(); toast('🫳 Posé (il reste dans ton inventaire)'); }
+  } else { // 🚶 en marchant, il se balance un peu dans la main
+    H.scale.setScalar(1); H.rotation.z = Math.sin(balade.bob) * 0.08; H.rotation.x = Math.sin(balade.bob * 2) * 0.04; H.position.y = Math.abs(Math.sin(balade.bob)) * 0.015;
+  }
+}
+$('fhGrid').addEventListener('click', e => { const s = e.target.closest('[data-it]'); if (s) { e.stopPropagation(); holdItem(s.dataset.it); } });
+
 $('wtRaft').onclick = e => {
   e.stopPropagation();
   if (!S.raft) {
@@ -9374,7 +9714,7 @@ function drawFarmHolo(full) {
   $('fhInfo').innerHTML = `<b>📜 Statut</b><br>📍 ${here}<br>🪙 ${S.coins} · ⭐ niv ${S.level}<br>🧭 Plus proche : ${best ? best.name : '—'}${best && !S.islands[best.id] ? ' (à acheter)' : ''}<div class="holoHint">${MOBILE ? 'Touche 🤲 pour fermer' : 'I : fermer · tu peux marcher et regarder'}</div>`;
   if (full) {
     const items = Object.entries(S.inv).filter(([id, q]) => q > 0 && item(id)).sort((x, y) => y[1] - x[1]);
-    $('fhGrid').innerHTML = items.map(([id, q]) => `<span title="${item(id).name}">${item(id).emoji} ${q}</span>`).join('') || '<small>Ton inventaire est vide.</small>';
+    $('fhGrid').innerHTML = items.map(([id, q]) => `<span title="${item(id).name}" data-it="${id}" class="${I3.has(id) ? 'fhHold' : ''}">${item(id).emoji} ${q}</span>`).join('') || '<small>Ton inventaire est vide.</small>';
   }
 }
 document.body.classList.toggle('mobile', MOBILE);
@@ -9451,6 +9791,7 @@ function walkCamera() {
     meAv.group.rotation.x = swimP ? -1.25 : 0; meAv.group.scale.y = 1 - balade.crk * 0.35; meAv.group.rotation.y = balade.yaw + Math.PI;
     meAv.legL.rotation.x = sw; meAv.legR.rotation.x = -sw; meAv.armL.rotation.x = -sw; meAv.armR.rotation.x = sw;
     if (swimP) { const q = t * 4; meAv.armL.rotation.x = -2.6 + Math.sin(q) * 1.2; meAv.armR.rotation.x = -2.6 + Math.sin(q + Math.PI) * 1.2; meAv.legL.rotation.x = Math.sin(q * 2) * 0.5; meAv.legR.rotation.x = -Math.sin(q * 2) * 0.5; }
+    heldTP();
     const back = 3.4, up = clamp(2.2 - balade.pitch * 3, 0.9, 6);
     camera.position.set(balade.x - fx * back, up, balade.z - fz * back);
     camera.lookAt(balade.x + fx * 2.5, 1.2 + balade.pitch * 2, balade.z + fz * 2.5);
