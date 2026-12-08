@@ -2806,7 +2806,7 @@ const OBJ = {
   filature:    { name: 'Filature',        emoji: '🧵', size: [5, 5],     unique: true, breakable: true, price: 400, mat: { bois: 12, pierre: 8 }, level: 5, shop: 'bat', lvlMax: 3, desc: 'La laine des moutons est filée puis tricotée en pulls.' },
   briqueterie: { name: 'Briqueterie',     emoji: '🧱', size: [4.6, 4.6], unique: true, breakable: true, price: 350, mat: { bois: 8, pierre: 8 }, level: 5, shop: 'bat', lvlMax: 3, desc: 'Le briquetier va chercher de l\'argile 🟤, puis la cuit avec du charbon ⚫ pour faire des briques 🧱 et des pots 🪴.' },
   ruche:       { name: 'Ruche',           emoji: '🐝', size: [1.4, 1.4], breakable: true, price: 180, mat: { bois: 6 }, level: 4, shop: 'bat', lvlMax: 3, desc: 'Les abeilles font du miel 🍯 : touche la ruche pour le récolter (2 pots toutes les 4 minutes).' },
-  garage:      { name: 'Garage',         emoji: '🔧', size: [10.6, 5.6], unique: true, breakable: false },
+  garage:      { name: 'Garage',         emoji: '🔧', size: [10.6, 5.6], unique: true, breakable: false, lvlMax: 5, price: 300 },
   tank:        { name: 'Réservoir d\'eau', emoji: '💧', size: [3.4, 3.4], unique: true, breakable: false, price: 150, lvlMax: 4 },
   hamster:     { name: 'Cage du hamster', emoji: '🐹', size: [1.8, 1.8], unique: true, breakable: true, price: 60, level: 1, shop: 'pet', lvlMax: 3, desc: 'Le hamster court dans sa roue reliée à une petite dynamo : il produit des pièces 🪙 à ramasser.' },
   arbre:       { name: 'Chêne',           emoji: '🌳', size: [1.6, 1.6], tree: true, breakable: true, price: 15,  level: 1, shop: 'deco', gather: { item: 'bois', base: 3, tool: 'hache', verb: '🪓 Couper' }, desc: 'Coupe-le pour avoir du bois 🪵.' },
@@ -2898,6 +2898,7 @@ function upgCost(o) {
 const UPG_EFFECT = {
   house: l => ['', 'maison paysanne', 'une belle maison de ferme 🏡', 'la grande ferme avec balcon et jardinières 🏰'][l],
   barn: l => `Broyeur : 1 blé → ${l + 2} 🥣, 1 maïs → ${2 * l + 4} 🥣`,
+  garage: l => `Pannes des véhicules : −${(l - 1) * 12} %${l >= 2 ? ' · places de parking' : ''}${l >= 4 ? ' · lanternes' : ''}${l >= 5 ? ' · panneaux solaires ☀️' : ''}`,
   stand: l => l === 1 ? 'Clients au rythme normal' : `Les clients viennent ${l === 2 ? '25 %' : '45 %'} plus vite`,
   tank: l => `Capacité : ${60 + 30 * (l - 1)} 💧`,
   hamster: l => `+${l} 🪙 toutes les 15 s (max ${30 * l})`,
@@ -4033,7 +4034,7 @@ if ('serviceWorker' in navigator && /(\.web\.app|\.firebaseapp\.com|\.github\.io
   addEventListener('load', () => navigator.serviceWorker.register('sw.js').then(r => { SW_REG = r; }).catch(() => { /* pas grave : le jeu marche sans */ }));
 }
 // 🔄 mises à jour : l'appli installée (ou un onglet resté ouvert) vérifie s'il y a une nouvelle version du jeu
-const BUILD_ID = '2026-12-10r';
+const BUILD_ID = '2026-12-10s';
 let SW_REG = null, updShown = false;
 async function checkUpdate() {
   if (updShown || !/^https?:$/.test(location.protocol) || IN_FRAME) return;
@@ -5349,7 +5350,8 @@ const BUILD = {
     return g;
   },
   // hangar ouvert en bois, toit en appentis couvert de bardeaux
-  garage() {
+  garage(o) {
+    const L = o ? lvlOf(o) : 1, roofC = [0, 0x8a6a40, 0x6a4a30, 0xa8382c, 0x2f5a9a, 0x6a4a30][L];
     const wood = 0x6b4b2e, stone = 0x968d7e;
     const g = grp(
       tb('dirt', 0xc8b89a, [10, 0.1, 5], [0, 0.05, 0]),
@@ -5359,15 +5361,20 @@ const BUILD = {
       sideTriangle('plank', wood, -4.9, 3.4, -2.5, 2.5, 0.85), sideTriangle('plank', wood, 4.9, 3.4, -2.5, 2.5, 0.85),
       ...[-5.15, 5.15].map(x => tb('plank', 0x4a3420, [0.26, 3.35, 0.26], [x, 1.675, 2.55])),
       tb('plank', 0x4a3420, [10.6, 0.22, 0.24], [0, 3.2, 2.55]),
-      leanRoof('shingle', 0x6a5038, 11.0, 5.9, 0.95, [0, 3.85, 0.1]),
+      leanRoof('shingle', roofC, 11.0, 5.9, 0.95, [0, 3.85, 0.1]),
       // établi, outils au mur, tonneaux, roue de charrette
       tb('plank', 0x8a6440, [1.6, 0.1, 0.6], [-3.9, 0.9, -1.95]),
       ...[[-4.6, -2.15], [-3.2, -2.15], [-4.6, -1.75], [-3.2, -1.75]].map(([x, z]) => tb('plank', 0x5a4028, [0.08, 0.85, 0.08], [x, 0.43, z])),
       part(G.box, 0x8a8a8a, [-3.5, 2.0, -2.27], [0.8, 0.22, 0.02]), part(G.box, 0x5a4028, [-4.3, 1.85, -2.27], [0.06, 0.6, 0.04]), part(G.box, 0x4a4a4a, [-4.3, 2.1, -2.26], [0.22, 0.1, 0.06]),
       barrel(4.2, -1.9), barrel(3.55, -2.0, 0.85),
       part(new THREE.TorusGeometry(0.55, 0.06, 6, 18), 0x5a4028, [2.6, 0.62, -2.2], 1, [0.15, 0, 0]));
-    for (const x of [-4.9, 4.9]) g.add(part(G.box, glowMat(0xffc860), [x * 1.04, 2.6, 2.7], [0.2, 0.26, 0.2]), part(G.box, 0x2a2a2a, [x * 1.04, 2.78, 2.7], [0.26, 0.06, 0.26]));
-    g.add(tb('plank', 0x8a6440, [2.2, 0.6, 0.1], [0, 3.55, 2.7]));
+    const lamps = L >= 4 ? [-4.9, -1.7, 1.7, 4.9] : [-4.9, 4.9];
+    for (const x of lamps) g.add(part(G.box, glowMat(0xffc860), [x * 1.04, 2.6, 2.7], [0.2, 0.26, 0.2]), part(G.box, 0x2a2a2a, [x * 1.04, 2.78, 2.7], [0.26, 0.06, 0.26]));
+    if (L >= 2) { g.add(tb('plank', 0x8a6440, [2.2, 0.6, 0.1], [0, 3.55, 2.7]), part(G.cyl, 0xf0e0c0, [0, 3.55, 2.77], [0.26, 0.04, 0.26], [Math.PI / 2, 0, 0]));
+      for (const x of [-3.3, -1.1, 1.1, 3.3]) g.add(part(G.box, 0xf4f4f0, [x, 0.11, 0.3], [0.1, 0.02, 3.6]));
+      g.add(tb('stone', 0x8a8a86, [10, 0.04, 4.6], [0, 0.1, 0.1])); }
+    if (L >= 3) g.add(...[[-4.3, 2.1], [4.3, 2.1]].map(([x, z]) => grp(part(G.cyl, 0x1e1e1e, [x, 0.2, z], [0.4, 0.2, 0.4], [Math.PI / 2, 0, 0]), part(G.cyl, 0x1e1e1e, [x, 0.6, z], [0.4, 0.2, 0.4], [Math.PI / 2, 0, 0]))));
+    if (L >= 5) for (const x of [-3.2, 0, 3.2]) g.add(part(G.box, 0x1e3a6a, [x, 4.45, -0.6], [2.4, 0.06, 1.8], [0.17, 0, 0]), part(G.box, 0xc8d0d8, [x, 4.42, -0.6], [2.5, 0.04, 1.9], [0.17, 0, 0]));
     const s = makeSprite('🔧', 1.5); s.position.y = 5.1; g.add(s);
     return g;
   },
@@ -6234,7 +6241,7 @@ const objById = id => S.objects.find(o => o.id === id);
 const refOf = (type, key) => { const o = objOf(type); return o ? objMeshes.get(o.id)?.refs?.[key] : null; };
 // 🏘️ plus un bâtiment monte de niveau, plus il est soigné (comme la maison) : lanternes, jardinières, caisses, dallage…
 function addLevelDecor(g, o) {
-  const d = OBJ[o.type], L = lvlOf(o); if (!d || (d.lvlMax || 1) < 2 || o.type === 'house' || L < 2 || !d.size) return;
+  const d = OBJ[o.type], L = lvlOf(o); if (!d || (d.lvlMax || 1) < 2 || o.type === 'house' || o.type === 'garage' || L < 2 || !d.size) return;
   const [w, dd] = d.size, hx = w / 2 - 0.35, fz = dd / 2 + 0.35, big = w >= 3;
   const lamp = (x, z) => { const p = grp(tb('plank', 0x3a2a1a, [0.1, 1.4, 0.1], [0, 0.7, 0]), part(G.box, glowMat(0xffc860), [0, 1.5, 0], [0.2, 0.24, 0.2]), part(G.box, 0x2a2a2a, [0, 1.66, 0], [0.26, 0.06, 0.26])); p.position.set(x, 0, z); p.traverse(m => { m.raycast = () => {}; }); return p; };
   if (big) { g.add(lamp(-hx, fz), lamp(hx, fz)); const pl = planter(-hx + 0.9, fz + 0.1, Math.min(1.4, w / 4)); pl.traverse(m => { m.raycast = () => {}; }); g.add(pl); }
@@ -7299,7 +7306,7 @@ function endTrip(id) {
   if (o.cargo) o.cargo.visible = false; // la récolte (ou les pommes) est rangée
   // la charrette n'a pas de moteur : elle ne tombe pas en panne
   if (!VEHICLES[id].noFaults) v.cond = Math.max(0, Math.round(v.cond - rand(8, 15) * (1 - 0.25 * (vehLvl(id) - 1)))); // un véhicule amélioré s'use moins
-  const chance = 0.12 + (100 - v.cond) / 180;
+  const chance = (0.12 + (100 - v.cond) / 180) * (1 - 0.12 * (lvlOf(objOf('garage') || {}) - 1));
   const freeF = Object.keys(FAULTS).filter(f => !v.faults.includes(f));
   if (!VEHICLES[id].noFaults && freeF.length && (Math.random() < chance || v.cond === 0)) {
     const f = freeF[Math.floor(Math.random() * freeF.length)];
