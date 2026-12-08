@@ -792,17 +792,19 @@
 </div></div>
 
 <div id="toast"></div>
-<div id="farmHolo" class="hidden"><div class="holoPane"><div class="holoTop"><canvas id="fhMap" width="128" height="128"></canvas><div class="holoInfo" id="fhInfo"></div></div><div class="fhGrid" id="fhGrid"></div></div><div class="holoHand">🫴</div></div>
+<div id="farmHolo" class="hidden"><div class="holoPane"><div class="holoTop"><canvas id="fhMap" width="128" height="128"></canvas><div class="holoInfo" id="fhInfo"></div></div><div class="fhGrid" id="fhGrid"></div></div><div class="holoHand">🤲</div></div>
 <div id="altPop" class="hidden"></div><div id="keyHints" class="hidden"></div>
 <div id="lockCross"><b>+</b><small>🖱️ Échap pour libérer la souris</small></div>
 <div id="walkBar"><button data-wb="main" class="on"><i>1</i>✋<small>Auto</small></button><button data-wb="hache"><i>2</i>🪓<small>Hache</small></button><button data-wb="pioche"><i>3</i>⛏️<small>Pioche</small></button><button data-wb="secateur"><i>4</i>✂️<small>Sécateur</small></button><button data-wb="seau"><i>5</i>🪣<small>Seau</small></button></div>
-<div id="walkTools"><button id="wtView">🎥 3e personne</button><button id="wtSky">🦅 Vue du ciel</button><button id="wtFair">🎪 Fête foraine</button><button id="wtInv">🫴 Inventaire (I)</button><button id="wtRaft">🛶 Radeau</button><button id="wtBuild">🏗️ Construire ici</button></div>
+<div id="walkTools"><button id="wtView">🎥 3e personne</button><button id="wtSky">🦅 Vue du ciel</button><button id="wtFair">🎪 Fête foraine</button><button id="wtInv">🤲 Inventaire (I)</button><button id="wtRaft">🛶 Radeau</button><button id="wtBuild">🏗️ Construire ici</button></div>
 <div id="pcOS" class="hidden"></div><div id="pcWins" class="hidden"><div id="pcWinArea"></div><div id="pcTaskbar"></div></div>
 <div id="qArrow"><svg viewBox="0 0 40 40"><path d="M14 2h12v16h9L20 38 5 18h9z" fill="#e02a2a" stroke="#fff" stroke-width="2.5" stroke-linejoin="round"/></svg></div>
 <div id="qTag"></div>
 
 <!--i18n-->
 <script>
+// 📱 vieux iPhone (avant iOS 16) : roundRect n’existe pas, et les dessins des textures plantaient
+if (window.CanvasRenderingContext2D && !CanvasRenderingContext2D.prototype.roundRect) CanvasRenderingContext2D.prototype.roundRect = function (x, y, w, h, r) { r = Math.min(Array.isArray(r) ? r[0] || 0 : +r || 0, Math.abs(w) / 2, Math.abs(h) / 2); this.moveTo(x + r, y); this.arcTo(x + w, y, x + w, y + h, r); this.arcTo(x + w, y + h, x, y + h, r); this.arcTo(x, y + h, x, y, r); this.arcTo(x, y, x + w, y, r); this.closePath(); return this; };
 // Traductions de Ma Petite Ferme 3D : [français, anglais, portugais (Portugal)]
 // {} = une valeur du jeu (nombre, nom…), dans le même ordre ; {1} {2}… pour changer l'ordre.
 const FERME_LANG = [
@@ -1356,7 +1358,7 @@ const FERME_LANG = [
 ["❌ Pas dans le bon ordre ! Regarde encore.", "❌ Wrong order! Watch again.", "❌ Ordem errada! Vê outra vez."],
 ["👀 Revoir", "👀 Watch again", "👀 Ver outra vez"],
 ["💥 La roue est crevée !", "💥 The tyre is flat!", "💥 O pneu está furado!"],
-["🛞 Changer la roue", "🛞 Change the wheel", "🛞 Mudar a roda"],
+["⚙️ Changer la roue", "⚙️ Change the wheel", "⚙️ Mudar a roda"],
 ["Dévisse les 5 écrous", "Unscrew the 5 nuts", "Desaperta as 5 porcas"],
 ["Bravo ! Maintenant, change la roue.", "Well done! Now change the wheel.", "Boa! Agora muda a roda."],
 ["Roue neuve posée !", "New wheel on!", "Roda nova posta!"],
@@ -1876,7 +1878,7 @@ const FERME_LANG = [
 ["Les vacances","Holidays","As férias"],
 ["Achète l'Île de la Plage 🏖️","Buy Beach Island 🏖️","Compra a Ilha da Praia 🏖️"],
 ["Ça glisse !","Wheee!","Escorrega!"],
-["Installe un toboggan 🛝 (Boutique → Loisirs)","Set up a slide 🛝 (Shop → Leisure)","Instala um escorrega 🛝 (Loja → Lazer)"],
+["Installe un toboggan 🎢 (Boutique → Loisirs)","Set up a slide 🎢 (Shop → Leisure)","Instala um escorrega 🎢 (Loja → Lazer)"],
 ["Plouf !","Splash!","Chape!"],
 ["Construis une piscine 🏊 (Boutique → Loisirs)","Build a swimming pool 🏊 (Shop → Leisure)","Constrói uma piscina 🏊 (Loja → Lazer)"],
 ["Chercheur de trésors","Treasure hunter","Caçador de tesouros"],
@@ -2149,7 +2151,7 @@ const FERME_LANG = [
 ["🎮 En FPS", "🎮 In FPS", "🎮 Em FPS"],
 ["Changer la roue : {}", "Change the wheel: {}", "Mudar a roda: {}"],
 ["⬆️ Pomper", "⬆️ Pump", "⬆️ Bombear"], ["⬇️ Descendre", "⬇️ Lower", "⬇️ Baixar"],
-["🌬️ Soufflet (maintenir)", "🌬️ Bellows (hold)", "🌬️ Fole (manter)"], ["🫗 Verser (maintenir)", "🫗 Pour (hold)", "🫗 Verter (manter)"],
+["🌬️ Soufflet (maintenir)", "🌬️ Bellows (hold)", "🌬️ Fole (manter)"], ["💧 Verser (maintenir)", "💧 Pour (hold)", "💧 Verter (manter)"],
 ["🔨 Frapper", "🔨 Strike", "🔨 Bater"], ["🔄 Tourner", "🔄 Turn", "🔄 Rodar"], ["🧤 Sortir le creuset", "🧤 Take out the crucible", "🧤 Tirar o cadinho"], ["💧 Refroidir", "💧 Cool down", "💧 Arrefecer"], ["✨ Démouler", "✨ Unmould", "✨ Desenformar"], ["🧤 Poser sur l'enclume", "🧤 Put on the anvil", "🧤 Pôr na bigorna"], ["💧 Tremper", "💧 Quench", "💧 Temperar"], ["🗡️ Prendre l'épée", "🗡️ Take the sword", "🗡️ Pegar na espada"], ["✅ Terminer", "✅ Finish", "✅ Terminar"],
 ["Coulée : {}", "Casting: {}", "Fundição: {}"], ["Épée en {}", "{} sword", "Espada de {}"],
 ["Fer", "Iron", "Ferro"], ["Or", "Gold", "Ouro"], ["Platine", "Platinum", "Platina"], ["fer", "iron", "ferro"], ["or", "gold", "ouro"], ["platine", "platinum", "platina"],
@@ -2241,7 +2243,7 @@ const FERME_LANG = [
 ["Fais-le toi-même en vue FPS", "Do it yourself in FPS view", "Faz tu mesmo em vista FPS"], ["🎮 En FPS", "🎮 In FPS", "🎮 Em FPS"],
 ["🖱️ Échap pour libérer la souris", "🖱️ Esc to free the mouse", "🖱️ Esc para libertar o rato"],
 ["🖱️ Bouge la souris pour regarder autour de toi (clic = agir).", "🖱️ Move the mouse to look around (click = act).", "🖱️ Mexe o rato para olhar à volta (clique = agir)."],
-["🫴 Inventaire (I)", "🫴 Inventory (I)", "🫴 Inventário (I)"],
+["🤲 Inventaire (I)", "🤲 Inventory (I)", "🤲 Inventário (I)"],
 ["Mon clavier", "My keyboard", "O meu teclado"], ["🧭 Automatique", "🧭 Automatic", "🧭 Automático"],
 ["🚪 Porte ouverte", "🚪 Door open", "🚪 Porta aberta"], ["🚪 Porte fermée", "🚪 Door closed", "🚪 Porta fechada"], ["🧰 Ce coffre est vide.", "🧰 This chest is empty.", "🧰 Este baú está vazio."],
 ["Hache en bois", "Wooden axe", "Machado de madeira"], ["Seau", "Bucket", "Balde"], ["Terre cuite", "Terracotta", "Terracota"], ["🔨 Frapper", "🔨 Strike", "🔨 Bater"],
@@ -2436,7 +2438,7 @@ const CROPS = {
   framboise:  { name: 'Framboise', emoji: '🔴', time: 200, cost: 11, value: 26, xp: 4, level: 4 },
   myrtille:   { name: 'Myrtille', emoji: '🫐', time: 210, cost: 11, value: 27, xp: 4, level: 4 },
   vanille:    { name: 'Vanille', emoji: '🌿', time: 360, cost: 22, value: 55, xp: 7, level: 5 },
-  cacao:      { name: 'Cacaoyer (fèves)', emoji: '🫘', time: 420, cost: 25, value: 60, xp: 8, level: 5 },
+  cacao:      { name: 'Cacaoyer (fèves)', emoji: '🍫', time: 420, cost: 25, value: 60, xp: 8, level: 5 },
 };
 // couleur de chaque graine sur le plan des semis du tracteur
 const CROP_COLORS = { ble: '#d9a92e', carotte: '#e0702a', mais: '#8fae2a', tomate: '#b8302a', fraise: '#cf4f88', citrouille: '#7a4a9a', betterave: '#8a2a5a', framboise: '#d0304a', myrtille: '#4a5ac0', vanille: '#e8d890', cacao: '#7a4a2a' };
@@ -2730,7 +2732,7 @@ const toolLvl = id => S.tools[id] || 1;
 const VEH_ORDER = ['tracteur', 'citerne', 'pickup', 'moissonneuse', 'charrette', 'moto'];
 const cartCap = () => [6, 10, 15][vehLvl('charrette') - 1]; // parcelles récoltées par voyage
 const FAULTS = {
-  pneu:     { name: 'Pneu crevé',         emoji: '🛞', cost: 15 },
+  pneu:     { name: 'Pneu crevé',         emoji: '⚙️', cost: 15 },
   huile:    { name: 'Huile à changer',    emoji: '🛢️', cost: 8 },
   batterie: { name: 'Batterie à plat',    emoji: '🔋', cost: 20 },
   moteur:   { name: 'Moteur qui tousse',  emoji: '⚙️', cost: 25 },
@@ -2768,7 +2770,7 @@ const FURN = {
   tabouret: { name: 'Tabouret de bar', emoji: '🪑', price: 35, size: [1, 1] },
   caveVin:  { name: 'Cave à vin', emoji: '🍷', price: 320, size: [1, 1] },
   transat:  { name: 'Transat', emoji: '🏖️', price: 70, size: [1, 2] },
-  jacuzzi:  { name: 'Jacuzzi', emoji: '🫧', price: 900, size: [2, 2] },
+  jacuzzi:  { name: 'Jacuzzi', emoji: '💦', price: 900, size: [2, 2] },
   laveLinge: { name: 'Lave-linge', emoji: '🧺', price: 160, size: [1, 1] },
   microOndes: { name: 'Micro-ondes', emoji: '♨️', price: 60, size: [1, 1] },
   horloge:  { name: 'Horloge comtoise', emoji: '🕰️', price: 110, size: [1, 1] },
@@ -2839,7 +2841,7 @@ const OBJ = {
   trampoline:  { name: 'Trampoline',          emoji: '🤸', size: [3, 3],     breakable: true, price: 250,  level: 6, shop: 'loisir', fun: 3,  desc: 'Ça rebondit ! Visiteurs : +3 🪙 par minute.' },
   gare:        { name: 'Gare',              emoji: '🚉', size: [6.4, 3.4], unique: true, breakable: true, price: 3000, mat: { bois: 20, pierre: 15 }, level: 7, shop: 'bat', desc: 'Prends le train 🚂 pour partir vers d\'autres domaines : la Grande Plaine, puis le village de Villeneuve-les-Meuh et ses magasins. Suis les quêtes !' },
   cabane:      { name: 'Cabane en rondins',  emoji: '🛖', size: [3.4, 3.4], unique: true, breakable: true, price: 250, mat: { bois: 12 }, level: 3, shop: 'bat', desc: 'Un chantier : construis toi-même ta cabane ! Pose les rondins, le plancher, cloue tout au marteau et pose le toit (mini-jeu).' },
-  toboggan:    { name: 'Toboggan',            emoji: '🛝', size: [3, 5.2],   breakable: true, price: 400,  mat: { bois: 10 }, level: 6, shop: 'loisir', fun: 4, desc: 'Une échelle, une cabane et une grande glissade. Visiteurs : +4 🪙 par minute.' },
+  toboggan:    { name: 'Toboggan',            emoji: '🎢', size: [3, 5.2],   breakable: true, price: 400,  mat: { bois: 10 }, level: 6, shop: 'loisir', fun: 4, desc: 'Une échelle, une cabane et une grande glissade. Visiteurs : +4 🪙 par minute.' },
   piscine:     { name: 'Piscine',             emoji: '🏊', size: [6, 4.4],   breakable: true, price: 900,  mat: { pierre: 25 }, level: 6, shop: 'loisir', fun: 8, desc: 'Avec un plongeoir, une échelle et un ballon. Visiteurs : +8 🪙 par minute.' },
   glacier:     { name: 'Kiosque à glaces',    emoji: '🍦', size: [2.8, 2.4], breakable: true, price: 600,  mat: { bois: 8 }, level: 7, shop: 'loisir', fun: 6, desc: 'Des glaces pour les visiteurs. Visiteurs : +6 🪙 par minute.' },
   chateauGonflable: { name: 'Château gonflable', emoji: '🏰', size: [4.2, 4.2], breakable: true, price: 800, level: 7, shop: 'loisir', fun: 7, desc: 'Un château qui rebondit. Visiteurs : +7 🪙 par minute.' },
@@ -2862,7 +2864,7 @@ const OBJ = {
   panierOeufs: { name: 'Panier d\'œufs', emoji: '🧺', size: [1.4, 1.4], breakable: true, price: 0, mat: { chocolat: 12 }, level: 1, shop: 'event', ev: 'paques', desc: 'Un panier plein d\'œufs colorés.' },
   nounoursPlage: { name: 'Nounours à la plage', emoji: '🧸', size: [1.4, 1.4], breakable: true, price: 0, mat: { coquillage: 15 }, level: 1, shop: 'event', ev: 'ete', desc: 'Avec ses lunettes de soleil et sa bouée.' },
   palmier: { name: 'Palmier', emoji: '🌴', size: [2, 2], breakable: true, price: 0, mat: { coquillage: 25 }, level: 1, shop: 'event', ev: 'ete', desc: 'Un air de vacances, avec des noix de coco.' },
-  bouee: { name: 'Bouée', emoji: '🛟', size: [1.4, 1.4], breakable: true, price: 0, mat: { coquillage: 10 }, level: 1, shop: 'event', ev: 'ete', desc: 'Une bouée rouge et blanche.' },
+  bouee: { name: 'Bouée', emoji: '🔴', size: [1.4, 1.4], breakable: true, price: 0, mat: { coquillage: 10 }, level: 1, shop: 'event', ev: 'ete', desc: 'Une bouée rouge et blanche.' },
   nounoursCoeur: { name: 'Nounours câlin', emoji: '🧸', size: [1.4, 1.4], breakable: true, price: 0, mat: { lettre: 15 }, level: 1, shop: 'event', ev: 'valentin', desc: 'Un nounours rose qui tient un cœur.' },
   archeCoeurs: { name: 'Arche de cœurs', emoji: '💕', size: [3.4, 0.8], breakable: true, price: 0, mat: { lettre: 30 }, level: 1, shop: 'event', ev: 'valentin', desc: 'Une arche couverte de cœurs.' },
   fleursCoeur: { name: 'Massif en cœur', emoji: '💐', size: [2, 2], breakable: true, price: 0, mat: { lettre: 12 }, level: 1, shop: 'event', ev: 'valentin', desc: 'Des fleurs plantées en forme de cœur.' },
@@ -2994,7 +2996,7 @@ const QUESTS = [
   { id: 'croissant10', t: 'Petit-déjeuner',    d: 'Fais 10 croissants 🥐', ev: 'craft', item: 'croissant', n: 10, r: [500, 110], ch: 10 },
   { id: 'batLvl4',     t: 'Maître artisan',    d: 'Monte un atelier au niveau 4 ⬆️ (forge, mine, moulin…)', ev: 'batLvl', n: 4, r: [500, 110], ch: 10 },
   { id: 'plage',       t: 'Les vacances',      d: 'Achète l\'Île de la Plage 🏖️', ev: 'isle', item: 'plage', n: 1, r: [600, 120], ch: 11 },
-  { id: 'toboggan',    t: 'Ça glisse !',       d: 'Installe un toboggan 🛝 (Boutique → Loisirs)', ev: 'build', item: 'toboggan', n: 1, r: [400, 100], ch: 11 },
+  { id: 'toboggan',    t: 'Ça glisse !',       d: 'Installe un toboggan 🎢 (Boutique → Loisirs)', ev: 'build', item: 'toboggan', n: 1, r: [400, 100], ch: 11 },
   { id: 'piscine',     t: 'Plouf !',           d: 'Construis une piscine 🏊 (Boutique → Loisirs)', ev: 'build', item: 'piscine', n: 1, r: [600, 120], ch: 11 },
   { id: 'diamant5',    t: 'Chercheur de trésors', d: 'Extrais 5 diamants 💎 (mine niveau 4)', ev: 'craft', item: 'diamant', n: 5, r: [600, 120], ch: 11 },
   { id: 'batLvl5',     t: 'Grand atelier',     d: 'Monte un atelier au niveau 5 ⬆️', ev: 'batLvl', n: 5, r: [700, 130], ch: 11 },
@@ -3014,7 +3016,7 @@ const QUESTS = [
   { id: 'painEpice2',  t: 'Pain d\'épices',    d: 'Fais 2 pains d\'épices 🍪 (farine + miel) à la boulangerie', ev: 'craft', item: 'painEpice', n: 2, r: [120, 35], after: 'miel6' },
   { id: 'q_bett',      t: 'Du sucre maison',   d: 'Récolte 10 betteraves sucrières 🟣 (graines, niveau 3)', ev: 'harvest', item: 'betterave', n: 10, r: [120, 30] },
   { id: 'q_sucre',     t: 'Raffinerie',        d: 'Fais 3 sucres 🧂 au moulin (3 betteraves chacun)', ev: 'craft', item: 'sucre', n: 3, r: [150, 35], after: 'q_bett' },
-  { id: 'q_cacao',     t: 'Fèves de cacao',    d: 'Récolte 9 fèves de cacao 🫘 (niveau 5)', ev: 'harvest', item: 'cacao', n: 9, r: [250, 50] },
+  { id: 'q_cacao',     t: 'Fèves de cacao',    d: 'Récolte 9 fèves de cacao 🍫 (niveau 5)', ev: 'harvest', item: 'cacao', n: 9, r: [250, 50] },
   { id: 'q_poudre',    t: 'Torréfaction',      d: 'Moulins les fèves : fais 2 cacao moulu 🟫 au moulin', ev: 'craft', item: 'cacaoPoudre', n: 2, r: [260, 55], after: 'q_cacao' },
   { id: 'q_choco',     t: 'Maître chocolatier', d: 'Fais une tablette de chocolat 🍫 (cacao + sucre + beurre)', ev: 'craft', item: 'chocolat', n: 1, r: [400, 80], after: 'q_poudre' },
   { id: 'q_fondant',   t: 'Fondant de rêve',   d: 'Fais un fondant au chocolat 🎂 à la boulangerie', ev: 'craft', item: 'fondant', n: 1, r: [600, 110], after: 'q_choco' },
@@ -4026,7 +4028,7 @@ if ('serviceWorker' in navigator && /(\.web\.app|\.firebaseapp\.com|\.github\.io
   addEventListener('load', () => navigator.serviceWorker.register('sw.js').then(r => { SW_REG = r; }).catch(() => { /* pas grave : le jeu marche sans */ }));
 }
 // 🔄 mises à jour : l'appli installée (ou un onglet resté ouvert) vérifie s'il y a une nouvelle version du jeu
-const BUILD_ID = '2026-12-10e';
+const BUILD_ID = '2026-12-10f';
 let SW_REG = null, updShown = false;
 async function checkUpdate() {
   if (updShown || !/^https?:$/.test(location.protocol) || IN_FRAME) return;
@@ -7893,7 +7895,7 @@ function fits(type, x0, z0, rot, ignore = -1) {
     return x0 + w <= f.x || f.x + w2 <= x0 || z0 + d <= f.z || f.z + d2 <= z0;
   });
 }
-// 🫸 on bouscule un meuble : il glisse un peu, penche, puis revient en place (comme un ressort)
+// 👉 on bouscule un meuble : il glisse un peu, penche, puis revient en place (comme un ressort)
 const pushedF = new Set();
 function pushFurn(idx, dx, dz) {
   const g = furnGroup.children.find(c => c.userData.idx === idx); if (!g) return;
@@ -8407,7 +8409,7 @@ function chopHit(o) {
   if (o._chop >= need) { o._chop = 0; setTimeout(() => { gather(o); changed(); if (d.tree) sfx('crash'); }, 180); if (d.tree) toast('🌲 Attention, ça tombe !'); }
   else toast(`${tool === 'hache' ? '🪓 Tchac !' : '⛏️ Tac !'} ${'▮'.repeat(o._chop)}${'▯'.repeat(need - o._chop)}`);
 }
-// 🫴 l'écran de statut dans la main : tes objets et une mini-carte de la ferme et des îles
+// 🤲 l'écran de statut dans la main : tes objets et une mini-carte de la ferme et des îles
 let fhT = 0;
 function toggleFarmHolo(on) {
   const H = $('farmHolo'), show = on === undefined ? H.classList.contains('hidden') : on;
@@ -8429,7 +8431,7 @@ function drawFarmHolo(full) {
   let best = null, bd = 1e9; ISLANDS.forEach(I => { const d = Math.hypot(I.x - balade.x, I.z - balade.z) - I.H; if (d < bd) { bd = d; best = I; } });
   const onMain = Math.hypot(balade.x, balade.z) < 31;
   const here = !onMain && best && bd < 0 ? best.name : onMain ? 'La ferme' : 'Sur un pont';
-  $('fhInfo').innerHTML = `<b>📜 Statut</b><br>📍 ${here}<br>🪙 ${S.coins} · ⭐ niv ${S.level}<br>🧭 Plus proche : ${best ? best.name : '—'}${best && !S.islands[best.id] ? ' (à acheter)' : ''}<div class="holoHint">${MOBILE ? 'Touche 🫴 pour fermer' : 'I : fermer · tu peux marcher et regarder'}</div>`;
+  $('fhInfo').innerHTML = `<b>📜 Statut</b><br>📍 ${here}<br>🪙 ${S.coins} · ⭐ niv ${S.level}<br>🧭 Plus proche : ${best ? best.name : '—'}${best && !S.islands[best.id] ? ' (à acheter)' : ''}<div class="holoHint">${MOBILE ? 'Touche 🤲 pour fermer' : 'I : fermer · tu peux marcher et regarder'}</div>`;
   if (full) {
     const items = Object.entries(S.inv).filter(([id, q]) => q > 0 && item(id)).sort((x, y) => y[1] - x[1]);
     $('fhGrid').innerHTML = items.map(([id, q]) => `<span title="${item(id).name}">${item(id).emoji} ${q}</span>`).join('') || '<small>Ton inventaire est vide.</small>';
@@ -9936,7 +9938,7 @@ function renderAtelier() {
 const alive = el => document.body.contains(el);
 
 function gamePneu(done) {
-  $('mBody').innerHTML = `<p id="mgText">💥 La roue est crevée ! <b>Dévisse les 5 écrous</b> (touche-les).</p><div class="wheel flat" id="wheel"></div><button class="btn big blue hidden" id="mgBtn">🛞 Changer la roue</button>`;
+  $('mBody').innerHTML = `<p id="mgText">💥 La roue est crevée ! <b>Dévisse les 5 écrous</b> (touche-les).</p><div class="wheel flat" id="wheel"></div><button class="btn big blue hidden" id="mgBtn">⚙️ Changer la roue</button>`;
   const wheelEl = $('wheel'), text = $('mgText'), btn = $('mgBtn');
   const order = [0, 2, 4, 1, 3];
   let phase = 1, next = 1;
@@ -10533,7 +10535,7 @@ const ACH = [
   ['cb', '🥇', 'Ruée vers l\'or', 'Obtiens un lingot d\'or', () => cbHad('lingotOr')],
   ['cb', '💎', 'Diamants !', 'Trouve un diamant', () => cbHad('diamant')],
   ['cb', '🔷', 'Tout au fond', 'Trouve un cristal d\'andésite', () => cbHad('cristalA')],
-  ['cb', '🩶', 'Tailleur de pierre', 'Fabrique de l\'andésite polie', () => cbHad(29)],
+  ['cb', '⬜', 'Tailleur de pierre', 'Fabrique de l\'andésite polie', () => cbHad(29)],
   ['cb', '🪣', 'Le seau', 'Fabrique un seau en fer', () => cbHad('seau')],
   ['cb', '🥩', 'Cuisinier', 'Fais cuire de la viande', () => cbHad('steak')],
   ['cb', '🛏️', 'Bonne nuit', 'Fabrique un lit', () => cbHad(23)],
@@ -10541,14 +10543,14 @@ const ACH = [
   ['mg', '🎮', 'Premier mini-jeu', 'Réussis un mini-jeu', () => st('mg') >= 1],
   ['mg', '🕹️', 'Accro aux mini-jeux', 'Réussis 25 mini-jeux', () => st('mg') >= 25],
   ['mg', '⛏️', 'Mineur', 'Réussis le mini-jeu de la mine', () => st('mg:mine') >= 1],
-  ['mg', '🫗', 'Fondeur', 'Réussis une coulée de métal', () => st('mg:coulee') >= 1],
+  ['mg', '💧', 'Fondeur', 'Réussis une coulée de métal', () => st('mg:coulee') >= 1],
   ['mg', '⚔️', 'Forgeron', 'Forge une épée', () => st('mg:epee') >= 1],
   ['mg', '🍞', 'Mitron', 'Fais le pain du boulanger', () => st('mg:pain') >= 1],
   ['mg', '🍰', 'Pâtissier', 'Réussis le gâteau aux fraises', () => st('mg:gateau') >= 1],
   ['mg', '🍦', 'Glacier', 'Réussis la machine à glace', () => st('mg:glace') >= 1],
   ['mg', '🎪', 'Tout tombe !', 'Réussis le chamboule-tout', () => st('mg:cans') >= 1],
   ['mg', '🦆', 'Coin coin', 'Réussis la pêche aux canards', () => st('mg:ducks') >= 1],
-  ['mg', '🛞', 'Garagiste', 'Change une roue toi-même', () => st('mg:roue') >= 1],
+  ['mg', '⚙️', 'Garagiste', 'Change une roue toi-même', () => st('mg:roue') >= 1],
   ['mg', '🛖', 'Bâtisseur', 'Construis ta cabane en rondins (rondins, plancher, clous, toit)', () => st('cabane') >= 1],
   ['fe', '🚉', 'Chef de gare', 'Construis la gare', () => !!objOf('gare')],
   ['fe', '🚂', 'Tchou tchou !', 'Prends le train', () => st('ev:train') >= 1],
@@ -11886,7 +11888,7 @@ const CUBE_T = [null,
   { n: 'Établi', e: '🛠️', c: 0xc89048, s: 0x8a5a30, model: 1 }, { n: 'Four', e: '🔥', c: 0x6a6a70, s: 0x4a4a50, model: 1 },
   { n: 'Porte', e: '🚪', c: 0x9a6a3a, s: 0x7a4a22 }, { n: 'Porte ouverte', e: '🚪', c: 0x9a6a3a, tr: 1, pass: 1, drop: 21 }, { n: 'Lit', e: '🛏️', c: 0xd04040, s: 0xf0e6d0 }, { n: 'Coffre', e: '🧰', c: 0xb07a3a, s: 0x7a5020 },
   { n: 'Établi', e: '🛠️', c: 0xc89048, model: 1, drop: 19 }, { n: 'Argile', e: '🟤', c: 0x9a8070, s: 0x8a7464, drop: 'argileI' },
-  { n: 'Andésite', e: '🩶', c: 0xa4a5ab }, { n: 'Filon d’andésite', e: '🔷', c: 0x6f88a8, drop: 'cristalA' }, { n: 'Andésite polie', e: '⬜', c: 0xbcbdc4, s: 0xa8a9b0 },
+  { n: 'Andésite', e: '⬜', c: 0xa4a5ab }, { n: 'Filon d’andésite', e: '🔷', c: 0x6f88a8, drop: 'cristalA' }, { n: 'Andésite polie', e: '⬜', c: 0xbcbdc4, s: 0xa8a9b0 },
   { n: 'Minerai de cuivre', e: '🟠', c: 0xb88060 }, { n: 'Minerai d’émeraude', e: '💚', c: 0x6aa080, drop: 'emeraude' }, { n: 'Minerai de quartz', e: '🤍', c: 0xc8c0b8, drop: 'quartz' }, { n: 'Minerai de platine', e: '🔘', c: 0xb8bcc4 },
   { n: 'Marbre', e: '⬜', c: 0xeeeef2 }, { n: 'Granit', e: '🟥', c: 0xa86a5a }, { n: 'Basalte', e: '⬛', c: 0x4a4a52, s: 0x3a3a42 },
   { n: 'Laine blanche', e: '🐑', c: 0xf4f4f0 }, { n: 'Laine rouge', e: '🟥', c: 0xd04040 }, { n: 'Laine verte', e: '🟩', c: 0x4aa04a },
@@ -11908,7 +11910,7 @@ const CUBE_I = {
   pC: { n: 'Pioche en cuivre', e: '⛏️', tier: 2, tag: 'C', fast: 1 }, pP: { n: 'Pioche en platine', e: '⛏️', tier: 4, tag: 'L' }, hC: { n: 'Hache en cuivre', e: '🪓', axe: 2, tag: 'C' }, eP: { n: 'Épée en platine', e: '🗡️', sword: 5, tag: 'L' }, eE: { n: 'Épée d’émeraude', e: '🗡️', sword: 5, tag: 'E' },
   argileI: { n: 'Boule d\'argile', e: '🟤' }, terreCuite: { n: 'Terre cuite', e: '🧱' }, seau: { n: 'Seau', e: '🪣' }, seauEau: { n: 'Seau d\'eau', e: '🌊' },
   torche: { n: 'Torche', e: '🔥' },
-  sW: { n: 'Pelle en bois', e: '🪏', shovel: 1, tag: 'B' }, sS: { n: 'Pelle en pierre', e: '🪏', shovel: 2, tag: 'P' }, sI: { n: 'Pelle en fer', e: '🪏', shovel: 3, tag: 'F' }, sD: { n: 'Pelle en diamant', e: '🪏', shovel: 4, tag: 'D' },
+  sW: { n: 'Pelle en bois', e: '🥄', shovel: 1, tag: 'B' }, sS: { n: 'Pelle en pierre', e: '🥄', shovel: 2, tag: 'P' }, sI: { n: 'Pelle en fer', e: '🥄', shovel: 3, tag: 'F' }, sD: { n: 'Pelle en diamant', e: '🥄', shovel: 4, tag: 'D' },
   cisailles: { n: 'Cisailles', e: '✂️', shears: 1 },
   meat: { n: 'Viande crue', e: '🍖', f: 3 }, steak: { n: 'Viande cuite', e: '🥩', f: 8 }, bread: { n: 'Pain', e: '🍞', f: 5 }, apple: { n: 'Pomme', e: '🍎', f: 3 },
 };
@@ -11969,6 +11971,14 @@ function cubeIcon(k) {
     else if (k === 'argileI') { x.fillStyle = '#9a7660'; x.beginPath(); x.arc(24, 26, 15, 0, 7); x.fill(); x.fillStyle = '#b8907a'; x.beginPath(); x.arc(19, 21, 5, 0, 7); x.fill(); }
     else if (k === 'terreCuite') { poly('#c86a3a', 6, 22, 24, 14, 42, 22, 24, 30); poly('#a8542a', 6, 22, 24, 30, 24, 38, 6, 30); poly('#8a4420', 24, 30, 42, 22, 42, 30, 24, 38); }
     else if (k === 'seau' || k === 'seauEau') { poly('#9aa4ad', 10, 16, 38, 16, 34, 42, 14, 42); x.strokeStyle = '#666e75'; x.lineWidth = 2; x.beginPath(); x.arc(24, 16, 13, Math.PI, 0); x.stroke(); R(k === 'seauEau' ? '#3a9ae0' : '#4a545c', 11, 16, 26, 4); }
+    // 🎨 de vraies petites images (avant : un emoji, parfois invisible sur iPhone)
+    else if (k === 'lingotCuivre' || k === 'lingotPlatine') { const top = k === 'lingotCuivre' ? '#e8945a' : '#eef2f6', sd = k === 'lingotCuivre' ? 0xa85a2a : 0xa8b0b8; poly(top, 8, 30, 14, 20, 40, 20, 44, 30); poly(shade(sd, 1), 8, 30, 44, 30, 44, 34, 8, 34); poly('#ffffff66', 15, 22, 30, 22, 28, 25, 14, 25); }
+    else if (k === 'emeraude') { poly('#2fbf6a', 24, 4, 38, 14, 38, 34, 24, 44, 10, 34, 10, 14); poly('#6af0a0', 24, 4, 38, 14, 24, 20, 10, 14); poly('#1a8a4a', 24, 20, 38, 34, 24, 44); }
+    else if (k === 'quartz') { poly('#f4f0ea', 18, 44, 14, 16, 20, 6, 26, 16, 24, 44); poly('#ffffff', 26, 44, 28, 14, 34, 8, 38, 18, 34, 44); poly('#d8d0c8', 20, 6, 26, 16, 22, 16); }
+    else if (k === 'torche') { x.strokeStyle = '#7a4a22'; x.lineWidth = 6; x.beginPath(); x.moveTo(20, 44); x.lineTo(28, 18); x.stroke(); R('#2a2a2a', 24, 13, 9, 7); x.fillStyle = '#ff7a1a'; x.beginPath(); x.ellipse(29, 9, 6, 8, 0, 0, 7); x.fill(); x.fillStyle = '#ffe070'; x.beginPath(); x.ellipse(29, 11, 3, 4, 0, 0, 7); x.fill(); }
+    else if (k === 'apple') { x.fillStyle = '#d03030'; x.beginPath(); x.arc(19, 28, 12, 0, 7); x.arc(29, 28, 12, 0, 7); x.fill(); x.fillStyle = '#ff8080'; x.beginPath(); x.arc(17, 23, 4, 0, 7); x.fill(); R('#6a3a1a', 23, 8, 3, 10); poly('#4aa83a', 26, 12, 36, 6, 34, 14); }
+    else if (k === 'bread') { x.fillStyle = '#c8823a'; x.beginPath(); x.ellipse(24, 28, 19, 11, -0.2, 0, 7); x.fill(); x.fillStyle = '#e8b060'; x.beginPath(); x.ellipse(23, 25, 16, 7, -0.2, 0, 7); x.fill(); x.strokeStyle = '#a0602a'; x.lineWidth = 2; for (const a of [14, 22, 30]) { x.beginPath(); x.moveTo(a, 20 + (a - 14) * -0.2); x.lineTo(a + 5, 30); x.stroke(); } }
+    else if (k === 'meat' || k === 'steak') { const c1 = k === 'meat' ? '#e06070' : '#8a4a2a', c2 = k === 'meat' ? '#f4a0a8' : '#b8703a'; x.fillStyle = c1; x.beginPath(); x.ellipse(21, 26, 15, 12, 0.3, 0, 7); x.fill(); x.fillStyle = c2; x.beginPath(); x.ellipse(19, 24, 8, 5, 0.3, 0, 7); x.fill(); R('#f0ece0', 32, 30, 10, 5); x.fillStyle = '#f0ece0'; x.beginPath(); x.arc(42, 29, 4, 0, 7); x.arc(42, 36, 4, 0, 7); x.fill(); }
     else { x.font = '32px system-ui'; x.textAlign = 'center'; x.textBaseline = 'middle'; x.fillText(cubeInfo(k).e, 24, 27); }
   }
   return (CUBE_ICONS[k] = c.toDataURL());
@@ -12019,13 +12029,13 @@ const CUBE_TIME = { 1: 0.75, 2: 0.65, 3: 2.4, 4: 2.2, 5: 0.3, 6: 0.65, 7: 1.8, 8
 const CUBE_WOOD = new Set([4, 7, 19, 21, 22, 23, 24, 25, 46]), CUBE_ROCK = new Set([3, 8, 13, 14, 15, 17, 18, 20, 27, 28, 29, 30, 31, 32, 33, 34, 35, 36, 40, 41, 42, 43, 44, 45, 52, 53]);
 Object.assign(CUBE_TIME, { 30: 3.2, 31: 4.2, 32: 3, 33: 5, 34: 2.4, 35: 2.6, 36: 2.6, 37: 0.6, 38: 0.6, 39: 0.6, 40: 4, 41: 4, 42: 4, 43: 5, 44: 5, 45: 2.6, 46: 1.6, 47: 1, 48: 1, 49: 0.5, 50: 0.5, 51: 0.6, 52: 2.4, 53: 2.4 });
 CUBE_TIME[54] = 2.2; CUBE_ROCK.add(54); CUBE_TIME[55] = 1.4; CUBE_WOOD.add(55);
-// 🪏 ce qui se creuse vite à la pelle (herbe, terre, sable, gravier, neige, argile)
+// 🥄 ce qui se creuse vite à la pelle (herbe, terre, sable, gravier, neige, argile)
 const CUBE_SOFT = new Set([1, 2, 6, 9, 16, 26]);
 const isTool = k => !!(CUBE_I[k] && (CUBE_I[k].tier || CUBE_I[k].axe || CUBE_I[k].sword || CUBE_I[k].shovel || CUBE_I[k].shears)) || k === 'seau';
 // 🏷️ ce qu'on lit en passant la souris sur un objet : son nom, ses dégâts, sa force…
 const cubeTip = k => { const I = cubeInfo(k), d = [];
   if (I.sword) d.push(`⚔️ ${I.sword} dégâts`); else if (I.tier || I.axe || I.shovel) d.push('⚔️ 1 dégât');
-  if (I.tier) d.push(`⛏️ pioche niveau ${I.tier}`); if (I.axe) d.push(`🪓 hache niveau ${I.axe}`); if (I.shovel) d.push(`🪏 creuse ${1 + I.shovel}× plus vite terre, sable, gravier`);
+  if (I.tier) d.push(`⛏️ pioche niveau ${I.tier}`); if (I.axe) d.push(`🪓 hache niveau ${I.axe}`); if (I.shovel) d.push(`🥄 creuse ${1 + I.shovel}× plus vite terre, sable, gravier`);
   if (I.shears) d.push('✂️ tond les moutons (laine)'); if (I.f) d.push(`🍗 +${I.f} faim · clic pour manger`); if (I.fuel) d.push(`🔥 combustible`);
   return (I.n + (d.length ? ' — ' + d.join(' · ') : '')).replace(/"/g, '&quot;'); };
 const CUBE_FUEL = [['charbonI', 8], [7, 1.5], [4, 1.5], ['baton', 0.5]];
@@ -12264,7 +12274,7 @@ function cubePlay(mode, DUO) {
         SURV ? ['🍖 Manger', 'R', 'Bouton 🍖'] : ['✈️ Voler', 'V', 'Bouton ✈️']
       ].map(([d, k, tc]) => `<span>${d}</span><span class="hpX"><kbd>${k}</kbd></span><span class="hpT">${tc}</span>`).join('')}</div></div>
     <div id="cbStick"><i></i></div><div id="cbHurt"></div><div id="cbTrade" class="hidden"></div>
-    <div id="cbHolo" class="hidden"><div class="holoPane"><div class="holoTop"><canvas id="cbMap" width="128" height="128"></canvas><div class="holoInfo" id="cbMapInfo"></div></div><div id="cbInv"></div></div><div class="holoHand">🫴</div></div>`;
+    <div id="cbHolo" class="hidden"><div class="holoPane"><div class="holoTop"><canvas id="cbMap" width="128" height="128"></canvas><div class="holoInfo" id="cbMapInfo"></div></div><div id="cbInv"></div></div><div class="holoHand">🤲</div></div>`;
   if (MOBILE) $('pcOS').classList.add('touch');
   $('pcBack').onclick = cubeStart;
   $('pcOS').addEventListener('pointerdown', () => { if (PC.focus) { PC.focus = null; Object.values(PC.w).forEach(W => W.el.classList.remove('focus')); pwTask(); } }, true);
@@ -14497,7 +14507,7 @@ function farmAlt() {
 function helpRows() {
   if (balade.on && balade.drive) return ['🚗 En voiture', [['⬆️ Avancer / reculer', 'Z / S', 'Molette'], ['↔️ Tourner', 'Q / D', 'Molette'], ['🚀 Turbo', 'Maj', '—'], ['🚪 Descendre', 'F ou Échap', 'Bouton']]];
   if (balade.on) return ['🚶 En balade', [['🚶 Marcher', kbMove(), 'Molette à gauche'], ['🏃 Courir', 'Maj', '—'], ['👀 Regarder', 'Souris', 'Glisse à droite'], ['⬆️ Sauter', 'Espace', 'Bouton'], ['🧎 S\'accroupir', 'C', '—'],
-    ['✋ Agir (couper, récolter…)', 'Clic ou E', 'Touche l\'écran'], ['🪓 Choisir un outil', '1 à 5', 'Barre d\'outils'], ['🫴 Inventaire', 'I', 'Bouton'], ['❄️ Boule de neige', 'B', 'Bouton'],
+    ['✋ Agir (couper, récolter…)', 'Clic ou E', 'Touche l\'écran'], ['🪓 Choisir un outil', '1 à 5', 'Barre d\'outils'], ['🤲 Inventaire', 'I', 'Bouton'], ['❄️ Boule de neige', 'B', 'Bouton'],
     ['🏗️ Construire ici', 'Bouton 🏗️', 'Bouton 🏗️'], ['🔄 Tourner ce qu\'on pose', 'R', 'Bouton 🔄'], ['✅ Poser', 'Clic', 'Touche'], ['🛶 Radeau / 🏊 nager', 'Marche dans l\'eau', 'idem'], ['🖱️ Libérer la souris', 'Alt', '—'], ['🚪 Quitter', 'Échap', 'Bouton']]];
   if (mode === 'house') return ['🏠 Dans la maison', [['🚶 Marcher', kbMove() + ' / flèches', 'Molette'], ['👀 Regarder', 'Souris', 'Glisse'], ['🛋️ Un meuble', 'Clic', 'Touche'], ['🚪 Pièce suivante', 'Marche dans la porte', 'idem']]];
   return ['🌾 La ferme', [['👀 Tourner la vue', 'Clic droit glissé', '2 doigts'], ['🔍 Zoomer', 'Molette', 'Pincer'], ['✋ Toucher', 'Clic', 'Touche'], ['🚶 Se promener', 'Bouton 🚶', 'Bouton 🚶']]];
@@ -14584,7 +14594,7 @@ function tap(x, y) {
       if (ty === 'babyfoot') return babyfootStart(o.userData.idx);
       if (ty === 'machineCafe') return serveMenu('☕ La machine à café', 'Choisis ta boisson, glisse tes pièces… et c’est prêt !', [['☕', 'Expresso', 2, '☕ Un bon expresso bien serré !'], ['☕', 'Café allongé', 2, '☕ Un café allongé, tout doux.'], ['🥛', 'Cappuccino', 3, '☕ Un cappuccino mousseux, miam !'], ['🍮', 'Latte caramel', 4, '🍮 Un latte au caramel, quel délice !'], ['🍫', 'Chocolat chaud', 3, '🍫 Un chocolat chaud bien crémeux !'], ['🍵', 'Thé', 2, '🍵 Un thé bien chaud.']]);
       if (ty === 'bar') return serveMenu('🍸 Le bar', 'Qu’est-ce que je te sers ? Pose tes pièces sur le comptoir.', [['🍹', 'Mojito', 8], ['🍺', 'Bière de la ferme', 5], ['🍷', 'Vin rouge', 7], ['🥂', 'Champagne', 15], ['🍸', 'Cocktail maison', 10], ['🥃', 'Whisky', 12], ['🍶', 'Saké', 9], ['🥤', 'Jus de pomme (sans alcool)', 2]]);
-      if (ty === 'jacuzzi') return toast('🫧 Blub blub… les bulles chaudes, quel bonheur !');
+      if (ty === 'jacuzzi') return toast('💦 Blub blub… les bulles chaudes, quel bonheur !');
       if (ty === 'horloge') return toast(`🕰️ Tic-tac… il est ${new Date().toLocaleTimeString('fr-FR', { hour: '2-digit', minute: '2-digit' })}.`);
       if (ty === 'caveVin') return toast('🍷 Ta collection de grands crus. Sers-toi au bar !');
       if (ty === 'transat') return toast('🏖️ Ahh… un petit moment de détente au soleil.');
@@ -15949,7 +15959,7 @@ function gameCast(metal) {
         mgTween(F.cru, { pos: V3(0.42, 1.18, -1.5) }, 1.2, () => {
           F.phase = 'pour'; mgSetHi(F.cru);
           mgSay('3. Maintiens Verser (ou appuie sur le creuset) pour couler dans le moule. Lâche quand c\'est entre 90 et 100 % !');
-          mgButtons([{ a: 'verse', t: '🫗 Verser (maintenir)', hold: true }]);
+          mgButtons([{ a: 'verse', t: '💧 Verser (maintenir)', hold: true }]);
         });
         mgGo(V3(0.6, 1.65, -0.35), V3(0.7, 0.95, -1.5));
       } else if (F.phase === 'cool' && a === 'seau') {
@@ -17243,7 +17253,7 @@ function gameGrinder() {
   };
 }
 
-// ---------- 🛞 Changer une roue en FPS (guide obligatoire) ----------
+// ---------- ⚙️ Changer une roue en FPS (guide obligatoire) ----------
 const WHEEL_GUIDE = [
   'Prends la clé en croix 🔧',
   'Desserre les 5 écrous d\'un quart de tour, roue encore au sol',
@@ -17283,7 +17293,7 @@ function gameWheel(vid, done) {
   const wrong = () => toast(`📖 Suis le guide : ${WHEEL_GUIDE[F.step]}`);
   const nextNut = test => F.nuts.findIndex((n, k) => test(n, k));
   return {
-    title: `🛞 Changer la roue : ${VEHICLES[vid].name}`, bg: 0x3a4048,
+    title: `⚙️ Changer la roue : ${VEHICLES[vid].name}`, bg: 0x3a4048,
     build() {
       mT('dalle', 0x8a8a84, [8, 0.1, 8], [0, -0.05, 0]);
       mT('brick', 0xa86a50, [8, 4, 0.2], [0, 2, -2.6]);
@@ -17432,7 +17442,7 @@ function gameWheel(vid, done) {
 function forgeGamesHtml() {
   const L = metLvl('forge');
   let h = '<p style="font-size:14px">🎮 Fais-le toi-même, en vue à la première personne ! Tu gagnes plus de lingots et de l\'expérience de forgeron. (Le forgeron travaille toujours tout seul dans l\'onglet Fonderie.)</p>' + metHtml('forge');
-  h += '<h3>🫗 Couler du métal</h3>' + Object.entries(METALS).map(([id, M]) => {
+  h += '<h3>💧 Couler du métal</h3>' + Object.entries(METALS).map(([id, M]) => {
     const c = CAST_COST(id), it = item(M.ingot), lock = L < M.lvl;
     return `<div class="row ${lock ? 'locked' : ''}" style="flex-wrap:wrap"><div class="ico">${it.emoji}</div><div class="info"><div class="name">${it.name}</div><div class="sub">Jusqu'à 2 lingots si la coulée est réussie</div></div>
       ${lock ? `<button class="btn" disabled>⭐ ${M.lvl}</button>` : `<button class="btn orange" data-cast="${id}" ${hasCost(c) ? '' : 'disabled'}>🎮 Couler</button>`}<div class="oitems" style="flex:1 1 100%">${costHtml(c)}</div></div>`;
