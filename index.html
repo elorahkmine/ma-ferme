@@ -4029,7 +4029,7 @@ if ('serviceWorker' in navigator && /(\.web\.app|\.firebaseapp\.com|\.github\.io
   addEventListener('load', () => navigator.serviceWorker.register('sw.js').then(r => { SW_REG = r; }).catch(() => { /* pas grave : le jeu marche sans */ }));
 }
 // 🔄 mises à jour : l'appli installée (ou un onglet resté ouvert) vérifie s'il y a une nouvelle version du jeu
-const BUILD_ID = '2026-12-10i';
+const BUILD_ID = '2026-12-10j';
 let SW_REG = null, updShown = false;
 async function checkUpdate() {
   if (updShown || !/^https?:$/.test(location.protocol) || IN_FRAME) return;
@@ -5209,6 +5209,15 @@ function trainModel(wagons = 2) {
   g.userData.wheels = wheels;
   return g;
 }
+// 🏪 façade d'atelier façon « images de référence » : enseigne suspendue, lanterne, petit auvent rayé, cheminée qui fume
+function shopFront(g, { z, dx = 1.0, y = 2.1, sign = '', awn = null, chim = null }) {
+  const add = m => { m.traverse(c => { c.raycast = () => {}; }); g.add(m); return m; };
+  add(grp(part(G.box, 0x3a2a1a, [dx + 0.05, y + 0.35, z + 0.25], [0.06, 0.06, 0.5]), part(G.box, 0x8a6440, [dx + 0.05, y, z + 0.45], [0.06, 0.5, 0.6])));
+  if (sign) { const s = makeSprite(sign, 0.45); s.position.set(dx + 0.1, y, z + 0.45); g.add(s); }
+  add(grp(part(G.box, glowMat(0xffc860), [-dx, y - 0.2, z + 0.12], [0.18, 0.24, 0.18]), part(G.box, 0x2a2a2a, [-dx, y - 0.04, z + 0.12], [0.24, 0.05, 0.24])));
+  if (awn) for (let k = 0; k < 4; k++) add(part(G.box, k % 2 ? 0xf4efe4 : awn, [-0.6 + k * 0.4 + 0.2 - 0.2, y + 0.05, z + 0.3], [0.4, 0.05, 0.65], [0.35, 0, 0]));
+  if (chim) add(grp(tb('stone', 0x8a8174, [0.5, 1.4, 0.5], [chim[0], chim[1], chim[2]]), part(G.sph, 0xdedede, [chim[0], chim[1] + 1.0, chim[2]], 0.25), part(G.sph, 0xe8e8e8, [chim[0] + 0.15, chim[1] + 1.4, chim[2]], 0.18)));
+}
 const BUILD = {
   // 🚉 la gare : un quai, un petit bâtiment avec son horloge, les rails et le train qui attend
   gare() {
@@ -5422,6 +5431,7 @@ const BUILD = {
       tb('plank', 0x7a5a3a, [0.9, 0.5, 0.6], [-2.6, 0.25, 0.75]), barrel(2.75, 0.75, 0.8),
       fire, breads, smoke, cook.group, marker);
     timber(g, 6, 4, 0.4, 2.8, { cz: -1.8 });
+    shopFront(g, { z: 0.26, y: 2.0, sign: '🥖' });
     const roof = gableRoof('thatch', 0xbf9d5a, 4, 6, 2.0, 3.2, { kind: 'plaster', color: plaster });
     roof.rotation.y = Math.PI / 2; roof.position.z = -1.8; g.add(roof);
     g.refs = { fire, breads, smoke, smokeMats, worker: cook, marker, markerY: 6.9, work: 'knead',
@@ -5753,6 +5763,7 @@ const BUILD = {
       sparks, smoke, worker.group, marker);
     const roof = gableRoof('shingle', 0x585e66, 3, 4.4, 1.5, 2.8, { kind: 'stone', color: stone });
     roof.rotation.y = Math.PI / 2; roof.position.z = -0.9; g.add(roof);
+    shopFront(g, { z: 0.62, dx: -0.4, y: 2.25, sign: '⚒️' });
     g.refs = { worker, fire, sparks, smoke, smokeMats, marker, markerY: 6.2, work: 'swing',
       spots: { a: [1.1, 2.0, Math.PI], b: [-1.4, 2.15, Math.PI], idle: [0, 2.4, 0] } };
     return g;
@@ -5774,7 +5785,8 @@ const BUILD = {
       ...[[0.6, 1.15], [1.7, 1.15], [0.6, 1.65], [1.7, 1.65]].map(([x, z]) => tb('plank', 0x5a4028, [0.07, 0.8, 0.07], [x, 0.4, z])),
       cheeses, worker.group, marker);
     timber(g, 4.4, 3, 0.3, 2.4, { cz: -0.9, mid: false });
-    const roof = gableRoof('shingle', 0x5a6068, 3, 4.4, 1.5, 2.7, { kind: 'plaster', color: plaster });
+    shopFront(g, { z: 0.66, sign: '🧀', awn: 0x3a7ac8, chim: [1.4, 3.9, -1.6] });
+    const roof = gableRoof('shingle', 0x8a5a34, 3, 4.4, 1.5, 2.7, { kind: 'plaster', color: plaster });
     roof.rotation.y = Math.PI / 2; roof.position.z = -0.9; g.add(roof);
     g.refs = { worker, cheeses, marker, markerY: 5.3, work: 'knead',
       spots: { a: [-1.2, 2.2, Math.PI], b: [1.15, 2.0, Math.PI], idle: [0, 2.4, 0] } };
@@ -5798,6 +5810,7 @@ const BUILD = {
       part(G.cyl, tmat('thatch', 0xb08a52, [2, 1]), [1.3, 0.3, 1.4], [0.45, 0.6, 0.45]), part(LEAF_GEOS[0], leafMat(0xf0ebe0), [1.2, 0.66, 1.35], 0.25), part(LEAF_GEOS[1], leafMat(0xe8e2d4), [1.45, 0.63, 1.5], 0.22),
       worker.group, marker);
     timber(g, 4.4, 3, 0.3, 2.4, { cz: -0.9, mid: false, braces: false });
+    shopFront(g, { z: 0.66, sign: '🧶', awn: 0xc84a8a, chim: [-1.4, 4.0, -1.6] });
     const roof = gableRoof('thatch', 0xb4935a, 3, 4.4, 1.6, 2.7, { kind: 'plank', color: wood });
     roof.rotation.y = Math.PI / 2; roof.position.z = -0.9; g.add(roof);
     g.refs = { worker, wheel: wheelG, marker, markerY: 5.3, work: 'knead',
