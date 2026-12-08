@@ -2,9 +2,9 @@
 // - la page du jeu : on essaie Internet d'abord (pour avoir la dernière version), sinon la copie gardée
 // - three.js et Firebase (versions fixes) : la copie gardée d'abord
 // - la connexion Google (/__/) et la sauvegarde en ligne (Firestore) ne passent jamais par ici
-const CACHE = 'ferme-v2';
+const CACHE = 'ferme-v3';
 const CORE = ['./', 'manifest.webmanifest', 'icon-192.png', 'icon-512.png', 'apple-touch-icon.png'];
-const CDN = ['https://cdn.jsdelivr.net/npm/three@', 'https://www.gstatic.com/firebasejs/'];
+const CDN = ['https://cdn.jsdelivr.net/npm/three@', 'https://www.gstatic.com/firebasejs/', 'https://fonts.googleapis.com/', 'https://fonts.gstatic.com/'];
 
 self.addEventListener('install', e => {
   e.waitUntil(caches.open(CACHE).then(c => c.addAll(CORE)).catch(() => {}).then(() => self.skipWaiting()));

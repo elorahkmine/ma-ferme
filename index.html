@@ -531,8 +531,17 @@
   @keyframes guideP { 50% { box-shadow: 0 0 0 5px #ffd23f, 0 0 24px 10px rgba(255, 200, 40, .9); filter: brightness(1.18); } }
   #toast { position: fixed; left: 50%; bottom: calc(var(--sB) + var(--rb) + 40px); transform: translateX(-50%) translateY(20px); background: rgba(35, 64, 74, .92); color: #fff; border: 2px solid var(--teal); padding: 9px 18px; border-radius: 22px; font-weight: 700; font-size: 15.5px; box-shadow: 0 6px 14px #0005; opacity: 0; transition: all .25s; pointer-events: none; text-align: center; max-width: 90vw; z-index: 20; }
   #toast.show { opacity: 1; transform: translateX(-50%) translateY(0); }
-  /* 📱 petit écran (téléphone en paysage) : une interface plus petite et plus épurée */
-  @media (max-height: 500px) {
+  /* 🪟 interface verre dépoli, semi-transparente, pareille sur ordi, tablette et téléphone */
+  .hud { background: #fffdf3b8 !important; backdrop-filter: blur(10px) saturate(1.2); -webkit-backdrop-filter: blur(10px) saturate(1.2); }
+  .rbtn { background: radial-gradient(circle at 50% 30%, #ffffffd8, #e1f7f0a0 70%) !important; backdrop-filter: blur(6px); -webkit-backdrop-filter: blur(6px); }
+  #modal { background: rgba(15, 40, 45, .3); backdrop-filter: blur(3px); }
+  .payCoin { position: fixed; z-index: 90; font-size: 26px; pointer-events: none; transition: transform .6s cubic-bezier(.5, -0.3, .6, 1), opacity .6s; }
+  .drinkPop { position: fixed; left: 50%; top: 45%; z-index: 90; font-size: 90px; pointer-events: none; transform: translate(-50%, -50%) scale(.2); opacity: 0; transition: transform .5s cubic-bezier(.3, 1.6, .5, 1), opacity .4s; filter: drop-shadow(0 8px 14px #0006); }
+  .drinkPop.on { transform: translate(-50%, -50%) scale(1); opacity: 1; }
+  .drinkGrid { display: grid; grid-template-columns: repeat(auto-fill, minmax(104px, 1fr)); gap: 8px; }
+  .drinkGrid button { border: 2px solid #ffffff60; background: #ffffffb0; border-radius: 14px; padding: 8px 4px; font: 700 12px system-ui; cursor: pointer; display: flex; flex-direction: column; align-items: center; gap: 2px; }
+  .drinkGrid button b { font-size: 30px; } .drinkGrid button:hover { background: #fff; transform: translateY(-2px); }
+  @media all {
     #toast { top: calc(var(--sT) + 50px); bottom: auto; font-size: 12.5px; padding: 5px 12px; border-width: 1px; border-radius: 14px; max-width: 60vw; }
     #walkTools { gap: 6px; left: calc(var(--sL) + 6px); }
     #walkTools button { width: 34px; height: 34px; padding: 0 0 0 7px; overflow: hidden; white-space: nowrap; border-radius: 50%; border: 1px solid #ffffff55; background: #0c1218a0; color: #fff; font-size: 16px; box-shadow: none; backdrop-filter: blur(6px); }
@@ -542,6 +551,7 @@
     #fHelpB { left: auto !important; right: calc(var(--sR, 0px) + 62px); top: calc(var(--sT) + 50px); bottom: auto !important; width: 30px !important; height: 30px !important; font-size: 14px !important; }
     body.walking #quick:not(.open), body.walking #farmBar { zoom: .68; }
   }
+  @media (min-height: 501px) { #walkTools button { width: 42px; height: 42px; font-size: 19px; padding-left: 9px; } #walkBar button { width: 46px; height: 46px; font-size: 20px; } #walkBar { bottom: calc(var(--sB) + 80px); } #fHelpB { width: 34px !important; height: 34px !important; } body.walking #farmBar { zoom: .8; } }
 
   .float { position: fixed; transform: translate(-50%, -50%); font-weight: 900; font-size: 19px; color: #fbf1d8; text-shadow: 0 2px 0 #3a2410, 0 0 6px #3a2410; pointer-events: none; animation: rise 1.4s cubic-bezier(.2, .7, .3, 1) forwards; white-space: nowrap; z-index: 3; }
   @keyframes rise { 0% { transform: translate(-50%, -30%) scale(.5); opacity: 0; } 14% { transform: translate(-50%, -60%) scale(1.18); opacity: 1; } 26% { transform: translate(-50%, -70%) scale(1); } 70% { opacity: 1; } 100% { transform: translate(-50%, -190%) scale(.95); opacity: 0; } }
@@ -2580,7 +2590,7 @@ const FURN = {
   litEnfant: { name: 'Petit lit',   emoji: '🛏️', price: 90,  size: [1, 2] },
   babyfoot: { name: 'Baby-foot',    emoji: '⚽', price: 140, size: [2, 1] },
   vitrine:  { name: 'Vitrine en verre', emoji: '🏆', price: 150, size: [1, 1] },
-  pcGamer:  { name: 'PC Gamer RTX',  emoji: '🖥️', price: 2500, size: [2, 1] },
+  pcGamer:  { name: 'Setup gaming',  emoji: '🖥️', price: 2500, size: [2, 1] },
   imprimante3d: { name: 'Imprimante 3D', emoji: '🖨️', price: 350, size: [1, 1] },
   console:  { name: 'Console + télé', emoji: '🎮', price: 400, size: [1, 1] },
   machineCafe: { name: 'Machine à café', emoji: '☕', price: 180, size: [1, 1] },
@@ -2588,9 +2598,20 @@ const FURN = {
   tabouret: { name: 'Tabouret de bar', emoji: '🪑', price: 35, size: [1, 1] },
   caveVin:  { name: 'Cave à vin', emoji: '🍷', price: 320, size: [1, 1] },
   transat:  { name: 'Transat', emoji: '🏖️', price: 70, size: [1, 2] },
+  jacuzzi:  { name: 'Jacuzzi', emoji: '🫧', price: 900, size: [2, 2] },
+  laveLinge: { name: 'Lave-linge', emoji: '🧺', price: 160, size: [1, 1] },
+  microOndes: { name: 'Micro-ondes', emoji: '♨️', price: 60, size: [1, 1] },
+  horloge:  { name: 'Horloge comtoise', emoji: '🕰️', price: 110, size: [1, 1] },
+  poubelle: { name: 'Poubelle', emoji: '🗑️', price: 12, size: [1, 1] },
+  ventilo:  { name: 'Ventilateur', emoji: '🌀', price: 40, size: [1, 1] },
+  porteManteau: { name: 'Porte-manteau', emoji: '🧥', price: 30, size: [1, 1] },
+  miroir:   { name: 'Grand miroir', emoji: '🪞', price: 55, size: [1, 1] },
+  panierLinge: { name: 'Panier à linge', emoji: '🧺', price: 18, size: [1, 1] },
+  aspirateur: { name: 'Aspirateur', emoji: '🧹', price: 75, size: [1, 1] },
+  etagere:  { name: 'Étagère à bibelots', emoji: '🗄️', price: 50, size: [1, 1] },
 };
 // les rayons de la boutique de meubles
-const FURN_CAT = { chambre: ['🛏️ Chambre', ['lit', 'litEnfant', 'armoire', 'bureau', 'chaise', 'lampe', 'coffreJouets', 'tapis', 'plante']], jeux: ['🎮 Salle de jeu', ['console', 'pcGamer', 'imprimante3d', 'vitrine', 'babyfoot', 'tele', 'canape']], cuisine: ['🍳 Cuisine & salle de bain', ['cuisiniere', 'evier', 'frigo', 'table', 'baignoire', 'lavabo', 'toilettes']], bar: ['🍸 Bar & café', ['machineCafe', 'bar', 'tabouret', 'caveVin', 'transat']], salon: ['🛋️ Salon & déco', null] };
+const FURN_CAT = { chambre: ['🛏️ Chambre', ['lit', 'litEnfant', 'armoire', 'bureau', 'chaise', 'lampe', 'coffreJouets', 'tapis', 'plante']], jeux: ['🎮 Salle de jeu', ['console', 'pcGamer', 'imprimante3d', 'vitrine', 'babyfoot', 'tele', 'canape']], cuisine: ['🍳 Cuisine & salle de bain', ['cuisiniere', 'evier', 'frigo', 'table', 'baignoire', 'lavabo', 'toilettes']], bar: ['🍸 Bar & café', ['machineCafe', 'bar', 'tabouret', 'caveVin', 'transat', 'jacuzzi']], quot: ['🏡 Le quotidien', ['laveLinge', 'microOndes', 'horloge', 'poubelle', 'ventilo', 'porteManteau', 'miroir', 'panierLinge', 'aspirateur', 'etagere']], salon: ['🛋️ Salon & déco', null] };
 const furnCatOf = id => Object.keys(FURN_CAT).find(c => FURN_CAT[c][1] && FURN_CAT[c][1].includes(id)) || 'salon';
 const WALL_COLORS = ['#f3e5c8', '#ffd6d6', '#d6ecff', '#d9f2d0', '#efe0ff', '#fff3b0', '#e0e0e0', '#c9a27e'];
 const FLOOR_COLORS = ['#b07a4a', '#8a5a2b', '#d8b78a', '#7d7d7d', '#e8e2d6', '#5c3b25'];
@@ -3787,7 +3808,7 @@ if ('serviceWorker' in navigator && /(\.web\.app|\.firebaseapp\.com|\.github\.io
   addEventListener('load', () => navigator.serviceWorker.register('sw.js').then(r => { SW_REG = r; }).catch(() => { /* pas grave : le jeu marche sans */ }));
 }
 // 🔄 mises à jour : l'appli installée (ou un onglet resté ouvert) vérifie s'il y a une nouvelle version du jeu
-const BUILD_ID = '2026-12-09i';
+const BUILD_ID = '2026-12-09j';
 let SW_REG = null, updShown = false;
 async function checkUpdate() {
   if (updShown || !/^https?:$/.test(location.protocol) || IN_FRAME) return;
@@ -3807,6 +3828,9 @@ async function checkUpdate() {
 setInterval(checkUpdate, 10 * 60 * 1000);
 document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') checkUpdate(); });
 addEventListener('online', checkUpdate);
+// 📶 hors connexion : on joue et on sauvegarde sur l'appareil ; dès que le réseau revient, la partie repart en ligne
+addEventListener('offline', () => toast('📴 Plus de connexion : pas grave, tu continues à jouer, tout est sauvegardé sur ton appareil.'));
+addEventListener('online', () => { toast('📶 Connexion revenue : j’envoie ta partie en ligne.'); setTimeout(() => safe('cloudOn', () => cloudPush(false)), 2500); });
 $('syncBtn').title = 'Ma partie';
 if (!cloud.doc && cloud.state === 'off') syncShow('off', IN_FRAME ? cloud.msg : LOGIN_MSG);
 function openSaveMenu() {
@@ -7048,14 +7072,18 @@ const ROOMS = {
     furn: [['cuisiniere', 1, 0, 0], ['evier', 2, 0, 0], ['frigo', 6, 0, 0], ['table', 3, 3, 0], ['chaise', 3, 2, 0], ['chaise', 3, 4, 2], ['chaise', 4, 3, 1], ['plante', 7, 7, 0]] },
   chambre: { name: 'Chambre', emoji: '🛏️', doors: { e: 'salon', n: 'enfant' }, wall: '#d6ecff', floor: '#d8b78a',
     furn: [['lit', 1, 0, 0], ['lampe', 0, 0, 0], ['armoire', 5, 0, 0], ['tapis', 1, 3, 0], ['fauteuil', 6, 6, 0], ['plante', 0, 7, 0]] },
-  jeux:    { name: 'Salle de jeux', emoji: '🎲', doors: { o: 'salon', n: 'etage' }, wall: '#d9f2d0', floor: '#b07a4a',
+  jeux:    { name: 'Salle de jeux', emoji: '🎲', doors: { o: 'salon', e: 'etage' }, wall: '#d9f2d0', floor: '#b07a4a',
     furn: [['tele', 3, 0, 0], ['tapis', 3, 1, 0], ['canape', 3, 3, 2], ['babyfoot', 5, 6, 0], ['coffreJouets', 7, 0, 0], ['biblio', 0, 0, 0], ['pcGamer', 5, 0, 0]] },
   bain:    { name: 'Salle de bain', emoji: '🛁', doors: { e: 'cuisine' }, wall: '#e0e0e0', floor: '#e8e2d6',
     furn: [['baignoire', 0, 0, 0], ['lavabo', 3, 0, 0], ['toilettes', 5, 0, 0], ['tapis', 2, 3, 0], ['plante', 0, 7, 0]] },
   enfant:  { name: 'Chambre d\'enfant', emoji: '🧸', doors: { s: 'chambre' }, wall: '#ffd6d6', floor: '#d8b78a',
     furn: [['litEnfant', 0, 0, 0], ['coffreJouets', 2, 0, 0], ['bureau', 6, 0, 0], ['chaise', 6, 1, 2], ['tapis', 3, 3, 0], ['lampe', 7, 7, 0], ['plante', 0, 7, 0]] },
-  etage:   { name: '1er étage : le salon-bar', emoji: '🪜', doors: { s: 'jeux', n: 'balcon' }, wall: '#efe0ff', floor: '#5c3b25', up: true,
-    furn: [['bar', 0, 2, 1], ['tabouret', 1, 2, 0], ['tabouret', 1, 3, 0], ['machineCafe', 7, 0, 0], ['canape', 5, 6, 2], ['tapis', 5, 4, 0], ['plante', 0, 0, 0]] },
+  etage:   { name: '1er étage : le salon-bar', emoji: '🪜', doors: { o: 'jeux', n: 'balcon', s: 'haut1', e: 'haut2' }, wall: '#efe0ff', floor: '#5c3b25', up: true,
+    furn: [['bar', 0, 0, 1], ['tabouret', 1, 0, 0], ['tabouret', 1, 1, 0], ['machineCafe', 7, 0, 0], ['canape', 5, 6, 2], ['tapis', 5, 4, 0], ['plante', 0, 7, 0]] },
+  haut1:   { name: 'Pièce vide (étage)', emoji: '📦', doors: { n: 'etage', o: 'haut3' }, wall: '#f3e5c8', floor: '#d8b78a', up: true, furn: [] },
+  haut2:   { name: 'Grande pièce vide (étage)', emoji: '📦', doors: { o: 'etage', s: 'haut4' }, wall: '#f3e5c8', floor: '#d8b78a', up: true, furn: [] },
+  haut3:   { name: 'Pièce du fond (étage)', emoji: '📦', doors: { e: 'haut1' }, wall: '#d6ecff', floor: '#b07a4a', up: true, furn: [] },
+  haut4:   { name: 'Pièce d’angle (étage)', emoji: '📦', doors: { n: 'haut2' }, wall: '#ffd6d6', floor: '#b07a4a', up: true, furn: [] },
   balcon:  { name: 'Le balcon', emoji: '🌅', doors: { s: 'etage' }, wall: '#c9a27e', floor: '#8a5a2b', up: true, open: true,
     furn: [['transat', 1, 1, 0], ['transat', 6, 1, 0], ['plante', 0, 0, 0], ['plante', 7, 0, 0], ['table', 4, 2, 0]] },
 };
@@ -7067,6 +7095,20 @@ function houseRooms() {
   if (!H.rooms || typeof H.rooms !== 'object') H.rooms = {};
   for (const [id, R] of Object.entries(ROOMS)) if (id !== 'salon' && !(H.rooms[id] && Array.isArray(H.rooms[id].placed)))
     H.rooms[id] = { wall: R.wall, floor: R.floor, placed: R.furn.map(([type, x, z, rot]) => ({ type, x, z, rot })) };
+  // 🏡 une fois : on remplit la maison d'objets du quotidien (seulement là où c'est libre)
+  if (!H.fill1) {
+    H.fill1 = 1;
+    const add = (list, type, x, z, rot = 0) => { const [w, d] = rot % 2 ? FURN[type].size.slice().reverse() : FURN[type].size; if (x + w > 8 || z + d > 8) return;
+      if (list.every(f => { if (FURN[f.type]?.floor) return true; const [w2, d2] = f.rot % 2 ? FURN[f.type].size.slice().reverse() : FURN[f.type].size; return x + w <= f.x || f.x + w2 <= x || z + d <= f.z || f.z + d2 <= z; })) list.push({ type, x, z, rot }); };
+    add(H.placed, 'horloge', 7, 0); add(H.placed, 'porteManteau', 7, 7); add(H.placed, 'ventilo', 0, 7); add(H.placed, 'etagere', 0, 0);
+    const R = H.rooms;
+    if (R.cuisine) { add(R.cuisine.placed, 'microOndes', 7, 0); add(R.cuisine.placed, 'poubelle', 0, 7); add(R.cuisine.placed, 'horloge', 5, 0); }
+    if (R.bain) { add(R.bain.placed, 'jacuzzi', 5, 5); add(R.bain.placed, 'laveLinge', 7, 0); add(R.bain.placed, 'panierLinge', 7, 2); }
+    if (R.chambre) { add(R.chambre.placed, 'miroir', 7, 0); add(R.chambre.placed, 'panierLinge', 7, 7); }
+    if (R.enfant) add(R.enfant.placed, 'etagere', 7, 0);
+    if (R.jeux) add(R.jeux.placed, 'aspirateur', 0, 7);
+    if (R.etage) { const b = R.etage.placed.find(f => f.type === 'bar' && f.x === 0 && f.z === 2); if (b) { b.z = 0; R.etage.placed.filter(f => f.type === 'tabouret').forEach((t, k) => { t.x = 1; t.z = k; }); } } // le bar ne bloque plus la porte
+  }
   return H.rooms;
 }
 const roomData = () => curRoom === 'salon' ? S.house : houseRooms()[curRoom];
@@ -7149,7 +7191,7 @@ function openRooms() {
     return `<div class="row ${here ? 'guideMe' : ''}"><div class="ico">${R.emoji}</div><div class="info"><div class="name">${R.name}</div><div class="sub">${here ? 'Tu es ici' : `${n} meuble(s)`}</div></div>
       <button class="btn ${here ? 'grey' : 'blue'}" data-go="${id}" ${here ? 'disabled' : ''}>🚪 Y aller</button></div>`;
   }).join('');
-  openModal('🚪 Les pièces de la maison', `<p style="font-size:13px">Ta maison a 8 pièces, avec un étage et un balcon ! Passe de l'une à l'autre par les portes (marche dedans ou touche-les), ou choisis ici.</p>` + h,
+  openModal('🚪 Les pièces de la maison', `<p style="font-size:13px">Ta maison a 12 pièces sur 2 étages, avec un balcon ! Les pièces vides de l’étage sont à toi : meuble-les comme tu veux. Passe de l'une à l'autre par les portes (marche dedans ou touche-les), ou choisis ici.</p>` + h,
     d => { if (d.go) { closeModal(); goRoom(d.go); } });
 }
 // plafond à poutres apparentes (caché en vue de dessus) et plinthes
@@ -7341,6 +7383,24 @@ function furnModel(type) {
       g.add(part(G.box, 0x3a2414, [0, 0.8, 0], [0.8, 1.6, 0.5]), part(G.box, 0x9ad0f0, [0, 0.8, 0.26], [0.66, 1.4, 0.02]));
       for (let r = 0; r < 4; r++) for (let c = 0; c < 3; c++) g.add(part(G.cyl, 0x5a1020, [-0.2 + c * 0.2, 0.3 + r * 0.35, 0.05], [0.05, 0.3, 0.05], [Math.PI / 2, 0, 0]));
       break;
+    case 'jacuzzi': {
+      g.add(part(G.cyl, 0xf0f0f0, [0, 0.35, 0], [0.95, 0.7, 0.95]), part(G.cyl, 0x8a6a48, [0, 0.36, 0], [1, 0.66, 1]), part(G.cyl, 0x4fc3f7, [0, 0.66, 0], [0.82, 0.04, 0.82]));
+      for (let k = 0; k < 12; k++) { const a = k * 2.4; g.add(part(G.sph, 0xffffff, [Math.sin(a) * (0.2 + k * 0.05), 0.7, Math.cos(a) * (0.2 + k * 0.05)], 0.05)); }
+      g.add(part(G.box, 0xc0c6cc, [0, 0.8, -0.9], [0.4, 0.1, 0.1]));
+      break;
+    }
+    case 'laveLinge': g.add(part(G.box, 0xf4f4f4, [0, 0.42, 0], [0.7, 0.84, 0.65]), part(G.cyl, 0x9ad0f0, [0, 0.4, 0.33], [0.24, 0.02, 0.24], [Math.PI / 2, 0, 0]), part(G.cyl, 0x888888, [0, 0.4, 0.33], [0.28, 0.01, 0.28], [Math.PI / 2, 0, 0]), part(G.box, 0xdddddd, [0, 0.76, 0.3], [0.6, 0.1, 0.04])); break;
+    case 'microOndes': g.add(part(G.box, 0x6b4a2a, [0, 0.4, 0], [0.8, 0.8, 0.6]), part(G.box, 0xeeeeee, [0, 0.98, 0], [0.6, 0.36, 0.4]), part(G.box, 0x223344, [-0.06, 0.98, 0.205], [0.38, 0.26, 0.01]), part(G.box, 0x888888, [0.21, 0.98, 0.205], [0.1, 0.26, 0.01])); break;
+    case 'horloge': g.add(part(G.box, 0x5a3a20, [0, 0.95, 0], [0.5, 1.9, 0.35]), part(G.cyl, 0xfff8e0, [0, 1.55, 0.18], [0.18, 0.02, 0.18], [Math.PI / 2, 0, 0]), part(G.box, 0x222222, [0, 1.6, 0.2], [0.02, 0.12, 0.01]), part(G.sph, 0xd9b030, [0, 0.8, 0.18], 0.09)); break;
+    case 'poubelle': g.add(part(G.cyl, 0x7a8088, [0, 0.3, 0], [0.22, 0.6, 0.22]), part(G.cyl, 0x5a6068, [0, 0.62, 0], [0.24, 0.04, 0.24])); break;
+    case 'ventilo': g.add(part(G.cyl, 0xdddddd, [0, 0.03, 0], [0.25, 0.04, 0.25]), part(G.cyl, 0xdddddd, [0, 0.7, 0], [0.03, 1.3, 0.03]), part(G.cyl, 0xbcd8f0, [0, 1.38, 0.05], [0.3, 0.06, 0.3], [Math.PI / 2, 0, 0])); break;
+    case 'porteManteau': g.add(part(G.cyl, 0x5a3a20, [0, 0.9, 0], [0.04, 1.8, 0.04]), part(G.cyl, 0x5a3a20, [0, 0.03, 0], [0.25, 0.05, 0.25]), part(G.box, 0xc0392b, [0.12, 1.4, 0], [0.22, 0.6, 0.12]), part(G.sph, 0x3a6ec9, [-0.12, 1.75, 0], 0.12)); break;
+    case 'miroir': g.add(part(G.box, 0xb08a5a, [0, 0.95, 0], [0.7, 1.8, 0.08]), part(G.box, 0xdff2ff, [0, 0.95, 0.045], [0.6, 1.66, 0.01])); break;
+    case 'panierLinge': g.add(part(G.cyl, 0xc8a070, [0, 0.25, 0], [0.25, 0.5, 0.25]), part(G.sph, 0x9ad0f0, [0.05, 0.5, 0], 0.15), part(G.sph, 0xf2a0b8, [-0.08, 0.52, 0.05], 0.12)); break;
+    case 'aspirateur': g.add(part(G.box, 0xe53935, [0, 0.15, 0], [0.35, 0.25, 0.5]), part(G.cyl, 0x333333, [0.1, 0.6, -0.1], [0.025, 0.9, 0.025], [0.3, 0, 0]), part(G.box, 0x333333, [0.1, 0.03, 0.35], [0.35, 0.04, 0.1])); break;
+    case 'etagere': g.add(part(G.box, 0x8a5a30, [0, 0.8, 0], [0.8, 1.6, 0.35]));
+      [[0xe53935, 0.3], [0x3a6ec9, 0.75], [0xf4c542, 1.2]].forEach(([c, y], k) => g.add(part(G.box, 0x6b4a2a, [0, y - 0.1, 0.02], [0.72, 0.04, 0.3]), part(k % 2 ? G.sph : G.cyl, c, [-0.15 + k * 0.12, y + 0.02, 0.05], [0.1, 0.18, 0.1])));
+      break;
     case 'transat':
       g.add(part(G.box, 0xf0f0f0, [0, 0.3, 0.2], [0.7, 0.06, 1.2]), part(G.box, 0x3a8fd0, [0, 0.34, 0.2], [0.66, 0.04, 1.1]));
       { const b = part(G.box, 0x3a8fd0, [0, 0.6, -0.55], [0.66, 0.06, 0.7]); b.rotation.x = 0.9; g.add(b); }
@@ -7371,9 +7431,47 @@ function fits(type, x0, z0, rot, ignore = -1) {
     return x0 + w <= f.x || f.x + w2 <= x0 || z0 + d <= f.z || f.z + d2 <= z0;
   });
 }
+// 🫸 on bouscule un meuble : il glisse un peu, penche, puis revient en place (comme un ressort)
+const pushedF = new Set();
+function pushFurn(idx, dx, dz) {
+  const g = furnGroup.children.find(c => c.userData.idx === idx); if (!g) return;
+  const u = g.userData, l = Math.hypot(dx, dz) || 1, heavy = ['bar', 'jacuzzi', 'baignoire', 'frigo', 'armoire', 'pcGamer', 'cheminee', 'laveLinge', 'lit', 'litEnfant'].includes(roomData().placed[idx]?.type) ? 0.35 : 1;
+  if (u.bx == null) { u.bx = g.position.x; u.bz = g.position.z; u.ox = u.oz = u.vx = u.vz = 0; }
+  u.vx += dx / l * 1.6 * heavy * 0.12; u.vz += dz / l * 1.6 * heavy * 0.12; pushedF.add(g);
+  if ((u.snd = (u.snd || 0) - 1) <= 0) { u.snd = 25; sfx('pop'); }
+}
+function updatePushed(dt) {
+  for (const g of pushedF) {
+    const u = g.userData; if (!g.parent) { pushedF.delete(g); continue; }
+    u.vx += (-u.ox * 60 - u.vx * 7) * dt; u.vz += (-u.oz * 60 - u.vz * 7) * dt;
+    u.ox = clamp(u.ox + u.vx * dt * 4, -0.25, 0.25); u.oz = clamp(u.oz + u.vz * dt * 4, -0.25, 0.25);
+    g.position.x = u.bx + u.ox; g.position.z = u.bz + u.oz; g.rotation.z = -u.ox * 0.5; g.rotation.x = u.oz * 0.5;
+    if (Math.abs(u.ox) + Math.abs(u.oz) + Math.abs(u.vx) + Math.abs(u.vz) < 0.002) { g.position.x = u.bx; g.position.z = u.bz; g.rotation.x = g.rotation.z = 0; pushedF.delete(g); }
+  }
+}
+// 🪙 payer : les pièces volent de ton porte-monnaie jusqu'au comptoir, puis on est servi
+function payAnim(n, then) {
+  const src = $('coinRi')?.getBoundingClientRect() || { left: innerWidth / 2, top: 10, width: 0, height: 0 };
+  for (let k = 0; k < Math.min(6, Math.max(1, Math.ceil(n / 3))); k++) setTimeout(() => {
+    const c = document.createElement('div'); c.className = 'payCoin'; c.textContent = '🪙'; c.style.left = src.left + src.width / 2 + 'px'; c.style.top = src.top + 'px'; document.body.appendChild(c);
+    requestAnimationFrame(() => { c.style.transform = `translate(${innerWidth / 2 - src.left - src.width / 2 + (Math.random() * 60 - 30)}px, ${innerHeight * 0.55 - src.top}px) rotate(${360 + Math.random() * 180}deg) scale(.8)`; });
+    setTimeout(() => { c.style.opacity = 0; sfx('coin'); }, 560); setTimeout(() => c.remove(), 1200);
+  }, k * 110);
+  setTimeout(then, 750 + Math.min(6, n) * 60);
+}
+function drinkPop(e, msg) {
+  const d = document.createElement('div'); d.className = 'drinkPop'; d.textContent = e; document.body.appendChild(d);
+  requestAnimationFrame(() => d.classList.add('on')); sfx('pop'); vib(20); toast(msg);
+  setTimeout(() => { d.classList.remove('on'); setTimeout(() => d.remove(), 500); }, 1400);
+}
+function serveMenu(title, intro, list) {
+  openModal(title, `<p style="font-size:14px">${intro}</p><div class="drinkGrid">` + list.map(([e, n, p], k) => `<button data-srv="${k}"><b>${e}</b>${n}<small>${p ? p + ' 🪙' : 'gratuit'}</small></button>`).join('') + '</div>',
+    d => { if (d.srv == null) return; const [e, n, p, msg] = list[+d.srv]; if (S.coins < p) return toast('Pas assez de pièces 🪙'); closeModal();
+      const go = () => drinkPop(e, msg || `${e} ${n}… à ta santé ! 🥳`); if (!p) return go(); S.coins -= p; changed(); payAnim(p, go); });
+}
 let vitrineN = 0;
 function rebuildRoom() {
-  vitrineN = 0; furnGroup.clear(); fires = []; pcRGB = []; pcFans = [];
+  vitrineN = 0; furnGroup.clear(); pushedF.clear(); fires = []; pcRGB = []; pcFans = [];
   const R = roomData();
   R.placed.forEach((f, idx) => {
     const g = furnModel(f.type), [w, d] = fsize(f.type, f.rot);
@@ -7402,10 +7500,11 @@ setTimeout(() => {
 }, 0);
 // rectangles des meubles qui bloquent le passage (les tapis, non)
 function furnBlocks() {
-  return roomData().placed.filter(f => !FURN[f.type].floor).map(f => { const [w, d] = fsize(f.type, f.rot); return { x1: -4 + f.x, x2: -4 + f.x + w, z1: -4 + f.z, z2: -4 + f.z + d }; })
+  return roomData().placed.map((f, idx) => ({ f, idx })).filter(({ f }) => !FURN[f.type].floor).map(({ f, idx }) => { const [w, d] = fsize(f.type, f.rot); return { idx, x1: -4 + f.x, x2: -4 + f.x + w, z1: -4 + f.z, z2: -4 + f.z + d }; })
     .concat(curRoom === 'salon' ? [{ x1: -2.2, x2: -1.0, z1: 3.45, z2: 4.0 }] : []); // le battant de la porte d'entrée ouverte
 }
 function fpsMove(dt) {
+  safe('pushU', () => updatePushed(dt));
   let f = 0, s = 0;
   if (keys.has('arrowup') || keys.has('fwd')) f += 1;
   if (keys.has('arrowdown') || keys.has('back')) f -= 1;
@@ -7434,6 +7533,7 @@ function fpsMove(dt) {
     const cands = [[a.x1, z], [a.x2, z], [x, a.z1], [x, a.z2]].sort((p, q) => Math.hypot(p[0] - x, p[1] - z) - Math.hypot(q[0] - x, q[1] - z));
     // (un meuble ne peut pas nous pousser dans l'embrasure ni dehors)
     const ok = cands.find(([cx, cz]) => { const [wx, wz] = wallClamp(cx, cz, wasInDoor); return wx === cx && wz === cz && (wasInDoor || cz <= IN); });
+    if (r.idx != null) safe('push', () => pushFurn(r.idx, (r.x1 + r.x2) / 2 - fps.x, (r.z1 + r.z2) / 2 - fps.z));
     if (ok) [x, z] = ok; else { x = fps.x; z = fps.z; } // coincé : on ne bouge pas
   }
   fps.x = x; fps.z = z;
@@ -7691,8 +7791,14 @@ function driveMove(dt) {
   if (Math.abs(balade.v) > 0.1) balade.yaw -= s * dt * 1.7 * Math.sign(balade.v) * Math.min(1, Math.abs(balade.v) / 3);
   const step = balade.v * dt, nx = balade.x - Math.sin(balade.yaw) * step, nz = balade.z - Math.cos(balade.yaw) * step, ob = walkObstacles();
   let moved = false;
-  if (walkFree(balade.x, balade.z, nx, balade.z, ob)) { balade.x = nx; moved = true; }
-  if (walkFree(balade.x, balade.z, balade.x, nz, ob)) { balade.z = nz; moved = true; }
+  // 🚧 le véhicule a une vraie taille : il ne traverse plus les objets ni les bâtiments
+  const hits = (x, z) => { const sy = Math.sin(balade.yaw), cy = Math.cos(balade.yaw); let n = 0;
+    for (const [a, b] of [[0, 0], [-1.5, 0], [1.4, 0], [-1.4, 0.7], [-1.4, -0.7], [1.3, 0.7], [1.3, -0.7]]) { const px = x - sy * a + cy * b, pz = z - cy * a - sy * b; if (ob.solid.some(r => inRect(r, px, pz, 0.15))) n++; }
+    return n; };
+  const h0 = hits(balade.x, balade.z), okV = (x, z) => { const h = hits(x, z); return h === 0 || h < h0; };
+  if (walkFree(balade.x, balade.z, nx, balade.z, { solid: [], ring: ob.ring }) && okV(nx, balade.z)) { balade.x = nx; moved = true; }
+  if (walkFree(balade.x, balade.z, balade.x, nz, { solid: [], ring: ob.ring }) && okV(balade.x, nz)) { balade.z = nz; moved = true; }
+  if (!moved && Math.abs(balade.v) > 3) { sfx('clang'); vib(40); }
   if (!moved && Math.abs(balade.v) > 0.5) balade.v *= 0.3; // on cogne : on s'arrête
   const g = o.group;
   g.position.set(balade.x, 0, balade.z);
@@ -10306,15 +10412,14 @@ function pcModel(g0) {
     for (let k = 0; k < 3; k++) f.add(part(G.box, 0x333333, [0, 0, 0.012], [0.22, 0.045, 0.01], [0, 0, k * Math.PI / 3]));
     g.add(f); pcFans.push(f);
   }
-  // 2 écrans
+  // 3 écrans : 2 à l'horizontale l'un au-dessus de l'autre, et un en portrait à gauche
   const scr = new THREE.MeshBasicMaterial({ map: pcScreenTex(), toneMapped: false });
-  for (const [x, r] of [[-0.55, 0.18], [0.05, -0.12]]) {
-    const m = new THREE.Group(); m.position.set(x, 0, -0.12); m.rotation.y = r;
-    m.add(part(G.box, blk, [0, 1.15, 0], [0.62, 0.38, 0.04]), part(G.box, scr, [0, 1.15, 0.022], [0.58, 0.34, 0.005]),
-      part(G.box, dark, [0, 0.9, -0.02], [0.05, 0.3, 0.05]), part(G.box, dark, [0, 0.78, 0], [0.24, 0.02, 0.16]),
-      part(G.box, rgb(), [0, 1.15, -0.025], [0.5, 0.28, 0.01]));
-    g.add(m);
-  }
+  const screen = (x, y, w, h, r) => { const m = new THREE.Group(); m.position.set(x, 0, -0.18); m.rotation.y = r;
+    m.add(part(G.box, blk, [0, y, 0], [w + 0.04, h + 0.04, 0.04]), part(G.box, scr, [0, y, 0.022], [w, h, 0.005]), part(G.box, rgb(), [0, y, -0.025], [w - 0.08, h - 0.08, 0.01])); g.add(m); return m; };
+  screen(-0.05, 1.05, 0.62, 0.36, 0); screen(-0.05, 1.45, 0.62, 0.36, 0);
+  g.add(part(G.box, dark, [-0.05, 1.05, -0.23], [0.05, 0.62, 0.05]), part(G.box, dark, [-0.05, 0.78, -0.18], [0.26, 0.02, 0.18]));
+  screen(-0.62, 1.22, 0.34, 0.6, 0.35);
+  g.add(part(G.box, dark, [-0.62, 0.86, -0.22], [0.05, 0.18, 0.05]), part(G.box, dark, [-0.62, 0.78, -0.18], [0.2, 0.02, 0.16]));
   // clavier et souris RGB, tapis, casque, canette
   g.add(part(G.box, 0x15151a, [-0.25, 0.775, 0.08], [0.6, 0.02, 0.2]), part(G.box, rgb(), [-0.25, 0.79, 0.08], [0.56, 0.01, 0.16]),
     part(G.box, 0x222230, [0.25, 0.775, 0.1], [0.35, 0.005, 0.28]), part(G.sph, rgb(), [0.25, 0.79, 0.1], [0.04, 0.025, 0.06]),
@@ -13170,9 +13275,10 @@ function tap(x, y) {
       if (ty === 'imprimante3d' && S.printReady) { if (!S.prints) S.prints = []; S.prints.push({ n: S.printReady.n, e: '🖨️', v: S.printReady.v }); if (S.prints.length > 40) S.prints.shift(); toast(`🖨️ Tu récupères « ${S.printReady.n} » : elle est dans ta vitrine 🏆 !`); S.printReady = null; sfx('coin'); rebuildRoom(); changed(); return; }
       if (ty === 'imprimante3d' && S.printJob) return toast('🖨️ Impression en cours… reviens quand elle brille ✨');
       if (ty === 'babyfoot') return babyfootStart(o.userData.idx);
-      if (ty === 'machineCafe') { sfx('pop'); S.house.cafe = (S.house.cafe || 0) + 1; return toast(['☕ Un bon expresso bien serré !', '☕ Un cappuccino mousseux, miam !', '☕ Un café au lait tout chaud.', '🍫 Un chocolat chaud pour changer !'][S.house.cafe % 4]); }
-      if (ty === 'bar') return openModal('🍸 Le bar', '<p style="font-size:14px">Qu’est-ce que je te sers ?</p>' + [['🍹', 'Mojito', 8], ['🍺', 'Bière de la ferme', 5], ['🍷', 'Verre de vin rouge', 7], ['🥂', 'Champagne', 15], ['🍸', 'Cocktail maison', 10], ['🥤', 'Jus de pomme (sans alcool)', 2]].map(([e, n, p]) => `<div class="row"><div class="ico">${e}</div><div class="info"><div class="name">${n}</div><div class="sub">${p} 🪙</div></div><button class="btn blue" data-drink="${e}|${n}|${p}">Servir</button></div>`).join(''),
-        d => { if (!d.drink) return; const [e, n, p] = d.drink.split('|'); if (S.coins < +p) return toast('Pas assez de pièces 🪙'); S.coins -= +p; changed(); closeModal(); sfx('coin'); toast(`${e} ${n}… à ta santé ! 🥳`); });
+      if (ty === 'machineCafe') return serveMenu('☕ La machine à café', 'Choisis ta boisson, glisse tes pièces… et c’est prêt !', [['☕', 'Expresso', 2, '☕ Un bon expresso bien serré !'], ['☕', 'Café allongé', 2, '☕ Un café allongé, tout doux.'], ['🥛', 'Cappuccino', 3, '☕ Un cappuccino mousseux, miam !'], ['🍮', 'Latte caramel', 4, '🍮 Un latte au caramel, quel délice !'], ['🍫', 'Chocolat chaud', 3, '🍫 Un chocolat chaud bien crémeux !'], ['🍵', 'Thé', 2, '🍵 Un thé bien chaud.']]);
+      if (ty === 'bar') return serveMenu('🍸 Le bar', 'Qu’est-ce que je te sers ? Pose tes pièces sur le comptoir.', [['🍹', 'Mojito', 8], ['🍺', 'Bière de la ferme', 5], ['🍷', 'Vin rouge', 7], ['🥂', 'Champagne', 15], ['🍸', 'Cocktail maison', 10], ['🥃', 'Whisky', 12], ['🍶', 'Saké', 9], ['🥤', 'Jus de pomme (sans alcool)', 2]]);
+      if (ty === 'jacuzzi') return toast('🫧 Blub blub… les bulles chaudes, quel bonheur !');
+      if (ty === 'horloge') return toast(`🕰️ Tic-tac… il est ${new Date().toLocaleTimeString('fr-FR', { hour: '2-digit', minute: '2-digit' })}.`);
       if (ty === 'caveVin') return toast('🍷 Ta collection de grands crus. Sers-toi au bar !');
       if (ty === 'transat') return toast('🏖️ Ahh… un petit moment de détente au soleil.');
       if (ty === 'console') return consoleMenu(o.userData.idx);
