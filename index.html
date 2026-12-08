@@ -3901,7 +3901,7 @@ if ('serviceWorker' in navigator && /(\.web\.app|\.firebaseapp\.com|\.github\.io
   addEventListener('load', () => navigator.serviceWorker.register('sw.js').then(r => { SW_REG = r; }).catch(() => { /* pas grave : le jeu marche sans */ }));
 }
 // 🔄 mises à jour : l'appli installée (ou un onglet resté ouvert) vérifie s'il y a une nouvelle version du jeu
-const BUILD_ID = '2026-12-09m';
+const BUILD_ID = '2026-12-09n';
 let SW_REG = null, updShown = false;
 async function checkUpdate() {
   if (updShown || !/^https?:$/.test(location.protocol) || IN_FRAME) return;
@@ -10548,7 +10548,7 @@ setInterval(() => {
 // un ordinateur ridiculement puissant : bureau FermOS, EloCraft (jeu de blocs en 3D), Serpent RGB et un benchmark
 const PC = { on: false, app: null, idx: -1 };
 let pcRGB = [], pcFans = [];
-function pcState() { if (!S.pc || typeof S.pc !== 'object') S.pc = {}; if (!S.pc.e2 || typeof S.pc.e2 !== 'object') S.pc.e2 = {}; if (!S.pc.sv || typeof S.pc.sv !== 'object') S.pc.sv = { hp: 20, food: 20, inv: {}, golems: 1 }; if (!S.pc.sv.inv) S.pc.sv.inv = {}; delete S.pc.e; return S.pc; }
+function pcState() { if (!S.pc || typeof S.pc !== 'object') S.pc = {}; if (!S.pc.e2 || typeof S.pc.e2 !== 'object') S.pc.e2 = {}; if (!S.pc.sv || typeof S.pc.sv !== 'object') S.pc.sv = { hp: 20, food: 20, inv: {}, golems: 1 }; if (!S.pc.sv.inv) S.pc.sv.inv = {}; delete S.pc.e; if (S.pc.gv == null) S.pc.gv = Object.keys(S.pc.e2).length ? 1 : 2; return S.pc; }
 function pcScreenTex() {
   const c = document.createElement('canvas'); c.width = 256; c.height = 144;
   const x = c.getContext('2d'), g = x.createLinearGradient(0, 0, 256, 144);
@@ -11297,8 +11297,8 @@ function cubeNoise(seed) {
     return a + (b - a) * fx + (c - a) * fz + (a - b - c + d) * fx * fz;
   };
 }
-function cubeGen(edits) {
-  const N = CUBE_N, H = CUBE_H, w = new Uint8Array(N * H * N);
+function cubeGen(edits, gv = 1) {
+  const N = CUBE_N, H = CUBE_H, w = new Uint8Array(N * H * N), V2 = gv >= 2, rv = cubeNoise(211);
   const I = (x, y, z) => (y * N + z) * N + x;
   const n1 = cubeNoise(7), n2 = cubeNoise(21), n3 = cubeNoise(55), rnd = cubeNoise(99), cv1 = cubeNoise(131), cv2 = cubeNoise(177);
   const hm = new Int16Array(N * N);
@@ -11306,6 +11306,10 @@ function cubeGen(edits) {
   for (let x = 0; x < N; x++) for (let z = 0; z < N; z++) {
     const m = n3(x / 40, z / 40);
     let h = 8 + n1(x / 24, z / 24) * 9 + n2(x / 7, z / 7) * 2.5 + Math.max(0, m - 0.55) * 75;
+    if (V2) { // 🌄 de vraies montagnes, et des rivières qui serpentent entre elles
+      h = 8 + n1(x / 26, z / 26) * 8 + n2(x / 7, z / 7) * 2.2 + Math.pow(Math.max(0, m - 0.48), 1.3) * 120;
+      const r = Math.abs(rv(x / 55, z / 55) - 0.5); if (r < 0.03 && h < 22) h = Math.min(h, CUBE_SEA - 2 + r * 60);
+    }
     for (const [vx, vz] of villages) { const d = Math.hypot(x - vx, z - vz); if (d < 21) { const k = Math.min(1, (21 - d) / 6); h = h * (1 - k) + 13 * k; } }
     hm[z * N + x] = Math.max(2, Math.min(H - 10, Math.round(h)));
   }
@@ -11313,6 +11317,7 @@ function cubeGen(edits) {
     const h = hm[z * N + x];
     for (let y = 0; y <= h; y++) {
       let v = y === h ? (h <= CUBE_SEA + 1 ? 6 : h >= 25 ? 9 : 1) : y > h - 3 ? (h <= CUBE_SEA + 1 ? 6 : 2) : 3;
+      if (V2 && h >= 21) v = y === h ? (h >= 33 ? 9 : h >= 26 ? (rnd(x * 0.9, z * 0.9) > 0.55 ? 13 : 3) : 1) : 3; // la roche des montagnes, la neige tout en haut
       if (v === 3) { const r = rnd(x * 3.1 + y * 7.7, z * 3.1 - y * 5.3); if (r > 0.93) v = 14; else if (r < 0.008 && y < 5) v = 18; else if (r < 0.025 && y < 8) v = 15; else if (r > 0.5 && r < 0.54 && y < h - 4) v = 17; else if (r > 0.9 && r < 0.905) v = 16; }
       if (v === 3 && y < h - 3) { if (cv2(x / 6 + 40, z / 6 + y * 0.4) > 0.78) v = 27; else if (cv1(x / 5 + 70, z / 5 + y * 0.5) > 0.86) v = 16; }
       if (v === 3) { const hh = (((x * 92837111) ^ (y * 689287499) ^ (z * 283923481)) >>> 0) % 1000;
@@ -11343,9 +11348,46 @@ function cubeGen(edits) {
       if (!w[I(x + dx, h + dy, z + dz)]) set(x + dx, h + dy, z + dz, 5);
     }
   }
+  if (V2) {
+    // 💦 des cascades qui tombent des falaises
+    for (let k = 0; k < 2600; k++) {
+      const x = 3 + Math.floor(rnd(k * 2.13, 17.7) * (N - 6)), z = 3 + Math.floor(rnd(31.3, k * 1.77) * (N - 6)), h = top(x, z);
+      if (h < 22 || inVillage(x, z, 24)) continue;
+      const nb = [[1, 0], [-1, 0], [0, 1], [0, -1]].find(([a, b]) => top(x + a, z + b) < h - 6); if (!nb) continue;
+      for (let y = h - 1; y <= h; y++) set(x, y, z, 11);
+      let cx = x + nb[0], cz = z + nb[1];
+      for (let y = h; y > top(cx, cz); y--) set(cx, y, cz, 11);
+      const b0 = top(cx, cz); for (let a = -1; a <= 1; a++) for (let b = -1; b <= 1; b++) if (top(cx + a, cz + b) <= b0 + 1) set(cx + a, b0, cz + b, 11);
+    }
+    // 🛖 des chalets accrochés aux montagnes, avec leurs lanternes
+    for (let k = 0; k < 900; k++) {
+      const x0 = 4 + Math.floor(rnd(k * 3.7, 71.1) * (N - 10)), z0 = 4 + Math.floor(rnd(13.9, k * 2.9) * (N - 10)), h = top(x0 + 2, z0 + 2);
+      if (h < 18 || h > H - 12 || inVillage(x0, z0, 26) || (k % 3)) continue;
+      for (let x = x0; x < x0 + 5; x++) for (let z = z0; z < z0 + 5; z++) { for (let y = Math.min(top(x, z), h); y <= h; y++) set(x, y, z, 13); for (let y = h + 1; y < h + 9; y++) set(x, y, z, 0); }
+      for (let x = x0; x < x0 + 5; x++) for (let z = z0; z < z0 + 5; z++) { const e = x === x0 || z === z0 || x === x0 + 4 || z === z0 + 4, c = (x === x0 || x === x0 + 4) && (z === z0 || z === z0 + 4);
+        if (e) for (let y = h + 1; y <= h + 3; y++) set(x, y, z, c ? 4 : y === h + 1 ? 13 : 7); }
+      for (const [x, z] of [[x0 + 2, z0], [x0 + 2, z0 + 4], [x0, z0 + 2], [x0 + 4, z0 + 2]]) set(x, h + 2, z, 12);
+      for (let s = 0; s <= 2; s++) for (let x = x0 - 1; x <= x0 + 5; x++) { set(x, h + 4 + s, z0 - 1 + s, 8); set(x, h + 4 + s, z0 + 5 - s, 8); for (let z = z0 + s; z <= z0 + 4 - s; z++) set(x, h + 4 + s, z, s === 2 ? 4 : 0); }
+      set(x0 + 2, h + 1, z0 + 4, 21); set(x0 + 2, h + 2, z0 + 4, 21); set(x0 + 1, h + 3, z0 + 5, 51); set(x0 + 3, h + 3, z0 + 5, 51); set(x0 + 2, h + 1, z0 + 2, 51);
+    }
+  }
   villages.forEach(([vx, vz]) => {
     for (let x = vx - 13; x <= vx + 13; x++) set(x, 13, vz, 16);
     for (let z = vz - 13; z <= vz + 13; z++) set(vx, 13, z, 16);
+    if (V2) {
+      // 🌉 les routes qui passent sur l'eau deviennent des ponts en bois avec des lanternes
+      for (let k = -13; k <= 13; k++) for (const [x, z, ax] of [[vx + k, vz, 1], [vx, vz + k, 0]]) {
+        if (top(x, z) > CUBE_SEA) continue;
+        for (let s = -1; s <= 1; s++) set(ax ? x : x + s, 13, ax ? z + s : z, 7);
+        for (const s of [-2, 2]) { const px = ax ? x : x + s, pz = ax ? z + s : z; set(px, 14, pz, 4); if (k % 4 === 0) { set(px, 15, pz, 51); for (let y = top(px, pz); y < 13; y++) set(px, y, pz, 13); } }
+      }
+      // 🗼 une tour de guet en pierre au bout du village, avec un feu en haut
+      const tx = vx + 10, tz = vz + 10;
+      for (let x = tx - 2; x <= tx + 2; x++) for (let z = tz - 2; z <= tz + 2; z++) { for (let y = top(x, z); y <= 13; y++) set(x, y, z, 13); const e = Math.abs(x - tx) === 2 || Math.abs(z - tz) === 2;
+        for (let y = 14; y <= 24; y++) set(x, y, z, e ? (y % 4 === 0 && (x === tx || z === tz) ? 12 : 13) : 0); set(x, 25, z, 7); if (e && (x + z) % 2) set(x, 26, z, 13); }
+      set(tx, 14, tz - 2, 21); set(tx, 15, tz - 2, 21); set(tx, 26, tz, 51); set(tx - 1, 26, tz - 1, 51); set(tx + 1, 26, tz + 1, 51);
+      for (let y = 14; y < 25; y++) set(tx, y, tz, 4);
+    }
     for (let x = vx - 1; x <= vx + 1; x++) for (let z = vz - 1; z <= vz + 1; z++) { set(x, 13, z, 13); set(x, 14, z, x === vx && z === vz ? 11 : 13); }
     [[-9, -8], [5, -8], [-9, 4], [5, 4]].forEach(([ox, oz], hi) => {
       // 🏡 maison à colombages : socle en pierre, poutres en bois, murs crépis ou en planches, fenêtres, toit à deux pentes, cheminée, jardin
@@ -11422,14 +11464,14 @@ function cubeMob(kind) {
 function cubeStart() {
   pcStopApp();
   const sv = pcState().sv;
-  pcWin('🧊 EloCraft', `<div class="cbMenu"><div class="cbLogo">🧊 CUBETERRE</div><p>Choisis ton mode de jeu :</p>
+  pcWin('🧊 EloCraft', `<div class="cbMenu"><div class="cbLogo">🧊 ELOCRAFT</div>${pcState().gv < 2 ? '<p class="brSmall">🌄 Nouveau : montagnes, cascades, rivières, ponts et chalets éclairés ! Ton monde actuel garde son relief (pour ne pas abîmer tes constructions) : pour le découvrir, crée un nouveau monde.</p>' : ''}<p>Choisis ton mode de jeu :</p>
     <div class="cbModes"><button data-mode="survie"><i>⚔️</i><b>Survie</b><small>Vie ❤️ et faim 🍗, ramasse tes blocs, chasse pour manger, échange avec les villageois.</small></button>
     <button data-mode="creatif"><i>✨</i><b>Créatif</b><small>Blocs illimités, tu voles ✈️, rien ne peut t'arriver. Construis en paix.</small></button></div>
     <p class="brSmall">Survie : ❤️ ${sv.hp}/20 · 🍗 ${sv.food}/20 · 💎 ${sv.inv.gem || 0}</p>
     <button class="cbReset" data-mode="reset">🔄 Nouveau monde (efface tes constructions)</button></div>`);
   $('pcOS').querySelectorAll('[data-mode]').forEach(b => b.onclick = () => {
     if (b.dataset.mode === 'reset') {
-      if (b.dataset.ok) { pcState().e2 = {}; pcState().sv = null; pcState(); changed(); toast('🔄 Monde tout neuf !'); return cubeStart(); }
+      if (b.dataset.ok) { pcState().e2 = {}; pcState().sv = null; pcState().gv = 2; pcState(); changed(); toast('🔄 Monde tout neuf, avec montagnes et cascades !'); return cubeStart(); }
       b.dataset.ok = 1; b.textContent = '⚠️ Sûr ? Touche encore pour tout effacer'; return;
     }
     cubePlay(b.dataset.mode);
@@ -11475,7 +11517,7 @@ function cubePlay(mode, DUO) {
   };
   $('cbLink').onclick = linkMenu;
   $('cbBourse').onclick = () => { if (document.pointerLockElement) document.exitPointerLock(); changed(); browserStart('bourse'); };
-  const W = cubeGen(DUO && !DUO.mine ? DUO.e : null), N = CUBE_N, H = CUBE_H, I = W.I, CH = CUBE_CH, NC = N / CH;
+  const W = cubeGen(DUO && !DUO.mine ? DUO.e : null, DUO && !DUO.mine ? DUO.gv || 1 : pcState().gv), N = CUBE_N, H = CUBE_H, I = W.I, CH = CUBE_CH, NC = N / CH;
   // ciel en dégradé, soleil, nuages
   const sc = new THREE.Scene(), horizon = new THREE.Color(0xcfeeff);
   sc.background = horizon; sc.fog = new THREE.Fog(0xcfeeff, 34, 74);
@@ -11483,10 +11525,25 @@ function cubePlay(mode, DUO) {
     side: THREE.BackSide, depthWrite: false, fog: false,
     vertexShader: 'varying vec3 vp; void main(){ vp = normalize(position); gl_Position = projectionMatrix * modelViewMatrix * vec4(position,1.0); }',
     uniforms: { uDay: { value: 1 } },
-    fragmentShader: 'uniform float uDay; varying vec3 vp; float hs(vec3 p){ return fract(sin(dot(p, vec3(12.9898,78.233,45.164))) * 43758.5453); } void main(){ float h = clamp(vp.y,0.0,1.0); vec3 c = mix(vec3(0.81,0.93,1.0), vec3(0.28,0.56,0.95), pow(h,0.6)); vec3 n = mix(vec3(0.05,0.07,0.16), vec3(0.01,0.02,0.06), pow(h,0.5)); vec3 q = floor(vp * 160.0); float st = step(0.996, hs(q)) * step(0.05, vp.y) * (1.0 - uDay); c = mix(n, c, uDay) + vec3(st); gl_FragColor = vec4(c,1.0); }' }));
+    fragmentShader: 'uniform float uDay; varying vec3 vp; float hs(vec3 p){ return fract(sin(dot(p, vec3(12.9898,78.233,45.164))) * 43758.5453); } void main(){ float h = clamp(vp.y,0.0,1.0); vec3 c = mix(vec3(0.81,0.93,1.0), vec3(0.28,0.56,0.95), pow(h,0.6)); vec3 n = mix(vec3(0.05,0.07,0.16), vec3(0.01,0.02,0.06), pow(h,0.5)); vec3 q = floor(vp * 160.0); float st = step(0.996, hs(q)) * step(0.05, vp.y) * (1.0 - uDay); c = mix(n, c, uDay) + vec3(st); float ds = clamp(1.0 - abs(uDay * 2.0 - 1.0) * 1.4, 0.0, 1.0); vec3 dusk = mix(vec3(1.0,0.55,0.32), vec3(0.42,0.22,0.55), pow(h, 0.45)); c = mix(c, dusk, ds * 0.9); gl_FragColor = vec4(c,1.0); }' }));
   sky.renderOrder = -2; sc.add(sky);
   // 🌗 jour et nuit (+ la torche qui éclaire autour de toi)
   const DN = { uDay: sky.material.uniforms.uDay, uTorch: { value: 0 } }, horizonDay = new THREE.Color(0xcfeeff), horizonNight = new THREE.Color(0x0a1224);
+  const duskC = new THREE.Color(0xff8a5a);
+  // 🏮 les lanternes et les fenêtres brillent (surtout la nuit) : un halo chaud autour de celles qui sont près de toi
+  const glowTex = (() => { const c = document.createElement('canvas'); c.width = c.height = 64; const x = c.getContext('2d'), g = x.createRadialGradient(32, 32, 0, 32, 32, 32); g.addColorStop(0, 'rgba(255,220,150,1)'); g.addColorStop(0.35, 'rgba(255,170,80,0.45)'); g.addColorStop(1, 'rgba(255,140,40,0)'); x.fillStyle = g; x.fillRect(0, 0, 64, 64); return new THREE.CanvasTexture(c); })();
+  const glowPool = [], glowLights = [];
+  for (let k = 0; k < 40; k++) { const s = new THREE.Sprite(new THREE.SpriteMaterial({ map: glowTex, blending: THREE.AdditiveBlending, depthWrite: false, transparent: true, fog: false })); s.visible = false; sc.add(s); glowPool.push(s); }
+  for (let k = 0; k < 6; k++) { const l = new THREE.PointLight(0xffb060, 0, 9, 1.5); sc.add(l); glowLights.push(l); }
+  let glowT = 0, glowList = [];
+  const lampGlow = dk => {
+    if ((glowT -= 1 / 60) <= 0) { glowT = 1; glowList = []; const px = Math.floor(p.x), py = Math.floor(p.y), pz = Math.floor(p.z);
+      for (let x = px - 18; x <= px + 18; x++) for (let z = pz - 18; z <= pz + 18; z++) { if (x < 0 || z < 0 || x >= N || z >= N) continue; for (let y = Math.max(1, py - 10); y < Math.min(H, py + 14); y++) { const v = W.w[I(x, y, z)]; if (v === 51 || v === 12) glowList.push([x, y, z, v, (x - px) ** 2 + (z - pz) ** 2]); } }
+      glowList.sort((a, b) => (a[3] === 51 ? a[4] * 0.5 : a[4]) - (b[3] === 51 ? b[4] * 0.5 : b[4])); }
+    const night = 1 - dk;
+    glowPool.forEach((s, k) => { const g = glowList[k]; s.visible = !!g && night > 0.1; if (!s.visible) return; s.position.set(g[0] + 0.5, g[1] + 0.5, g[2] + 0.5); const big = g[3] === 51; s.scale.setScalar((big ? 2.4 : 1.6) * (0.9 + 0.1 * Math.sin(t * 3 + k))); s.material.opacity = (big ? 0.9 : 0.45) * night; });
+    let li = 0; glowLights.forEach(l => { l.intensity = 0; }); for (const g of glowList) { if (g[3] !== 51 || li >= glowLights.length) continue; const l = glowLights[li++]; l.position.set(g[0] + 0.5, g[1] + 0.6, g[2] + 0.5); l.intensity = 2.2 * night; }
+  };
   const hemiL = new THREE.HemisphereLight(0xffffff, 0x667755, 1.5); sc.add(hemiL); // la lumière pour les animaux, les villageois et le golem
   const sunL = new THREE.DirectionalLight(0xfff2d8, 1.4); sunL.position.set(0.5, 1, -0.3); sc.add(sunL);
   const nightify = m => { m.onBeforeCompile = sh => { sh.uniforms.uDay = DN.uDay; sh.uniforms.uTorch = DN.uTorch;
@@ -12245,7 +12302,8 @@ function cubePlay(mode, DUO) {
       { // 🌗 un jour complet dure 12 minutes (8 de jour, 4 de nuit)
         const ps = pcState(); ps.tod = ((ps.tod ?? 120) + dt) % 720;
         const ang = ps.tod / 720 * Math.PI * 2, sh = Math.sin(ang), dk = 0.13 + 0.87 * Math.min(1, Math.max(0, (sh + 0.18) / 0.4));
-        DN.uDay.value = dk; horizon.copy(horizonNight).lerp(horizonDay, dk); sc.fog.color.copy(horizon);
+        DN.uDay.value = dk; horizon.copy(horizonNight).lerp(horizonDay, dk); { const ds = Math.max(0, 1 - Math.abs(dk * 2 - 1) * 1.4); horizon.lerp(duskC, ds * 0.8); } sc.fog.color.copy(horizon);
+        safe('glow', () => lampGlow(dk));
         hemiL.intensity = 0.25 + 1.25 * dk; sunL.intensity = 1.4 * dk; wtm.color.setScalar(0.25 + 0.75 * dk); cloudM.color.setScalar(0.2 + 0.8 * dk);
         sunM.position.set(cam.position.x + Math.cos(ang) * 60, cam.position.y + sh * 60, cam.position.z - 25); sunM.lookAt(cam.position);
         sunM.material.color.set(sh > -0.05 ? 0xfff3a0 : 0xdfe8ff); if (sh <= -0.05) sunM.position.set(cam.position.x - Math.cos(ang) * 60, cam.position.y - sh * 60, cam.position.z - 25), sunM.lookAt(cam.position);
@@ -12534,13 +12592,13 @@ function consoleMenu(idx) {
   const fr = soc().friends;
   const go = async (host, name) => {
     closeModal();
-    let e = null;
+    let e = null, gv = 1;
     if (host !== net.uid) {
       toast('📡 Connexion au monde de ' + name + '…');
-      try { const f = await withTimeout(fb.fs.getDoc(fb.fs.doc(fb.db, 'farms', host)), 10000); const d = f && f.exists() ? JSON.parse(f.data().save) : null; e = (d && d.pc && d.pc.e2) || {}; }
+      try { const f = await withTimeout(fb.fs.getDoc(fb.fs.doc(fb.db, 'farms', host)), 10000); const d = f && f.exists() ? JSON.parse(f.data().save) : null; e = (d && d.pc && d.pc.e2) || {}; gv = (d && d.pc && d.pc.gv) || 1; }
       catch (er) { return toast('😕 Impossible de charger le monde de ' + name + '. Réessaie.'); }
     } else publishFarm(true);
-    pcOpen(-1); cubePlay('survie', { host, name, mine: host === net.uid, e });
+    pcOpen(-1); cubePlay('survie', { host, name, mine: host === net.uid, e, gv });
   };
   openModal('🎮 Console : EloCraft à plusieurs', netReady()
     ? `<p class="sub">Joue dans le même monde que tes amis : vous voyez vos personnages et chaque bloc posé ou cassé apparaît chez l'autre.</p>
