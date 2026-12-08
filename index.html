@@ -2720,15 +2720,16 @@ const VEH_UPG = { 2: { coins: 120, lingotFer: 3, charbon: 4 }, 3: { coins: 300, 
 // Outils : améliorés avec les matériaux de la mine et de la forge
 const TOOLS = {
   faucille: { name: 'Faucille', emoji: '🔪', eff: l => `Récolte : ${l + 1} par parcelle` },
-  arrosoir: { name: 'Arrosoir', emoji: '🚿', eff: l => ['Arrose 1 parcelle', 'Arrose aussi les 4 parcelles voisines', 'Arrose aussi les 8 parcelles autour'][l - 1] },
+  arrosoir: { name: 'Arrosoir', emoji: '🚿', eff: l => ['Arrose 1 parcelle', 'Arrose aussi les 4 parcelles voisines', 'Arrose aussi les 8 parcelles autour', 'Arrose aussi les 24 parcelles autour', 'Arrose 24 parcelles autour et économise 1 💧 sur 2'][l - 1] },
   hache:    { name: 'Hache',    emoji: '🪓', eff: l => `Arbre : ${l + 2} bois · souche : ${l + 1} bois` },
   pioche:   { name: 'Pioche',   emoji: '⛏️', eff: l => `Mine : +${l - 1} minerai par voyage · rocher : ${l + 1} pierres` },
 };
-const TOOL_MAX = 3;
+const TOOL_MAX = 5;
+const TOOL_TIER = ['', '🪵 Bois', '🪨 Pierre', '⚙️ Fer', '🥇 Or', '💎 Diamant'];
 const TOOL_UPG = { 2: { coins: 60, pierre: 6, lingotFer: 2 }, 3: { coins: 180, lingotFer: 5, lingotOr: 1 } };
 const PIOCHE_UPG = { 4: { coins: 400, lingotFer: 6, lingotPlatine: 2 }, 5: { coins: 900, lingotOr: 4, lingotPlatine: 5 } };
 const PIOCHE_MET = { 4: 3, 5: 6 }; // niveau de maîtrise du forgeron demandé
-const toolMax = id => id === 'pioche' ? 5 : TOOL_MAX;
+const toolMax = () => TOOL_MAX;
 const toolUpg = (id, l) => l >= toolMax(id) ? null : l + 1 > 3 ? PIOCHE_UPG[l + 1] : TOOL_UPG[l + 1];
 const toolNeed = (id, l) => id === 'pioche' ? PIOCHE_MET[l + 1] || 0 : 0;
 const toolLvl = id => S.tools[id] || 1;
@@ -4032,7 +4033,7 @@ if ('serviceWorker' in navigator && /(\.web\.app|\.firebaseapp\.com|\.github\.io
   addEventListener('load', () => navigator.serviceWorker.register('sw.js').then(r => { SW_REG = r; }).catch(() => { /* pas grave : le jeu marche sans */ }));
 }
 // 🔄 mises à jour : l'appli installée (ou un onglet resté ouvert) vérifie s'il y a une nouvelle version du jeu
-const BUILD_ID = '2026-12-10q';
+const BUILD_ID = '2026-12-10r';
 let SW_REG = null, updShown = false;
 async function checkUpdate() {
   if (updShown || !/^https?:$/.test(location.protocol) || IN_FRAME) return;
@@ -9772,7 +9773,7 @@ function upgradeVehicle(id) {
 function toolRows() {
   return Object.entries(TOOLS).map(([id, T]) => {
     const l = toolLvl(id), c = toolUpg(id, l), need = c ? toolNeed(id, l) : 0, lock = need && metLvl('forge') < need;
-    return `<div class="row" style="flex-wrap:wrap"><div class="ico">${T.emoji}</div><div class="info"><div class="name">${T.name} <span style="font-size:13px">niv ${l}</span></div>
+    return `<div class="row" style="flex-wrap:wrap"><div class="ico">${T.emoji}</div><div class="info"><div class="name">${T.name} <span style="font-size:13px">niv ${l}/${toolMax(id)} · ${TOOL_TIER[l]}</span></div>
       <div class="sub">${T.eff(l)}</div>${c ? `<div class="sub">Niveau ${l + 1} : <b>${T.eff(l + 1)}</b></div>` : '<div class="sub">⭐ Niveau maximum</div>'}</div>
       ${c ? `${lock ? `<button class="btn" disabled>🔒 ⭐ ${need}</button>` : `<button class="btn blue" data-tool="${id}" ${hasCost(c) ? '' : 'disabled'}>⬆️ Améliorer</button>`}${lock ? `<div class="sub" style="flex:1 1 100%">🔒 Maîtrise du forgeron niveau ${need} (forge des épées dans 🎮 Atelier)</div>` : ''}<div class="oitems" style="flex:1 1 100%">${costHtml(c)}</div>` : ''}</div>`;
   }).join('');
@@ -14157,12 +14158,12 @@ function waterPlot(i, auto = false) {
   const al = auto ? 1 : toolLvl('arrosoir');
   if (al > 1) {
     const f = fieldOf(i), r = prow(i), c = pcol(i);
-    const near = al >= 3 ? [[-1, -1], [-1, 0], [-1, 1], [0, -1], [0, 1], [1, -1], [1, 0], [1, 1]] : [[-1, 0], [1, 0], [0, -1], [0, 1]];
+    const near = al >= 4 ? [-2, -1, 0, 1, 2].flatMap(a => [-2, -1, 0, 1, 2].map(b => [a, b])).filter(([a, b]) => a || b) : al >= 3 ? [[-1, -1], [-1, 0], [-1, 1], [0, -1], [0, 1], [1, -1], [1, 0], [1, 1]] : [[-1, 0], [1, 0], [0, -1], [0, 1]];
     for (const [dr, dc] of near) {
       const rr = r + dr, cc = c + dc, k = plotIdx(f, rr, cc);
       if (rr < 0 || cc < 0 || cc >= GRID || rr >= GRID || S.water <= 0) continue;
       const q = S.plots[k];
-      if (q.crop && !q.watered && plotStatus(q) === 'dry') { S.water--; q.watered = true; q.plantedAt = now(); q.gm = cropMul(q.crop, k); floatText(plotGroups[k].position, '💧'); }
+      if (q.crop && !q.watered && plotStatus(q) === 'dry') { if (al < 5 || Math.random() < 0.5) S.water--; q.watered = true; q.plantedAt = now(); q.gm = cropMul(q.crop, k); floatText(plotGroups[k].position, '💧'); }
     }
   }
   changed();
@@ -17945,7 +17946,7 @@ const SEASON_LOOK = {
   printemps: { grass: 0xffffff, em: 0x000000, leaves: 'blossom' },
   ete:       { grass: 0xfffae0, em: 0x000000 },
   automne:   { grass: 0xf2c878, em: 0x1a0c00, leaves: 'autumn' },
-  hiver:     { grass: 0xffffff, em: 0xa8b4bc, leaves: 'snow' },
+  hiver:     { grass: 0xf4f8fa, em: 0x4a5258, leaves: 'snow' },
 };
 const SAPIN_C = new Set([0x2c4a2a, 0x31522e, 0x375a32, 0x3c6136, 0x42683a]);
 const AUTUMN_C = [0xd9702a, 0xc9452a, 0xe0a030, 0xb8602a];
@@ -17963,7 +17964,7 @@ function applySeasonLook() {
     const c0 = m.userData.c0, c = new THREE.Color(c0);
     if (L.leaves === 'autumn' && !SAPIN_C.has(c0)) c.lerp(new THREE.Color(AUTUMN_C[i % 4]), 0.88);
     else if (L.leaves === 'blossom' && !SAPIN_C.has(c0) && i % 3 === 0) c.lerp(new THREE.Color(0xf6b8cc), 0.8);
-    else if (L.leaves === 'snow') c.lerp(new THREE.Color(0xf2f6fa), SAPIN_C.has(c0) ? 0.45 : 0.75);
+    else if (L.leaves === 'snow') c.lerp(new THREE.Color(0xf2f6fa), SAPIN_C.has(c0) ? 0.35 : 0.55);
     m.color.copy(c);
   });
 }
