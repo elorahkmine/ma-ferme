@@ -4356,7 +4356,7 @@ if ('serviceWorker' in navigator && /(\.web\.app|\.firebaseapp\.com|\.github\.io
   addEventListener('load', () => navigator.serviceWorker.register('sw.js').then(r => { SW_REG = r; }).catch(() => { /* pas grave : le jeu marche sans */ }));
 }
 // 🔄 mises à jour : l'appli installée (ou un onglet resté ouvert) vérifie s'il y a une nouvelle version du jeu
-const BUILD_ID = '2026-12-12m';
+const BUILD_ID = '2026-12-12n';
 let SW_REG = null, updShown = false;
 async function checkUpdate() {
   if (updShown || !/^https?:$/.test(location.protocol) || IN_FRAME) return;
@@ -4504,10 +4504,13 @@ function openMainMenu() {
     <div style="flex:1 1 100%;display:grid;grid-template-columns:auto 1fr 3em;gap:4px 10px;align-items:center;padding:4px 8px">${VOL_CAT.map(([k, n]) => `<span>${n}</span><input type="range" min="0" max="100" step="5" value="${volGet(k)}" data-vol="${k}" style="width:100%"><b id="volV_${k}">${volGet(k)} %</b>`).join('')}</div></div>`;
   const achRow = `<div class="mrow"><div class="ico">📖</div><div class="info"><b>Livret de succès</b><small>${Object.keys(S.ach || {}).length} / ${ACH.length} débloqués</small></div><div class="btns"><button class="btn" data-achb="1">📖 Ouvrir</button></div></div>`;
   setTimeout(() => document.querySelectorAll('[data-vol]').forEach(r => { r.oninput = () => { try { localStorage.setItem('fermeVol' + r.dataset.vol, r.value); } catch (_) {} $('volV_' + r.dataset.vol).textContent = r.value + ' %'; sndInit(); volApply(); }; r.onchange = () => { const k = r.dataset.vol; sfx(k === 'anim' ? 'vache' : k === 'amb' ? 'bird' : k === 'fx' ? 'pick' : 'coin'); }; r.onkeydown = e => e.stopPropagation(); }), 0);
-  openModal('⚙️ Menu', achRow + plRow + fullRow + saveRow + sndRow + accRow + instRow + calRow + tutoRow + kbRow + tmRow + langRow, async d => {
+  const gfxRow = `<div class="mrow" style="flex-wrap:wrap"><div class="ico">✨</div><div class="info"><b>Qualité graphique</b><small>${GFXQ[gfxQ()][1]}</small></div>
+    <div class="btns langs">${Object.entries(GFXQ).map(([k, v]) => `<button class="btn ${gfxQ() === k ? 'on' : 'grey'}" data-gfx="${k}">${v[0]}</button>`).join('')}</div></div>`;
+  openModal('⚙️ Menu', achRow + plRow + fullRow + saveRow + sndRow + gfxRow + accRow + instRow + calRow + tutoRow + kbRow + tmRow + langRow, async d => {
     if (d.snd) { sndSet(d.snd, d.v === '1'); sndInit(); if (d.v === '1') { if (d.snd === 'Vib') vib(60); else sfx('coin'); } return openMainMenu(); }
     if (d.mtrack) { try { localStorage.setItem('fermeTrack', d.mtrack); } catch (_) {} sndInit(); musRestart(); toast(`🎧 Musique : ${LOFI[d.mtrack].n}`); return openMainMenu(); }
     if (d.achb) return openAch();
+    if (d.gfx) { try { localStorage.setItem('fermeGfx', d.gfx); } catch (_) {} gfxApply(true); toast(GFXQ[d.gfx][0] + ' : ' + GFXQ[d.gfx][1]); return openMainMenu(); }
     if (d.tm) { try { localStorage.setItem('fermeTouch', d.tm); } catch (_) {} joy.x = joy.y = 0; updateHouseUI(); toast(d.tm === 'pad' ? '✚ Croix directionnelle' : '🕹️ Molette : glisse vers le haut pour avancer'); return openMainMenu(); }
     if (d.kb) { try { localStorage.setItem('fermeKb', d.kb); } catch (_) {} keys.clear(); toast(`⌨️ Clavier : ${KB_LAYOUTS[d.kb][0]} · marcher avec ${kbMove()}`); return openMainMenu(); }
     if (d.cal) return openCalendar();
@@ -8842,6 +8845,57 @@ function stairHoles() { // (appelé à chaque reconstruction de pièce : les cop
 }
 room.add(part(G.box, 0xf3ead8, [0, 0.075, -3.98], [8, 0.15, 0.05]), part(G.box, 0xf3ead8, [-3.98, 0.075, 0], [0.05, 0.15, 8]), part(G.box, 0xf3ead8, [3.98, 0.075, 0], [0.05, 0.15, 8])); // plinthes (position puis taille : elles étaient inversées et dessinaient des traits dans la pièce voisine)
 const roomLight = new THREE.PointLight(0xffe2b8, 6, 9, 1.4); roomLight.position.set(0, WH - 0.6, 0); room.add(roomLight);
+// ✨ PROFILS GRAPHIQUES (réglage de l'appareil, pas de la sauvegarde) : 🔋 Minimal · ⚖️ Optimal · ✨ Maximal
+const GFXQ = { min: ['🔋 Minimal', 'Batterie et fluidité : pas d’ombres ni de reflets'], opt: ['⚖️ Optimal', 'Ombres, reflets doux et lumière du jour'], max: ['✨ Maximal', 'Ombres douces, image la plus fine'] };
+let GFX_Q = 'opt';
+function gfxQ() { try { const v = localStorage.getItem('fermeGfx'); if (GFXQ[v]) return v; } catch (_) {} return MOBILE ? 'opt' : 'max'; }
+function gfxApply(fromMenu) {
+  GFX_Q = gfxQ();
+  renderer.setPixelRatio(Math.min(devicePixelRatio, GFX_Q === 'min' ? 1 : GFX_Q === 'opt' ? 1.5 : MOBILE ? 1.75 : 2));
+  const sh = GFX_Q !== 'min', ty = GFX_Q === 'max' ? THREE.PCFSoftShadowMap : THREE.PCFShadowMap;
+  if (renderer.shadowMap.enabled !== sh || renderer.shadowMap.type !== ty) { renderer.shadowMap.enabled = sh; renderer.shadowMap.type = ty; if (fromMenu) scene.traverse(o => { const m = o.material; (Array.isArray(m) ? m : m ? [m] : []).forEach(x => { x.needsUpdate = true; }); }); }
+  if (fromMenu && typeof resize === 'function') resize();
+}
+gfxApply();
+// 🌤️ reflets doux dans la maison : une petite « pièce lumineuse » floue sert de reflet aux métaux, vitres, écrans et vernis (calculée une seule fois)
+function houseEnv() {
+  if (FG.houseEnv) return FG.houseEnv;
+  const pm = new THREE.PMREMGenerator(renderer), sc = new THREE.Scene(), bm = c => new THREE.MeshBasicMaterial({ color: c, side: THREE.DoubleSide });
+  sc.add(new THREE.Mesh(new THREE.BoxGeometry(10, 6, 10), Object.assign(bm(0), { side: THREE.BackSide, color: new THREE.Color(0.32, 0.26, 0.2) })));
+  const panel = (c, p, w, h) => { const m = new THREE.Mesh(new THREE.PlaneGeometry(w, h), bm(c)); m.position.set(...p); m.lookAt(0, 0, 0); sc.add(m); };
+  panel(new THREE.Color(2.4, 2.1, 1.7), [0, 2.9, 0], 2.5, 2.5); // le plafonnier
+  for (const [x, z] of [[0, -4.9], [0, 4.9], [-4.9, 0], [4.9, 0]]) panel(new THREE.Color(1.5, 1.7, 1.9), [x * 0.98, 1.2, z * 0.98], 2.6, 1.6); // les fenêtres
+  panel(new THREE.Color(0.45, 0.32, 0.2), [0, -2.9, 0], 9, 9); // le parquet
+  FG.houseEnv = pm.fromScene(sc, 0.04).texture; pm.dispose(); sc.traverse(o => { if (o.geometry) o.geometry.dispose(); });
+  return FG.houseEnv;
+}
+// 💡 lumière du jour qui entre par les fenêtres (toujours là, éteinte dehors : rien n'est recompilé)
+const houseFill = new THREE.HemisphereLight(0xe4f0ff, 0x8a6a4a, 0); scene.add(houseFill);
+// 💡 un vrai plafonnier au milieu de chaque pièce (globe dépoli qui brille)
+const ceilLamp = grp(part(G.cyl, 0xf2eee6, [0, WH - 0.02, 0], [0.2, 0.03, 0.2]), part(G.cyl, 0xc8b070, [0, WH - 0.07, 0], [0.025, 0.08, 0.025]),
+  part(G.sph, new THREE.MeshStandardMaterial({ color: 0xfff2dc, emissive: 0xffd8a0, emissiveIntensity: 0.55, roughness: 0.7 }), [0, WH - 0.17, 0], [0.17, 0.1, 0.17]),
+  part(G.cyl, 0xc8b070, [0, WH - 0.12, 0], [0.175, 0.012, 0.175]));
+room.add(ceilLamp);
+// 🪵 un vrai parquet : lames de longueurs différentes, nuances, veines du bois (la couleur choisie reste celle de la pièce)
+{
+  const c = document.createElement('canvas'); c.width = c.height = 512; const x = c.getContext('2d'); let sd = 7; const rnd = () => (sd = (sd * 9301 + 49297) % 233280) / 233280;
+  const rows = 16, rh = 512 / rows;
+  for (let r = 0; r < rows; r++) { let px = -rnd() * 200;
+    while (px < 512) { const len = 120 + rnd() * 180, l = 0.78 + rnd() * 0.22, v = Math.round(255 * l);
+      x.fillStyle = `rgb(${v},${Math.round(v * 0.97)},${Math.round(v * 0.93)})`; x.fillRect(px, r * rh, len, rh);
+      x.strokeStyle = 'rgba(60,35,15,0.10)'; x.lineWidth = 1; for (let k = 0; k < 4; k++) { const y0 = r * rh + 3 + rnd() * (rh - 6); x.beginPath(); x.moveTo(px, y0); x.bezierCurveTo(px + len * 0.3, y0 + rnd() * 4 - 2, px + len * 0.7, y0 + rnd() * 4 - 2, px + len, y0); x.stroke(); }
+      x.fillStyle = 'rgba(40,22,8,0.35)'; x.fillRect(px, r * rh, 1.5, rh); px += len; }
+    x.fillStyle = 'rgba(40,22,8,0.35)'; x.fillRect(0, r * rh, 512, 1.5); }
+  const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; t.wrapS = t.wrapT = THREE.RepeatWrapping; t.repeat.set(2, 2); t.anisotropy = 4; t.userData.keep = 1;
+  floorMat.map = t; floorMat.roughness = 0.62; floorMat.needsUpdate = true;
+}
+function gfxHouseTick() {
+  const inH = mode === 'house', env = inH && GFX_Q !== 'min' ? houseEnv() : null;
+  if (scene.environment !== env) scene.environment = env;
+  const day = clamp(sun.intensity / 3, 0.15, 1);
+  houseFill.intensity = inH ? (GFX_Q === 'min' ? 0.3 : 0.45) * day : 0;
+  ceilLamp.visible = inH && fps.view !== 'plan' && !ROOMS[curRoom]?.open && curRoom !== 'escalier';
+}
 const grid = new THREE.GridHelper(8, 8, 0xffffff, 0xffffff);
 grid.material.transparent = true; grid.material.opacity = 0.5; grid.position.y = 0.02; grid.visible = false;
 room.add(grid);
@@ -9384,6 +9438,7 @@ function furnModel(type, opts = {}) {
       const cols = [0xe53935, 0x2f8fd6, 0xf2c12e, 0x3fae2a, 0x8e44ad];
       for (const y of [0.05, 0.6, 1.15, 1.75]) {
         g.add(part(G.box, wood, [0, y, -0.27], [0.84, 0.04, 0.35]));
+        if (y > 0.5) g.add(part(G.box, FG.ledW || (FG.ledW = new THREE.MeshBasicMaterial({ color: 0xffd49a, toneMapped: false })), [0, y - 0.024, -0.12], [0.8, 0.008, 0.012]));
         if (y < 1.7) for (let k = 0; k < 5; k++) g.add(part(G.box, cols[(k + Math.round(y * 10)) % 5], [-0.3 + k * 0.15, y + 0.2, -0.27], [0.11, 0.35, 0.25]));
       }
       break;
@@ -9464,6 +9519,7 @@ function furnModel(type, opts = {}) {
             part(G.box, wood, [-0.4, 0.36, -0.15], [0.05, 0.7, 0.56]), part(G.box, 0xffffff, [-0.1, 0.76, -0.1], [0.3, 0.01, 0.22]),
             part(G.cyl, 0x3a8fd0, [0.3, 0.82, -0.3], [0.06, 0.16, 0.06]), part(G.cyl, 0x5a3a1f, [-0.3, 0.9, -0.35], [0.02, 0.3, 0.02]),
             part(G.cone, glowMat(0xffe08a), [-0.3, 1.08, -0.3], [0.12, 0.14, 0.12]));
+      if (!opts.icon) { const l = new THREE.PointLight(0xffd890, 1.2, 2.2, 1.6); l.position.set(-0.3, 0.98, -0.25); g.add(l); }
       for (let k = 0; k < 3; k++) g.add(part(G.box, [0xe53935, 0xf2c230, 0x3fae2a][k], [0.34 + k * 0.04 - 0.04, 0.93, -0.3], [0.015, 0.12, 0.015], [0, 0, (k - 1) * 0.2]));
       break;
     case 'coffreJouets':
@@ -20454,6 +20510,7 @@ function frame(step) {
   if (balade.on && mode === 'farm' && moving && !moving.zone && !balade.drive) safe('fpsBuild', () => { const r = rectOf(moving.type, 0, 0, moving.rot), d = 2.5 + Math.max(r.x2 - r.x1, r.z2 - r.z1) / 2; moveGhostTo(balade.x - Math.sin(balade.yaw) * d, balade.z - Math.cos(balade.yaw) * d); });
   safe('swimArms', () => updateSwimArms(dt));
   if (mode === 'house') { furnAnims.forEach(f => safe('furnAnim', () => f(dt))); safe('lamps', lampTick); }
+  safe('gfxHouse', gfxHouseTick);
   fires.forEach((f, k) => { f.scale.set(0.2 + Math.sin(t * 13 + k) * 0.03, 0.4 + Math.sin(t * 9 + k) * 0.08, 0.2); });
   if (PC.on) { let r = false; safe('pc', () => { r = pcFrame(dt); }); if (r) return; }
   safe('heldPrint', () => updateHeldPrint(dt));
