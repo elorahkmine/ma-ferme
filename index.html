@@ -4275,7 +4275,7 @@ if ('serviceWorker' in navigator && /(\.web\.app|\.firebaseapp\.com|\.github\.io
   addEventListener('load', () => navigator.serviceWorker.register('sw.js').then(r => { SW_REG = r; }).catch(() => { /* pas grave : le jeu marche sans */ }));
 }
 // 🔄 mises à jour : l'appli installée (ou un onglet resté ouvert) vérifie s'il y a une nouvelle version du jeu
-const BUILD_ID = '2026-12-12d';
+const BUILD_ID = '2026-12-12e';
 let SW_REG = null, updShown = false;
 async function checkUpdate() {
   if (updShown || !/^https?:$/.test(location.protocol) || IN_FRAME) return;
@@ -4646,6 +4646,7 @@ const G = {
 const matCache = {};
 const mat = c => matCache[c] || (matCache[c] = new THREE.MeshStandardMaterial({ color: c, roughness: 0.85 }));
 const glowMat = c => new THREE.MeshStandardMaterial({ color: c, emissive: c, emissiveIntensity: 0.9 });
+const lvMetalMat = c => matCache['lvm' + c] || (matCache['lvm' + c] = new THREE.MeshStandardMaterial({ color: c, metalness: c === 0x8c7f72 ? 0.2 : 0.75, roughness: c === 0x8c7f72 ? 0.7 : 0.28, emissive: c === 0x6fe3ea ? 0x1a6a70 : 0, emissiveIntensity: 0.5 }));
 function part(geo, c, pos = [0, 0, 0], scale = 1, rot) {
   const m = new THREE.Mesh(geo, typeof c === 'number' ? mat(c) : c);
   m.position.set(...pos);
@@ -7392,11 +7393,16 @@ function buildPlot(i, st) {
     u.visual.add(cropModel(p.crop));
     setSprite(u.marker, CROPS[p.crop].emoji + '|g'); u.marker.visible = true; u.marker.scale.set(1.25, 1.25, 1); // 🌾 bulle dorée lumineuse : « prêt à récolter ! »
   } else if (st === 'sprinkler') {
-    u.visual.add(part(G.cyl, 0x9e9e9e, [0, 0, 0], [0.35, 0.12, 0.35]), part(G.cyl, 0x78909c, [0, 0.5, 0], [0.06, 1, 0.06]));
-    const head = grp(part(G.cyl, 0x2f8fd6, [0, 0, 0], [0.16, 0.14, 0.16]), part(G.box, 0x2f8fd6, [0, 0, 0], [0.7, 0.06, 0.08]));
+    // socle en béton, tuyau d'arrivée, colonne galvanisée, tête à 2 bras et buses
+    const steel = lvMetalMat(0xb8c2c8), brass = lvMetalMat(0xd9a440);
+    u.visual.add(part(G.cyl, 0x9e9e9e, [0, 0.04, 0], [0.38, 0.08, 0.38]), part(G.cyl, 0x8a8a8a, [0, 0.1, 0], [0.22, 0.06, 0.22]),
+      part(G.cyl, 0x2e6e3a, [0.5, 0.05, 0], [0.04, 0.6, 0.04], [0, 0, Math.PI / 2]), part(G.cyl, steel, [0, 0.55, 0], [0.05, 0.9, 0.05]), part(G.cyl, brass, [0, 0.98, 0], [0.08, 0.06, 0.08]));
+    const head = grp(part(G.cyl, 0x2f8fd6, [0, 0, 0], [0.12, 0.12, 0.12]), part(G.sph, 0x2f8fd6, [0, 0.07, 0], [0.12, 0.06, 0.12]));
+    for (const sd of [-1, 1]) head.add(part(G.cyl, steel, [sd * 0.26, 0.02, 0], [0.025, 0.44, 0.025], [0, 0, Math.PI / 2 - sd * 0.25]), part(G.cyl, brass, [sd * 0.48, 0.08, 0], [0.04, 0.07, 0.04], [0, 0, -sd * 0.9]));
     head.position.y = 1.05; u.visual.add(head); u.head = head;
+    // 💧 deux jets en arc (une gouttelette suit l'autre) + une fine bruine qui retombe tout autour
     const drops = new THREE.Group(); drops.position.y = 1.05;
-    for (let k = 0; k < 12; k++) { const d = new THREE.Mesh(G.sph, dropMat); d.scale.setScalar(0.07); d.userData.a = k / 12 * Math.PI * 2; drops.add(d); }
+    for (let k = 0; k < 36; k++) { const d = new THREE.Mesh(G.sph, dropMat); d.scale.setScalar(k < 28 ? 0.045 : 0.03); d.userData.k = k; drops.add(d); }
     drops.visible = false; u.visual.add(drops); u.drops = drops;
   }
   // ❄️ hiver : plaques de neige irrégulières sur les sillons et petits chapeaux blancs sur les plantes
@@ -9666,6 +9672,55 @@ const hp = (...a) => { const m = part(...a); m.castShadow = false; return m; };
   for (const H of [handItems.hache, handItems.pioche]) { H.rotation.order = 'ZYX'; H.rotation.set(-0.35, -1.3, -0.15); H.position.set(-0.07, 0.05, 0); } // tenues comme dans EloCraft
   for (const k in handItems) { handItems[k].visible = false; HAND.add(handItems[k]); }
 }
+// 🔪🚿 la faucille et l'arrosoir changent d'allure avec leur niveau (bois → pierre → fer → or → diamant) ; seul le look change
+const LV_METAL = ['', 0x8c7f72, 0x9a9a94, 0xc8d0d6, 0xf2c230, 0x6fe3ea];
+// la lame : un vrai croissant, large près du manche et effilé jusqu'à la pointe (le fil, plus clair, court le long de l'intérieur)
+function crescentGeo(a, b) { // bord extérieur à 1 - a·t, bord intérieur à 1 - b·t (t = 1 près du manche, 0 à la pointe)
+  const sh = new THREE.Shape(), N = 24, a0 = Math.PI, a1 = -0.35, pts = [];
+  for (let i = 0; i <= N; i++) { const q = a0 + (a1 - a0) * i / N, r = 1 - a * (1 - i / N) ** 0.8; pts.push([Math.cos(q) * r + 1, Math.sin(q) * r]); }
+  for (let i = N; i >= 0; i--) { const q = a0 + (a1 - a0) * i / N, r = 1 - b * (1 - i / N) ** 0.8; pts.push([Math.cos(q) * r + 1, Math.sin(q) * r]); }
+  pts.forEach(([x, y], i) => i ? sh.lineTo(x, y) : sh.moveTo(x, y));
+  return new THREE.ExtrudeGeometry(sh, { depth: 0.06, bevelEnabled: true, bevelThickness: 0.03, bevelSize: 0.025, bevelSegments: 1 }).translate(0, 0, -0.03);
+}
+const BLADE_GEO = crescentGeo(0, 0.36), EDGE_GEO = crescentGeo(0.27, 0.37);
+function faucilleModel(lv) {
+  const g = grp(), wood = lv >= 3 ? 0x4a2e18 : 0x7a5530, m = lvMetalMat(LV_METAL[lv]);
+  g.add(hp(G.cyl, wood, [0, -0.05, 0], [0.022, 0.17, 0.022]), hp(G.sph, wood, [0, -0.14, 0], [0.026, 0.02, 0.026]));
+  if (lv >= 2) for (let k = 0; k < 3; k++) g.add(hp(G.cyl, lv >= 4 ? 0x6a2a1a : 0x3a2a1e, [0, -0.1 + k * 0.035, 0], [0.026, 0.018, 0.026])); // poignée gainée de cuir
+  g.add(hp(G.cyl, lv >= 4 ? 0xf2c230 : 0x8a8a84, [0, 0.035, 0], [0.027, 0.025, 0.027])); // virole
+  const b = hp(BLADE_GEO, m, [0, 0.05, 0], [0.09, 0.09, 0.09], [0, 0, 0.15]); g.add(b);
+  g.add(hp(EDGE_GEO, lvMetalMat(lv === 1 ? 0xb8aca0 : 0xeef4f8), [0, 0.05, 0], [0.09, 0.09, 0.1], [0, 0, 0.15])); // le fil, plus clair
+  if (lv >= 5) g.add(hp(G.sph, glowMat(0x9ff6ff), [0.03, 0.06, 0.012], 0.012));
+  return g;
+}
+const CAN_COL = ['', 0x3f9e5a, 0xa8b0b6, 0xc8743a, 0xf2c230, 0x6fc8e8];
+function arrosoirModel(lv) {
+  const g = grp(), c = CAN_COL[lv], body = lv === 1 ? mat(c) : lvMetalMat(c), trim = lv === 3 ? lvMetalMat(0xd9b04a) : lv === 1 ? mat(0x2f7e46) : lvMetalMat(lv === 2 ? 0x7d858b : 0xffffff);
+  g.add(hp(G.cyl, body, [0, 0, 0], [0.085, 0.16, 0.085]), hp(G.sph, body, [0, 0.08, 0], [0.085, 0.02, 0.085]));
+  if (lv >= 2) for (const y of [-0.06, 0.06]) g.add(hp(G.cyl, trim, [0, y, 0], [0.089, 0.012, 0.089])); // cerclages
+  if (lv === 3) for (let k = 0; k < 8; k++) { const a = k / 8 * Math.PI * 2; for (const y of [-0.06, 0.06]) g.add(hp(G.sph, trim, [Math.cos(a) * 0.09, y, Math.sin(a) * 0.09], 0.007)); } // rivets du cuivre
+  g.add(hp(G.cyl, body, [0, 0.07, -0.14], [0.012, 0.24, 0.012], [-1.0, 0, 0])); // bec
+  const rose = hp(G.cyl, trim, [0, 0.14, -0.245], [0.032, 0.022, 0.032], [-1.0, 0, 0]); g.add(rose);
+  g.add(hp(G.cyl, lvMetalMat(0x555555), [0, 0.145, -0.255], [0.026, 0.004, 0.026], [-1.0, 0, 0])); // la pomme percée
+  g.add(hp(HALF_RING, trim, [0, 0.07, 0.03], [0.07, 0.07, 0.07], [0, Math.PI / 2, 0]), hp(HALF_RING, trim, [0, 0.1, 0], [0.05, 0.04, 0.05], [Math.PI / 2, 0, 0]));
+  // 💧 le filet d'eau qui sort de la pomme quand on arrose
+  const water = new THREE.Group(); water.position.set(0, 0.15, -0.265);
+  for (let k = 0; k < 14; k++) { const d = new THREE.Mesh(G.sph, dropMat); d.scale.setScalar(0.009); d.castShadow = false; d.userData.k = k; water.add(d); }
+  water.visible = false; g.add(water); g.userData.water = water;
+  return g;
+}
+function lvHandTools() {
+  for (const [k, fn] of [['faucille', faucilleModel], ['arrosoir', arrosoirModel]]) {
+    const lv = Math.min(TOOL_MAX, (S.tools && S.tools[k]) || 1), H = handItems[k];
+    if (H.userData.lv === lv) continue;
+    H.clear(); const m = fn(lv); H.add(m); H.userData.lv = lv; H.userData.m = m;
+  }
+}
+function lvToolTick(dt) {
+  const m = handItems.arrosoir.userData.m, w = m && m.userData.water; if (!w) return;
+  const on = hand.cur === 'arrosoir' && hand.swing > 0.05; w.visible = on;
+  if (on) w.children.forEach(d => { const f = (t * 2.2 + d.userData.k / 14) % 1, a = d.userData.k * 2.4; d.position.set(Math.cos(a) * 0.012 * (1 + f * 3), -f * 0.35, -f * 0.12 + Math.sin(a) * 0.012); });
+}
 function voxHandTools() { // (re)fait la hache et la pioche de la ferme selon leur niveau
   for (const [k, type] of [['hache', 'axe'], ['pioche', 'pick']]) {
     const lv = (S.tools && S.tools[k]) || 1, key = type + lv, H = handItems[k];
@@ -9714,11 +9769,13 @@ function updateHand(dt) {
     if (!want && S.seed) want = 'seed'; // sinon on garde le sac de graines choisi
     if (want === 'seed') setSprite(handItems.seed.userData.label, CROPS[S.seed]?.emoji || '🌱');
     if (want === 'hache' || want === 'pioche') safe('vox', voxHandTools);
+    if (want === 'faucille' || want === 'arrosoir') safe('lvTools', lvHandTools);
     if (want !== hand.cur) { if (hand.cur) handItems[hand.cur].visible = false; hand.cur = want; hand.pop = 0; if (want) handItems[want].visible = true; }
   }
   $('aim').classList.toggle('hot', !!handPick());
   hand.pop = Math.min(1, hand.pop + dt * 5);
   hand.swing = Math.max(0, hand.swing - dt * 3.5);
+  safe('lvToolTick', () => lvToolTick(dt));
   HAND.position.y = -0.3 - (1 - hand.pop) * 0.25 + Math.sin(balade.bob) * 0.012;
   HAND.position.x = 0.32 + Math.cos(balade.bob * 0.5) * 0.008;
   HAND.rotation.x = 0.12 - Math.sin(hand.swing * Math.PI) * (hand.cur === 'arrosoir' || hand.cur === 'seed' ? 0.5 : 1.1);
@@ -16824,12 +16881,14 @@ function updatePlots(dt) {
     else if (st === 'empty' && u.marker.visible && S.seed) u.marker.position.y = 0.8 + Math.sin(t * 2.5 + i * 0.7) * 0.12;
     if (st === 'sprinkler' && u.head) {
       const active = (u.sprayUntil || 0) > pnow;
-      u.head.rotation.y += dt * (active ? 8 : 0.5);
+      u.head.rotation.y += dt * (active ? 3.2 : 0.4);
       u.drops.visible = active;
-      if (active) u.drops.children.forEach((d, k) => {
-        const f = (t * 1.2 + k * 0.37) % 1, a = d.userData.a + t;
-        d.position.set(Math.cos(a) * f * 2.2, Math.sin(f * Math.PI) * 0.7 - f * 0.9, Math.sin(a) * f * 2.2);
-      });
+      if (active) { const hy = u.head.rotation.y; u.drops.children.forEach((d, k) => {
+        if (k < 28) { // jets : chaque buse lance un arc qui part du bout du bras (en retard sur la rotation → une spirale d'eau)
+          const sd = k % 2 ? 1 : -1, j = k >> 1, f = ((t * 1.6 + j / 14) % 1), a = hy - f * 0.9 + (sd > 0 ? 0 : Math.PI), r = 0.5 + f * 2.2;
+          d.position.set(Math.cos(a) * r, 0.08 + Math.sin(f * Math.PI) * 0.75 - f * 1.0, -Math.sin(a) * r); d.scale.setScalar(0.05 - f * 0.025);
+        } else { const f = (t * 0.9 + k * 0.29) % 1, a = k * 2.39; d.position.set(Math.cos(a) * (1.2 + (k % 3) * 0.5), 0.6 - f * 1.5, Math.sin(a) * (1.2 + (k % 3) * 0.5)); }
+      }); }
     }
   });
 }
@@ -20123,7 +20182,7 @@ setInterval(tick, 1000);
 tick();
 
 // pour déboguer dans la console
-window.ferme = { RT, startTrip, rtOpen, rtClose, routeLeg, homeOf, rebuildObjMesh, DEER, vehObjs, spawnVehicle, startWalk, objTap, balade, hand, objMeshes, mgStop, GAMES: { gamePneu, gameHuile, gameBatterie, gameMoteur, gameCast, gameSword, gamePain, gameGateau, gameGlace, gameWork, gameMine, gameVidange, gameCans, gameTrain, gameDucks, gameGrinder, gameWheel }, MUS, SND, openVitrine, RDOORS, GHOSTS, toggleDoor, showGhost, pcOpen, cubePlay, pcState, trainGo, trainArrive, openGare, openDomShop, DOMAINS, BUILD, scene, gameCabane, mgStart, MG, printStart, printTick, spawnColl, pickColl, collOnMap, trophyStart, openAch, achTick, openStand, sfxAt, snowPiles, pickSnow, critterTap, critters, startRide, endRide, throwSnow, openFriends, netAvatar, net, visit: () => VISIT, goRoom, openRooms, enterBuilding, leaveBuilding, inside, coverPen, collectGreens, roomData, openAdvent, openAdventDay, calPending, applesReady, setDate: d => { dateShift = d || null; lookN = -1; applySeasonLook(); evTick(); }, openCalendar, openEvent, spawnEv, evCollect, buyVehicle, rideMoto, frame, startDrive, stopDrive, handPick, hand, cleanSave, migrate, stashFarm, stashOf, switchFarmTo, askNewAccount, addXp, chapterDone, fps, balade, startWalk, stopWalk, walkable, room, zoneFits, edRot, edMove, edDel, startZoneMove, getMoving: () => moving, select: s => select(s),
+window.ferme = { faucilleModel, arrosoirModel, lvHandTools, RT, startTrip, rtOpen, rtClose, routeLeg, homeOf, rebuildObjMesh, DEER, vehObjs, spawnVehicle, startWalk, objTap, balade, hand, objMeshes, mgStop, GAMES: { gamePneu, gameHuile, gameBatterie, gameMoteur, gameCast, gameSword, gamePain, gameGateau, gameGlace, gameWork, gameMine, gameVidange, gameCans, gameTrain, gameDucks, gameGrinder, gameWheel }, MUS, SND, openVitrine, RDOORS, GHOSTS, toggleDoor, showGhost, pcOpen, cubePlay, pcState, trainGo, trainArrive, openGare, openDomShop, DOMAINS, BUILD, scene, gameCabane, mgStart, MG, printStart, printTick, spawnColl, pickColl, collOnMap, trophyStart, openAch, achTick, openStand, sfxAt, snowPiles, pickSnow, critterTap, critters, startRide, endRide, throwSnow, openFriends, netAvatar, net, visit: () => VISIT, goRoom, openRooms, enterBuilding, leaveBuilding, inside, coverPen, collectGreens, roomData, openAdvent, openAdventDay, calPending, applesReady, setDate: d => { dateShift = d || null; lookN = -1; applySeasonLook(); evTick(); }, openCalendar, openEvent, spawnEv, evCollect, buyVehicle, rideMoto, frame, startDrive, stopDrive, handPick, hand, cleanSave, migrate, stashFarm, stashOf, switchFarmTo, askNewAccount, addXp, chapterDone, fps, balade, startWalk, stopWalk, walkable, room, zoneFits, edRot, edMove, edDel, startZoneMove, getMoving: () => moving, select: s => select(s),
   get S() { return S; }, camFarm, isleViews, scene, vehObjs, objMeshes, animalObjs, findPath,
   enterHouse, exitHouse, PC, tripTractor, openTractorPlan, tripFeed, tripHarvester, tripWater, openAtelier, animalTap,
   toggleBuild, objMenu, startMove, startNewPlacement, moveGhostTo, commitMove, cancelMove, gather, rotateObj,
