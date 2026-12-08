@@ -4232,7 +4232,7 @@ if ('serviceWorker' in navigator && /(\.web\.app|\.firebaseapp\.com|\.github\.io
   addEventListener('load', () => navigator.serviceWorker.register('sw.js').then(r => { SW_REG = r; }).catch(() => { /* pas grave : le jeu marche sans */ }));
 }
 // 🔄 mises à jour : l'appli installée (ou un onglet resté ouvert) vérifie s'il y a une nouvelle version du jeu
-const BUILD_ID = '2026-12-11s';
+const BUILD_ID = '2026-12-11t';
 let SW_REG = null, updShown = false;
 async function checkUpdate() {
   if (updShown || !/^https?:$/.test(location.protocol) || IN_FRAME) return;
@@ -7932,7 +7932,7 @@ function wallWithHoles(side, holes) {
 // furn : meubles offerts à la première visite [type, x, z, rot] (cases de 0 à 7 ; on garde libres les cases devant les portes)
 const ROOMS = {
   salon:   { name: 'Salon', emoji: '🛋️', doors: { s: 'exit', n: 'cuisine', o: 'chambre', e: 'jeux' } },
-  cuisine: { name: 'Cuisine', emoji: '🍳', doors: { s: 'salon', o: 'bain' }, wall: '#fff3b0', floor: '#e8e2d6',
+  cuisine: { name: 'Cuisine', emoji: '🍳', doors: { s: 'salon', o: 'bain' }, wall: '#fff3b0', floor: '#f6f4ef',
     furn: [['cuisiniere', 1, 0, 0], ['evier', 2, 0, 0], ['frigo', 6, 0, 0], ['table', 3, 3, 0], ['chaise', 3, 2, 0], ['chaise', 3, 4, 2], ['chaise', 4, 3, 1], ['plante', 7, 7, 0]] },
   chambre: { name: 'Chambre', emoji: '🛏️', doors: { e: 'salon', n: 'enfant' }, wall: '#d6ecff', floor: '#d8b78a',
     furn: [['lit', 1, 0, 0], ['lampe', 0, 0, 0], ['armoire', 5, 0, 0], ['tapis', 1, 3, 0], ['fauteuil', 6, 6, 0], ['plante', 0, 7, 0]] },
@@ -7972,6 +7972,13 @@ function houseRooms() {
     if (R.enfant) add(R.enfant.placed, 'etagere', 7, 0);
     if (R.jeux) add(R.jeux.placed, 'aspirateur', 0, 7);
     if (R.etage) { const b = R.etage.placed.find(f => f.type === 'bar' && f.x === 0 && f.z === 2); if (b) { b.z = 0; R.etage.placed.filter(f => f.type === 'tabouret').forEach((t, k) => { t.x = 1; t.z = k; }); } } // le bar ne bloque plus la porte
+  }
+  // une fois : sol de la cuisine bien blanc ; le ventilateur, le miroir et le porte-manteau collés au mur du fond se tournent vers la pièce
+  if (!H.fix2) {
+    H.fix2 = 1;
+    if (H.rooms.cuisine) H.rooms.cuisine.floor = '#f6f4ef';
+    for (const list of [H.placed, ...Object.values(H.rooms).map(r => r && r.placed || [])])
+      for (const f of list) if (['ventilo', 'miroir', 'porteManteau'].includes(f.type) && f.z >= 6 && !f.rot) f.rot = 2;
   }
   return H.rooms;
 }
@@ -8066,12 +8073,14 @@ function showGhost(side) {
     const me = curRoom, ceilV = ceiling.visible, hp = housePlacing;
     curRoom = to; housePlacing = null; ghostSkip = OPP[side]; buildWalls(); rebuildRoom(); ghostSkip = null; ceiling.visible = !ROOMS[to].open;
     g = room.clone(true);
+    // 🎨 les murs et le sol de la pièce d'à côté gardent LEURS couleurs : on copie leurs matériaux tout de suite,
+    // avant de remettre ceux de la pièce où l'on est (avant, la copie se faisait après : le sol de la cuisine vu par la porte était brun comme le salon)
+    g.traverse(o => { if (o.isMesh && (o.material === wallMat || o.material === floorMat)) { o.material = o.material.clone(); o.userData.ownMat = true; } });
     curRoom = me; housePlacing = hp; buildWalls(); rebuildRoom(); ceiling.visible = ceilV;
     for (const k in keep) if (RDOORS[k]) { Object.assign(RDOORS[k], keep[k]); RDOORS[k].hinge.rotation.y = RDOORS[k].k * DOOR_A * RDOORS[k].o; }
     others.forEach(x => room.add(x)); room.add(ghostLight);
     const drop = []; g.traverse(o => { if (o.isLight || o.type === 'GridHelper') drop.push(o); });
     drop.forEach(o => o.parent && o.parent.remove(o));
-    g.traverse(o => { if (o.isMesh && (o.material === wallMat || o.material === floorMat)) { o.material = o.material.clone(); o.userData.ownMat = true; } });
     g.position.set(GHOST_OFF[side][0], 0, GHOST_OFF[side][1]); g.rotation.set(0, 0, 0); g.scale.set(1, 1, 1);
     g.userData = { ghost: side };
     room.add(g); GHOSTS[side] = g;
@@ -8171,7 +8180,8 @@ function buildWalls() {
       wallGroup.add(part(G.box, 0x9a6a3a, at(h.c, 0.01, out * 0.02), sz(h.w, 0.02, 0.36)), part(G.box, 0x8f8f88, at(h.c, -0.45, out * 0.62), sz(h.w + 0.5, 0.88, 0.8)));
       continue;
     }
-    wallGroup.add(part(G.box, 0x6b4a2a, at(h.c, h.y0 - 0.05, -Math.sign(h.p) * 0.1), sz(h.w + 0.3, 0.1, 0.42)), // appui
+    // appui : son dessus dépasse de 1 cm le bas de l'ouverture (avant, les deux faces étaient au même niveau et clignotaient)
+    wallGroup.add(part(G.box, 0x6b4a2a, at(h.c, h.y0 - 0.04, -Math.sign(h.p) * 0.1), sz(h.w + 0.3, 0.1, 0.42)),
       part(G.box, wood, at(h.c, (h.y0 + h.y1) / 2), sz(h.w, 0.07, 0.08)), part(G.box, wood, at(h.c, (h.y0 + h.y1) / 2), sz(0.07, h.y1 - h.y0, 0.08)));
   }
 }
@@ -8473,7 +8483,8 @@ function furnModel(type) {
         g.add(part(rbox(0.84, 0.03, 0.74, 0.01), 0xf4f0e8, [0, y, z0]));
         for (let k = 0; k < 3; k++) {
           const it = items[r * 3 + k], x = -0.26 + k * 0.26;
-          if (it && it.v) { const m = voxGroup(it.v, 0.034); m.position.set(x, y + 0.016, z0); m.rotation.y = 0.5; g.add(m); continue; }
+          // figurine en vrais cubes 3D colorés, à la taille de l'étagère (sans le quadrillage noir qui la rendait grise sur téléphone)
+          if (it && it.v) { const m = voxGroup(it.v, 0.2 / VX, 99, false); m.position.set(x, y + 0.016, z0); m.rotation.y = 0.5; g.add(m); continue; }
           if (k === 1 || items.length > r * 3 + k) continue;
           const d = vitrineDeco(dk++); d.scale.setScalar(1.5); d.position.set(x + (k ? -0.04 : 0.04), y + 0.016, z0); g.add(d); // de jolis bibelots en 3D pour ne pas laisser d'étagère vide
         }
@@ -8491,10 +8502,25 @@ function furnModel(type) {
       }
       break;
     }
-    case 'tele':
-      g.add(part(G.box, 0x5a3a1f, [0, 0.22, -0.2], [0.9, 0.45, 0.45]), part(G.box, 0x222222, [0, 0.78, -0.3], [0.85, 0.52, 0.06]),
-            part(G.box, glowMat(0x3a6ea5), [0, 0.78, -0.265], [0.77, 0.44, 0.02]));
+    case 'tele': { // 📺 grand écran (2× plus grand) sur un vrai meuble télé : plateau, 2 tiroirs, niche ouverte, pieds
+      const md = 0x7a4a26, dk = 0x4a2c14;
+      g.add(part(rbox(1.3, 0.05, 0.46, 0.015), 0x8a5a30, [0, 0.5, -0.2]), part(G.box, md, [0, 0.29, -0.2], [1.24, 0.38, 0.42]),
+        part(G.box, 0x2a1a0c, [0, 0.29, 0.005], [0.34, 0.3, 0.012]));
+      for (const x of [-0.4, 0.4]) g.add(part(G.box, 0x9a6a3a, [x, 0.29, 0.015], [0.38, 0.3, 0.02]), part(rbox(0.14, 0.025, 0.025, 0.01), 0xd8b040, [x, 0.33, 0.035]));
+      g.add(part(G.box, 0x3a3f4a, [0.02, 0.2, -0.02], [0.22, 0.06, 0.2]), part(G.box, glowMat(0x3aff6a), [0.1, 0.2, 0.08], [0.015, 0.01, 0.004])); // la console dans la niche
+      for (const x of [-0.56, 0.56]) for (const z of [-0.36, -0.04]) g.add(part(G.box, dk, [x, 0.05, z], [0.06, 0.1, 0.06]));
+      // l'écran plat sur son pied, une image de ferme qui s'affiche
+      g.add(part(G.box, 0x2a2a2a, [0, 0.54, -0.26], [0.34, 0.03, 0.2]), part(G.box, 0x2a2a2a, [0, 0.62, -0.3], [0.06, 0.16, 0.04]));
+      g.add(part(rbox(1.46, 0.86, 0.05, 0.02), 0x15171b, [0, 1.12, -0.3]));
+      const sc = document.createElement('canvas'); sc.width = 256; sc.height = 144; const x = sc.getContext('2d');
+      const sky = x.createLinearGradient(0, 0, 0, 90); sky.addColorStop(0, '#5aa8e8'); sky.addColorStop(1, '#bfe4ff'); x.fillStyle = sky; x.fillRect(0, 0, 256, 144);
+      x.fillStyle = '#ffd84a'; x.beginPath(); x.arc(200, 34, 16, 0, 7); x.fill();
+      x.fillStyle = '#6cc04a'; x.beginPath(); x.ellipse(70, 150, 160, 70, 0, 0, 7); x.fill(); x.fillStyle = '#4aa83a'; x.beginPath(); x.ellipse(220, 160, 140, 70, 0, 0, 7); x.fill();
+      x.fillStyle = '#c8402e'; x.fillRect(150, 78, 40, 30); x.fillStyle = '#8a8f98'; x.beginPath(); x.moveTo(146, 80); x.lineTo(170, 62); x.lineTo(194, 80); x.fill(); x.fillStyle = '#fff'; x.fillRect(164, 92, 12, 16);
+      const tx = new THREE.CanvasTexture(sc); tx.colorSpace = THREE.SRGBColorSpace;
+      g.add(part(G.box, new THREE.MeshBasicMaterial({ map: tx, toneMapped: false }), [0, 1.13, -0.27], [1.36, 0.765, 0.004]));
       break;
+    }
     case 'frigo':
       g.add(part(G.box, 0xf0f0f0, [0, 0.85, -0.1], [0.75, 1.7, 0.7]), part(G.box, 0xbdbdbd, [0, 1.15, 0.26], [0.76, 0.02, 0.02]),
             part(G.box, 0x9e9e9e, [0.28, 1.4, 0.28], [0.04, 0.3, 0.04]), part(G.box, 0x9e9e9e, [0.28, 0.8, 0.28], [0.04, 0.3, 0.04]));
@@ -8507,9 +8533,17 @@ function furnModel(type) {
       break;
     }
     case 'cuisiniere':
+      // 🔥 le four : avant, la vitre lumineuse et le cadre de la porte avaient leur face avant exactement au même endroit → elles clignotaient selon l'angle.
+      // Maintenant : un intérieur éclairé (toujours allumé), une grille, un plat, une vraie vitre devant, un cadre en 4 morceaux autour
       g.add(part(G.box, 0xf4f4f0, [0, 0.42, -0.1], [0.9, 0.84, 0.75]), part(G.box, 0x2a2a2a, [0, 0.86, -0.1], [0.9, 0.04, 0.75]),
-            part(G.box, 0x333a40, [0, 0.42, 0.28], [0.62, 0.36, 0.02]), part(G.box, glowMat(0xff8a3a), [0, 0.42, 0.285], [0.5, 0.24, 0.01]),
-            part(G.box, 0xbdbdbd, [0, 0.66, 0.29], [0.6, 0.03, 0.03]), part(G.box, 0xf4f4f0, [0, 1.1, -0.44], [0.9, 0.45, 0.06]));
+            part(G.box, 0xbdbdbd, [0, 0.66, 0.31], [0.6, 0.03, 0.03]), part(G.box, 0xf4f4f0, [0, 1.1, -0.44], [0.9, 0.45, 0.06]));
+      g.add(part(G.box, new THREE.MeshBasicMaterial({ color: 0xffb060, toneMapped: false }), [0, 0.42, 0.28], [0.5, 0.24, 0.01]));
+      for (const y of [0.36, 0.46]) g.add(part(G.box, 0x6a6a6a, [0, y, 0.29], [0.48, 0.008, 0.008]));
+      g.add(part(G.cyl, 0x7a3a1a, [0, 0.385, 0.293], [0.1, 0.03, 0.006], [Math.PI / 2, 0, 0]));
+      g.add(part(G.box, 0x333a40, [0, 0.57, 0.3], [0.62, 0.06, 0.03]), part(G.box, 0x333a40, [0, 0.27, 0.3], [0.62, 0.06, 0.03]),
+            part(G.box, 0x333a40, [-0.28, 0.42, 0.3], [0.06, 0.24, 0.03]), part(G.box, 0x333a40, [0.28, 0.42, 0.3], [0.06, 0.24, 0.03]));
+      g.add(part(G.box, new THREE.MeshStandardMaterial({ color: 0xffe0c0, transparent: true, opacity: 0.18, roughness: 0.05, depthWrite: false }), [0, 0.42, 0.302], [0.5, 0.24, 0.004]));
+      g.add(new THREE.PointLight(0xffa040, 0.5, 1.2).translateZ(0.45).translateY(0.42));
       for (const x of [-0.2, 0.2]) for (const z of [-0.28, 0.06]) g.add(part(G.cyl, 0x111111, [x, 0.89, z], [0.15, 0.02, 0.15]));
       g.add(part(G.cyl, 0x9aa4ad, [0.2, 0.98, 0.06], [0.14, 0.16, 0.14]), part(G.cyl, 0x9aa4ad, [-0.2, 0.93, -0.28], [0.18, 0.06, 0.18]));
       break;
@@ -8605,9 +8639,31 @@ function furnModel(type) {
     case 'microOndes': g.add(part(G.box, 0x6b4a2a, [0, 0.4, 0], [0.8, 0.8, 0.6]), part(G.box, 0xeeeeee, [0, 0.98, 0], [0.6, 0.36, 0.4]), part(G.box, 0x223344, [-0.06, 0.98, 0.205], [0.38, 0.26, 0.01]), part(G.box, 0x888888, [0.21, 0.98, 0.205], [0.1, 0.26, 0.01])); break;
     case 'horloge': g.add(part(G.box, 0x5a3a20, [0, 0.95, 0], [0.5, 1.9, 0.35]), part(G.cyl, 0xfff8e0, [0, 1.55, 0.18], [0.18, 0.02, 0.18], [Math.PI / 2, 0, 0]), part(G.box, 0x222222, [0, 1.6, 0.2], [0.02, 0.12, 0.01]), part(G.sph, 0xd9b030, [0, 0.8, 0.18], 0.09)); break;
     case 'poubelle': g.add(part(G.cyl, 0x7a8088, [0, 0.3, 0], [0.22, 0.6, 0.22]), part(G.cyl, 0x5a6068, [0, 0.62, 0], [0.24, 0.04, 0.24])); break;
-    case 'ventilo': g.add(part(G.cyl, 0xdddddd, [0, 0.03, 0], [0.25, 0.04, 0.25]), part(G.cyl, 0xdddddd, [0, 0.7, 0], [0.03, 1.3, 0.03]), part(G.cyl, 0xbcd8f0, [0, 1.38, 0.05], [0.3, 0.06, 0.3], [Math.PI / 2, 0, 0])); break;
-    case 'porteManteau': g.add(part(G.cyl, 0x5a3a20, [0, 0.9, 0], [0.04, 1.8, 0.04]), part(G.cyl, 0x5a3a20, [0, 0.03, 0], [0.25, 0.05, 0.25]), part(G.box, 0xc0392b, [0.12, 1.4, 0], [0.22, 0.6, 0.12]), part(G.sph, 0x3a6ec9, [-0.12, 1.75, 0], 0.12)); break;
-    case 'miroir': g.add(part(G.box, 0xb08a5a, [0, 0.95, 0], [0.7, 1.8, 0.08]), part(G.box, 0xdff2ff, [0, 0.95, 0.045], [0.6, 1.66, 0.01])); break;
+    case 'ventilo': { // 🌀 ventilateur sur pied : socle, tige, moteur, grille ronde et 3 pales (tournées vers la pièce)
+      const wh = 0xeef0f2;
+      g.add(part(G.cyl, wh, [0, 0.03, 0], [0.24, 0.05, 0.24]), part(G.cyl, 0xb8bcc2, [0, 0.66, 0], [0.025, 1.22, 0.025]), part(G.sph, wh, [0, 1.32, -0.06], [0.09, 0.09, 0.12]));
+      const cage = new THREE.Mesh(new THREE.TorusGeometry(0.26, 0.012, 6, 28), mat(0xc8ccd2)); cage.position.set(0, 1.32, 0.06); g.add(cage);
+      for (let k = 0; k < 6; k++) { const s = part(G.box, 0xc8ccd2, [0, 1.32, 0.06], [0.006, 0.52, 0.006]); s.rotation.z = k * Math.PI / 6; g.add(s); }
+      for (let k = 0; k < 3; k++) { const b = part(G.box, 0x8ec8f0, [Math.sin(k * 2.09) * 0.12, 1.32 + Math.cos(k * 2.09) * 0.12, 0.04], [0.1, 0.2, 0.01]); b.rotation.z = -k * 2.09; b.rotation.y = 0.3; g.add(b); }
+      g.add(part(G.cyl, 0x8ec8f0, [0, 1.32, 0.045], [0.04, 0.03, 0.04], [Math.PI / 2, 0, 0]));
+      break;
+    }
+    case 'porteManteau': { // 🧥 porte-manteau en bois : 4 pieds, tige tournée, boule en haut, 6 crochets, une veste et un bonnet accrochés
+      const w2 = 0x6a4224;
+      for (let k = 0; k < 4; k++) { const f = part(G.box, w2, [Math.cos(k * Math.PI / 2 + 0.78) * 0.15, 0.05, Math.sin(k * Math.PI / 2 + 0.78) * 0.15], [0.32, 0.05, 0.06]); f.rotation.y = -(k * Math.PI / 2 + 0.78); g.add(f); }
+      g.add(part(G.cyl, w2, [0, 0.95, 0], [0.035, 1.8, 0.035]), part(G.cyl, w2, [0, 0.1, 0], [0.06, 0.1, 0.06]), part(G.sph, w2, [0, 1.88, 0], 0.06));
+      for (let k = 0; k < 6; k++) { const a = k * Math.PI / 3, y = k % 2 ? 1.62 : 1.72; const h = part(G.cyl, 0xd8b040, [Math.cos(a) * 0.09, y, Math.sin(a) * 0.09], [0.012, 0.18, 0.012]); h.rotation.set(Math.sin(a) * 0.9, 0, -Math.cos(a) * 0.9); g.add(h); g.add(part(G.sph, 0xd8b040, [Math.cos(a) * 0.16, y + 0.06, Math.sin(a) * 0.16], 0.02)); }
+      g.add(part(rbox(0.3, 0.6, 0.1, 0.04), 0x3a6ec9, [0.16, 1.36, 0.1]), part(G.box, 0x2c5aa8, [0.16, 1.62, 0.1], [0.14, 0.05, 0.11]));
+      g.add(part(G.sph, 0xc0392b, [-0.13, 1.62, -0.08], [0.09, 0.07, 0.09]));
+      break;
+    }
+    case 'miroir': { // 🪞 grand miroir sur pied : cadre en bois arrondi, glace claire et brillante tournée vers la pièce
+      g.add(part(rbox(0.72, 1.62, 0.07, 0.035), 0x8a5a2e, [0, 1.0, 0]), part(G.box, 0x6a4224, [0, 0.12, -0.12], [0.06, 0.24, 0.3]));
+      for (const x of [-0.3, 0.3]) g.add(part(G.box, 0x6a4224, [x, 0.04, 0], [0.08, 0.08, 0.4]));
+      g.add(part(G.box, new THREE.MeshStandardMaterial({ color: 0xdfeaf2, metalness: 0.35, roughness: 0.06, emissive: 0x405060, emissiveIntensity: 0.25 }), [0, 1.0, 0.037], [0.6, 1.5, 0.006]));
+      const r = part(G.box, new THREE.MeshBasicMaterial({ color: 0xffffff, transparent: true, opacity: 0.35 }), [-0.1, 1.2, 0.042], [0.05, 0.75, 0.002]); r.rotation.z = -0.5; g.add(r);
+      break;
+    }
     case 'panierLinge': g.add(part(G.cyl, 0xc8a070, [0, 0.25, 0], [0.25, 0.5, 0.25]), part(G.sph, 0x9ad0f0, [0.05, 0.5, 0], 0.15), part(G.sph, 0xf2a0b8, [-0.08, 0.52, 0.05], 0.12)); break;
     case 'aspirateur': g.add(part(G.box, 0xe53935, [0, 0.15, 0], [0.35, 0.25, 0.5]), part(G.cyl, 0x333333, [0.1, 0.6, -0.1], [0.025, 0.9, 0.025], [0.3, 0, 0]), part(G.box, 0x333333, [0.1, 0.03, 0.35], [0.35, 0.04, 0.1])); break;
     case 'etagere': { // 📚 étagère ouverte : montants, fond, planches régulières, et des objets posés à plat dessus
@@ -11128,12 +11184,12 @@ function pickColl(g) {
 const VX = 8, VOX_COL = [0, 0xe53935, 0xff9800, 0xf2c12e, 0x43a047, 0x1e88e5, 0x8e44ad, 0xf5f5f5, 0x3a3a3a, 0x8a5a30, 0xff8ab0];
 const voxGeo = new THREE.BoxGeometry(1, 1, 1), voxMats = {}, voxEdge = new THREE.EdgesGeometry(voxGeo), voxLine = new THREE.LineBasicMaterial({ color: 0x000000, transparent: true, opacity: 0.35 });
 const vc = ch => ch === '10' ? 10 : parseInt(ch, 36) || 0; // une couleur = un seul caractère (0-9 puis a = rose…)
-function voxGroup(v, size, upTo = 99) {
+function voxGroup(v, size, upTo = 99, edges = true) {
   const g = new THREE.Group(), o = (VX - 1) / 2;
   for (let y = 0; y < VX && y < upTo; y++) for (let z = 0; z < VX; z++) for (let x = 0; x < VX; x++) {
     const c = vc(v[(y * VX + z) * VX + x]); if (!c) continue;
     const m = new THREE.Mesh(voxGeo, voxMats[c] || (voxMats[c] = new THREE.MeshStandardMaterial({ color: VOX_COL[c], roughness: 0.55 })));
-    m.scale.setScalar(size); m.position.set((x - o) * size, (y + 0.5) * size, (z - o) * size); m.add(new THREE.LineSegments(voxEdge, voxLine)); g.add(m);
+    m.scale.setScalar(size); m.position.set((x - o) * size, (y + 0.5) * size, (z - o) * size); if (edges) m.add(new THREE.LineSegments(voxEdge, voxLine)); g.add(m);
   }
   return g;
 }
