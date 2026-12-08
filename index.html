@@ -4035,7 +4035,7 @@ if ('serviceWorker' in navigator && /(\.web\.app|\.firebaseapp\.com|\.github\.io
   addEventListener('load', () => navigator.serviceWorker.register('sw.js').then(r => { SW_REG = r; }).catch(() => { /* pas grave : le jeu marche sans */ }));
 }
 // 🔄 mises à jour : l'appli installée (ou un onglet resté ouvert) vérifie s'il y a une nouvelle version du jeu
-const BUILD_ID = '2026-12-10y';
+const BUILD_ID = '2026-12-10z';
 let SW_REG = null, updShown = false;
 async function checkUpdate() {
   if (updShown || !/^https?:$/.test(location.protocol) || IN_FRAME) return;
@@ -4332,7 +4332,7 @@ renderer.setPixelRatio(Math.min(devicePixelRatio, MOBILE ? 1.75 : 2));
 renderer.shadowMap.enabled = true;
 renderer.shadowMap.type = THREE.PCFSoftShadowMap;
 renderer.toneMapping = THREE.ACESFilmicToneMapping; // couleurs plus naturelles
-renderer.toneMappingExposure = 1.08;
+renderer.toneMappingExposure = 1.0;
 document.body.prepend(renderer.domElement);
 const canvas = renderer.domElement;
 { const v = document.createElement('div'); v.id = 'vignette'; canvas.after(v); }
@@ -4540,8 +4540,8 @@ const TEX = {
   }),
   // textures en couleur (sol)
   grass: canvasTex((g, s) => {
-    g.fillStyle = '#4a7f2a'; g.fillRect(0, 0, s, s);
-    const greens = ['#43762a', '#5a8c34', '#4e822e', '#66943a', '#3c6c26', '#729a40'];
+    g.fillStyle = '#4c8a22'; g.fillRect(0, 0, s, s);
+    const greens = ['#447e1c', '#589626', '#4e8a20', '#62a02c', '#3c7218', '#6aa830'];
     speckle(g, s, 380, () => greens[(Math.random() * greens.length) | 0], 8, 26, 0.12, 0.3);
     for (let k = 0; k < 2600; k++) { g.strokeStyle = greens[(Math.random() * greens.length) | 0]; g.globalAlpha = rand(0.4, 0.9); g.lineWidth = 1.2; const x = Math.random() * s, y = Math.random() * s; g.beginPath(); g.moveTo(x, y); g.lineTo(x + rand(-2, 2), y - rand(3, 7)); g.stroke(); }
     g.globalAlpha = 1;
@@ -4959,7 +4959,7 @@ const grassTufts = new THREE.InstancedMesh(new THREE.ConeGeometry(0.05, 0.32, 3)
     e.set(rand(-0.25, 0.25), Math.random() * 6, rand(-0.25, 0.25)); q.setFromEuler(e);
     const s = rand(0.7, 1.5);
     grassSpots.push({ x, z, m: new THREE.Matrix4().compose(new THREE.Vector3(x, 0, z), q, new THREE.Vector3(s, s * rand(0.8, 1.4), s)),
-      c: new THREE.Color().setHSL(rand(0.22, 0.27), rand(0.5, 0.62), rand(0.15, 0.24)) });
+      c: new THREE.Color().setHSL(rand(0.23, 0.27), rand(0.66, 0.8), rand(0.13, 0.21)) });
   }
   grassTufts.receiveShadow = true; grassTufts.raycast = () => {};
   scene.add(grassTufts);
@@ -12063,6 +12063,7 @@ function browserStart(page, arg) {
 
 // ----- EloCraft : un grand monde en blocs (survie / créatif, villages, animaux, échanges, golem, sable qui tombe) -----
 const CUBE_N = 320, CUBE_H = 48, CUBE_SEA = 9, CUBE_CH = 16;
+setTimeout(() => CUBE_T.forEach(T => { if (T && /^Minerai/.test(T.n)) T.ore = 1; }), 0);
 let EC_SEA = null, EC_SEA_T = 0;
 const EC_SEASON = () => { const n = Date.now(); if (n - EC_SEA_T > 60000) { EC_SEA_T = n; try { EC_SEA = season(); } catch (_) { EC_SEA = 'ete'; } } return EC_SEA; };
 const CUBE_T = [null,
@@ -12392,10 +12393,11 @@ function cubeMob(kind) {
   const g = new THREE.Group(), legs = [], B = (c, p, s) => part(G.box, c, p, s);
   const leg = (c, x, z, h, s = 0.2) => { const l = new THREE.Group(); l.position.set(x, h, z); l.add(B(c, [0, -h / 2, 0], [s, h, s])); legs.push(l); g.add(l); };
   if (kind === 'vache') {
-    g.add(B(0xf2f0ea, [0, 1.0, 0], [0.9, 0.75, 1.4]), B(0x2a2a2a, [0.46, 1.05, 0.2], [0.02, 0.4, 0.5]), B(0x2a2a2a, [-0.46, 1.0, -0.3], [0.02, 0.45, 0.4]),
-      B(0x2a2a2a, [0, 1.38, -0.2], [0.5, 0.02, 0.5]), B(0xf2f0ea, [0, 1.25, 0.85], [0.6, 0.55, 0.45]), B(0xf2a7b5, [0, 1.12, 1.1], [0.4, 0.22, 0.08]),
+    const BR = 0x7a4424; // 🐄 vache blanche à grosses taches brunes, comme sur la planche
+    g.add(B(0xf2f0ea, [0, 1.0, 0], [0.9, 0.75, 1.4]), B(BR, [0.2, 1.0, 0.25], [0.52, 0.8, 0.6]), B(BR, [-0.22, 1.05, -0.35], [0.5, 0.8, 0.5]),
+      B(BR, [0, 1.38, 0.5], [0.4, 0.02, 0.3]), B(0xf2f0ea, [0, 1.25, 0.85], [0.6, 0.55, 0.45]), B(BR, [0.18, 1.38, 0.86], [0.26, 0.3, 0.46]), B(0xf2a7b5, [0, 1.1, 1.1], [0.44, 0.24, 0.08]), B(0x6a3a3a, [0.1, 1.1, 1.15], [0.06, 0.06, 0.02]), B(0x6a3a3a, [-0.1, 1.1, 1.15], [0.06, 0.06, 0.02]),
       B(0x111111, [0.2, 1.35, 1.08], [0.08, 0.08, 0.02]), B(0x111111, [-0.2, 1.35, 1.08], [0.08, 0.08, 0.02]), B(0xeee6cc, [0.34, 1.55, 0.85], [0.1, 0.16, 0.08]), B(0xeee6cc, [-0.34, 1.55, 0.85], [0.1, 0.16, 0.08]));
-    for (const [x, z] of [[0.28, 0.5], [-0.28, 0.5], [0.28, -0.5], [-0.28, -0.5]]) leg(0xf2f0ea, x, z, 0.62, 0.22);
+    for (const [x, z] of [[0.28, 0.5], [-0.28, 0.5], [0.28, -0.5], [-0.28, -0.5]]) { leg(0xf2f0ea, x, z, 0.62, 0.22); legs[legs.length - 1].add(B(0x3a2a20, [0, -0.56, 0], [0.23, 0.1, 0.23])); }
   } else if (kind === 'cochon') {
     g.add(B(0xf4b0bb, [0, 0.62, 0], [0.75, 0.6, 1.0]), B(0xf4b0bb, [0, 0.72, 0.62], [0.55, 0.5, 0.4]), B(0xd9808f, [0, 0.66, 0.86], [0.28, 0.2, 0.08]),
       B(0x111111, [0.17, 0.82, 0.83], [0.07, 0.07, 0.02]), B(0x111111, [-0.17, 0.82, 0.83], [0.07, 0.07, 0.02]), B(0xd9808f, [0, 0.8, -0.52], [0.08, 0.08, 0.08]));
@@ -12613,6 +12615,15 @@ function cubePlay(mode, DUO) {
           else col.setHex(se === 'printemps' ? 0x5cb03c : se === 'automne' ? 0x9aa23a : se === 'hiver' ? 0xf0f4f8 : T.c);
         }
         const top = T.water && f === 2 ? 0.88 : 1, ax = n[0] ? 0 : n[1] ? 1 : 2, ua = (ax + 1) % 3, va = (ax + 2) % 3;
+        if (T.ore) { // ⛏️ minerai : pierre grise tachetée de pépites de couleur (4×4 « pixels » par face)
+          const L0 = F.l * vary, oc = new THREE.Color(T.c), sc = new THREE.Color(0x8a8a90);
+          for (let i = 0; i < 4; i++) for (let j = 0; j < 4; j++) {
+            const h = (x * 31 + y * 17 + z * 13 + f * 7 + i * 5 + j * 11) % 10, cc = h < 3 ? oc : sc, k = h < 3 ? 1.08 : 0.88 + ((i + j * 3 + h) % 4) * 0.06, b0 = B.p.length / 3;
+            for (const c of F.c) { const p = [x, y, z]; p[ax] += c[ax]; p[ua] += (i + c[ua]) / 4; p[va] += (j + c[va]) / 4; B.p.push(p[0], p[1], p[2]); B.c.push(cc.r * L0 * k, cc.g * L0 * k, cc.b * L0 * k); }
+            B.i.push(b0, b0 + 1, b0 + 2, b0, b0 + 2, b0 + 3);
+          }
+          continue;
+        }
         for (const c of F.c) {
           // ombre douce dans les coins (ambient occlusion)
           let ao = 3;
@@ -17967,7 +17978,7 @@ const SEASON_LOOK = {
   printemps: { grass: 0xfffbea, em: 0x000000, leaves: 'blossom' },
   ete:       { grass: 0xfffae0, em: 0x000000 },
   automne:   { grass: 0xf2c878, em: 0x1a0c00, leaves: 'autumn' },
-  hiver:     { grass: 0xf4f8fa, em: 0x4a5258, leaves: 'snow' },
+  hiver:     { grass: 0xe8eee4, em: 0x101416, leaves: 'snow' },
 };
 const SAPIN_C = new Set([0x2c4a2a, 0x31522e, 0x375a32, 0x3c6136, 0x42683a]);
 const AUTUMN_C = [0xd9702a, 0xc9452a, 0xe0a030, 0xb8602a];
