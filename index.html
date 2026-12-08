@@ -190,7 +190,7 @@
   #mgQuit { border: 2px solid #fff; background: #c0453a; color: #fff; border-radius: 14px; padding: 5px 12px; font: inherit; font-weight: 800; cursor: pointer; }
   #mgMsg { position: absolute; top: calc(env(safe-area-inset-top) + 54px); left: 50%; transform: translateX(-50%); width: max-content; max-width: min(560px, 92vw); background: rgba(255, 250, 235, .95); color: #3b2a1a; padding: 8px 14px; border-radius: 14px; text-align: center; font-weight: 700; font-size: 15px; box-shadow: 0 4px 10px #0004; }
   #mgGuide { position: absolute; left: calc(env(safe-area-inset-left) + 8px); top: calc(env(safe-area-inset-top) + 110px); width: min(240px, 40vw); max-height: 48vh; overflow: auto; background: rgba(255, 250, 235, .94); border-radius: 14px; padding: 8px 10px; font-size: 12.5px; color: #3b2a1a; box-shadow: 0 4px 10px #0004; }
-  #mgGuide ol { margin: 4px 0 0; padding-left: 20px; } #mgGuide li { margin: 3px 0; opacity: .55; }
+  #mgGuide ol { margin: 4px 0 0; padding-left: 20px; } #mgGuide li { margin: 3px 0; opacity: .9; color: #4a3a28; } /* les étapes à venir restent bien lisibles */
   #mgGuide li.cur { opacity: 1; font-weight: 800; color: #b85a00; } #mgGuide li.ok { opacity: .85; text-decoration: line-through; color: #2a7d1b; }
   #mgCtl { position: absolute; bottom: calc(env(safe-area-inset-bottom) + 16px); left: 50%; transform: translateX(-50%); display: flex; gap: 10px; flex-wrap: wrap; justify-content: center; width: max-content; max-width: 96vw; pointer-events: auto; }
   #mgCtl button { font: inherit; font-weight: 800; font-size: 17px; padding: 14px 22px; border-radius: 999px; border: 3px solid #fff; background: linear-gradient(#ffb347, #e07b1a); color: #fff; box-shadow: 0 4px 10px #0005; cursor: pointer; touch-action: none; user-select: none; -webkit-user-select: none; -webkit-touch-callout: none; text-shadow: 0 1px 1px #0006; }
@@ -207,6 +207,7 @@
   #mgIntro .card { background: #fffaf0; color: #3b2a1a; border-radius: 18px; padding: 16px 18px; max-width: 440px; max-height: 88vh; overflow: auto; box-shadow: 0 10px 30px #0006; }
   #mgIntro ol { padding-left: 22px; margin: 8px 0 12px; } #mgIntro li { margin: 4px 0; }
   #mgIntro button { width: 100%; }
+  #mgIntro .card li, #mgIntro .card p { color: #e8f8ff !important; opacity: 1 !important; text-shadow: 0 1px 2px #000a; } #mgIntro .card li { font-size: 15px; }
   @media (max-aspect-ratio: 1/1) { #mgGuide { left: 8px; right: 8px; width: auto; top: auto; bottom: calc(env(safe-area-inset-bottom) + 84px); max-height: 20vh; } }
   @keyframes splat { 0% { opacity: 1; transform: scale(0.85); } 55% { opacity: 0.9; } 100% { opacity: 0; transform: scale(1.12) translateY(30px); } }
   #visitBar { display: none; }
@@ -646,6 +647,7 @@
   .drinkGrid button b { font-size: 30px; } .drinkGrid button:hover { background: #fff; transform: translateY(-2px); }
   @media all {
     #toast { top: calc(var(--sT) + 50px); bottom: auto; font-size: 12.5px; padding: 5px 12px; border-width: 1px; border-radius: 14px; max-width: 60vw; }
+    body.mg #toast { top: auto; bottom: calc(var(--sB) + 96px); } /* en mini-jeu, le message ne cache plus la consigne du haut */
     #walkTools { gap: 6px; left: calc(var(--sL) + 6px); }
     #walkTools button { width: 34px; height: 34px; padding: 0 0 0 7px; overflow: hidden; white-space: nowrap; border-radius: 50%; border: 1px solid #ffffff55; background: #0c1218a0; color: #fff; font-size: 16px; box-shadow: none; backdrop-filter: blur(6px); }
     #walkBar { bottom: calc(var(--sB) + 64px); gap: 3px; padding: 3px; }
@@ -4007,7 +4009,7 @@ if ('serviceWorker' in navigator && /(\.web\.app|\.firebaseapp\.com|\.github\.io
   addEventListener('load', () => navigator.serviceWorker.register('sw.js').then(r => { SW_REG = r; }).catch(() => { /* pas grave : le jeu marche sans */ }));
 }
 // 🔄 mises à jour : l'appli installée (ou un onglet resté ouvert) vérifie s'il y a une nouvelle version du jeu
-const BUILD_ID = '2026-12-09u';
+const BUILD_ID = '2026-12-09v';
 let SW_REG = null, updShown = false;
 async function checkUpdate() {
   if (updShown || !/^https?:$/.test(location.protocol) || IN_FRAME) return;
@@ -4387,6 +4389,36 @@ function part(geo, c, pos = [0, 0, 0], scale = 1, rot) {
   return m;
 }
 function grp(...children) { const g = new THREE.Group(); children.forEach(c => g.add(c)); return g; }
+// ⛏️ les outils « en petits blocs » d'EloCraft, partout dans le jeu (mine, balade à la ferme…) : même look, même texture pixel
+const VOX_MATS = {};
+function voxToolMat(kind, col) {
+  const key = kind + col; if (VOX_MATS[key]) return VOX_MATS[key];
+  const c = document.createElement('canvas'); c.width = c.height = 16; const x = c.getContext('2d');
+  const r0 = (col >> 16) & 255, g0 = (col >> 8) & 255, b0 = col & 255; let sd = col % 9973 + kind.length * 31;
+  const rnd = () => (sd = (sd * 16807) % 2147483647) / 2147483647;
+  for (let i = 0; i < 16; i++) for (let j = 0; j < 16; j++) {
+    let f = 1;
+    if (kind === 'wood') f = 0.82 + 0.18 * Math.sin(i * 1.3 + Math.sin(j * 0.7) * 1.5) + (rnd() - 0.5) * 0.08;
+    else if (kind === 'stone') f = 0.78 + rnd() * 0.35;
+    else if (kind === 'metal') f = 0.8 + 0.35 * Math.max(0, 1 - Math.abs(i - j * 0.6 - 4) / 3) + (rnd() - 0.5) * 0.05;
+    else f = 0.85 + (rnd() < 0.08 ? 0.5 : 0) + 0.2 * Math.max(0, 1 - Math.abs(i + j - 14) / 3);
+    x.fillStyle = `rgb(${Math.min(255, r0 * f) | 0},${Math.min(255, g0 * f) | 0},${Math.min(255, b0 * f) | 0})`; x.fillRect(i, j, 1, 1);
+  }
+  const t = new THREE.CanvasTexture(c); t.magFilter = THREE.NearestFilter; t.minFilter = THREE.NearestFilter; t.colorSpace = THREE.SRGBColorSpace;
+  return (VOX_MATS[key] = kind === 'metal' || kind === 'gem' ? new THREE.MeshPhongMaterial({ map: t, shininess: 90, specular: 0x777777 }) : new THREE.MeshLambertMaterial({ map: t }));
+}
+// type : 'pick' ou 'axe' · tag : B bois, P pierre, F fer, O or, D diamant (comme dans EloCraft)
+function voxTool(type, tag) {
+  const g = new THREE.Group(), bx = (w, h, d, m, x, y, z) => { const o = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), m); o.position.set(x, y, z); g.add(o); return o; };
+  const headC = { B: 0xa8784a, P: 0x8a8a90, F: 0xdfe4e8, D: 0x5fe8ee, O: 0xf2c232 }[tag] || 0x999999;
+  const wood = voxToolMat('wood', 0x8a5a2c), grip = voxToolMat('wood', 0x5a3a1c);
+  const hm = voxToolMat(tag === 'B' ? 'wood' : tag === 'P' ? 'stone' : tag === 'D' ? 'gem' : 'metal', headC), edge = tag === 'B' ? voxToolMat('wood', 0xc89a62) : voxToolMat('metal', 0xffffff);
+  bx(0.032, 0.5, 0.032, wood, 0, 0.16, 0); bx(0.036, 0.1, 0.036, grip, 0, -0.03, 0); // le manche et la poignée
+  if (type === 'axe') { bx(0.05, 0.13, 0.05, hm, 0, 0.36, 0); bx(0.13, 0.15, 0.024, hm, -0.08, 0.35, 0); bx(0.02, 0.17, 0.026, edge, -0.15, 0.35, 0); }
+  else { for (let k = -3; k <= 3; k++) { const a = k / 3, b = bx(0.06, 0.045, 0.045, Math.abs(k) === 3 ? edge : hm, a * 0.17, 0.39 - a * a * 0.07, 0); b.rotation.z = -a * 0.45; } bx(0.055, 0.06, 0.05, hm, 0, 0.39, 0); }
+  return g;
+}
+const VOX_TAG = l => ['B', 'B', 'P', 'F', 'O', 'D'][Math.max(1, Math.min(5, l || 1))];
 
 // =================================================================
 // TEXTURES MÉDIÉVALES (dessinées au démarrage : rien à télécharger)
@@ -6865,7 +6897,7 @@ function spawnAnimalObj(idx) {
   o.group.position.copy(randomPenPoint(penFrame(a)));
   o.group.rotation.y = Math.random() * 6;
   o.target = randomPenPoint(penFrame(a)); o.wait = rand(0, 2);
-  o.rig = ANIM_RIG[a.type]; o.speed = o.rig.speed;
+  o.rig = ANIM_RIG[a.type] || ANIM_RIG.poule; o.speed = o.rig.speed;
   o.v = 0; o.ph = rand(0, 6); o.seed = rand(0, 100); o.walkT = 0; o.lookY = 0; o.lookT = 0;
   pickIdle(o);
   scene.add(clickable(o.group, 'animal', { obj: o }));
@@ -7385,18 +7417,46 @@ function allFurn() { return [...S.house.placed, ...Object.values(S.house.rooms |
 // une porte intérieure fermée : on la touche (ou on marche dedans) pour passer dans la pièce d'à côté
 // 🚪 une vraie porte intérieure : un battant sur ses gonds qui s'ouvre (on voit la pièce d'à côté), et l'on passe en marchant
 const RDOORS = {}; let doorArrive = null, doorFocus = null, ghostSkip = null;
+const PLAQUE_TEX = {};
+function doorPlaqueTex(to) {
+  if (PLAQUE_TEX[to]) return PLAQUE_TEX[to];
+  const c = document.createElement('canvas'); c.width = 512; c.height = 146; const x = c.getContext('2d');
+  const rr = (X, Y, W, H, r) => { x.beginPath(); x.moveTo(X + r, Y); x.arcTo(X + W, Y, X + W, Y + H, r); x.arcTo(X + W, Y + H, X, Y + H, r); x.arcTo(X, Y + H, X, Y, r); x.arcTo(X, Y, X + W, Y, r); x.closePath(); };
+  // le bois : un dégradé chaud, quelques veines, un liseré plus foncé
+  const g = x.createLinearGradient(0, 0, 0, 146); g.addColorStop(0, '#a8743f'); g.addColorStop(1, '#7a4f26');
+  rr(4, 4, 504, 138, 22); x.fillStyle = '#4a2e14'; x.fill();
+  rr(12, 12, 488, 122, 16); x.fillStyle = g; x.fill();
+  x.save(); rr(12, 12, 488, 122, 16); x.clip(); x.strokeStyle = '#5a381a33'; x.lineWidth = 2;
+  for (let k = 0; k < 9; k++) { x.beginPath(); const y = 20 + k * 14; x.moveTo(12, y); x.bezierCurveTo(150, y + 6, 330, y - 6, 500, y + 3); x.stroke(); }
+  x.restore();
+  for (const px of [30, 482]) { x.fillStyle = '#d8c090'; x.beginPath(); x.arc(px, 73, 7, 0, 7); x.fill(); x.fillStyle = '#8a7040'; x.fillRect(px - 5, 72, 10, 2); } // les deux clous
+  // le logo et le nom, gravés
+  x.textAlign = 'center'; x.textBaseline = 'middle';
+  const name = ROOMS[to].name, em = ROOMS[to].emoji;
+  x.font = '64px "Segoe UI Emoji","Apple Color Emoji","Noto Color Emoji",sans-serif'; const ew = 74;
+  x.font = 'bold 54px Georgia, "Times New Roman", serif'; const tw = Math.min(330, x.measureText(name).width), W = ew + 14 + tw, x0 = 256 - W / 2;
+  x.font = '64px "Segoe UI Emoji","Apple Color Emoji","Noto Color Emoji",sans-serif'; x.fillText(em, x0 + ew / 2, 78);
+  x.font = 'bold 54px Georgia, "Times New Roman", serif';
+  x.fillStyle = '#3a220c'; x.fillText(name, x0 + ew + 14 + tw / 2, 79, 330);
+  x.fillStyle = '#fbe6c0'; x.fillText(name, x0 + ew + 14 + tw / 2, 76, 330);
+  const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 4;
+  return PLAQUE_TEX[to] = t;
+}
 function interiorDoor(side, to) {
   const along = side === 'n' || side === 's', p = side === 'n' || side === 'o' ? -4 : 4, s = Math.sign(p);
   const at = (u, y, d = 0) => along ? [u, y, p - s * d] : [p - s * d, y, u];
   const sz = (len, hh, th) => along ? [len, hh, th] : [th, hh, len];
   const wood = 0x5a3a20;
   const g = grp(
-    part(G.box, wood, at(-0.72, 1.3, 0.06), sz(0.14, 2.6, 0.3)), part(G.box, wood, at(0.72, 1.3, 0.06), sz(0.14, 2.6, 0.3)),
-    part(G.box, wood, at(0, 2.62, 0.06), sz(1.58, 0.14, 0.3)));
-  const hinge = new THREE.Group(), leaf = grp(tbv('plank', 0x8a5a30, sz(1.3, 2.5, 0.08), [0, 0, 0]), part(G.sph, 0xd9b030, along ? [0.42, -0.05, -s * 0.07] : [-s * 0.07, -0.05, 0.42], 0.07));
-  leaf.position.set(along ? 0.65 : 0, 1.25, along ? 0 : 0.65); hinge.add(leaf);
-  hinge.position.set(...at(-0.65, 0, 0.04)); g.add(hinge);
-  const sign = makeSprite(ROOMS[to].emoji, 0.45); sign.position.set(...at(0, 2.92, 0.12)); g.add(sign);
+    // le cadre colle pile au trou du mur (1,3 × 2,5 m) : montants de chaque côté, linteau juste au-dessus, seuil au sol
+    part(G.box, wood, at(-0.72, 1.32, 0.06), sz(0.14, 2.64, 0.3)), part(G.box, wood, at(0.72, 1.32, 0.06), sz(0.14, 2.64, 0.3)),
+    part(G.box, wood, at(0, 2.57, 0.06), sz(1.58, 0.14, 0.3)), part(G.box, 0x4a3018, at(0, 0.012, 0.06), sz(1.3, 0.024, 0.3)));
+  const hinge = new THREE.Group(), leaf = grp(tbv('plank', 0x8a5a30, sz(1.29, 2.47, 0.08), [0, 0, 0]), part(G.sph, 0xd9b030, along ? [0.42, -0.05, -s * 0.07] : [-s * 0.07, -0.05, 0.42], 0.07));
+  leaf.position.set(along ? 0.645 : 0, 1.26, along ? 0 : 0.645); hinge.add(leaf);
+  hinge.position.set(...at(-0.65, 0, 0.12)); g.add(hinge); // (la porte affleure le cadre : plus de fente sombre)
+  // 🪧 une plaque en bois gravée au-dessus de la porte (nom de la pièce + son logo), posée à plat sur le mur
+  const sign = new THREE.Mesh(new THREE.PlaneGeometry(1.2, 0.34), new THREE.MeshStandardMaterial({ map: doorPlaqueTex(to), roughness: 0.85, transparent: true, alphaTest: 0.5 }));
+  sign.position.set(...at(0, 2.86, 0.215)); sign.rotation.y = { n: 0, s: Math.PI, o: Math.PI / 2, e: -Math.PI / 2 }[side]; g.add(sign);
   g.userData = { kind: 'door', to, side };
   wallGroup.add(g);
   const st = RDOORS[side] = { hinge, k: (along ? s : -s), o: 0, t: 0, to, openT: 0 };
@@ -8060,8 +8120,8 @@ const hp = (...a) => { const m = part(...a); m.castShadow = false; return m; };
   handItems.arrosoir = grp(hp(G.cyl, 0x3f9e5a, [0, 0, 0], [0.08, 0.15, 0.08]), hp(G.cyl, 0x3f9e5a, [0, 0.07, -0.13], [0.013, 0.22, 0.013], [-1.0, 0, 0]),
     hp(G.cyl, 0x2f7e46, [0, 0.13, -0.22], [0.03, 0.02, 0.03], [-1.0, 0, 0]), hp(HALF_RING, 0x2f7e46, [0, 0.07, 0.03], [0.07, 0.07, 0.07], [0, Math.PI / 2, 0]));
   handItems.faucille = grp(hp(G.box, W, [0, -0.04, 0], [0.03, 0.15, 0.03]), hp(HALF_RING, IRON, [0.08, 0.06, 0], [0.09, 0.09, 0.06], [0, 0, 0]));
-  handItems.hache = grp(hp(G.box, W, [0, 0, 0], [0.025, 0.32, 0.025]), hp(G.box, IRON, [0.05, 0.13, 0], [0.12, 0.08, 0.02]), hp(G.box, 0xd0d6da, [0.11, 0.13, 0], [0.01, 0.09, 0.022]));
-  handItems.pioche = grp(hp(G.box, W, [0, 0, 0], [0.025, 0.32, 0.025]), hp(G.box, IRON, [0.06, 0.15, 0], [0.13, 0.03, 0.03], [0, 0, -0.25]), hp(G.box, IRON, [-0.06, 0.15, 0], [0.13, 0.03, 0.03], [0, 0, 0.25]));
+  // la hache et la pioche en petits blocs, comme dans EloCraft (la couleur de la tête suit le niveau de l'outil)
+  handItems.hache = grp(); handItems.pioche = grp();
   handItems.panier = grp(hp(G.cyl, 0xb08a50, [0, 0, 0], [0.11, 0.09, 0.11]), hp(HALF_RING, 0x8a6a3a, [0, 0.04, 0], [0.11, 0.12, 0.11]),
     hp(G.sph, 0xd9443a, [0.03, 0.05, 0.02], 0.04), hp(G.sph, 0xf2c230, [-0.04, 0.05, -0.02], 0.04));
   handItems.seau = grp(hp(G.cyl, 0x9aa4ad, [0, 0, 0], [0.09, 0.13, 0.09]), hp(G.cyl, 0x4fb8e0, [0, 0.06, 0], [0.08, 0.01, 0.08]), hp(HALF_RING, 0x666e75, [0, 0.06, 0], [0.09, 0.1, 0.09]));
@@ -8069,8 +8129,15 @@ const hp = (...a) => { const m = part(...a); m.castShadow = false; return m; };
   const key = makeSprite('🔑', 0.18); key.castShadow = false;
   handItems.cle = grp(key);
   // la hache et la pioche : tranchant vers l'avant (vers ce qu'on frappe), tête en haut à droite
-  handItems.hache.rotation.set(-0.35, 1.5, 0); handItems.pioche.rotation.set(-0.35, 1.5, 0);
+  for (const H of [handItems.hache, handItems.pioche]) { H.rotation.order = 'ZYX'; H.rotation.set(-0.35, -1.3, -0.15); H.position.set(-0.07, 0.05, 0); } // tenues comme dans EloCraft
   for (const k in handItems) { handItems[k].visible = false; HAND.add(handItems[k]); }
+}
+function voxHandTools() { // (re)fait la hache et la pioche de la ferme selon leur niveau
+  for (const [k, type] of [['hache', 'axe'], ['pioche', 'pick']]) {
+    const lv = (S.tools && S.tools[k]) || 1, key = type + lv, H = handItems[k];
+    if (H.userData.vox === key) continue;
+    H.clear(); const t = voxTool(type, VOX_TAG(lv)); t.scale.setScalar(0.62); t.position.y = -0.09; H.add(t); H.userData.vox = key;
+  }
 }
 const hand = { cur: null, pop: 1, swing: 0, pickT: 0, force: 'main' };
 // que vise-t-on (au centre de l'écran, à moins de 7 m) ? → l'outil qui va avec
@@ -8111,6 +8178,7 @@ function updateHand(dt) {
     let want = hand.force && hand.force !== 'main' ? hand.force : handPick();
     if (!want && S.seed) want = 'seed'; // sinon on garde le sac de graines choisi
     if (want === 'seed') setSprite(handItems.seed.userData.label, CROPS[S.seed]?.emoji || '🌱');
+    if (want === 'hache' || want === 'pioche') safe('vox', voxHandTools);
     if (want !== hand.cur) { if (hand.cur) handItems[hand.cur].visible = false; hand.cur = want; hand.pop = 0; if (want) handItems[want].visible = true; }
   }
   $('aim').classList.toggle('hot', !!handPick());
@@ -13087,8 +13155,8 @@ function enterHouse() {
   for (const f of blocking) { S.house.placed.splice(S.house.placed.indexOf(f), 1); S.house.storage[f.type] = (S.house.storage[f.type] || 0) + 1; }
   rebuildRoom(); updateHouseUI(); changed();
   if (blocking.length) setTimeout(() => toast(`📦 ${blocking.length} meuble(s) devant la porte rangé(s) en réserve (bouton Meubles pour les replacer).`), 2500);
-  toast(MOBILE ? '🏠 Bienvenue chez toi ! 6 pièces : marche dans les portes pour passer de l\'une à l\'autre (ou bouton 🚪 Pièces).'
-    : '🏠 Bienvenue chez toi ! 6 pièces : marche dans les portes (Z Q S D) pour passer de l\'une à l\'autre, ou bouton 🚪 Pièces.');
+  toast(MOBILE ? '🏠 Bienvenue chez toi ! Approche-toi d\'une porte et touche-la pour l\'ouvrir, puis passe (ou bouton 🚪 Pièces).'
+    : '🏠 Bienvenue chez toi ! Va devant une porte, appuie sur E pour l\'ouvrir, puis passe. C : s\'accroupir · Espace : sauter.');
 }
 function exitHouse() {
   if (mode !== 'house') return;
@@ -15274,10 +15342,26 @@ function mgBurst(p, { n = 10, color = 0xffaa33, size = 0.03, up = 1.5, spread = 
 }
 const mgSteam = p => mgBurst(p, { n: 18, color: 0xf4f4f4, size: 0.07, up: 1.2, spread: 0.35, life: 1.3, grav: -0.6, glow: false });
 // la main : un outil au bas de l'écran (marteau, clé)
-function mgHand(build) {
+function mgHand(build, bare) {
   if (MG.hand) { MG.cam.remove(MG.hand); MG.hand = null; }
   if (!build) return;
   const g = new THREE.Group(); build(g);
+  if (bare) { // comme dans EloCraft : on ne voit que l'outil, dessiné par-dessus le décor
+    let n = 0; g.traverse(o => { if (o.isMesh) { o.material = o.material.clone(); o.material.depthTest = false; o.renderOrder = 20 + n++; o.userData.glow = true; } });
+    g.position.set(0.28, -0.26, -0.55); g.userData.base = g.position.clone();
+    MG.cam.add(g); MG.hand = g; MG.swing = 0; return;
+  }
+  // ✋ la main droite qui tient vraiment l'outil (avant, l'outil flottait tout seul à l'écran)
+  const fist = mS(0.045, 0xf0c8a0, 0, -0.004, 0.035, { roughness: 0.8 }, g); fist.scale.set(1.1, 0.85, 1.25);
+  const thumb = mB(0.02, 0.018, 0.05, 0xf0c8a0, -0.038, 0.012, 0.02, {}, g); thumb.rotation.y = -0.5; // le pouce
+  const cuff = mC(0.05, 0.05, 0.04, 0x2a4a80, 0.012, -0.03, 0.09, {}, g); cuff.rotation.x = Math.PI / 2 - 0.35;
+  const sleeve = mC(0.048, 0.058, 0.34, 0x3a6ab0, 0.04, -0.09, 0.25, { roughness: 0.9 }, g); sleeve.rotation.x = Math.PI / 2 - 0.35;
+  // ce qu'on tient est dessiné par-dessus le décor (sinon la pioche rentre dans le wagonnet ou les murs) :
+  // d'abord la manche, puis l'outil, puis le poing qui le serre
+  let n = 0; const tool = [];
+  g.traverse(o => { if (o.isMesh && ![fist, thumb, cuff, sleeve].includes(o)) tool.push(o); });
+  const top = (o, r) => { o.material = o.material.clone(); o.material.depthTest = false; o.renderOrder = r; o.userData.glow = true; };
+  top(sleeve, 20); top(cuff, 21); tool.forEach(o => top(o, 22 + n++)); top(fist, 60); top(thumb, 61);
   g.position.set(0.28, -0.26, -0.55); g.userData.base = g.position.clone();
   MG.cam.add(g); MG.hand = g; MG.swing = 0;
 }
@@ -15819,8 +15903,8 @@ function gamePain() {
     build() {
       cookRoom();
       // le four à bois en briques
-      mT('brick', 0xa0502e, [1.6, 1.6, 1.0], [2.2, 0.8, -1.9]);
-      F.mouth = mB(0.7, 0.45, 0.05, 0x2a0e04, 2.2, 0.95, -1.38, { emissive: 0xff5a10, emissiveIntensity: 0.3 }); F.mouth.userData.glow = true;
+      mT('brick', 0xa0502e, [1.2, 1.6, 1.0], [2.47, 0.8, -1.9]); // (à côté du plan de travail, plus dedans)
+      F.mouth = mB(0.6, 0.45, 0.05, 0x2a0e04, 2.47, 0.95, -1.38, { emissive: 0xff5a10, emissiveIntensity: 0.3 }); F.mouth.userData.glow = true;
       mgAct(F.mouth, 'four'); mgHit(F.mouth, 0.5, 'four');
       F.oven = F.mouth;
       // planche à pain, sac de farine, cruche
@@ -15861,8 +15945,8 @@ function gamePain() {
         mgSetHi(F.oven); mgGo(V3(0.8, 1.8, 0.7), V3(1.2, 0.95, -1.45)); mgButtons([{ a: 'four', t: '🔥 Enfourner', c: 'blue' }]); mgSay('5. Une belle baguette ! Touche le four pour l\'enfourner 🔥.');
       } else if (F.ph === 'toOven' && a === 'four') {
         F.ph = 'bake'; (F.cuts || []).forEach(c => c.visible = false);
-        mgTween(F.dough, { pos: V3(2.2, 0.85, -1.9) }, 0.7); mgSetHi();
-        mgGo(V3(1.6, 1.3, -0.3), V3(2.2, 0.9, -1.4));
+        mgTween(F.dough, { pos: V3(2.47, 0.85, -1.9) }, 0.7); mgSetHi();
+        mgGo(V3(1.8, 1.3, -0.3), V3(2.47, 0.9, -1.4));
         mgButtons([{ a: 'sortir', t: '🥖 Sortir du four', c: 'green' }]);
         mgSay('6. Ça cuit… Sors le pain quand il est bien doré (zone verte), pas brûlé !');
       } else if (F.ph === 'bake' && a === 'four') this.out();
@@ -15900,7 +15984,7 @@ function gamePain() {
         mgGauge({ v: F.bake, zone: [60, 82], label: '🔥 cuisson' });
         const k = clamp(F.bake / 100, 0, 1);
         F.dough.material.color.setRGB(0.95 - k * 0.55, 0.86 - k * 0.6, 0.7 - k * 0.62);
-        if (Math.random() < dt * 3) mgSteam(V3(2.2, 1.2, -1.35));
+        if (Math.random() < dt * 3) mgSteam(V3(2.47, 1.2, -1.35));
         if (F.bake >= 100) { toast('🔥 Oh non, c\'est brûlé !'); this.out(); }
       }
       F.mouth.material.emissiveIntensity = (F.ph === 'bake' ? 0.5 : 0.2) + Math.sin(MG.t * 9) * 0.06;
@@ -16362,14 +16446,12 @@ function gameMine(rid) {
       F.lamp = new THREE.PointLight(0xffb060, 2.4, 5.5); F.lamp.position.set(-0.6, 1.7, -0.5); sc.add(F.lamp);
       mS(0.06, 0xffd080, -0.6, 1.7, -0.5, { emissive: 0xffa040, emissiveIntensity: 1.5 }).userData.glow = true;
       // la pioche dans la main
+      // la pioche en petits blocs d'EloCraft, tenue de la même façon (manche en bas à gauche, pointe vers la roche)
       mgHand(g => {
-        const p = new THREE.Group(); p.position.set(0, -0.06, 0); g.add(p); F.pick = p;
-        mB(0.035, 0.5, 0.035, 0x8a5a30, 0, 0.2, 0, {}, p);
-        const head = new THREE.Group(); head.position.set(0, 0.44, 0); p.add(head);
-        const m1 = mB(0.2, 0.045, 0.045, lvl >= 4 ? 0xf0c040 : lvl >= 2 ? 0xb8bec6 : 0x8a8680, 0.09, -0.01, 0, { metalness: 0.7, roughness: 0.35 }, head); m1.rotation.z = -0.18;
-        const m2 = mB(0.2, 0.045, 0.045, lvl >= 4 ? 0xf0c040 : lvl >= 2 ? 0xb8bec6 : 0x8a8680, -0.09, -0.01, 0, { metalness: 0.7, roughness: 0.35 }, head); m2.rotation.z = 0.18;
-      });
-      MG.hand.scale.setScalar(0.72); MG.hand.position.set(0.26, -0.3, -0.5); MG.hand.userData.base = MG.hand.position.clone();
+        const p = new THREE.Group(); g.add(p); F.pick = p;
+        const t = voxTool('pick', VOX_TAG(lvl)); t.rotation.order = 'ZYX'; t.rotation.set(-0.35, -1.3, -0.15); t.position.set(-0.1, -0.05, -0.22); t.scale.setScalar(0.85); p.add(t);
+      }, true);
+      MG.hand.position.set(0.32, -0.3, -0.5); MG.hand.userData.base = MG.hand.position.clone();
       spawnFace();
       mgGo(V3(0, 1.15, 0.15), V3(0, 0.75, -1.75), true);
       mgButtons([{ a: 'go', t: '⛏️ Piocher', c: 'blue', hold: 1 }]);
@@ -16491,6 +16573,7 @@ function gameVidange(vid, done) {
       F.stream = mC(0.012, 0.012, 1, 0x2a1a08, 0, 0, 0); F.stream.visible = false;
       mgGo(V3(0.4, 1.5, 2.2), V3(0, 0.8, -0.3), true);
       mgSteps(OIL_GUIDE, -1); mgSay('📖 Lis bien le guide avant de commencer !');
+      $('mgIntro').querySelector('h3').textContent = '📖 Guide obligatoire : faire la vidange';
       $('mgIntroList').innerHTML = OIL_GUIDE.map(s => `<li>${s}</li>`).join('');
       $('mgIntro').classList.remove('hidden');
       const b = $('mgIntroOk'); b.disabled = true; let n = 4;
@@ -16767,7 +16850,9 @@ function gameDucks() {
       mT('grass', 0x6cc04a, [10, 0.1, 10], [0, -0.05, 0]);
       // le bassin rond où tournent les canards
       mC(1.3, 1.35, 0.6, 0xe85a9a, 0, 0.3, -1.4);
-      waterify(mC(1.15, 1.15, 0.02, 0x3a9ae0, 0, 0.55, -1.4, { roughness: 0.2, metalness: 0.2 }).material, 1, 4);
+      // l'eau affleure au-dessus du bord rose (avant elle était cachée DANS le bassin, on ne voyait que du rose)
+      waterify(mC(1.2, 1.2, 0.02, 0x3a9ae0, 0, 0.61, -1.4, { roughness: 0.2, metalness: 0.2 }).material, 1, 4);
+      const rim = mgMesh(new THREE.TorusGeometry(1.25, 0.05, 8, 48), 0xf27ab0, 0, 0.62, -1.4); rim.rotation.x = Math.PI / 2;
       for (let k = 0; k < 10; k++) {
         const d = new THREE.Group(); MG.scene.add(d);
         mS(0.09, 0xffd020, 0, 0.06, 0, {}, d).scale.set(1.2, 0.8, 1);
@@ -16797,7 +16882,7 @@ function gameDucks() {
       F.ducks.forEach(d => {
         if (d.userData.caught) return;
         d.userData.a += dt * (0.5 + d.userData.r * 0.3) * (d.userData.r > 0.9 ? -1 : 1);
-        d.position.set(Math.cos(d.userData.a) * d.userData.r, 0.56 + Math.sin(MG.t * 4 + d.userData.a * 3) * 0.015, -1.4 + Math.sin(d.userData.a) * d.userData.r);
+        d.position.set(Math.cos(d.userData.a) * d.userData.r, 0.62 + Math.sin(MG.t * 4 + d.userData.a * 3) * 0.015, -1.4 + Math.sin(d.userData.a) * d.userData.r);
         d.rotation.y = -d.userData.a + (d.userData.r > 0.9 ? 0 : Math.PI);
       });
       if (F.t <= 0 && !F.end) {
@@ -17004,6 +17089,7 @@ function gameWheel(vid, done) {
       mgSteps(WHEEL_GUIDE, -1);
       mgSay('📖 Lis bien le guide avant de commencer !');
       // le guide est obligatoire : on le lit avant de pouvoir commencer
+      $('mgIntro').querySelector('h3').textContent = '📖 Guide obligatoire : changer une roue';
       $('mgIntroList').innerHTML = WHEEL_GUIDE.map(s => `<li>${s}</li>`).join('');
       $('mgIntro').classList.remove('hidden');
       const b = $('mgIntroOk'); b.disabled = true; let n = 4;
@@ -17800,7 +17886,7 @@ setInterval(tick, 1000);
 tick();
 
 // pour déboguer dans la console
-window.ferme = { MUS, SND, openVitrine, RDOORS, GHOSTS, toggleDoor, showGhost, pcOpen, cubePlay, pcState, trainGo, trainArrive, openGare, openDomShop, DOMAINS, BUILD, scene, gameCabane, mgStart, MG, printStart, printTick, spawnColl, pickColl, collOnMap, trophyStart, openAch, achTick, openStand, sfxAt, snowPiles, pickSnow, critterTap, critters, startRide, endRide, throwSnow, openFriends, netAvatar, net, visit: () => VISIT, goRoom, openRooms, enterBuilding, leaveBuilding, inside, coverPen, collectGreens, roomData, openAdvent, openAdventDay, calPending, applesReady, setDate: d => { dateShift = d || null; lookN = -1; applySeasonLook(); evTick(); }, openCalendar, openEvent, spawnEv, evCollect, buyVehicle, rideMoto, frame, startDrive, stopDrive, handPick, hand, cleanSave, migrate, stashFarm, stashOf, switchFarmTo, askNewAccount, addXp, chapterDone, fps, balade, startWalk, stopWalk, walkable, room, zoneFits, edRot, edMove, edDel, startZoneMove, getMoving: () => moving, select: s => select(s),
+window.ferme = { mgStop, GAMES: { gamePneu, gameHuile, gameBatterie, gameMoteur, gameCast, gameSword, gamePain, gameGateau, gameGlace, gameWork, gameMine, gameVidange, gameCans, gameTrain, gameDucks, gameGrinder, gameWheel }, MUS, SND, openVitrine, RDOORS, GHOSTS, toggleDoor, showGhost, pcOpen, cubePlay, pcState, trainGo, trainArrive, openGare, openDomShop, DOMAINS, BUILD, scene, gameCabane, mgStart, MG, printStart, printTick, spawnColl, pickColl, collOnMap, trophyStart, openAch, achTick, openStand, sfxAt, snowPiles, pickSnow, critterTap, critters, startRide, endRide, throwSnow, openFriends, netAvatar, net, visit: () => VISIT, goRoom, openRooms, enterBuilding, leaveBuilding, inside, coverPen, collectGreens, roomData, openAdvent, openAdventDay, calPending, applesReady, setDate: d => { dateShift = d || null; lookN = -1; applySeasonLook(); evTick(); }, openCalendar, openEvent, spawnEv, evCollect, buyVehicle, rideMoto, frame, startDrive, stopDrive, handPick, hand, cleanSave, migrate, stashFarm, stashOf, switchFarmTo, askNewAccount, addXp, chapterDone, fps, balade, startWalk, stopWalk, walkable, room, zoneFits, edRot, edMove, edDel, startZoneMove, getMoving: () => moving, select: s => select(s),
   get S() { return S; }, camFarm, isleViews, scene, vehObjs, objMeshes, animalObjs, findPath,
   enterHouse, exitHouse, PC, tripTractor, openTractorPlan, tripFeed, tripHarvester, tripWater, openAtelier, animalTap,
   toggleBuild, objMenu, startMove, startNewPlacement, moveGhostTo, commitMove, cancelMove, gather, rotateObj,

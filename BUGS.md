@@ -16,3 +16,16 @@
 9. Paiement du bouton « 🛶 Radeau » (15 bois + 40 🪙).
 10. Mini-jeu de la cabane sur pilotis jusqu'au bout.
 11. Marcher sur un ponton cloué (ne pas tomber à l'eau).
+
+## ✅ Corrigés le 08/12 (audit mini-jeux et maison)
+12. Portes de la maison : le battant ne collait pas au cadre (jour en haut, fentes sur les côtés).
+13. Au-dessus des portes : rond « omelette » remplacé par une plaque en bois gravée (nom + logo de la pièce).
+14. Message d'accueil de la maison périmé (« marche dans les portes ») : maintenant E / toucher la porte.
+15. Pêche aux canards : l'eau était cachée dans le bassin (on ne voyait que du rose).
+16. Mini-jeux : les outils flottaient sans main ; une vraie main les tient, dessinée par-dessus le décor.
+17. Mine : pioche qui rentrait dans le wagonnet ; pioche en petits blocs comme dans EloCraft (et sur la ferme : pioche et hache).
+18. Pain : le plan de travail traversait le four en briques.
+19. Vidange : le guide s'appelait « changer une roue ».
+20. Guide des mini-jeux : étapes à venir trop grisées, et texte illisible dans la fenêtre du début.
+21. Mini-jeux : les messages cachaient la consigne du haut.
+22. Animal d'un type inconnu dans une vieille sauvegarde : plantait au chargement.
