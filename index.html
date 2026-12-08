@@ -548,6 +548,18 @@
   #heldBar button { width: 38px; height: 38px; border-radius: 50%; border: 2px solid #fff; background: #1a2a33; color: #fff; font-size: 18px; }
   #heldBar.hidden { display: none; }
   body.mobile #heldBar { top: auto; bottom: calc(var(--sB,0px) + 74px); left: calc(50% + 148px); transform: none; padding: 3px; gap: 4px; font-size: 0; } body.mobile #heldBar img.ico3d { font-size: 20px; } body.mobile #heldBar button { width: 34px; height: 34px; font-size: 16px; }
+  /* 🗺️ plan des trajets : même panneau translucide que la barre du haut */
+  #rtUI { position: fixed; bottom: calc(var(--sB,0px) + 8px); left: 50%; transform: translateX(-50%); z-index: 6; display: flex; flex-direction: column; gap: 5px; align-items: center; max-width: calc(100vw - 20px);
+    padding: 7px 10px; border: 1px solid rgba(255, 229, 163, .6); border-radius: 18px; background: linear-gradient(180deg, rgba(50, 82, 87, .78), rgba(23, 49, 55, .76)); box-shadow: var(--hud-shadow); -webkit-backdrop-filter: blur(9px); backdrop-filter: blur(9px); color: #fff7df; font: 700 12px system-ui; }
+  #rtUI.hidden { display: none; }
+  #rtUI .rtRow { display: flex; flex-wrap: wrap; gap: 5px; justify-content: center; align-items: center; }
+  #rtUI button { border: 1px solid rgba(255, 232, 171, .7); border-radius: 10px; background: radial-gradient(circle at 50% 25%, #66877f, #315b5b 75%); color: #fff8df; font: 700 12px system-ui; padding: 4px 9px; min-height: 30px; cursor: pointer; box-shadow: 0 2px 0 #193b3c; }
+  #rtUI button.on { background: #2f8fe0; border-color: #fff; } #rtUI button.bad { background: #8a3a6a; } #rtUI button.warn { background: #c0392b; }
+  #rtUI button:disabled { opacity: .4; cursor: default; }
+  @media (max-height: 520px) { #rtUI { flex-direction: row; flex-wrap: wrap; justify-content: center; padding: 3px 6px; gap: 3px; max-width: calc(100vw - 150px); } #rtUI .rtRow { gap: 3px; } #rtUI button { min-height: 24px; padding: 1px 6px; font-size: 11px; } #rtUI .rtHelp { flex-basis: 100%; font-size: 10px !important; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; } }
+  #rtUI .rtHelp { font-weight: 600; font-size: 11px; color: #e8f4ee; text-align: center; max-width: 560px; }
+  body.routeMode #farmBar, body.routeMode #questTrack { display: none !important; } body.routeMode #side { opacity: .35; pointer-events: none; }
+  body.mobile #rtUI { bottom: calc(var(--sB,0px) + 4px); padding: 4px 6px; gap: 3px; } body.mobile #rtUI button { min-height: 26px; padding: 2px 6px; font-size: 11px; } body.mobile #rtUI .rtHelp { font-size: 10px; }
   #planUI { position: fixed; inset: 0; pointer-events: none; z-index: 3; }
   #planUI.hidden { display: none; }
   #planUI .pLbl, #planUI .pArr, #planUI .pFloors { pointer-events: auto; position: absolute; left: 0; top: 0; }
@@ -4263,7 +4275,7 @@ if ('serviceWorker' in navigator && /(\.web\.app|\.firebaseapp\.com|\.github\.io
   addEventListener('load', () => navigator.serviceWorker.register('sw.js').then(r => { SW_REG = r; }).catch(() => { /* pas grave : le jeu marche sans */ }));
 }
 // 🔄 mises à jour : l'appli installée (ou un onglet resté ouvert) vérifie s'il y a une nouvelle version du jeu
-const BUILD_ID = '2026-12-12b';
+const BUILD_ID = '2026-12-12c';
 let SW_REG = null, updShown = false;
 async function checkUpdate() {
   if (updShown || !/^https?:$/.test(location.protocol) || IN_FRAME) return;
@@ -7970,12 +7982,17 @@ function updateVehicle(id, dt) {
   } else {
     const st = o.steps[o.si];
     if (!st) { endTrip(id); return; }
-    if (st.home) { o.steps[o.si] = { to: homeOf(id) }; return; }
+    if (st.home) {
+      // 🗺️ retour : un trajet dessiné qui ramène vers le garage ? sinon tout droit comme avant
+      const hm = homeOf(id), rl = routeLeg(id, [g.position.x, g.position.z], hm);
+      o.steps.splice(o.si, 1, ...(rl ? rl.map(p => ({ to: p })) : []), { to: hm }); return;
+    }
     if (st.go) {
       // on calcule le chemin au moment de partir (les bâtiments ont pu être déplacés)
       const tgt = st.go();
       if (!tgt) { o.si++; return; }
-      const pts = findPath([g.position.x, g.position.z], tgt);
+      // ✏️ trajet dessiné par le joueur s'il y en a un qui convient (et libre), sinon 🤖 contournement automatique
+      const pts = routeLeg(id, [g.position.x, g.position.z], tgt) || findPath([g.position.x, g.position.z], tgt);
       if (!pts) {
         // 🚧 aucun passage (tout est bouché) : on ne traverse rien, on saute cet arrêt (et son travail) ; si c'est le retour, il rentre au garage
         const back = o.steps.slice(o.si + 1).some(s => s.home) && !o.steps.slice(o.si + 1).some(s => s.go);
@@ -11351,6 +11368,197 @@ function openOrders() {
 }
 
 // ---------- Garage ----------
+// =================================================================
+// 🗺️ PLAN DES TRAJETS : on dessine, case par case (1 case = 1 m, la même grille que celle des collisions),
+// le chemin que doit prendre un véhicule. Deux façons de rouler, toujours :
+//  • ✏️ trajet dessiné : si un trajet du véhicule part d'où il est et le rapproche de sa destination, il le suit ;
+//  • 🤖 automatique : sinon, ou si un obstacle est apparu sur le trajet, il contourne tout seul comme avant.
+// Les trajets sont gardés dans la sauvegarde (S.routes) ; rien d'autre n'y change.
+// =================================================================
+const RT = { on: false, veh: null, pts: [], sel: -1, mode: 'draw', mesh: null, cv: null, ctx: null, tex: null, base: null, dyn: new Set(), drawing: false, cam: null, tick: 0, delAsk: 0, msg: '' };
+const RT_PX = 6; // pixels par case dans l'image de la grille
+const rtRoutes = () => S.routes || (S.routes = []);
+const rtW = c => [G0 + c[0] + 0.5, G0 + c[1] + 0.5];
+const rtCell = (x, z) => [clamp(Math.floor(x - G0), 0, GN - 1), clamp(Math.floor(z - G0), 0, GN - 1)];
+const rtK = c => c[1] * GN + c[0];
+// les obstacles qui bougent : animaux et autres véhicules (en plus des bâtiments, clôtures, arbres et objets de la grille)
+function rtDyn() {
+  const s = new Set(), add = (x, z, r) => { for (let dx = -r; dx <= r; dx++) for (let dz = -r; dz <= r; dz++) { const c = rtCell(x + dx, z + dz); s.add(rtK(c)); } };
+  safe('rtA', () => { for (const a of (Array.isArray(animalObjs) ? animalObjs : Object.values(animalObjs)).flat()) { const g = a && (a.group || a.g); if (g) add(g.position.x, g.position.z, 0); } });
+  for (const id in vehObjs) if (id !== RT.veh) { const p = vehObjs[id].group.position; add(p.x, p.z, 1); }
+  return s;
+}
+const rtFree = k => !pathGrid[k] && !RT.dyn.has(k);
+function rtOpen() {
+  if (mode !== 'farm' || balade.on) return toast('🗺️ Le plan des trajets s’ouvre depuis la vue de la ferme.');
+  const own = VEH_ORDER.filter(id => S.vehicles[id].owned && id !== 'moto' && id !== 'supercar');
+  if (!own.length) return toast('🚜 Il te faut d’abord un véhicule.');
+  if (gridDirty || !pathGrid) buildGrid();
+  RT.on = true; RT.veh = RT.veh && own.includes(RT.veh) ? RT.veh : own[0]; RT.pts = []; RT.sel = -1; RT.mode = 'draw'; RT.delAsk = 0;
+  RT.cam = { phi: camFarm.phi, dist: camFarm.dist, theta: camFarm.theta };
+  camFarm.phi = 0.32; camFarm.theta = 0; camFarm.dist = clampDist(Math.min(camFarm.dist, 34));
+  if (!RT.mesh) {
+    RT.cv = document.createElement('canvas'); RT.cv.width = RT.cv.height = GN * RT_PX; RT.ctx = RT.cv.getContext('2d');
+    RT.base = document.createElement('canvas'); RT.base.width = RT.base.height = GN * RT_PX;
+    RT.tex = new THREE.CanvasTexture(RT.cv); RT.tex.magFilter = THREE.NearestFilter; RT.tex.minFilter = THREE.LinearFilter;
+    RT.mesh = new THREE.Mesh(new THREE.PlaneGeometry(GN, GN), new THREE.MeshBasicMaterial({ map: RT.tex, transparent: true, depthWrite: false, depthTest: false })); // (toujours visible, par-dessus la neige et les parcelles)
+    RT.mesh.rotation.x = -Math.PI / 2; RT.mesh.position.set(G0 + GN / 2, 0.07, G0 + GN / 2); RT.mesh.renderOrder = 50; RT.mesh.raycast = () => {};
+  }
+  scene.add(RT.mesh); document.body.classList.add('routeMode');
+  rtBase(); RT.dyn = rtDyn(); rtDraw(); rtUI();
+  toast('🗺️ Choisis un véhicule, puis dessine son trajet case par case (glisse le doigt ou clique).');
+}
+function rtClose() {
+  if (!RT.on) return;
+  RT.on = false; RT.drawing = false; if (RT.mesh) scene.remove(RT.mesh);
+  if (RT.cam) Object.assign(camFarm, RT.cam);
+  document.body.classList.remove('routeMode'); $('rtUI') && $('rtUI').classList.add('hidden');
+}
+// le fond : quadrillage et obstacles fixes (redessiné seulement quand la grille change)
+function rtBase() {
+  const c = RT.base.getContext('2d'), P = RT_PX; c.clearRect(0, 0, GN * P, GN * P);
+  c.fillStyle = 'rgba(225,55,45,0.42)';
+  for (let k = 0; k < GN * GN; k++) if (pathGrid[k]) c.fillRect((k % GN) * P, ((k / GN) | 0) * P, P, P);
+  c.strokeStyle = 'rgba(255,255,255,0.16)'; c.lineWidth = 1; c.beginPath();
+  for (let i = 0; i <= GN; i++) { c.moveTo(i * P + 0.5, 0); c.lineTo(i * P + 0.5, GN * P); c.moveTo(0, i * P + 0.5); c.lineTo(GN * P, i * P + 0.5); }
+  c.stroke();
+}
+function rtDraw() {
+  const c = RT.ctx, P = RT_PX; c.clearRect(0, 0, GN * P, GN * P); c.drawImage(RT.base, 0, 0);
+  c.fillStyle = 'rgba(255,150,30,0.55)'; for (const k of RT.dyn) c.fillRect((k % GN) * P, ((k / GN) | 0) * P, P, P);
+  const paint = (pts, col, a) => { for (const p of pts) { c.fillStyle = pathGrid[rtK(p)] ? 'rgba(220,30,200,0.9)' : col; c.globalAlpha = a; c.fillRect(p[0] * P + 1, p[1] * P + 1, P - 2, P - 2); } c.globalAlpha = 1; };
+  rtRoutes().forEach((r, i) => { if (r.veh === RT.veh && i !== RT.sel) paint(r.pts, '#7fc8ff', 0.45); }); // ses autres trajets, en pâle
+  const shown = RT.pts.length ? RT.pts : RT.sel >= 0 && rtRoutes()[RT.sel] ? rtRoutes()[RT.sel].pts : [];
+  paint(shown, '#1e8cff', 0.95);
+  // 🏠 la place du véhicule au garage (un trajet utile part à moins de 8 m d'ici)
+  if (RT.veh) { const h = rtCell(...homeOf(RT.veh)); c.strokeStyle = '#ffffff'; c.lineWidth = 2; c.beginPath(); c.arc(h[0] * P + P / 2, h[1] * P + P / 2, P * 0.9, 0, 7); c.stroke(); c.strokeStyle = 'rgba(255,255,255,0.35)'; c.beginPath(); c.arc(h[0] * P + P / 2, h[1] * P + P / 2, 8 * P, 0, 7); c.stroke(); }
+  if (shown.length) {
+    const dot = (p, col) => { c.fillStyle = col; c.beginPath(); c.arc(p[0] * P + P / 2, p[1] * P + P / 2, P * 0.42, 0, 7); c.fill(); };
+    dot(shown[0], '#2ecc40'); if (shown.length > 1) dot(shown[shown.length - 1], '#ffd21a');
+  }
+  RT.tex.needsUpdate = true;
+}
+function rtUI() {
+  let u = $('rtUI');
+  if (!u) {
+    u = document.createElement('div'); u.id = 'rtUI'; document.body.appendChild(u);
+    u.addEventListener('pointerdown', e => { e.stopPropagation(); });
+    u.addEventListener('click', e => { const b = e.target.closest('[data-rt]'); if (!b || b.disabled) return; e.stopPropagation(); sfx('click'); rtAct(b.dataset.rt, b.dataset.v); });
+  }
+  const own = VEH_ORDER.filter(id => S.vehicles[id].owned && id !== 'moto' && id !== 'supercar');
+  const mine = rtRoutes().map((r, i) => [r, i]).filter(([r]) => r.veh === RT.veh);
+  const bad = r => r.pts.some(p => pathGrid[rtK(p)]);
+  u.innerHTML = `<div class="rtRow">${own.map(id => `<button data-rt="veh" data-v="${id}" class="${id === RT.veh ? 'on' : ''}" title="${VEHICLES[id].name}">${VEHICLES[id].emoji}</button>`).join('')}</div>
+    <div class="rtRow">${mine.length ? mine.map(([r, i], n) => `<button data-rt="pick" data-v="${i}" class="${i === RT.sel ? 'on' : ''} ${bad(r) ? 'bad' : ''}">${bad(r) ? '⚠️' : '🛣️'} Trajet ${n + 1}${r.on === false ? ' (off)' : ''}</button>`).join('') : '<span>Aucun trajet : le véhicule roule en 🤖 automatique</span>'}</div>
+    <div class="rtRow">
+      <button data-rt="new">➕ Créer</button><button data-rt="edit" ${RT.sel < 0 ? 'disabled' : ''}>✏️ Modifier</button>
+      <button data-rt="del" class="${RT.delAsk ? 'warn' : ''}" ${!RT.pts.length && RT.sel < 0 ? 'disabled' : ''}>🗑️ ${RT.delAsk ? 'Confirmer' : 'Effacer'}</button>
+      <button data-rt="save" ${RT.pts.length < 2 ? 'disabled' : ''}>💾 Enregistrer</button>
+      <button data-rt="mode" title="Dessiner / déplacer la vue">${RT.mode === 'draw' ? '✏️ Dessin' : '✋ Vue'}</button>
+      <button data-rt="zin">＋</button><button data-rt="zout">－</button><button data-rt="quit">✖ Quitter</button></div>
+    <div class="rtHelp">${(RT.msg && performance.now() - (RT.msgT || 0) < 3500 ? RT.msg : '') || (RT.pts.length ? `${RT.pts.length} cases · 🟢 départ · 🟡 arrivée · repasse sur une case pour revenir en arrière` : 'Touche une case libre pour le départ (dans le cercle blanc, devant le garage), puis glisse jusqu’à l’arrivée. 🟥 obstacle · 🟧 animal ou véhicule')}</div>`;
+  u.classList.remove('hidden');
+}
+function rtAct(a, v) {
+  if (a !== 'del') RT.delAsk = 0;
+  if (a === 'veh') { RT.veh = v; RT.pts = []; RT.sel = -1; RT.dyn = rtDyn(); }
+  else if (a === 'pick') { RT.sel = +v; RT.pts = []; }
+  else if (a === 'new') { RT.sel = -1; RT.pts = []; }
+  else if (a === 'edit' && RT.sel >= 0) { RT.pts = rtRoutes()[RT.sel].pts.map(p => [p[0], p[1]]); RT.msgT = performance.now(); RT.msg = '✏️ Modifie le trajet : repasse en arrière pour l’effacer, puis redessine.'; }
+  else if (a === 'del') {
+    if (RT.pts.length) { RT.pts = []; RT.msgT = performance.now(); RT.msg = '🧽 Dessin effacé (le trajet enregistré n’a pas changé).'; }
+    else if (RT.sel >= 0) {
+      if (!RT.delAsk) { RT.delAsk = 1; RT.msgT = performance.now(); RT.msg = '🗑️ Touche encore « Confirmer » pour supprimer ce trajet enregistré.'; }
+      else { rtRoutes().splice(RT.sel, 1); RT.sel = -1; RT.delAsk = 0; changed(); RT.msgT = performance.now(); RT.msg = '🗑️ Trajet supprimé : ce véhicule roulera en 🤖 automatique.'; }
+    }
+  }
+  else if (a === 'save' && RT.pts.length >= 2) {
+    const r = { veh: RT.veh, pts: RT.pts.map(p => [p[0], p[1]]), on: true };
+    if (RT.sel >= 0 && rtRoutes()[RT.sel] && rtRoutes()[RT.sel].veh === RT.veh) rtRoutes()[RT.sel] = r; else { rtRoutes().push(r); RT.sel = rtRoutes().length - 1; }
+    RT.pts = []; changed(); sfx('pop'); RT.msgT = performance.now(); RT.msg = `💾 Trajet enregistré : ${VEHICLES[RT.veh].emoji} le suivra quand il part de 🟢 vers sa destination (et dans l’autre sens au retour).`;
+  }
+  else if (a === 'mode') RT.mode = RT.mode === 'draw' ? 'pan' : 'draw';
+  else if (a === 'zin') camFarm.dist = clampDist(camFarm.dist * 0.8);
+  else if (a === 'zout') camFarm.dist = clampDist(camFarm.dist * 1.25);
+  else if (a === 'quit') return rtClose();
+  rtDraw(); rtUI();
+}
+// cases traversées d'une case à l'autre (pas à pas, sans couper les coins)
+function rtLine(a, b) {
+  const out = []; let [x, z] = a; const [x1, z1] = b, dx = Math.abs(x1 - x), dz = Math.abs(z1 - z), sx = Math.sign(x1 - x), sz = Math.sign(z1 - z);
+  let ix = 0, iz = 0;
+  while (ix < dx || iz < dz) { if ((0.5 + ix) / dx < (0.5 + iz) / dz) { x += sx; ix++; } else { z += sz; iz++; } out.push([x, z]); }
+  return out;
+}
+function rtAdd(c) {
+  const P = RT.pts, k = rtK(c);
+  if (!rtFree(k)) { if (!RT.flashT || performance.now() - RT.flashT > 900) { RT.flashT = performance.now(); RT.msgT = performance.now(); RT.msg = '🚫 Case occupée : un trajet ne peut pas traverser un obstacle.'; rtUI(); sfx('clang'); } return false; }
+  if (!P.length) { P.push(c); return true; }
+  const L = P[P.length - 1]; if (L[0] === c[0] && L[1] === c[1]) return false;
+  // revenir en arrière efface le bout de trajet
+  const back = P.findIndex(p => p[0] === c[0] && p[1] === c[1]); if (back >= 0) { P.length = back + 1; return true; }
+  let seg = rtLine(L, c);
+  if (seg.some(p => !rtFree(rtK(p)))) { // tout droit c'est bouché : on contourne automatiquement jusqu'à cette case
+    const w = findPath(rtW(L), rtW(c)); if (!w) return false;
+    seg = []; let cur = L;
+    for (const q of w) { const qc = rtCell(q[0], q[1]); seg.push(...rtLine(cur, qc)); cur = qc; }
+    if (cur[0] !== c[0] || cur[1] !== c[1]) seg.push(...rtLine(cur, c));
+    if (seg.some(p => !rtFree(rtK(p)))) return false;
+  }
+  for (const p of seg) { const L2 = P[P.length - 1]; if (L2[0] !== p[0] || L2[1] !== p[1]) P.push(p); }
+  return true;
+}
+function rtPointer(e) {
+  if (!RT.on || e.target !== canvas || RT.mode !== 'draw') return;
+  if (e.type === 'pointerdown' && e.button > 0) return; // clic droit : tourner la vue comme d'habitude
+  e.stopImmediatePropagation(); e.preventDefault();
+  if (e.type === 'pointerup' || e.type === 'pointercancel') { RT.drawing = false; rtUI(); return; }
+  if (e.type === 'pointermove' && !RT.drawing) return;
+  if (e.type === 'pointerdown') { RT.drawing = true; RT.delAsk = 0; }
+  const p = groundAt(e.clientX, e.clientY); if (!p) return;
+  if (rtAdd(rtCell(p.x, p.z))) { rtDraw(); if (e.type === 'pointerdown') rtUI(); }
+}
+['pointerdown', 'pointermove', 'pointerup', 'pointercancel'].forEach(t => window.addEventListener(t, rtPointer, true));
+// chaque seconde : les animaux et véhicules bougent, la grille a pu changer
+function rtTick(dt) {
+  if (!RT.on) return;
+  if (mode !== 'farm' || balade.on) return rtClose();
+  if ((RT.tick += dt) < 1) return; RT.tick = 0;
+  if (gridDirty) { buildGrid(); rtBase(); }
+  RT.dyn = rtDyn(); if (!RT.drawing) rtDraw();
+}
+// 🚜 pendant un voyage : y a-t-il un trajet dessiné utile pour aller de « from » à « tgt » ?
+// (il part d'à côté du véhicule et le rapproche de sa destination, dans un sens ou dans l'autre)
+const _rtWarned = {};
+function routeLeg(id, from, tgt) {
+  const rs = (S.routes || []).filter(r => r.veh === id && r.on !== false && r.pts && r.pts.length > 1); if (!rs.length) return null;
+  if (gridDirty || !pathGrid) buildGrid();
+  const D = (a, b) => Math.hypot(a[0] - b[0], a[1] - b[1]);
+  for (const r of rs) for (const rev of [false, true]) {
+    const cells = rev ? [...r.pts].reverse() : r.pts, A = rtW(cells[0]), B = rtW(cells[cells.length - 1]);
+    // il part d'à côté et rapproche de la destination, OU il finit près de la destination et part d'un endroit plus proche (8 m : les cases collées au garage sont des obstacles)
+    const fits = (D(from, A) <= 8 && D(B, tgt) < D(from, tgt) - 1) || (D(B, tgt) <= 8 && D(from, A) < D(from, tgt) - 1);
+    if (!fits) continue;
+    // un obstacle est apparu sur le trajet depuis qu'il a été dessiné : on repasse en automatique (il contourne)
+    if (cells.some(c => pathGrid[rtK(c)])) {
+      if (!_rtWarned[id] || Date.now() - _rtWarned[id] > 60000) { _rtWarned[id] = Date.now(); toast(`🚧 ${VEHICLES[id].emoji} Ton trajet dessiné est bloqué par un objet : ${VEHICLES[id].name} contourne en 🤖 automatique.`); }
+      continue;
+    }
+    const a = D(from, A) > 1.2 ? findPath(from, A) : [], b = D(B, tgt) > 1.2 ? findPath(B, tgt) : [];
+    if (!a || !b) continue;
+    // les cases du trajet → quelques points : on saute les cases intermédiaires tant que la ligne droite reste sur des cases libres
+    // (les diagonales en escalier deviennent une vraie diagonale, sans jamais couper un coin d'obstacle)
+    const clearLine = (p, q) => rtLine(p, q).every(c => !pathGrid[rtK(c)]);
+    // fidèle au dessin : toutes les cases sautées doivent rester à moins de 0,75 case de la ligne droite (un escalier, pas un virage)
+    const near = (i, j) => { const [ax, az] = cells[i], [bx, bz] = cells[j], L = Math.hypot(bx - ax, bz - az) || 1;
+      for (let k = i + 1; k < j; k++) if (Math.abs((bx - ax) * (az - cells[k][1]) - (ax - cells[k][0]) * (bz - az)) / L > 0.75) return false; return true; };
+    const mid = [rtW(cells[0])]; let i = 0;
+    while (i < cells.length - 1) { let j = cells.length - 1; while (j > i + 1 && !(near(i, j) && clearLine(cells[i], cells[j]))) j--; mid.push(rtW(cells[j])); i = j; }
+    const all = [...a, ...mid, ...b].filter((p, k, arr) => !k || Math.hypot(p[0] - arr[k - 1][0], p[1] - arr[k - 1][1]) > 0.05); // (sans doublons)
+    return all;
+  }
+  return null;
+}
 function openGarage() {
   const vehEffect = (id, l) => `Vitesse ×${(1 + 0.3 * (l - 1)).toFixed(1)}` +
     (id === 'citerne' ? ` · ${[25, 40, 60, 80, 100][l - 1]} 💧 par voyage` : id === 'pickup' ? ` · ${[20, 30, 40, 50, 60][l - 1]} 🥣 par voyage` : id === 'charrette' ? ` · ${[6, 10, 15, 20, 25][l - 1]} parcelles par voyage` : '') +
@@ -11382,7 +11590,8 @@ function openGarage() {
       <div class="sub">${vehEffect(id, l)}</div><div class="sub">État : ${v.cond}% · ${status}</div>${meter(v.cond, col)}</div><div class="btns">${btns}</div>
       <div style="flex:1 1 100%">${up}</div></div>`;
   }).join('');
-  openModal('🚜 Garage', h, d => {
+  openModal('🚜 Garage', '<button class="btn blue" data-routes="1" style="width:100%;margin-bottom:8px">🗺️ Plan des trajets : dessine le chemin de tes véhicules</button>' + h, d => {
+    if (d.routes) { closeModal(); rtOpen(); return; }
     if (d.vup) {
       const sc = $('mBody').scrollTop;
       if (!upgradeVehicle(d.vup)) { openGarage(); $('mBody').scrollTop = sc; }
@@ -19330,6 +19539,7 @@ function frame(step) {
   safe('plots', () => updatePlots(dt));
   safe('animals', () => updateAnimals(dt));
   for (const id in vehObjs) safe('veh-' + id, () => updateVehicle(id, dt));
+  safe('routes', () => rtTick(dt));
   safe('objects', () => updateObjects(dt));
   safe('critters', () => updateCritters(dt));
   safe('deer', () => updateDeer(dt));
@@ -19776,7 +19986,7 @@ setInterval(tick, 1000);
 tick();
 
 // pour déboguer dans la console
-window.ferme = { rebuildObjMesh, DEER, vehObjs, spawnVehicle, startWalk, objTap, balade, hand, objMeshes, mgStop, GAMES: { gamePneu, gameHuile, gameBatterie, gameMoteur, gameCast, gameSword, gamePain, gameGateau, gameGlace, gameWork, gameMine, gameVidange, gameCans, gameTrain, gameDucks, gameGrinder, gameWheel }, MUS, SND, openVitrine, RDOORS, GHOSTS, toggleDoor, showGhost, pcOpen, cubePlay, pcState, trainGo, trainArrive, openGare, openDomShop, DOMAINS, BUILD, scene, gameCabane, mgStart, MG, printStart, printTick, spawnColl, pickColl, collOnMap, trophyStart, openAch, achTick, openStand, sfxAt, snowPiles, pickSnow, critterTap, critters, startRide, endRide, throwSnow, openFriends, netAvatar, net, visit: () => VISIT, goRoom, openRooms, enterBuilding, leaveBuilding, inside, coverPen, collectGreens, roomData, openAdvent, openAdventDay, calPending, applesReady, setDate: d => { dateShift = d || null; lookN = -1; applySeasonLook(); evTick(); }, openCalendar, openEvent, spawnEv, evCollect, buyVehicle, rideMoto, frame, startDrive, stopDrive, handPick, hand, cleanSave, migrate, stashFarm, stashOf, switchFarmTo, askNewAccount, addXp, chapterDone, fps, balade, startWalk, stopWalk, walkable, room, zoneFits, edRot, edMove, edDel, startZoneMove, getMoving: () => moving, select: s => select(s),
+window.ferme = { RT, startTrip, rtOpen, rtClose, routeLeg, homeOf, rebuildObjMesh, DEER, vehObjs, spawnVehicle, startWalk, objTap, balade, hand, objMeshes, mgStop, GAMES: { gamePneu, gameHuile, gameBatterie, gameMoteur, gameCast, gameSword, gamePain, gameGateau, gameGlace, gameWork, gameMine, gameVidange, gameCans, gameTrain, gameDucks, gameGrinder, gameWheel }, MUS, SND, openVitrine, RDOORS, GHOSTS, toggleDoor, showGhost, pcOpen, cubePlay, pcState, trainGo, trainArrive, openGare, openDomShop, DOMAINS, BUILD, scene, gameCabane, mgStart, MG, printStart, printTick, spawnColl, pickColl, collOnMap, trophyStart, openAch, achTick, openStand, sfxAt, snowPiles, pickSnow, critterTap, critters, startRide, endRide, throwSnow, openFriends, netAvatar, net, visit: () => VISIT, goRoom, openRooms, enterBuilding, leaveBuilding, inside, coverPen, collectGreens, roomData, openAdvent, openAdventDay, calPending, applesReady, setDate: d => { dateShift = d || null; lookN = -1; applySeasonLook(); evTick(); }, openCalendar, openEvent, spawnEv, evCollect, buyVehicle, rideMoto, frame, startDrive, stopDrive, handPick, hand, cleanSave, migrate, stashFarm, stashOf, switchFarmTo, askNewAccount, addXp, chapterDone, fps, balade, startWalk, stopWalk, walkable, room, zoneFits, edRot, edMove, edDel, startZoneMove, getMoving: () => moving, select: s => select(s),
   get S() { return S; }, camFarm, isleViews, scene, vehObjs, objMeshes, animalObjs, findPath,
   enterHouse, exitHouse, PC, tripTractor, openTractorPlan, tripFeed, tripHarvester, tripWater, openAtelier, animalTap,
   toggleBuild, objMenu, startMove, startNewPlacement, moveGhostTo, commitMove, cancelMove, gather, rotateObj,
