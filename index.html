@@ -607,6 +607,9 @@
   .pw .row { background: #ffffff10 !important; color: #a6e3ff; border-color: #bfeaff2a !important; } .pw .name { color: #d4f3ff; }
   .rcRow { gap: 6px; } .rcRow.rcNo { opacity: .55; } .rcMini { display: inline-grid; gap: 1px; padding: 2px; background: #0004; border-radius: 4px; flex: none; }
   .rcMini img, .rcMini i { width: 14px; height: 14px; display: block; image-rendering: pixelated; } .rcMini i { background: #fff1; } .rcOut { width: 18px; height: 18px; vertical-align: middle; image-rendering: pixelated; }
+  .p3Lib { margin-top: 6px; font-size: 12px; } .p3Lib > div { display: flex; flex-wrap: wrap; gap: 4px; margin-top: 4px; max-height: 330px; overflow-y: auto; }
+  .p3Lib button { display: flex; flex-direction: column; align-items: center; width: 62px; padding: 2px; border-radius: 8px; background: #ffffff14; border: 1px solid #ffffff22; color: inherit; cursor: pointer; font-size: 10px; }
+  .p3Lib button:hover { background: #ffffff30; transform: translateY(-1px); } .p3Lib img { width: 52px; height: 52px; }
   .planGrid { display: flex; flex-wrap: wrap; gap: 5px; margin-top: 4px; } .planCell { display: inline-flex; align-items: center; gap: 3px; padding: 2px 4px; border-radius: 9px; background: #ffffff10; } .planCell.on { background: #3fdc6a30; outline: 1px solid #3fdc6a80; }
   .planCell .btn { padding: 1px 7px !important; font-size: 13px !important; min-width: 0; } .planCell b { min-width: 38px; text-align: center; font-size: 14px; }
   .pw .brTabs { flex-shrink: 0; background: none !important; padding: 6px 0 8px !important; }
@@ -4015,7 +4018,7 @@ if ('serviceWorker' in navigator && /(\.web\.app|\.firebaseapp\.com|\.github\.io
   addEventListener('load', () => navigator.serviceWorker.register('sw.js').then(r => { SW_REG = r; }).catch(() => { /* pas grave : le jeu marche sans */ }));
 }
 // 🔄 mises à jour : l'appli installée (ou un onglet resté ouvert) vérifie s'il y a une nouvelle version du jeu
-const BUILD_ID = '2026-12-09z';
+const BUILD_ID = '2026-12-10a';
 let SW_REG = null, updShown = false;
 async function checkUpdate() {
   if (updShown || !/^https?:$/.test(location.protocol) || IN_FRAME) return;
@@ -10262,20 +10265,43 @@ const P3_TPL = name => {
   if (name === 'sapin') { box(3, 0, 3, 4, 1, 4, 9); for (let k = 0; k < 5; k++) box(1 + Math.floor(k / 1.6), 2 + k, 1 + Math.floor(k / 1.6), 6 - Math.floor(k / 1.6), 2 + k, 6 - Math.floor(k / 1.6), 4); put(3, 7, 3, 3); }
   if (name === 'champi') { box(3, 0, 3, 4, 3, 4, 7); box(1, 4, 1, 6, 5, 6, 1); box(2, 6, 2, 5, 6, 5, 1); put(2, 5, 1, 7); put(5, 6, 3, 7); put(1, 5, 4, 7); }
   if (name === 'epee') { box(3, 0, 3, 4, 1, 4, 9); box(1, 2, 3, 6, 2, 4, 3); box(3, 3, 3, 4, 7, 4, 7); }
+  // 🐾 les animaux tout prêts (la tête vers x = 0)
+  const Q = (c, hc = c, lc = c) => { box(3, 2, 2, 6, 4, 5, c); for (const x of [3, 6]) for (const z of [2, 5]) box(x, 0, z, x, 1, z, lc); box(1, 4, 2, 2, 6, 5, hc); put(1, 5, 2, 8); put(1, 5, 5, 8); };
+  if (name === 'renard') { Q(2, 2, 8); box(0, 4, 3, 0, 4, 4, 7); put(0, 5, 3, 8); box(3, 2, 3, 3, 3, 4, 7); put(2, 7, 2, 2); put(2, 7, 5, 2); box(7, 3, 3, 7, 5, 4, 2); put(7, 2, 3, 7); put(7, 2, 4, 7); }
+  if (name === 'chat') { Q(3); put(1, 5, 2, 4); put(1, 5, 5, 4); put(1, 4, 3, 10); put(1, 4, 4, 10); put(2, 7, 2, 3); put(2, 7, 5, 3); box(4, 4, 2, 4, 4, 5, 2); box(6, 4, 2, 6, 4, 5, 2); box(7, 4, 3, 7, 7, 3, 3); put(7, 7, 3, 2); }
+  if (name === 'chien') { Q(9); box(2, 4, 1, 2, 6, 1, 8); box(2, 4, 6, 2, 6, 6, 8); box(0, 4, 3, 0, 5, 4, 9); put(0, 5, 3, 8); put(0, 5, 4, 8); put(0, 4, 3, 10); box(7, 4, 3, 7, 6, 3, 9); }
+  if (name === 'vache') { Q(7, 7, 8); for (const [x, y, z] of [[4, 4, 2], [5, 3, 5], [6, 4, 3], [5, 4, 4], [3, 3, 5], [4, 2, 2]]) put(x, y, z, 8); box(0, 4, 2, 0, 5, 5, 10); put(0, 5, 2, 8); put(0, 5, 5, 8); put(2, 7, 2, 7); put(2, 7, 5, 7); put(7, 4, 3, 8); }
+  if (name === 'lapin') { box(3, 0, 2, 6, 3, 5, 7); box(1, 2, 2, 2, 4, 5, 7); put(1, 3, 2, 1); put(1, 3, 5, 1); put(0, 3, 3, 10); put(0, 3, 4, 10); box(2, 5, 2, 2, 7, 2, 7); box(2, 5, 5, 2, 7, 5, 7); put(1, 6, 2, 10); put(1, 6, 5, 10); put(7, 2, 3, 7); put(7, 2, 4, 7); }
+  if (name === 'poule') { box(2, 1, 2, 5, 4, 5, 7); put(3, 0, 3, 3); put(3, 0, 4, 3); box(1, 4, 3, 2, 6, 4, 7); put(0, 5, 3, 3); put(0, 5, 4, 3); put(0, 4, 3, 1); box(1, 7, 3, 2, 7, 4, 1); put(1, 6, 3, 8); put(1, 6, 4, 8); box(6, 4, 3, 6, 5, 4, 7); box(3, 2, 1, 4, 3, 1, 7); box(3, 2, 6, 4, 3, 6, 7); }
+  if (name === 'canard') { box(2, 0, 2, 6, 2, 5, 3); box(1, 3, 3, 2, 5, 4, 3); box(0, 3, 3, 0, 3, 4, 2); put(1, 4, 3, 8); put(1, 4, 4, 8); box(7, 2, 3, 7, 2, 4, 3); box(3, 1, 1, 5, 2, 1, 3); box(3, 1, 6, 5, 2, 6, 3); }
+  if (name === 'pingouin') { box(2, 0, 2, 5, 5, 5, 8); box(2, 0, 3, 2, 4, 4, 7); put(1, 0, 3, 2); put(1, 0, 4, 2); box(2, 6, 2, 5, 7, 5, 8); put(2, 7, 2, 7); put(2, 7, 5, 7); put(1, 6, 3, 2); put(1, 6, 4, 2); box(3, 2, 1, 4, 4, 1, 8); box(3, 2, 6, 4, 4, 6, 8); }
+  if (name === 'grenouille') { box(2, 0, 2, 6, 2, 5, 4); put(2, 3, 2, 7); put(2, 3, 5, 7); put(1, 3, 2, 8); put(1, 3, 5, 8); box(1, 1, 3, 1, 1, 4, 1); box(3, 0, 1, 4, 0, 1, 4); box(3, 0, 6, 4, 0, 6, 4); }
   if (name === 'cochon') { box(1, 1, 2, 6, 4, 5, 10); box(0, 2, 3, 0, 3, 4, 10); put(-1, 0, 0, 0); for (const [x, z] of [[1, 2], [6, 2], [1, 5], [6, 5]]) put(x, 0, z, 10); put(0, 3, 2, 8); put(0, 3, 5, 8); }
   return v;
 };
 const PRINT_COST = n => 40 + n * 2, PRINT_T = n => Math.max(8, Math.round(n * 0.6));
+// 📚 la bibliothèque de modèles : on touche l'image et le modèle se construit tout seul sous nos yeux
+const P3_LIB = [['renard', 'Renard'], ['chat', 'Chat'], ['chien', 'Chien'], ['lapin', 'Lapin'], ['vache', 'Vache'], ['cochon', 'Cochon'], ['poule', 'Poule'], ['canard', 'Canard'], ['pingouin', 'Pingouin'], ['grenouille', 'Grenouille'], ['coeur', 'Cœur'], ['maison', 'Maison'], ['sapin', 'Sapin'], ['champi', 'Champignon'], ['epee', 'Épée']];
+const P3_THUMB = {};
+function p3Thumb(id) {
+  if (P3_THUMB[id]) return P3_THUMB[id];
+  const g = voxGroup(P3_TPL(id).join(''), 0.5); PR.sc.add(g); if (PR.mdl) PR.mdl.visible = false;
+  PR.cam.position.set(-6.5, 5.5, 6.5); PR.cam.lookAt(0, 1.6, 0); PR.ren.setSize(96, 96, false); PR.cam.aspect = 1; PR.cam.updateProjectionMatrix();
+  PR.ren.render(PR.sc, PR.cam); P3_THUMB[id] = PR.ren.domElement.toDataURL();
+  PR.sc.remove(g); if (PR.mdl) PR.mdl.visible = true; PR.cam.aspect = 260 / 230; PR.cam.updateProjectionMatrix();
+  return P3_THUMB[id];
+}
 function printStart() {
   const body = `<div class="p3"><div class="p3L"><div class="p3Lay"><button data-p3="dn">▼</button><b id="p3Y"></b><button data-p3="up">▲</button></div>
     <div id="p3Grid"></div><div class="p3Pal">${VOX_COL.map((c, i) => `<button data-col="${i}" style="background:${i ? '#' + c.toString(16).padStart(6, '0') : '#fff'}">${i ? '' : '🧽'}</button>`).join('')}</div>
     <div class="p3Btns"><button data-p3="fill">🪣 Remplir l'étage</button><button data-p3="copy">📋 Copier l'étage du dessous</button><button data-p3="clear">🗑️ Tout effacer</button><button data-p3="mir">↔️ Miroir : <b id="p3Mir">non</b></button></div>
-    <div class="p3Btns">Modèles : <button data-tpl="coeur">❤️</button><button data-tpl="maison">🏠</button><button data-tpl="sapin">🌲</button><button data-tpl="champi">🍄</button><button data-tpl="epee">🗡️</button><button data-tpl="cochon">🐷</button></div></div>
-    <div class="p3R"><canvas id="p3C" width="260" height="230"></canvas><input id="p3N" maxlength="20" placeholder="Nom de ta création…"><button id="p3P" class="p3Go"></button><div id="p3Job"></div></div></div>`;
-  pcFloat('print', '🖨️ Fermo3D', body, 640, 470);
+    </div>
+    <div class="p3R"><canvas id="p3C" width="260" height="230"></canvas><input id="p3N" maxlength="20" placeholder="Nom de ta création…"><button id="p3P" class="p3Go"></button><div id="p3Job"></div><div class="p3Lib" id="p3Lib"></div></div></div>`;
+  pcFloat('print', '🖨️ Fermo3D', body, 680, 560);
   const W = PC.w.print, el = W.el;
   if (!PR.ren) { PR.ren = new THREE.WebGLRenderer({ antialias: true, alpha: true }); PR.sc = new THREE.Scene(); PR.sc.add(new THREE.HemisphereLight(0xffffff, 0x445566, 1.6)); const dl = new THREE.DirectionalLight(0xffffff, 1.2); dl.position.set(3, 5, 2); PR.sc.add(dl);
     PR.cam = new THREE.PerspectiveCamera(35, 260 / 230, 0.1, 50); PR.sc.add(new THREE.Mesh(new THREE.CylinderGeometry(2.6, 2.6, 0.1, 32), new THREE.MeshStandardMaterial({ color: 0x2a3340 }))).position.y = -0.05; }
+  $('p3Lib').innerHTML = '<b>📚 Modèles tout prêts</b> (touche, puis imprime ou modifie-le) :<div>' + P3_LIB.map(([id, n]) => `<button data-tpl="${id}" title="${n}"><img src="${p3Thumb(id)}" alt=""><span>${n}</span></button>`).join('') + '</div>';
   const cv = $('p3C'), ctx = cv.getContext('2d');
   const grid = $('p3Grid');
   const draw = () => {
@@ -10306,7 +10332,7 @@ function printStart() {
     if (a === 'mir') { PR.mir = !PR.mir; $('p3Mir').textContent = PR.mir ? 'oui' : 'non'; }
     draw();
   });
-  el.querySelectorAll('[data-tpl]').forEach(b => b.onclick = () => { PR.v = P3_TPL(b.dataset.tpl); PR.y = 0; nm.value = b.title || ''; draw(); toast('✏️ Modèle chargé : change les couleurs ou ajoute des cubes, puis imprime !'); });
+  el.querySelectorAll('[data-tpl]').forEach(b => b.onclick = () => { PR.v = P3_TPL(b.dataset.tpl); PR.y = 0; PR.build = 0; nm.value = b.title || ''; sfx('click'); draw(); toast(`🖨️ ${b.title} : il se construit sous tes yeux ! Imprime-le tel quel, ou change des cubes avant.`); });
   const nm = $('p3N'); nm.onkeydown = e => e.stopPropagation(); nm.onkeyup = e => e.stopPropagation();
   $('p3P').onclick = () => {
     const n = PR.v.filter(c => c !== '0').length, c = PRINT_COST(n);
@@ -10318,7 +10344,8 @@ function printStart() {
   };
   W.app = { update(dt) {
     PR.ang += dt * 0.6; const job = S.printJob;
-    const k = job ? Math.min(1, (Date.now() - job.t0) / job.dur) : 1, layers = job ? Math.floor(k * VX) + 1 : 99;
+    if (PR.build != null) { PR.build += dt * 5; if (PR.build > VX + 1) PR.build = null; }
+    const k = job ? Math.min(1, (Date.now() - job.t0) / job.dur) : 1, layers = job ? Math.floor(k * VX) + 1 : PR.build != null ? Math.floor(PR.build) + 1 : 99;
     const key = (job ? job.v : PR.v.join('')) + layers;
     if (PR.dirty || PR.key !== key) { PR.dirty = false; PR.key = key; if (PR.mdl) PR.sc.remove(PR.mdl); PR.mdl = voxGroup(job ? job.v : PR.v.join(''), 0.5, layers); PR.sc.add(PR.mdl); }
     PR.cam.position.set(Math.sin(PR.ang) * 9, 6, Math.cos(PR.ang) * 9); PR.cam.lookAt(0, 1.6, 0);
