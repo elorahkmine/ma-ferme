@@ -590,6 +590,16 @@
   .pw .aiLog p.bot { background: #ffffff14 !important; border-color: #bfeaff30 !important; color: #d4f3ff; }
   .pw .notes { background: #fff8c814 !important; color: #ffeebb !important; }
   .pw .row { background: #ffffff10 !important; color: #a6e3ff; border-color: #bfeaff2a !important; } .pw .name { color: #d4f3ff; }
+  .pw .brTabs { flex-shrink: 0; background: none !important; padding: 6px 0 8px !important; }
+  .pw .brTabs button { padding: 7px 14px !important; border-radius: 12px !important; font: 700 13px system-ui !important; }
+  .pw .btn { background: #ffffff1a !important; border: 1px solid #bfeaff44 !important; color: #d4f3ff !important; box-shadow: none !important; text-shadow: none !important; border-radius: 10px !important; }
+  .pw .btn:hover:not(:disabled) { background: #74d2ff33 !important; } .pw .btn.blue { background: #2f7cf6bb !important; color: #fff !important; } .pw .btn:disabled { opacity: .45; }
+  .corpWin { display: flex; flex-direction: column; height: 100%; } .corpWin #corpBody { flex: 1; min-height: 0; display: flex; flex-direction: column; overflow: auto; }
+  .mapBar { display: flex; gap: 6px; flex-wrap: wrap; align-items: center; margin: 4px 0 8px; }
+  .mapBar .chip { border: 1px solid #bfeaff44; background: #ffffff14; color: #a6e3ff; border-radius: 20px; padding: 6px 12px; font: 700 13px system-ui; cursor: pointer; }
+  .mapBar .chip:hover { background: #74d2ff2a; } .mapBar .chip.on { background: color-mix(in srgb, var(--rc) 35%, transparent); border-color: var(--rc); color: #fff; box-shadow: 0 0 10px color-mix(in srgb, var(--rc) 50%, transparent); }
+  .mapBox { flex: 1; min-height: 260px; border-radius: 14px; overflow: hidden; border: 1px solid #bfeaff40; box-shadow: inset 0 0 0 1px #0004, 0 6px 18px #0005; }
+  .mapBox canvas { width: 100%; height: 100%; display: block; cursor: crosshair; }
   .pcTop { background: #0b1a2270 !important; backdrop-filter: blur(10px); -webkit-backdrop-filter: blur(10px); color: #d4f3ff; }
   #pcOS.desk { background: #12002a var(--wall) center / cover no-repeat !important; }
   /* le bureau : petites icônes avec leur logo, dossiers et sous-dossiers */
@@ -3985,7 +3995,7 @@ if ('serviceWorker' in navigator && /(\.web\.app|\.firebaseapp\.com|\.github\.io
   addEventListener('load', () => navigator.serviceWorker.register('sw.js').then(r => { SW_REG = r; }).catch(() => { /* pas grave : le jeu marche sans */ }));
 }
 // 🔄 mises à jour : l'appli installée (ou un onglet resté ouvert) vérifie s'il y a une nouvelle version du jeu
-const BUILD_ID = '2026-12-09s';
+const BUILD_ID = '2026-12-09t';
 let SW_REG = null, updShown = false;
 async function checkUpdate() {
   if (updShown || !/^https?:$/.test(location.protocol) || IN_FRAME) return;
@@ -13704,8 +13714,8 @@ function corpStart(tab = 'emp') {
   if (tab === 'emp') body = empHTML();
   if (tab === 'tree') body = '<p class="brSmall">L’arbre de ton entreprise : chaque branche aide tous tes employés.</p><div class="corpTree">' + CORP_PERKS.map(([k, l, t], i) => { const lv = perk(k), c = 2000 * (lv + 1) * (lv + 1);
     return `<div class="corpNode ${lv ? 'on' : ''}"><b>${l}</b><small>${t}</small><span>${'★'.repeat(lv)}${'☆'.repeat(3 - lv)}</span><button class="btn blue" data-perk="${k}" ${lv >= 3 || S.coins < c ? 'disabled' : ''}>${lv >= 3 ? 'MAX' : c.toLocaleString('fr-FR') + ' 🪙'}</button></div>`; }).join('') + '</div>';
-  if (tab === 'map') body = `<p class="brSmall">Choisis un employé, puis clique sur la carte pour tracer son chemin : quand il n’a rien à faire, il le suit en boucle.</p><div class="sub" style="display:flex;gap:6px;flex-wrap:wrap">${Object.keys(S.workers || {}).map(id => `<button class="btn ${corpStart.sel === id ? 'blue' : 'grey'}" data-wsel="${id}">${WORKERS[id].e} ${WORKERS[id].n}</button>`).join('') || '<i>Embauche d’abord un employé.</i>'}<button class="btn grey" data-wclr="1">🧽 Effacer son chemin</button></div><canvas id="corpMap" width="420" height="300" style="width:100%;background:#2a4a2a;border-radius:12px;margin-top:6px;cursor:crosshair"></canvas>`;
-  pcFloat('corp', '💼 Entreprise', `<div class="br" style="padding:10px;color:#fff"><div style="display:flex;gap:8px;align-items:center;margin-bottom:6px"><span style="font-size:26px">💼</span><input id="corpName" value="${(C.name || '').replace(/"/g, '&quot;')}" maxlength="28" style="flex:1;font:800 17px system-ui;background:#ffffff1c;color:#fff;border:1px solid #ffffff40;border-radius:10px;padding:6px 10px" title="Le nom de ton entreprise"></div>
+  if (tab === 'map') body = `<p class="brSmall">Choisis un employé, puis clique sur la terre pour poser les étapes de son chemin : quand il n’a rien à faire, il le suit en boucle. Clic droit : retirer la dernière étape.</p><div class="mapBar">${Object.keys(S.workers || {}).map(id => `<button class="chip ${corpStart.sel === id ? 'on' : ''}" style="--rc:${ROUTE_COL[id] || '#fff'}" data-wsel="${id}">${WORKERS[id].e} ${WORKERS[id].n}</button>`).join('') || '<i class="brSmall">Embauche d’abord un employé (onglet 👷 Employés).</i>'}<span style="flex:1"></span><button class="chip" data-wundo="1">↩️ Retirer une étape</button><button class="chip" data-wclr="1">🗑️ Effacer</button></div><div class="mapBox"><canvas id="corpMap"></canvas></div>`;
+  pcFloat('corp', '💼 Entreprise', `<div class="br corpWin" style="padding:10px;box-sizing:border-box"><div style="display:flex;gap:8px;align-items:center;margin-bottom:6px"><span style="font-size:26px">💼</span><input id="corpName" value="${(C.name || '').replace(/"/g, '&quot;')}" maxlength="28" style="flex:1;font:800 17px system-ui;background:#ffffff1c;color:#fff;border:1px solid #ffffff40;border-radius:10px;padding:6px 10px" title="Le nom de ton entreprise"></div>
     <p class="brSmall">${Object.values(S.workers || {}).reduce((a, w) => a + (w.n || 1), 0)} employé(s) · 🪙 ${Math.floor(S.coins).toLocaleString('fr-FR')}</p>${tabs}<div id="corpBody">${body}</div></div>`, 600, 520);
   const el = PC.w.corp.el;
   const nm = $('corpName'); nm.onkeydown = e => e.stopPropagation(); nm.onchange = () => { C.name = nm.value.replace(/[&<>"']/g, ' ').replace(/ +/g, ' ').trim().slice(0, 28) || 'Fermo et Cie'; changed(); toast(`💼 Ton entreprise s’appelle « ${C.name} » !`); };
@@ -13714,20 +13724,89 @@ function corpStart(tab = 'emp') {
     if (d.perk) { const lv = perk(d.perk), c = 2000 * (lv + 1) * (lv + 1); if (S.coins < c || lv >= 3) return; S.coins -= c; C.perks[d.perk] = lv + 1; sfx('gift'); changed(); }
     else if (d.wsel) corpStart.sel = d.wsel;
     else if (d.wclr) { if (corpStart.sel) delete C.routes[corpStart.sel]; changed(); }
+    else if (d.wundo) { const L = corpStart.sel && C.routes[corpStart.sel]; if (L && L.length) { L.pop(); changed(); } }
     else empAct(d);
     corpStart(tab); };
-  if (tab === 'map') {
-    const cv = $('corpMap'), x = cv.getContext('2d'), R = 50, sx = v => (v + R) / (2 * R) * cv.width, sz = v => (v + R * 0.71) / (2 * R * 0.71) * cv.height, wx = px => px / cv.width * 2 * R - R, wz = py => py / cv.height * 2 * R * 0.71 - R * 0.71;
-    const draw = () => { x.clearRect(0, 0, cv.width, cv.height); x.fillStyle = '#3a6a3a'; x.beginPath(); x.ellipse(sx(0), sz(0), sx(38) - sx(0), sz(26) - sz(0), 0, 0, 7); x.fill();
-      for (const [Z, c, t] of [[FIELD_Z, '#8a6a3a', '🌾 Champ'], [PEN_Z, '#c8b07a', '🐄 Enclos']]) { x.fillStyle = c; x.fillRect(sx(Z.x1), sz(Z.z1), sx(Z.x2) - sx(Z.x1), sz(Z.z2) - sz(Z.z1)); x.fillStyle = '#fff'; x.font = '700 11px system-ui'; x.fillText(t, sx(Z.x1) + 3, sz(Z.z1) + 13); }
-      x.fillStyle = '#ffffffaa'; S.objects.forEach(o => { if (Math.abs(o.x) < R && Math.abs(o.z) < R * 0.71) x.fillRect(sx(o.x) - 2, sz(o.z) - 2, 4, 4); });
-      Object.entries(C.routes).forEach(([id, pts]) => { if (!pts.length) return; x.strokeStyle = id === corpStart.sel ? '#ffe36f' : '#7ad0ff'; x.lineWidth = 3; x.setLineDash([6, 4]); x.beginPath(); pts.forEach(([px, pz], k) => k ? x.lineTo(sx(px), sz(pz)) : x.moveTo(sx(px), sz(pz))); x.closePath(); x.stroke(); x.setLineDash([]);
-        pts.forEach(([px, pz]) => { x.fillStyle = x.strokeStyle; x.beginPath(); x.arc(sx(px), sz(pz), 4, 0, 7); x.fill(); }); x.font = '16px system-ui'; x.fillText(WORKERS[id].e, sx(pts[0][0]) - 8, sz(pts[0][1]) - 8); });
-      const M = corpStart.sel && wkMesh[corpStart.sel]; if (M) { x.font = '18px system-ui'; x.fillText(WORKERS[corpStart.sel].e, sx(M.group.position.x) - 9, sz(M.group.position.z) + 6); } };
-    draw(); clearInterval(corpStart.iv); corpStart.iv = setInterval(() => { if (!cv.isConnected) return clearInterval(corpStart.iv); draw(); }, 500);
-    cv.onclick = e => { if (!corpStart.sel) return toast('Choisis d’abord un employé.'); const r = cv.getBoundingClientRect(), px = wx((e.clientX - r.left) / r.width * cv.width), pz = wz((e.clientY - r.top) / r.height * cv.height);
-      (C.routes[corpStart.sel] = C.routes[corpStart.sel] || []).push([+px.toFixed(1), +pz.toFixed(1)]); if (C.routes[corpStart.sel].length > 16) C.routes[corpStart.sel].shift(); changed(); draw(); };
+  if (tab === 'map') corpMapStart(C);
+}
+// 🗺️ la carte des chemins : la vraie forme de l'île, nette à toutes les tailles (redessinée à la taille de la fenêtre)
+const ROUTE_COL = { soigneur: '#ffd34d', livreur: '#7ad0ff', fermier: '#8ef07a', vendeur: '#ff8fd8' };
+function corpMapView(cv) {
+  const W = cv.width, H = cv.height, hx = MAIN_HX + 5, hz = MAIN_HZ + 5, k = Math.min(W / (2 * hx), H / (2 * hz));
+  return { k, sx: v => W / 2 + v * k, sz: v => H / 2 + v * k, wx: p => (p - W / 2) / k, wz: p => (p - H / 2) / k };
+}
+function corpMapDraw(cv) {
+  const x = cv.getContext('2d'), W = cv.width, H = cv.height, V = corpMapView(cv), { k, sx, sz } = V, C = corp(), dpr = cv.width / Math.max(1, cv.clientWidth), hx = MAIN_HX + 5, hz = MAIN_HZ + 5;
+  const rr = (a, b, w, h, r) => { x.beginPath(); x.roundRect ? x.roundRect(a, b, w, h, r) : x.rect(a, b, w, h); };
+  // 🌊 l'eau
+  const wg = x.createLinearGradient(0, 0, 0, H); wg.addColorStop(0, '#1b5c78'); wg.addColorStop(1, '#14485f'); x.fillStyle = wg; x.fillRect(0, 0, W, H);
+  x.strokeStyle = '#ffffff14'; x.lineWidth = 1.5 * dpr;
+  for (let yy = 12 * dpr; yy < H; yy += 26 * dpr) for (let xx = (yy / 26 % 2) * 30 * dpr; xx < W; xx += 70 * dpr) { x.beginPath(); x.moveTo(xx, yy); x.quadraticCurveTo(xx + 8 * dpr, yy - 4 * dpr, xx + 16 * dpr, yy); x.stroke(); }
+  // 🌉 les ponts vers les îles voisines
+  ISLANDS.filter(I => I.from === 'main').forEach(I => { const r = bridgeRect(I); x.fillStyle = OWNED.has(I.id) ? '#b08a5a' : '#b08a5a66'; x.fillRect(sx(r.x1), sz(r.z1), (r.x2 - r.x1) * k, (r.z2 - r.z1) * k); });
+  // 🏝️ l'île : plage puis herbe
+  const shape = o => { x.beginPath(); for (let a = 0; a <= 128; a++) { const [ex, ez] = mainEdge(a / 128 * Math.PI * 2, o); a ? x.lineTo(sx(ex), sz(ez)) : x.moveTo(sx(ex), sz(ez)); } x.closePath(); };
+  shape(1.6); x.fillStyle = '#e6d39c'; x.fill();
+  shape(0); const gg = x.createRadialGradient(sx(0), sz(0), 0, sx(0), sz(0), hx * k); gg.addColorStop(0, '#74b85c'); gg.addColorStop(1, '#4f9346'); x.fillStyle = gg; x.fill();
+  x.strokeStyle = '#3d7a37'; x.lineWidth = 2 * dpr; x.stroke();
+  // 🛤️ chemins (sous tout le reste)
+  const objs = S.objects.filter(o => OBJ[o.type] && Math.abs(o.x) < hx && Math.abs(o.z) < hz);
+  objs.filter(o => OBJ[o.type].flat).forEach(o => { const r = rectOf(o.type, o.x, o.z, o.rot); x.fillStyle = OBJ[o.type].water ? '#a07a4a' : '#d8c79a'; x.fillRect(sx(r.x1), sz(r.z1), (r.x2 - r.x1) * k, (r.z2 - r.z1) * k); });
+  // 🦆 la mare
+  { const Z = POND_Z; x.fillStyle = '#3aa0c8'; x.beginPath(); x.ellipse(sx((Z.x1 + Z.x2) / 2), sz((Z.z1 + Z.z2) / 2), (Z.x2 - Z.x1) / 2 * k, (Z.z2 - Z.z1) / 2 * k, 0, 0, 7); x.fill(); x.strokeStyle = '#9a9384'; x.lineWidth = 2 * dpr; x.stroke(); }
+  // 🌾 le champ et ses parcelles
+  { const Z = FIELD_Z; rr(sx(Z.x1), sz(Z.z1), (Z.x2 - Z.x1) * k, (Z.z2 - Z.z1) * k, 4 * dpr); x.fillStyle = '#6e4e2e'; x.fill();
+    for (let i = 0; i < FIELD_N; i++) { const p = S.plots[i], P = plotPos(i), s = PLOT_S * 1.6 * k; x.fillStyle = !p || !p.unlocked ? '#5a4028' : p.crop ? (CROP_COLORS[p.crop] || '#9a7a3a') : '#8a6238'; x.fillRect(sx(P.x) - s / 2, sz(P.z) - s / 2, s, s); } }
+  // 🐄 l'enclos
+  { const Z = PEN_Z; x.fillStyle = '#c9b27a'; x.fillRect(sx(Z.x1), sz(Z.z1), (Z.x2 - Z.x1) * k, (Z.z2 - Z.z1) * k); x.strokeStyle = '#7a5232'; x.lineWidth = 2.5 * dpr; x.setLineDash([5 * dpr, 3 * dpr]); x.strokeRect(sx(Z.x1), sz(Z.z1), (Z.x2 - Z.x1) * k, (Z.z2 - Z.z1) * k); x.setLineDash([]); }
+  // 🌳 arbres, rochers, barrières, puis bâtiments
+  for (const o of objs) {
+    const d = OBJ[o.type]; if (d.flat) continue;
+    const r = rectOf(o.type, o.x, o.z, o.rot), cx = sx(o.x), cz = sz(o.z), w = (r.x2 - r.x1) * k, h = (r.z2 - r.z1) * k;
+    if (d.tree || o.type === 'pommier') { const rad = Math.max(3 * dpr, w * 0.48 * (o.s || 1)); x.fillStyle = '#00000030'; x.beginPath(); x.arc(cx + 2 * dpr, cz + 2 * dpr, rad, 0, 7); x.fill(); x.fillStyle = o.type === 'sapin' ? '#2e6b3a' : o.type === 'pommier' ? '#4f9a3a' : '#3f8a3c'; x.beginPath(); x.arc(cx, cz, rad, 0, 7); x.fill(); x.fillStyle = '#ffffff26'; x.beginPath(); x.arc(cx - rad * 0.3, cz - rad * 0.3, rad * 0.45, 0, 7); x.fill(); continue; }
+    if (d.natural) { x.fillStyle = o.type === 'rocher' ? '#8f8a80' : o.type === 'herbes' ? '#7cb84a' : '#6a7a4a'; x.beginPath(); x.arc(cx, cz, Math.max(2.5 * dpr, w * 0.35), 0, 7); x.fill(); continue; }
+    if (d.fence) { x.fillStyle = '#7a5232'; x.fillRect(sx(r.x1), sz(r.z1), Math.max(w, 2 * dpr), Math.max(h, 2 * dpr)); continue; }
+    const big = w * h > 30 * k * k / 6;
+    x.fillStyle = '#00000038'; rr(sx(r.x1) + 3 * dpr, sz(r.z1) + 3 * dpr, w, h, 4 * dpr); x.fill();
+    x.fillStyle = big ? '#b5664a' : '#a89a80'; rr(sx(r.x1), sz(r.z1), w, h, 4 * dpr); x.fill();
+    if (big) { x.fillStyle = '#ffffff22'; rr(sx(r.x1), sz(r.z1), w, h / 2, 4 * dpr); x.fill(); }
+    const fs = Math.min(Math.max(10 * dpr, Math.min(w, h) * 0.7), 30 * dpr); x.font = `${fs}px system-ui`; x.textAlign = 'center'; x.textBaseline = 'middle'; x.fillText(d.emoji, cx, cz + 1);
   }
+  // les animaux
+  x.textAlign = 'center'; x.textBaseline = 'middle'; x.font = `${11 * dpr}px system-ui`;
+  animalObjs.forEach(a => { if (a && a.group && a.type) x.fillText(ANIMALS[a.type]?.emoji || '🐾', sx(a.group.position.x), sz(a.group.position.z)); });
+  // 🧭 les chemins des employés : trait doux, flèches, points numérotés
+  Object.entries(C.routes).forEach(([id, pts]) => {
+    if (!pts.length || !WORKERS[id]) return;
+    const col = ROUTE_COL[id] || '#fff', sel = id === corpStart.sel;
+    x.globalAlpha = sel ? 1 : 0.55; x.strokeStyle = '#00000066'; x.lineWidth = (sel ? 6 : 4) * dpr; x.lineJoin = 'round';
+    const path = () => { x.beginPath(); pts.forEach(([px, pz], i) => i ? x.lineTo(sx(px), sz(pz)) : x.moveTo(sx(px), sz(pz))); if (pts.length > 2) x.closePath(); };
+    path(); x.stroke(); x.strokeStyle = col; x.lineWidth = (sel ? 3.5 : 2.5) * dpr; x.setLineDash([8 * dpr, 5 * dpr]); x.lineDashOffset = -t * 20 * dpr; path(); x.stroke(); x.setLineDash([]);
+    pts.forEach(([px, pz], i) => { x.fillStyle = col; x.beginPath(); x.arc(sx(px), sz(pz), (sel ? 9 : 6) * dpr, 0, 7); x.fill(); x.strokeStyle = '#0008'; x.lineWidth = 1.5 * dpr; x.stroke();
+      if (sel) { x.fillStyle = '#10232a'; x.font = `800 ${10 * dpr}px system-ui`; x.fillText(i + 1, sx(px), sz(pz) + 0.5); } });
+    x.globalAlpha = 1;
+  });
+  // 👷 où sont les employés en ce moment
+  Object.keys(S.workers || {}).forEach(id => { const M = wkMesh[id]; if (!M || !WORKERS[id]) return; const px = sx(M.group.position.x), pz = sz(M.group.position.z), sel = id === corpStart.sel;
+    x.fillStyle = sel ? (ROUTE_COL[id] || '#fff') : '#ffffffdd'; x.beginPath(); x.arc(px, pz, 13 * dpr, 0, 7); x.fill(); x.strokeStyle = '#0009'; x.lineWidth = 2 * dpr; x.stroke();
+    x.font = `${15 * dpr}px system-ui`; x.fillText(WORKERS[id].e, px, pz + 1); });
+  if (!Object.keys(S.workers || {}).length) { x.fillStyle = '#0b1a22b0'; rr(W / 2 - 150 * dpr, H / 2 - 22 * dpr, 300 * dpr, 44 * dpr, 12 * dpr); x.fill(); x.fillStyle = '#a6e3ff'; x.font = `700 ${14 * dpr}px system-ui`; x.fillText('👷 Embauche d’abord un employé', W / 2, H / 2); }
+}
+function corpMapStart(C) {
+  const cv = $('corpMap'); if (!cv) return;
+  const fit = () => { const d = Math.min(2, devicePixelRatio || 1), w = Math.round(cv.clientWidth * d), h = Math.round(cv.clientHeight * d); if (w && h && (cv.width !== w || cv.height !== h)) { cv.width = w; cv.height = h; } corpMapDraw(cv); };
+  if (corpStart.ro) corpStart.ro.disconnect();
+  corpStart.ro = new ResizeObserver(fit); corpStart.ro.observe(cv); fit();
+  clearInterval(corpStart.iv); corpStart.iv = setInterval(() => { if (!cv.isConnected) { clearInterval(corpStart.iv); corpStart.ro?.disconnect(); return; } corpMapDraw(cv); }, 120);
+  const at = e => { const r = cv.getBoundingClientRect(), V = corpMapView(cv); return [V.wx((e.clientX - r.left) / r.width * cv.width), V.wz((e.clientY - r.top) / r.height * cv.height)]; };
+  cv.onclick = e => {
+    if (!corpStart.sel) return toast('👷 Choisis d’abord un employé au-dessus de la carte.');
+    const [px, pz] = at(e);
+    if (!onMain(px, pz) && !ISLANDS.some(I => OWNED.has(I.id) && onIsle(I, px, pz))) return toast('🌊 Trace le chemin sur la terre ferme.');
+    (C.routes[corpStart.sel] = C.routes[corpStart.sel] || []).push([+px.toFixed(1), +pz.toFixed(1)]); if (C.routes[corpStart.sel].length > 16) C.routes[corpStart.sel].shift();
+    sfx('click'); changed(); corpMapDraw(cv);
+  };
+  cv.oncontextmenu = e => { e.preventDefault(); const L = corpStart.sel && C.routes[corpStart.sel]; if (L && L.length) { L.pop(); changed(); corpMapDraw(cv); } };
 }
 function sprinklerTick() {
   S.plots.forEach((p, i) => {
