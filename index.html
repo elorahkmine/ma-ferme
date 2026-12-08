@@ -2608,6 +2608,8 @@ const OBJ = {
   noisetier:   { name: 'Noisetier',       emoji: '🌰', size: [1.4, 1.4], natural: true, breakable: true, gather: { item: 'noisette', base: 3, verb: '🧺 Cueillir' } },
   glaise:      { name: 'Glaise',          emoji: '🟤', size: [1.4, 1.4], natural: true, breakable: true, gather: { item: 'argile', base: 2, tool: 'pioche', verb: '⛏️ Creuser' } },
   buisson:     { name: 'Buisson fleuri',  emoji: '🌺', size: [1.2, 1.2], breakable: true, price: 10,  level: 1, shop: 'deco', desc: 'Décoration.' },
+  ponton:      { name: 'Ponton sur l\'eau', emoji: '🪵', size: [2, 2], water: true, flat: true, chain: true, breakable: true, price: 15, level: 1, shop: 'amenag', group: 'eau', desc: 'Des planches sur pilotis, posées SUR L\'EAU : relie tes îles et marche dessus sans nager.' },
+  pilotis:     { name: 'Cabane sur pilotis', emoji: '🛖', size: [3.4, 3.4], water: true, breakable: true, price: 300, mat: { bois: 15 }, level: 3, shop: 'amenag', group: 'eau', desc: 'Une petite cabane perchée au-dessus de la rivière. Se pose sur l\'eau !' },
   banc:        { name: 'Banc',            emoji: '🪑', size: [2, 1],     breakable: true, price: 25,  level: 1, shop: 'deco', desc: 'Décoration.' },
   epouvantail: { name: 'Épouvantail',     emoji: '🧑‍🌾', size: [1, 1],   breakable: true, price: 35,  level: 1, shop: 'deco', desc: 'Décoration.' },
   lampadaire:  { name: 'Lampadaire',      emoji: '💡', size: [0.8, 0.8], breakable: true, price: 30,  level: 1, shop: 'deco', desc: 'Décoration.' },
@@ -2971,7 +2973,8 @@ function rectOf(type, x, z, rot) {
 const overlap = (a, b, m = 0) => a.x1 < b.x2 + m && b.x1 < a.x2 + m && a.z1 < b.z2 + m && b.z1 < a.z2 + m;
 function canPlaceIn(list, type, x, z, rot, ignoreId) {
   const r = rectOf(type, x, z, rot);
-  if (!rectOnLand(r)) return false; // sur la grande île ou sur une mini-île achetée
+  if (OBJ[type].water) { if (Math.abs(x) > 118 || Math.abs(z) > 118) return false; } // ponton, pilotis : sur l'eau (ou au bord)
+  else if (!rectOnLand(r)) return false; // sur la grande île ou sur une mini-île achetée
   if (FIXED_ZONES.some(f => overlap(r, f))) return false;
   const d = OBJ[type];
   if (!d.flat && stopsOf(POND_Z, PEN_Z).some(s => overlap(r, ptRect(s, STOP_R)))) return false; // arrêts des véhicules (on peut y mettre un chemin)
@@ -3046,7 +3049,7 @@ function clearFixedZones(list) {
   for (const o of [...list]) {
     if (!OBJ[o.type]) continue;
     const r = rectOf(o.type, o.x, o.z, o.rot);
-    if (rectOnLand(r) && !FIXED_ZONES.some(f => overlap(r, f))) continue;
+    if ((OBJ[o.type].water || rectOnLand(r)) && !FIXED_ZONES.some(f => overlap(r, f))) continue;
     if (OBJ[o.type].natural || ((o.type === 'arbre' || o.type === 'sapin') && !o.bought)) { list.splice(list.indexOf(o), 1); continue; }
     let spot = null;
     for (let rad = 1; rad <= 30 && !spot; rad++) for (let a = 0; a < 24 && !spot; a++) {
@@ -3768,7 +3771,7 @@ if ('serviceWorker' in navigator && /(\.web\.app|\.firebaseapp\.com|\.github\.io
   addEventListener('load', () => navigator.serviceWorker.register('sw.js').then(r => { SW_REG = r; }).catch(() => { /* pas grave : le jeu marche sans */ }));
 }
 // 🔄 mises à jour : l'appli installée (ou un onglet resté ouvert) vérifie s'il y a une nouvelle version du jeu
-const BUILD_ID = '2026-12-09e';
+const BUILD_ID = '2026-12-09f';
 let SW_REG = null, updShown = false;
 async function checkUpdate() {
   if (updShown || !/^https?:$/.test(location.protocol) || IN_FRAME) return;
@@ -5264,6 +5267,25 @@ const BUILD = {
   cheminDalles() { return pathTile('dalle', 0xffffff); },
   cheminPaves() { return pathTile('pave', 0xffffff); },
   cheminBrique() { return pathTile('brick', 0xffffff); },
+  // 🪵 sur l'eau : un ponton de planches sur pilotis, et une cabane perchée
+  ponton() {
+    const g = new THREE.Group();
+    for (let k = 0; k < 5; k++) g.add(tb('plank', [0xb08a5a, 0xa07a4a, 0xb8925e][k % 3], [2, 0.08, 0.36], [0, 0.3, -0.8 + k * 0.4]));
+    for (const [x, z] of [[-0.85, -0.85], [0.85, -0.85], [-0.85, 0.85], [0.85, 0.85]]) g.add(part(G.cyl, 0x6a4628, [x, -1.1, z], [0.1, 2.8, 0.1]));
+    for (const z of [-0.9, 0.9]) g.add(tb('plank', 0x6e4a2a, [2, 0.06, 0.12], [0, 0.22, z]));
+    return g;
+  },
+  pilotis() {
+    const g = new THREE.Group();
+    for (const x of [-1.4, 0, 1.4]) for (const z of [-1.4, 0, 1.4]) g.add(part(G.cyl, 0x6a4628, [x, -0.9, z], [0.13, 3, 0.13]));
+    g.add(tb('plank', 0xb08a5a, [3.4, 0.14, 3.4], [0, 0.55, 0]));
+    g.add(tb('plank', 0xc8a070, [2.4, 1.5, 2.2], [0, 1.37, -0.2]));
+    g.add(tb('plank', 0x5a3a20, [0.6, 1.0, 0.06], [0, 1.12, 0.92]));
+    for (const s of [-1, 1]) { const rf = tb('plank', 0x8a4a2a, [2.9, 0.1, 1.5], [0, 2.4, -0.2 + s * 0.6]); rf.rotation.x = s * 0.6; g.add(rf); }
+    g.add(tb('plank', 0x9ad0f0, [0.5, 0.45, 0.05], [0.75, 1.5, 0.92]));
+    for (const x of [-1.6, 1.6]) g.add(tb('plank', 0x7a5232, [0.08, 0.5, 3.4], [x, 0.85, 0]));
+    return g;
+  },
   cheminPlanche() {
     const g = pathTile('plank', 0xb08a5a, 0.07);
     g.add(...[-0.85, 0.85].map(z => { const m = tb('plank', 0x6e4a2a, [2, 0.05, 0.14], [0, 0.03, z]); m.castShadow = false; return m; }));
@@ -7448,7 +7470,7 @@ function walkObstacles() {
 const inRect = (r, x, z, m) => x > r.x1 - m && x < r.x2 + m && z > r.z1 - m && z < r.z2 + m;
 // 🏊 on peut sortir de l'île et nager dans la rivière (ou y glisser en radeau)
 const walkWater = (x, z) => !balade.dom && Math.abs(x) < 125 && Math.abs(z) < 125;
-const onWaterSpot = (x, z) => !walkable(x, z) && !ISLANDS.some(I => { const b = bridgeRect(I); return x > b.x1 && x < b.x2 && z > b.z1 && z < b.z2; });
+const onWaterSpot = (x, z) => !walkable(x, z) && !S.objects.some(o => OBJ[o.type]?.water && inRect(rectOf(o.type, o.x, o.z, o.rot), x, z, 0.1)) && !ISLANDS.some(I => { const b = bridgeRect(I); return x > b.x1 && x < b.x2 && z > b.z1 && z < b.z2; });
 function walkFree(px, pz, x, z, ob) {
   if (!walkable(x, z) && !walkWater(x, z)) return false;
   for (const r of ob.solid) if (inRect(r, x, z, WALK_R) && !inRect(r, px, pz, WALK_R)) return false;
@@ -9340,6 +9362,7 @@ function openShop(tab = shopTab) {
   } else if (tab === 'amenag') {
     const rows = g => Object.entries(OBJ).filter(([, d]) => d.shop === tab && d.group === g).map(([type, d]) => objRow(type, d)).join('');
     h += '<h3>🛤️ Chemins et routes</h3><p style="font-size:13px">Dalles de 2 × 2 m : touche le sol pour en poser à la suite. Les véhicules roulent dessus.</p>' + rows('chemin') +
+      '<h3>🌊 Sur l’eau</h3><p style="font-size:13px">Se posent SUR la rivière : relie tes îles à pied, ou perche une cabane au-dessus de l’eau.</p>' + rows('eau') +
       '<h3>🚧 Barrières</h3><p style="font-size:13px">Pose-les où tu veux, bout à bout ; 🔄 pour tourner et faire les coins.</p>' + rows('barriere') +
       `<h3>🐑 Enclos</h3><p style="font-size:13px">Chaque enclos accueille ${PEN_CAP} animaux de plus. Touche un enclos pour choisir qui va dedans.</p>` + rows('enclos');
   } else {
