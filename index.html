@@ -4263,7 +4263,7 @@ if ('serviceWorker' in navigator && /(\.web\.app|\.firebaseapp\.com|\.github\.io
   addEventListener('load', () => navigator.serviceWorker.register('sw.js').then(r => { SW_REG = r; }).catch(() => { /* pas grave : le jeu marche sans */ }));
 }
 // 🔄 mises à jour : l'appli installée (ou un onglet resté ouvert) vérifie s'il y a une nouvelle version du jeu
-const BUILD_ID = '2026-12-12a';
+const BUILD_ID = '2026-12-12b';
 let SW_REG = null, updShown = false;
 async function checkUpdate() {
   if (updShown || !/^https?:$/.test(location.protocol) || IN_FRAME) return;
@@ -6622,7 +6622,8 @@ function buildGrid() {
   const inside = (x, z, r) => x > r.x1 && x < r.x2 && z > r.z1 && z < r.z2;
   // 🏠 un bâtiment agrandi (ex. l'aile de la maison au niveau 2-3) dépasse de sa place : on bloque aussi sa VRAIE forme 3D
   for (const o of S.objects) {
-    const d = OBJ[o.type]; if (!d || d.flat || d.pass || d.tree || d.fence) continue;
+    const d = OBJ[o.type]; if (!d || d.flat || d.pass || d.fence) continue;
+    const yTop = d.tree ? 1.3 : 2.2; // (arbre : seules les branches basses, à hauteur de la carrosserie, gênent ; on passe sous les hautes)
     const m = typeof objMeshes !== 'undefined' && objMeshes.get(o.id); if (!m) continue;
     m.updateMatrixWorld(true);
     const b = { x1: 1e9, x2: -1e9, z1: 1e9, z2: -1e9 };
@@ -6630,13 +6631,13 @@ function buildGrid() {
       if (!c.isMesh || !c.geometry || !c.visible) return;
       if (!c.geometry.boundingBox) c.geometry.computeBoundingBox();
       const gb = _gridBox.copy(c.geometry.boundingBox).applyMatrix4(c.matrixWorld);
-      if (gb.max.y < 0.3 || gb.min.y > 2.2) return; // (sol, toit en hauteur : on passe dessous)
+      if (gb.max.y < 0.3 || gb.min.y > yTop) return; // (sol, toit en hauteur : on passe dessous)
       b.x1 = Math.min(b.x1, gb.min.x); b.x2 = Math.max(b.x2, gb.max.x); b.z1 = Math.min(b.z1, gb.min.z); b.z2 = Math.max(b.z2, gb.max.z);
     });
     const r = rectOf(o.type, o.x, o.z, o.rot);
     // seulement si ça dépasse vraiment (et sans exploser : au plus 4 m de plus de chaque côté)
     if (b.x1 < r.x1 - 0.3 || b.x2 > r.x2 + 0.3 || b.z1 < r.z1 - 0.3 || b.z2 > r.z2 + 0.3)
-      rects.push({ x1: Math.max(b.x1, r.x1 - 4) - 0.6, x2: Math.min(b.x2, r.x2 + 4) + 0.6, z1: Math.max(b.z1, r.z1 - 4) - 0.6, z2: Math.min(b.z2, r.z2 + 4) + 0.6 });
+      rects.push(d.tree ? { x1: b.x1 + 0.2, x2: b.x2 - 0.2, z1: b.z1 + 0.2, z2: b.z2 - 0.2 } : { x1: Math.max(b.x1, r.x1 - 4) - 0.6, x2: Math.min(b.x2, r.x2 + 4) + 0.6, z1: Math.max(b.z1, r.z1 - 4) - 0.6, z2: Math.min(b.z2, r.z2 + 4) + 0.6 });
   }
   // on roule sur la grande île, sur une mini-île achetée et sur son pont
   const owned = ISLANDS.filter(I => S.islands[I.id]);
@@ -8406,7 +8407,7 @@ function openRooms() {
 // plafond à poutres apparentes (caché en vue de dessus) et plinthes
 const ceiling = grp(tb('plank', 0x8a6a48, [8.4, 0.16, 8.4], [0, WH + 0.08, 0]), ...[-2.6, 0, 2.6].map(z => tb('plank', 0x4a3220, [8.4, 0.3, 0.3], [0, WH - 0.15, z])));
 room.add(ceiling);
-room.add(part(G.box, 0xf3ead8, [8, 0.15, 0.05], [0, 0.075, -3.98]), part(G.box, 0xf3ead8, [0.05, 0.15, 8], [-3.98, 0.075, 0]), part(G.box, 0xf3ead8, [0.05, 0.15, 8], [3.98, 0.075, 0]));
+room.add(part(G.box, 0xf3ead8, [0, 0.075, -3.98], [8, 0.15, 0.05]), part(G.box, 0xf3ead8, [-3.98, 0.075, 0], [0.05, 0.15, 8]), part(G.box, 0xf3ead8, [3.98, 0.075, 0], [0.05, 0.15, 8])); // plinthes (position puis taille : elles étaient inversées et dessinaient des traits dans la pièce voisine)
 const roomLight = new THREE.PointLight(0xffe2b8, 6, 9, 1.4); roomLight.position.set(0, WH - 0.6, 0); room.add(roomLight);
 const grid = new THREE.GridHelper(8, 8, 0xffffff, 0xffffff);
 grid.material.transparent = true; grid.material.opacity = 0.5; grid.position.y = 0.02; grid.visible = false;
