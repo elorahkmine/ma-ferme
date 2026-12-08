@@ -407,6 +407,18 @@
   .pcBar b { flex: 1; }
   .pcTop button, .pcBar button, .cbTop button { border: none; border-radius: 10px; background: #e0304a; color: #fff; padding: 6px 12px; }
   .cbTop button#cbBourse { background: #2f9a4a; }
+  #cbCr { flex: 0 0 auto !important; width: auto !important; margin-right: auto; font: 700 13px system-ui; color: #ffd27a; background: #0b1a2299; border: 1px solid #ffd27a55; border-radius: 9px; padding: 4px 8px; align-self: center; white-space: nowrap; text-shadow: 0 1px 2px #000; }
+  #cbCr.pop { animation: crPop .6s; } @keyframes crPop { 30% { transform: scale(1.25); color: #fff; } }
+  .crWin { overflow-y: auto; height: 100%; box-sizing: border-box; padding: 12px !important; }
+  .crHead { display: flex; justify-content: space-between; gap: 10px; align-items: flex-start; background: #0b1a2255; border: 1px solid #bfeaff33; border-radius: 12px; padding: 10px 12px; }
+  .crHead small { display: block; opacity: .75; font-size: 11px; } .crHead b { display: block; font-size: 22px; color: #ffd27a; } .crHead span { color: #d4f3ff; font-size: 13px; }
+  .crPrice { text-align: right; } .crPrice b { font-size: 18px !important; } .crPrice svg { display: block; margin-left: auto; }
+  .crState { margin: 10px 0 4px; padding: 7px 10px; border-radius: 10px; background: #ffffff12; font-weight: 600; font-size: 13px; }
+  .crState.on { background: #3fdc6a26; color: #8ff0a8; animation: crGlow 2s infinite; } @keyframes crGlow { 50% { box-shadow: 0 0 12px #3fdc6a55; } }
+  .crBtns { display: flex; flex-wrap: wrap; gap: 6px; margin: 8px 0; }
+  .crRig { display: flex; align-items: center; gap: 10px; padding: 8px 10px; margin: 6px 0; border-radius: 10px; background: #ffffff0f; border: 1px solid #bfeaff22; }
+  .crRig .brN { flex: 1; } .crRig small { display: block; } .crMax { color: #ffd27a; }
+  .crWin i { font-style: normal; } .crWin i.miss { color: #ff8a8a; }
   /* ☰ le menu : un panneau en verre, de grandes tuiles faciles à lire, on voit la ferme à travers */
   body:not(.visit) #quick.open { display: grid !important; grid-template-columns: 1fr 1fr; width: 300px; gap: 8px !important; padding: 40px 12px 12px; background: #10232ab0 !important; border: 1px solid #ffffff40 !important; border-radius: 20px; backdrop-filter: blur(14px) saturate(1.3); -webkit-backdrop-filter: blur(14px) saturate(1.3); box-shadow: 0 12px 30px #0005; animation: qIn .18s ease-out; }
   body:not(.visit) #quick.open::before { content: '☰ Menu'; position: absolute; top: 10px; left: 16px; color: #fff; font: 800 15px system-ui; opacity: .9; }
@@ -3995,7 +4007,7 @@ if ('serviceWorker' in navigator && /(\.web\.app|\.firebaseapp\.com|\.github\.io
   addEventListener('load', () => navigator.serviceWorker.register('sw.js').then(r => { SW_REG = r; }).catch(() => { /* pas grave : le jeu marche sans */ }));
 }
 // 🔄 mises à jour : l'appli installée (ou un onglet resté ouvert) vérifie s'il y a une nouvelle version du jeu
-const BUILD_ID = '2026-12-09t';
+const BUILD_ID = '2026-12-09u';
 let SW_REG = null, updShown = false;
 async function checkUpdate() {
   if (updShown || !/^https?:$/.test(location.protocol) || IN_FRAME) return;
@@ -7834,12 +7846,22 @@ function serveMenu(title, intro, list) {
 }
 let vitrineN = 0;
 // 🏆 ouvrir la vitrine : on reprend une figurine en main (pour la déplacer, la regarder…), puis on la repose où on veut
+// 🎨 une figurine se vend plus cher si elle est grande et détaillée (et chaque collectionneur a ses goûts)
+function printPrice(p) {
+  const n = String(p.v || '').replace(/[0\s,]/g, '').length; let h = 0; for (const ch of String(p.n || '')) h = (h * 31 + ch.charCodeAt(0)) % 97;
+  return Math.round(Math.min(6000, 250 + n * 8) * (0.9 + h / 400));
+}
 function openVitrine() {
   const P = S.prints || [];
   const h = P.length ? `<p style="font-size:13px">Touche une figurine pour la prendre dans ta main. Pour la remettre, touche une vitrine avec la figurine en main.</p>` +
-    P.map((p, i) => `<div class="row"><div class="ico">🗿</div><div class="info"><div class="name">${escTxt(p.n || 'Figurine')}</div><div class="sub">Imprimée en 3D</div></div><button class="btn" data-vtake="${i}">✋ Prendre</button></div>`).join('')
+    P.map((p, i) => `<div class="row"><div class="ico">🗿</div><div class="info"><div class="name">${escTxt(p.n || 'Figurine')}</div><div class="sub">Imprimée en 3D · un collectionneur en offre ${printPrice(p)} 🪙</div></div><button class="btn" data-vtake="${i}">✋ Prendre</button><button class="btn orange" data-vsell="${i}">💰 Vendre</button></div>`).join('')
     : '<p>Ta vitrine est vide. Imprime une figurine avec l’imprimante 3D 🖨️, prends-la en main, puis touche la vitrine pour l’exposer.</p>';
   openModal('🏆 Ta vitrine', h, d => {
+    if (d.vsell != null) {
+      const i = +d.vsell, p = (S.prints || [])[i]; if (!p) return;
+      const g = printPrice(p); S.prints.splice(i, 1); S.coins += g; stat('print:sell'); stat('print:gain', g); sfx('coin'); vib(20);
+      toast(`🎨 Un collectionneur achète « ${p.n} » pour ${g.toLocaleString('fr-FR')} 🪙 !`); rebuildRoom(); changed(); return openVitrine();
+    }
     if (d.vtake == null) return;
     const i = +d.vtake, p = (S.prints || [])[i]; if (!p) return;
     S.prints.splice(i, 1); S.heldPrint = p; closeModal(); sfx('pop'); vib(20);
@@ -10398,8 +10420,38 @@ const ACH = [
   ['pc', '🖨️', 'Créateur 3D', 'Imprime ta première création avec Fermo3D', () => st('print') >= 1],
   ['pc', '🎨', 'Artiste du filament', 'Imprime 5 créations en 3D', () => st('print') >= 5],
   ['pc', '🐍', 'Serpent RGB', 'Fais 20 points au Serpent RGB', () => (pcState().snake || 0) >= 20],
+  // 🔶 crypto et 🌌 coffre astral (toujours ajouter à la fin : l'ordre sert d'identifiant)
+  ['cr', '🔶', 'Premier bloc', 'Mine ton premier bout d\'ÉloCoin en jouant à EloCraft', () => (S.crypto && S.crypto.mined || 0) >= 0.01],
+  ['cr', '⛓️', 'Mineur de crypto', 'Mine 1 ÉloCoin', () => (S.crypto && S.crypto.mined || 0) >= 1],
+  ['cr', '🚀', 'Vers la Lune', 'Mine 25 ÉloCoins', () => (S.crypto && S.crypto.mined || 0) >= 25],
+  ['cr', '⏱️', 'Une heure de minage', 'Joue 1 h à EloCraft avec ta machine qui mine', () => (S.crypto && S.crypto.play || 0) >= 3600],
+  ['cr', '💸', 'Prise de bénéfices', 'Vends de l\'ÉloCoin', () => st('cr:sell') >= 1],
+  ['cr', '🏦', 'Crypto-baron', 'Gagne 100 000 🪙 grâce à la crypto', () => st('cr:gain') >= 1e5],
+  ['cr', '🛠️', 'Monteur de PC', 'Améliore ta machine de minage', () => st('cr:up') >= 1],
+  ['cr', '🖥️', 'Ferme de minage', 'Améliore ta machine 10 fois', () => st('cr:up') >= 10],
+  ['cr', '👑', 'Machine de guerre', 'Monte toutes les améliorations au maximum', () => RIG.every(g => (crState().rig[g.id] || 0) >= RIG_MAX)],
+  ['cr', '🌌', 'Coffre astral', 'Fabrique un coffre astral dans EloCraft', () => cbHad(54)],
+  ['cr', '📦', 'Bien rangé', 'Range 100 objets dans le coffre astral', () => st('astral:in') >= 100],
+  ['cr', '🏔️', 'Montagne de minerais', 'Aie 500 objets dans le coffre astral', () => Object.values(S.astral || {}).reduce((s, v) => s + (v > 0 ? v : 0), 0) >= 500],
+  ['cr', '📌', 'Pointe sèche', 'Fabrique 100 clous', () => st('craft:clou') >= 100],
+  ['cr', '🪛', 'Visseuse', 'Fabrique 100 vis', () => st('craft:vis') >= 100],
+  ['cr', '💽', 'Électronicien', 'Fabrique un circuit imprimé', () => st('craft:circuit') >= 1],
+  ['cr', '🔲', 'Tôlier', 'Fabrique une plaque de platine', () => st('craft:plaque') >= 1],
+  ['cr', '⚒️', 'Grossiste', 'Vends 100 objets depuis le coffre astral', () => st('astral:sell') >= 100],
+  ['cr', '💎', 'Diamantaire', 'Vends un diamant depuis le coffre astral', () => st('astral:diam') >= 1],
+  ['cr', '💰', 'Magnat du minerai', 'Gagne 50 000 🪙 avec le coffre astral', () => st('astral:gain') >= 5e4],
+  ['pc', '🎨', 'Galeriste', 'Vends une figurine 3D à un collectionneur', () => st('print:sell') >= 1],
+  ['pc', '🖼️', 'Artiste coté', 'Gagne 5 000 🪙 avec tes figurines', () => st('print:gain') >= 5000],
+  ['pc', '📊', 'Boursicoteur', 'Vends 100 objets à la Bourse', () => st('bourse:sell') >= 100],
+  ['pc', '🐺', 'Loup de la Bourse', 'Gagne 100 000 🪙 à la Bourse', () => st('bourse:gain') >= 1e5],
+  ['pc', '🏙️', 'Empire', 'Monte un commerce d\'ImmoFerme au niveau maximum', () => Object.values(S.biz || {}).some(n => n >= BIZ_MAX)],
+  ['cb', '🟠', 'Cuivré', 'Obtiens un lingot de cuivre', () => cbHad('lingotCuivre')],
+  ['cb', '🥈', 'Platine', 'Obtiens un lingot de platine', () => cbHad('lingotPlatine')],
+  ['cb', '💚', 'Émeraude', 'Trouve une émeraude', () => cbHad('emeraude')],
+  ['cb', '🤍', 'Quartz', 'Trouve du quartz', () => cbHad('quartz')],
+  ['cb', '🚚', 'Livreur', 'Envoie des minerais à ta ferme avec le camion', () => st('cb:truck') >= 1],
 ].map(([cat, e, n, d, ok], i) => ({ id: cat + i, cat, e, n, d, ok }));
-const ACH_CAT = { cb: '🧊 EloCraft', mg: '🎮 Mini-jeux', fe: '🌾 La ferme', pc: '💻 Le PC' };
+const ACH_CAT = { cb: '🧊 EloCraft', cr: '🔶 Crypto et coffre astral', mg: '🎮 Mini-jeux', fe: '🌾 La ferme', pc: '💻 Le PC' };
 function achTick() {
   if (typeof S === 'undefined' || !S || VISIT) return;
   if (!S.ach || typeof S.ach !== 'object') S.ach = {};
@@ -10867,6 +10919,8 @@ const PC_APPS = {
   print: ['🖨️', 'Fermo3D', () => printStart()],
   cube:  ['🧊', 'EloCraft', () => cubeStart()],
   corp:  ['💼', 'Entreprise', () => corpStart()],
+  crypto:['🔶', 'ÉloMine (crypto)', () => cryptoStart()],
+  astral:['🌌', 'Coffre astral', () => astralStart()],
 };
 function pcFloat(id, title, body, w = 560, h = 420) {
   $('pcWins').classList.remove('hidden');
@@ -10916,7 +10970,7 @@ function pwClose(id) {
 function pwTask() {
   const T = $('pcTaskbar'); if (!T) return;
   const main = PC.app && PC.app.scene ? '🧊 EloCraft' : null;
-  T.innerHTML = `<button class="start" data-t="start">🟢 Démarrer</button>${['web', 'bourse', 'corp', 'cube', 'notes'].map(a => `<button class="pin" data-t="app:${a}" title="${PC_APPS[a][1]}">${PC_APPS[a][0]}</button>`).join('')}<span class="sep"></span><button data-t="desk" class="${!PC.focus && !main ? 'on' : ''}">🖥️ Bureau</button>${main ? `<button data-t="main" class="${!PC.focus ? 'on' : ''}">${main}</button>` : ''}` +
+  T.innerHTML = `<button class="start" data-t="start">🟢 Démarrer</button>${['web', 'bourse', 'crypto', 'corp', 'cube', 'notes'].map(a => `<button class="pin" data-t="app:${a}" title="${PC_APPS[a][1]}">${PC_APPS[a][0]}</button>`).join('')}<span class="sep"></span><button data-t="desk" class="${!PC.focus && !main ? 'on' : ''}">🖥️ Bureau</button>${main ? `<button data-t="main" class="${!PC.focus ? 'on' : ''}">${main}</button>` : ''}` +
     Object.entries(PC.w).map(([k, W]) => `<button data-t="${k}" class="${PC.focus === k && !W.el.classList.contains('min') ? 'on' : ''}">${W.el.querySelector('.pwBar b').textContent}</button>`).join('') +
     `<span class="clock">${new Date().toLocaleTimeString('fr-FR', { hour: '2-digit', minute: '2-digit' })} · 🪙 ${Math.floor(S.coins).toLocaleString('fr-FR')}</span><button data-t="pinbar" title="Garder la barre affichée">${pcState().tbPin ? '📌' : '📍'}</button>`;
   T.querySelectorAll('[data-t]').forEach(b => b.onclick = () => {
@@ -11071,7 +11125,7 @@ ${ff}</svg>`;
   return (PC_WALL = 'url("data:image/svg+xml,' + encodeURIComponent(svg) + '")');
 }
 // 🗂️ les icônes du bureau, rangées dans des dossiers (et des sous-dossiers) comme sur un vrai ordinateur
-const APP_COL = { web: '#2f7cf6', bourse: '#16a34a', immo: '#7c3aed', tube: '#e11d48', ai: '#f97316', notes: '#eab308', snake: '#10b981', bench: '#ef4444', trophy: '#d97706', print: '#0ea5e9', cube: '#22c55e', corp: '#475569', furn: '#64748b' };
+const APP_COL = { web: '#2f7cf6', bourse: '#16a34a', immo: '#7c3aed', tube: '#e11d48', ai: '#f97316', notes: '#eab308', snake: '#10b981', bench: '#ef4444', trophy: '#d97706', print: '#0ea5e9', cube: '#22c55e', corp: '#475569', crypto: '#d97706', astral: '#6d28d9', furn: '#64748b' };
 const deskApps = () => [...Object.keys(PC_APPS), 'furn'];
 function deskData() {
   const P = pcState();
@@ -11200,6 +11254,7 @@ function pcFrame(dt) {
   for (const W of Object.values(PC.w)) if (W.app && W.app.update && !W.el.classList.contains('min')) safe('pc', () => W.app.update(dt));
   if ((t * 2 | 0) !== pcFrame.tk) { pcFrame.tk = t * 2 | 0; if ((pcFrame.tk & 15) === 0) pwTask(); }
   const A = PC.app;
+  if (A && A.dbg && A.dbg.sv && !document.hidden) safe('crypto', () => cryptoTick(dt)); // 🔶 la crypto se mine pendant qu'on joue à EloCraft
   if (A && A.update) A.update(dt);
   if (A && A.scene) {
     renderer.render(A.scene, A.cam);
@@ -11303,6 +11358,116 @@ const bizCost = (b, lvl) => Math.round(b.cost * Math.pow(1.6, lvl));
 function bizState() { if (!S.biz || typeof S.biz !== 'object') S.biz = {}; if (!S.bizAt) S.bizAt = Date.now(); return S.biz; }
 function bizIncome() { const B = bizState(); return BIZ.reduce((s, b) => s + b.inc * (B[b.id] || 0), 0); }
 function bizPending() { bizState(); const min = Math.min(BIZ_CAP_MIN, Math.max(0, (Date.now() - S.bizAt) / 60000)); return Math.floor(bizIncome() * min); }
+// ----- 🔶 ÉloCoin : une crypto qui se mine pendant qu'on joue à EloCraft -----
+const CR_VAL = 120; // le prix normal d'un ÉloCoin (il bouge fort, comme une vraie crypto)
+const PARTS = { clou: { n: 'Clous', e: '📌', v: 4 }, vis: { n: 'Vis', e: '🪛', v: 6 }, circuit: { n: 'Circuit imprimé', e: '💽', v: 160 }, plaque: { n: 'Plaque de platine', e: '🔲', v: 150 } };
+const PART_CRAFT = [
+  { k: 'clou', n: 8, need: { lingotFer: 1 } }, { k: 'vis', n: 6, need: { lingotFer: 1, charbonI: 1 } },
+  { k: 'circuit', n: 1, need: { lingotCuivre: 2, lingotOr: 1 } }, { k: 'plaque', n: 1, need: { lingotPlatine: 1 } }];
+const ASTRAL_K = ['charbonI', 17, 15, 30, 33, 'lingotFer', 'lingotOr', 'lingotCuivre', 'lingotPlatine', 'diamant', 'emeraude', 'quartz', 'cristalA', 'gem'];
+const RIG = [
+  { id: 'gpu', n: 'Cartes graphiques', e: '🎮', d: '+50 % par niveau', add: 0.5, coins: [1500, 4000, 9000, 20000, 45000], need: l => ({ circuit: 1 + l, vis: 4 + l * 4 }) },
+  { id: 'fan', n: 'Ventilateurs', e: '🌀', d: '+15 % par niveau', add: 0.15, coins: [600, 1500, 3500, 8000, 18000], need: l => ({ clou: 6 + l * 6, vis: 2 + l * 3 }) },
+  { id: 'cool', n: 'Refroidissement à eau', e: '❄️', d: '+15 % par niveau', add: 0.15, coins: [1200, 3000, 7000, 15000, 32000], need: l => ({ plaque: 1 + l, clou: 4 + l * 2 }) }];
+const RIG_MAX = 5;
+function astral() { if (!S.astral || typeof S.astral !== 'object') S.astral = {}; return S.astral; }
+function crState() { if (!S.crypto || typeof S.crypto !== 'object') S.crypto = {}; const C = S.crypto; if (!C.rig || typeof C.rig !== 'object') C.rig = {}; if (typeof C.elc !== 'number' || !isFinite(C.elc)) C.elc = 0; return C; }
+function crRate() { const r = crState().rig; return RIG.reduce((m, g) => m * (1 + g.add * (r[g.id] || 0)), 35); } // 🪙 par minute de jeu (35 au début, ~375 au max)
+const crPrice = () => bourseLive('cr:elc');
+const crMining = () => !!(PC.on && PC.app && PC.app.dbg && PC.app.dbg.sv);
+function cryptoTick(dt) {
+  const C = crState(), e = crRate() / 60 / CR_VAL * Math.min(dt, 0.25);
+  C.elc += e; C.mined = (C.mined || 0) + e; C.play = (C.play || 0) + Math.min(dt, 0.25);
+  cryptoTick.t = (cryptoTick.t || 0) + dt;
+  if (cryptoTick.t > 1) { cryptoTick.t = 0; const el = $('cbCr'); if (el) el.textContent = `🔶 ${C.elc.toFixed(3)}`; }
+  cryptoTick.s = (cryptoTick.s || 0) + dt; if (cryptoTick.s > 15) { cryptoTick.s = 0; changed(); }
+}
+// ⛏️ chaque minerai cassé en survie valide un petit « bloc » de la chaîne : bonus d'ÉloCoin
+const CR_ORE = { 14: 0.02, 17: 0.04, 30: 0.04, 32: 0.05, 15: 0.08, 33: 0.12, 31: 0.2, 28: 0.25, 18: 0.3 };
+function cryptoOre(v) {
+  const b = CR_ORE[v]; if (!b) return;
+  const C = crState(), e = b * (1 + 0.5 * (C.rig.gpu || 0)); C.elc += e; C.mined = (C.mined || 0) + e;
+  const el = $('cbCr'); if (el) { el.textContent = `🔶 ${C.elc.toFixed(3)} (+${e.toFixed(2)})`; el.classList.remove('pop'); void el.offsetWidth; el.classList.add('pop'); }
+}
+function rigNeed(g) { const l = crState().rig[g.id] || 0; return { coins: g.coins[l], parts: g.need(l) }; }
+function cryptoStart() {
+  const B = pcFloat('crypto', '🔶 ÉloMine', '', 540, 600);
+  const draw = () => {
+    const C = crState(), p = crPrice(), s = spark('cr:elc'), A = astral();
+    B.innerHTML = `<div class="br crWin">
+      <div class="crHead"><div><small>Ton portefeuille</small><b id="crBal">${C.elc.toFixed(4)} ELC</b><span id="crVal">≈ ${Math.floor(C.elc * p).toLocaleString('fr-FR')} 🪙</span></div>
+        <div class="crPrice"><small>1 🔶 ÉloCoin</small><b id="crP" style="color:${s.up ? '#3fdc6a' : '#ff5a6a'}">${Math.round(p)} 🪙</b>${s.svg}</div></div>
+      <div class="crState ${crMining() ? 'on' : ''}" id="crSt">${crMining() ? '⛏️ Minage en cours : tu joues à EloCraft !' : '⏸️ En pause. Lance 🧊 EloCraft : ta machine mine pendant que tu joues.'}</div>
+      <p class="brSmall">Ta machine rapporte <b>${Math.round(crRate())} 🪙 par minute de jeu</b> (≈ ${Math.round(crRate() * 60).toLocaleString('fr-FR')} 🪙 par heure). En survie, chaque minerai cassé ⛏️ te donne un petit bonus d'ÉloCoin. Le prix monte et descend : vends au bon moment !</p>
+      <div class="crBtns"><button class="btn" data-crs="0.25" ${C.elc > 0.001 ? '' : 'disabled'}>Vendre 25 %</button><button class="btn" data-crs="0.5" ${C.elc > 0.001 ? '' : 'disabled'}>Vendre 50 %</button><button class="btn blue" data-crs="1" ${C.elc > 0.001 ? '' : 'disabled'}>💰 Tout vendre</button>${crMining() ? '' : '<button class="btn" data-play="1">🧊 Jouer</button>'}</div>
+      <h3>🛠️ Améliorer la machine</h3><p class="brSmall">Il faut des pièces et des pièces détachées : fabrique les vis 🪛, clous 📌, circuits 💽 et plaques 🔲 dans l'appli 🌌 Coffre astral.</p>
+      ${RIG.map(g => { const l = C.rig[g.id] || 0, max = l >= RIG_MAX; if (max) return `<div class="crRig"><span class="brE">${g.e}</span><span class="brN">${g.n}<small>niveau ${l}/${RIG_MAX} · ${g.d}</small></span><b class="crMax">MAX</b></div>`;
+        const N = rigNeed(g), ok = S.coins >= N.coins && Object.entries(N.parts).every(([k, n]) => (A['p:' + k] || 0) >= n);
+        return `<div class="crRig"><span class="brE">${g.e}</span><span class="brN">${g.n}<small>niveau ${l}/${RIG_MAX} · ${g.d}</small><small>${N.coins.toLocaleString('fr-FR')} 🪙 · ${Object.entries(N.parts).map(([k, n]) => `<i class="${(A['p:' + k] || 0) >= n ? '' : 'miss'}">${n} ${PARTS[k].e}</i>`).join(' ')}</small></span><button class="btn" data-rig="${g.id}" ${ok ? '' : 'disabled'}>⬆️ Améliorer</button></div>`; }).join('')}
+      <p class="brSmall">📊 Miné en tout : ${(C.mined || 0).toFixed(3)} ELC · Gagné en vendant : ${st('cr:gain').toLocaleString('fr-FR')} 🪙 · Temps de minage : ${Math.floor((C.play || 0) / 60)} min</p></div>`;
+    B.querySelectorAll('[data-crs]').forEach(b => b.onclick = () => {
+      const C = crState(), q = C.elc * +b.dataset.crs; if (q <= 0) return;
+      const gain = Math.floor(q * crPrice()); C.elc = Math.max(0, C.elc - q); bPush('cr:elc', -Math.min(0.08, q * 0.004));
+      S.coins += gain; stat('cr:sell'); stat('cr:gain', gain); sfx('coin'); changed(); toast(`🔶 Vendu ${q.toFixed(3)} ÉloCoin pour ${gain.toLocaleString('fr-FR')} 🪙 !`); draw();
+    });
+    B.querySelectorAll('[data-rig]').forEach(b => b.onclick = () => {
+      const g = RIG.find(x => x.id === b.dataset.rig), N = rigNeed(g), A = astral(), C = crState();
+      if (S.coins < N.coins || !Object.entries(N.parts).every(([k, n]) => (A['p:' + k] || 0) >= n)) return toast('Il te manque des pièces 🪙 ou des pièces détachées 🔩');
+      S.coins -= N.coins; Object.entries(N.parts).forEach(([k, n]) => { A['p:' + k] -= n; });
+      C.rig[g.id] = (C.rig[g.id] || 0) + 1; stat('cr:up'); sfx('gift'); vib(25); changed();
+      toast(`${g.e} ${g.n} niveau ${C.rig[g.id]} : tu mines maintenant ${Math.round(crRate())} 🪙/min !`); draw();
+    });
+    const pl = B.querySelector('[data-play]'); if (pl) pl.onclick = () => { pwClose('crypto'); cubeStart(); };
+  };
+  draw();
+  clearInterval(cryptoStart.live);
+  cryptoStart.live = setInterval(() => {
+    if (!B.isConnected) return clearInterval(cryptoStart.live);
+    const sig = S.coins + JSON.stringify(Object.keys(PARTS).map(k => astral()['p:' + k] || 0)) + JSON.stringify(crState().rig);
+    if (sig !== cryptoStart.sig) { cryptoStart.sig = sig; return draw(); } // des pièces fabriquées ailleurs : on met les boutons à jour
+    const C = crState(), p = crPrice(), s = spark('cr:elc');
+    const q = id => B.querySelector('#' + id);
+    if (q('crBal')) q('crBal').textContent = `${C.elc.toFixed(4)} ELC`;
+    if (q('crVal')) q('crVal').textContent = `≈ ${Math.floor(C.elc * p).toLocaleString('fr-FR')} 🪙`;
+    if (q('crP')) { q('crP').textContent = `${Math.round(p)} 🪙`; q('crP').style.color = s.up ? '#3fdc6a' : '#ff5a6a'; const sv = q('crP').nextElementSibling; if (sv && sv.tagName === 'svg') sv.outerHTML = s.svg; }
+    if (q('crSt')) { const m = crMining(); q('crSt').classList.toggle('on', m); q('crSt').textContent = m ? '⛏️ Minage en cours : tu joues à EloCraft !' : '⏸️ En pause. Lance 🧊 EloCraft : ta machine mine pendant que tu joues.'; }
+  }, 1000);
+}
+// 🌌 l'appli du coffre astral : tout ce que tu as rangé dans EloCraft, à vendre ou à transformer
+function astralStart() {
+  const B = pcFloat('astral', '🌌 Coffre astral', '', 560, 600);
+  const idOf = k => PARTS[k] ? 'pt:' + k : 'cb:' + k;
+  const draw = () => {
+    const A = astral(), rows = [...ASTRAL_K.filter(k => (A[k] || 0) > 0), ...Object.keys(PARTS).filter(k => (A['p:' + k] || 0) > 0)];
+    const n = k => PARTS[k] ? A['p:' + k] || 0 : A[k] || 0;
+    const total = Object.values(A).reduce((s, v) => s + (v > 0 ? v : 0), 0);
+    B.innerHTML = `<div class="br crWin">
+      <p class="brSmall">Ce coffre est relié à tous les 🌌 coffres astraux que tu poses dans EloCraft (8 pavés + 1 lingot d'or ou 1 quartz, à l'établi). Vends ton butin au prix de la Bourse, ou transforme-le en pièces détachées pour améliorer ta machine 🔶 ÉloMine.</p>
+      <h3>📦 Contenu <small class="brSmall">(${total} objets)</small></h3>
+      ${rows.length ? '<div class="brTable">' + rows.map(k => { const id = idOf(k), it = bItem(id), p = bourseP(id); return `<div class="brRow"><span class="brE">${it.emoji}</span><span class="brN">${it.name}<small>tu en as ${n(k)}</small></span><span class="brP" data-pr="${id}">${p} 🪙</span><span class="brB"><button data-asell="${k}" data-n="1">Vendre 1</button><button data-asell="${k}" data-n="all">Tout (${(p * n(k)).toLocaleString('fr-FR')})</button></span></div>`; }).join('') + '</div>'
+        : '<p>Le coffre est vide. Dans EloCraft, pose un 🌌 coffre astral, ouvre-le (clic droit) et range tes minerais.</p>'}
+      <h3>🔨 L'atelier</h3><div class="brTable">${PART_CRAFT.map(r => { const ok = Object.entries(r.need).every(([k, q]) => (A[k] || 0) >= q); const P = PARTS[r.k];
+        return `<div class="brRow"><span class="brE">${P.e}</span><span class="brN">${r.n} ${P.n}<small>${Object.entries(r.need).map(([k, q]) => `<i class="${(A[k] || 0) >= q ? '' : 'miss'}">${q} ${cubeInfo(k).e} ${cubeInfo(k).n}</i>`).join(' + ')}</small></span><span class="brB"><button data-craft="${r.k}" data-n="1" ${ok ? '' : 'disabled'}>Fabriquer</button><button data-craft="${r.k}" data-n="10" ${ok ? '' : 'disabled'}>×10</button></span></div>`; }).join('')}</div>
+      <p class="brSmall">🪛 Vis, 📌 clous, 💽 circuits et 🔲 plaques servent à améliorer ta machine de minage 🔶 (et se revendent aussi).</p></div>`;
+    B.querySelectorAll('[data-asell]').forEach(b => b.onclick = () => {
+      const k = cubeKey(b.dataset.asell), id = idOf(k), it = bItem(id), have = PARTS[k] ? it.have() : A[k] || 0, q = b.dataset.n === 'all' ? have : Math.min(1, have);
+      if (!q) return;
+      let gain = 0; for (let i = 0; i < q; i++) { gain += bourseP(id); bPush(id, -0.006); }
+      if (PARTS[k]) it.add(-q); else A[k] -= q;
+      S.coins += gain; stat('astral:sell', q); stat('astral:gain', gain); if (k === 'diamant') stat('astral:diam', q);
+      sfx('coin'); changed(); toast(`🌌 Vendu ${q} ${it.emoji} ${it.name} pour ${gain.toLocaleString('fr-FR')} 🪙 !`); draw();
+    });
+    B.querySelectorAll('[data-craft]').forEach(b => b.onclick = () => {
+      const r = PART_CRAFT.find(x => x.k === b.dataset.craft); let made = 0;
+      for (let i = 0; i < +b.dataset.n; i++) { if (!Object.entries(r.need).every(([k, q]) => (A[k] || 0) >= q)) break; Object.entries(r.need).forEach(([k, q]) => { A[k] -= q; }); A['p:' + r.k] = (A['p:' + r.k] || 0) + r.n; made += r.n; }
+      if (!made) return;
+      stat('craft:' + r.k, made); sfx('pop'); vib(15); changed(); toast(`🔨 +${made} ${PARTS[r.k].e} ${PARTS[r.k].n}`); draw();
+    });
+  };
+  draw();
+  clearInterval(astralStart.live);
+  astralStart.live = setInterval(() => { if (!B.isConnected) return clearInterval(astralStart.live); B.querySelectorAll('[data-pr]').forEach(el => { el.textContent = `${bourseP(el.dataset.pr)} 🪙`; }); }, 2000);
+}
 // les prix de la Bourse montent et descendent au fil des heures (les mêmes pour tout le monde)
 function bourseF(id, ms) {
   let h = 0; for (const ch of id) h = (h * 31 + ch.charCodeAt(0)) % 997;
@@ -11311,7 +11476,7 @@ function bourseF(id, ms) {
   // + des petits mouvements à la seconde, et des agences qui rachètent (ou revendent) des parts par moments
   let ag = 0; for (let b = Math.floor(m / 3) - 4; b <= Math.floor(m / 3); b++) { const r = Math.abs(Math.sin(b * 12.9898 + h * 78.233) * 43758.5453) % 1; if (r > 0.82) { const age = m - b * 3; if (age >= 0) ag += (r > 0.91 ? 1 : -1) * 0.07 * Math.exp(-age / 4); } }
   const f = 0.2 * Math.sin(m / 41 + h) + 0.09 * Math.sin(m / 9.7 + h * 2.3) + 0.04 * Math.sin(m / 2.3 + h) + 0.012 * Math.sin(sec / 3.1 + h) + 0.009 * Math.sin(sec / 1.3 + h * 1.7) + 0.006 * Math.sin(sec / 0.7 + h * 0.3) + ag;
-  return 1 + f * (id.startsWith('st:') ? (SHARES[id.slice(3)][3] === 'tech' ? 1.9 : 1.4) : 1); // les actions tech bougent plus fort
+  return 1 + f * (id.startsWith('cr:') ? 2.2 : id.startsWith('st:') ? (SHARES[id.slice(3)][3] === 'tech' ? 1.9 : 1.4) : 1); // les actions tech bougent plus fort
 }
 // 💻 actions et 🌾 contrats de cultures : des marchés en plus (on achète, on garde, on revend)
 const SHARES = {
@@ -11325,6 +11490,8 @@ const SHARES = {
 const CB_VAL = { lingotCuivre: 14, emeraude: 180, quartz: 20, lingotPlatine: 130, 30: 6, 33: 40, 40: 120, 41: 480, 42: 210, 43: 2100, 44: 1600, 52: 75, 34: 2, 35: 2, 36: 2, 37: 6, 47: 8, 48: 6, 46: 20, 51: 70, pC: 60, pP: 1100, hC: 50, eP: 1300, eE: 1500, cristalA: 420, pG: 160, pA: 2400, 27: 2, 29: 3, 16: 1, charbonI: 6, lingotFer: 24, lingotOr: 55, diamant: 240, gem: 30, 17: 9, 15: 22, 4: 3, 7: 1, 13: 1, 2: 1, 6: 1, 8: 3, 12: 4, 10: 12, meat: 5, steak: 12, pW: 6, pS: 15, pI: 90, pD: 800, 20: 10, 19: 5 };
 const cbKey = id => id.slice(3);
 function bItem(id) {
+  if (id.startsWith('cr:')) { const C = crState(); return { name: 'ÉloCoin', emoji: '🔶', value: CR_VAL, have: () => C.elc, add: n => { C.elc = Math.max(0, C.elc + n); } }; }
+  if (id.startsWith('pt:')) { const k = id.slice(3), D = PARTS[k], A = astral(); return { name: D.n, emoji: D.e, value: D.v, have: () => A['p:' + k] || 0, add: n => { A['p:' + k] = Math.max(0, (A['p:' + k] || 0) + n); } }; }
   if (id.startsWith('st:')) {
     const k = id.slice(3), D = SHARES[k]; if (!S.shares) S.shares = {};
     return { name: D[0], emoji: D[1], value: D[2], share: D[3], have: () => S.shares[k] || 0, add: n => { S.shares[k] = (S.shares[k] || 0) + n; } };
@@ -11466,7 +11633,7 @@ function browserStart(page, arg) {
     if (!n) return;
     // on vend un par un : chaque vente fait un peu baisser le prix
     let gain = 0; for (let k = 0; k < n; k++) { gain += bourseP(id); bPush(id, -0.006); }
-    it.add(-n); S.coins += gain; changed();
+    it.add(-n); S.coins += gain; stat('bourse:sell', n); stat('bourse:gain', gain); changed();
     toast(`📈 Vendu ${n} ${it.emoji} pour ${gain} 🪙 !`); browserStart('bourse');
   });
   P.querySelectorAll('[data-buy]').forEach(b => b.onclick = () => {
@@ -11508,7 +11675,8 @@ const CUBE_T = [null,
   { n: 'Laine blanche', e: '🐑', c: 0xf4f4f0 }, { n: 'Laine rouge', e: '🟥', c: 0xd04040 }, { n: 'Laine verte', e: '🟩', c: 0x4aa04a },
   { n: 'Bloc de cuivre', e: '🟧', c: 0xd8844a }, { n: 'Bloc d’or', e: '🟨', c: 0xf2c232 }, { n: 'Bloc de fer', e: '⬜', c: 0xdfe4e8 }, { n: 'Bloc de diamant', e: '💎', c: 0x7ef0f4 }, { n: 'Bloc d’émeraude', e: '💚', c: 0x3ad07a },
   { n: 'Briques de pierre', e: '🧱', c: 0x7e7e86, s: 0x6a6a72 }, { n: 'Bibliothèque', e: '📚', c: 0xc89048, s: 0x8a4a30 }, { n: 'Citrouille', e: '🎃', c: 0x6a8a2a, s: 0xe8901a }, { n: 'Melon', e: '🍈', c: 0x6ab04a, s: 0x4a8a2a },
-  { n: 'Cactus', e: '🌵', c: 0x4a9a3a, s: 0x2f7a2a }, { n: 'Glace', e: '🧊', c: 0xa8d8f4 }, { n: 'Lanterne', e: '🏮', c: 0xffd070, s: 0x5a5a62 }, { n: 'Bloc de quartz', e: '◻️', c: 0xf0ece4 }, { n: 'Briques de marbre', e: '🏛️', c: 0xe4e4ea, s: 0xcfcfd6 }];
+  { n: 'Cactus', e: '🌵', c: 0x4a9a3a, s: 0x2f7a2a }, { n: 'Glace', e: '🧊', c: 0xa8d8f4 }, { n: 'Lanterne', e: '🏮', c: 0xffd070, s: 0x5a5a62 }, { n: 'Bloc de quartz', e: '◻️', c: 0xf0ece4 }, { n: 'Briques de marbre', e: '🏛️', c: 0xe4e4ea, s: 0xcfcfd6 },
+  { n: 'Coffre astral', e: '🌌', c: 0x6a32a8, s: 0x2a1048 }];
 const CUBE_BAR = [1, 2, 3, 4, 7, 8, 6, 12, 13, 10];
 // objets qui ne sont pas des blocs (outils, lingots, nourriture…)
 const CUBE_I = {
@@ -11556,6 +11724,7 @@ function cubeIcon(k) {
   } else if (k === 21 || k === 22) { R('#7a4a22', 12, 4, 24, 40); R('#9a6a3a', 14, 6, 9, 17); R('#9a6a3a', 25, 6, 9, 17); R('#9a6a3a', 14, 25, 9, 17); R('#9a6a3a', 25, 25, 9, 17); R('#f0c040', 30, 24, 3, 3); }
   else if (k === 23) { poly('#f0e6d0', 4, 22, 24, 12, 44, 22, 24, 32); poly('#d04040', 12, 26, 32, 16, 44, 22, 24, 32); poly('#a03030', 4, 22, 24, 32, 24, 40, 4, 30); poly('#802828', 24, 32, 44, 22, 44, 30, 24, 40); }
   else if (k === 24) { cube(0xb07a3a, 0x9a6a30); R('#3a2a10', 4, 22, 20, 2); poly('#3a2a10', 24, 30, 44, 20, 44, 22, 24, 32); R('#e0c040', 12, 24, 4, 5); }
+  else if (k === 54) { cube(0x7a3ab8, 0x3a1868); R('#14062a', 4, 22, 20, 2); poly('#14062a', 24, 30, 44, 20, 44, 22, 24, 32); R('#6af0e0', 11, 23, 6, 6); R('#ffffff', 13, 25, 2, 2); }
   else if (T) {
     const ore = { 14: '#1a1a1a', 15: '#f2c232', 17: '#e8a070', 18: '#6ae8f0', 28: '#9fd0ff', 30: '#e8844a', 31: '#3ae07a', 32: '#fffaf0', 33: '#f4f8ff' }[k];
     if (ore) cube(0x8d8d92, 0x7d7d82, ore);
@@ -11585,6 +11754,7 @@ function cubeIcon(k) {
 const cubeName = k => k === 'coins' ? '🪙' : k === 'golem' ? '🗿 golem' : cubeInfo(k).e;
 // quelle pioche faut-il pour casser un bloc : 1 bois, 2 pierre, 3 fer
 const CUBE_HARD = { 3: 1, 13: 1, 8: 1, 14: 1, 20: 1, 17: 2, 15: 3, 18: 3, 27: 1, 29: 1, 28: 4, 30: 2, 31: 3, 32: 2, 33: 4, 34: 1, 35: 1, 36: 1, 40: 2, 41: 3, 42: 2, 43: 3, 44: 3, 45: 1, 52: 1, 53: 1 };
+CUBE_HARD[54] = 1;
 const TIER_NAME = ['ta main', 'une pioche en bois', 'une pioche en pierre', 'une pioche en fer', 'une pioche en diamant', 'une pioche en andésite'];
 // recettes : la forme compte (comme sur une vraie table de fabrication)
 const pickR = (m, out) => ({ g: [[m, m, m], [0, 'baton', 0], [0, 'baton', 0]], out: [out, 1] });
@@ -11614,6 +11784,8 @@ const CUBE_RECIPES = [
   { g: [[7, 7, 7], ['baton', 'baton', 'baton'], [7, 7, 7]], out: [46, 1] }, { g: [[9, 9], [9, 9]], out: [50, 1] },
   { g: [[0, 'lingotFer', 0], ['lingotFer', 'charbonI', 'lingotFer'], [0, 'lingotFer', 0]], out: [51, 2] },
   { g: [[37, 'gem']], out: [38, 1] }, { g: [[37, 'emeraude']], out: [39, 1] },
+  // 🌌 le coffre astral : tous les coffres astraux partagent le même contenu (et l'appli du PC aussi)
+  { g: [[13, 13, 13], [13, 'lingotOr', 13], [13, 13, 13]], out: [54, 1] }, { g: [[13, 13, 13], [13, 'quartz', 13], [13, 13, 13]], out: [54, 1] },
 ];
 // au four : ce qui entre ➜ ce qui sort
 const CUBE_SMELT = { 30: 'lingotCuivre', 33: 'lingotPlatine', 34: 52, 17: 'lingotFer', 15: 'lingotOr', 6: 12, meat: 'steak', 4: 'charbonI', 13: 3, argileI: 'terreCuite' };
@@ -11621,6 +11793,7 @@ const CUBE_SMELT = { 30: 'lingotCuivre', 33: 'lingotPlatine', 34: 52, 17: 'lingo
 const CUBE_TIME = { 1: 0.75, 2: 0.65, 3: 2.4, 4: 2.2, 5: 0.3, 6: 0.65, 7: 1.8, 8: 2.4, 9: 0.35, 10: 1, 12: 0.45, 13: 2.6, 14: 3, 15: 3.6, 16: 0.75, 17: 3.2, 18: 4.2, 19: 1.8, 20: 2.8, 21: 1.3, 22: 1.3, 23: 0.9, 24: 1.5, 25: 1.8, 26: 0.8, 27: 2.6, 28: 6, 29: 2.6 };
 const CUBE_WOOD = new Set([4, 7, 19, 21, 22, 23, 24, 25, 46]), CUBE_ROCK = new Set([3, 8, 13, 14, 15, 17, 18, 20, 27, 28, 29, 30, 31, 32, 33, 34, 35, 36, 40, 41, 42, 43, 44, 45, 52, 53]);
 Object.assign(CUBE_TIME, { 30: 3.2, 31: 4.2, 32: 3, 33: 5, 34: 2.4, 35: 2.6, 36: 2.6, 37: 0.6, 38: 0.6, 39: 0.6, 40: 4, 41: 4, 42: 4, 43: 5, 44: 5, 45: 2.6, 46: 1.6, 47: 1, 48: 1, 49: 0.5, 50: 0.5, 51: 0.6, 52: 2.4, 53: 2.4 });
+CUBE_TIME[54] = 2.2; CUBE_ROCK.add(54);
 const isTool = k => !!(CUBE_I[k] && (CUBE_I[k].tier || CUBE_I[k].axe || CUBE_I[k].sword)) || k === 'seau';
 const CUBE_FUEL = [['charbonI', 8], [7, 1.5], [4, 1.5], ['baton', 0.5]];
 function cubeMatch(grid, s) {
@@ -11847,7 +12020,7 @@ function cubePlay(mode, DUO) {
   const SURV = mode === 'survie', sv = pcState().sv, inv = sv.inv;
   const lockable = !MOBILE && !!document.body.requestPointerLock;
   $('pcOS').className = 'cube';
-  $('pcOS').innerHTML = `<div class="cbTop"><b>🧊 ${SURV ? '⚔️ Survie' : '✨ Créatif'}</b><button id="cbLink" title="Échanger avec ta ferme">🚚</button><button id="cbBourse" title="Vendre et acheter à la Bourse">📈</button><button id="pcBack">✖</button></div>
+  $('pcOS').innerHTML = `<div class="cbTop"><b>🧊 ${SURV ? '⚔️ Survie' : '✨ Créatif'}</b><button id="cbLink" title="Échanger avec ta ferme">🚚</button><button id="cbBourse" title="Vendre et acheter à la Bourse">📈</button><span id="cbCr" title="ÉloCoins minés pendant que tu joues">🔶</span><button id="pcBack">✖</button></div>
     <div id="cbCross">+</div>${SURV ? '<div id="cbStats"><span id="cbHp"></span><span id="cbFood"></span><span id="cbGem"></span><span id="cbTool"></span></div>' : ''}
     <div id="cbBtns"><button id="cbInvB">🎒</button><button id="cbJump">⬆️</button>${SURV ? '<button id="cbEat">🍖</button><button id="cbDown">🧎</button>' : '<button id="cbFly">✈️</button><button id="cbDown" class="hidden">⬇️</button>'}<button id="cbBreak">⛏️</button><button id="cbPut">🧱</button></div>
     <div id="cbBar"></div><div id="cbLook" class="hidden"></div><button id="cbHelpB" title="Aide : les touches">❔</button>
@@ -11872,10 +12045,23 @@ function cubePlay(mode, DUO) {
     T.querySelector('[data-x]').onclick = () => T.classList.add('hidden');
     T.querySelectorAll('[data-to]').forEach(b => b.onclick = () => {
       const c = b.dataset.c, f = LINK[c];
-      if (b.dataset.to === 'f') { const n = inv0[c] || 0; inv0[c] = 0; S.inv[f] = (S.inv[f] || 0) + n; toast(`🚚 ${n} ${item(f).emoji} envoyé(s) à la ferme !`); }
+      if (b.dataset.to === 'f') { const n = inv0[c] || 0; inv0[c] = 0; S.inv[f] = (S.inv[f] || 0) + n; stat('cb:truck'); toast(`🚚 ${n} ${item(f).emoji} envoyé(s) à la ferme !`); }
       else { const n = S.inv[f] || 0; S.inv[f] = 0; inv0[c] = (inv0[c] || 0) + n; toast(`🚚 ${n} ${cubeName(c)} arrivé(s) dans EloCraft !`); }
       sfx('coin'); changed(); safe('hud', () => updateHUD()); linkMenu();
     });
+    if (document.pointerLockElement) document.exitPointerLock();
+  };
+  // 🌌 le coffre astral : on y range ses minerais, et on les retrouve dans l'appli « Coffre astral » du PC (vente, vis, clous…)
+  const astralMenu = () => {
+    const T = $('cbTrade'), inv0 = pcState().sv.inv, A = astral(); T.classList.remove('hidden');
+    const keys = ASTRAL_K.filter(c => (inv0[c] || 0) + (A[c] || 0) > 0);
+    T.innerHTML = '<div class="cbTrHead"><b>🌌 Coffre astral</b><button data-x="1">✖</button></div><p class="brSmall">Tous tes coffres astraux sont reliés entre eux… et à l\'appli 🌌 du bureau, où tu peux tout vendre à la Bourse ou fabriquer des vis 🪛 et des clous 📌.</p>' +
+      (keys.length ? `<div class="cbTr"><span><b>Tout ranger</b><br><small>minerais, lingots, pierres précieuses</small></span><button data-all="1">⬆️ Tout</button></div>` + keys.map(c => { const a = inv0[c] || 0, b = A[c] || 0; return `<div class="cbTr"><span>${cubeName(c)} ${cubeInfo(c).n}<br><small>sac ${a} · coffre ${b}</small></span><button data-to="a" data-c="${c}" ${a ? '' : 'disabled'}>➜ Coffre</button><button data-to="s" data-c="${c}" ${b ? '' : 'disabled'}>➜ Sac</button></div>`; }).join('')
+        : '<p>Rien à ranger pour l\'instant : mine du charbon ⚫, du fer 🟠, de l\'or 🟡, des diamants 💠…</p>');
+    T.querySelector('[data-x]').onclick = () => T.classList.add('hidden');
+    const move = (c, toChest) => { const n = toChest ? inv0[c] || 0 : A[c] || 0; if (!n) return 0; if (toChest) { inv0[c] = 0; A[c] = (A[c] || 0) + n; stat('astral:in', n); } else { A[c] = 0; inv0[c] = (inv0[c] || 0) + n; } return n; };
+    const all = T.querySelector('[data-all]'); if (all) all.onclick = () => { let n = 0; ASTRAL_K.forEach(c => { n += move(c, true); }); sfx(n ? 'coin' : 'pop'); if (n) toast(`🌌 ${n} objet(s) rangé(s) dans le coffre astral !`); hud(); changed(); astralMenu(); };
+    T.querySelectorAll('[data-to]').forEach(b => b.onclick = () => { const c = cubeKey(b.dataset.c), n = move(c, b.dataset.to === 'a'); if (n) { sfx('coin'); toast(b.dataset.to === 'a' ? `🌌 ${n} ${cubeName(c)} dans le coffre` : `🎒 ${n} ${cubeName(c)} dans ton sac`); } hud(); changed(); astralMenu(); });
     if (document.pointerLockElement) document.exitPointerLock();
   };
   $('cbLink').onclick = linkMenu;
@@ -12236,7 +12422,7 @@ function cubePlay(mode, DUO) {
       // l'établi tient sur 2 blocs : on enlève les deux
       if (v === 19 || v === 25) for (const [a, b] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) { const q = [hit.c[0] + a, hit.c[1], hit.c[2] + b]; if (get(...q) === (v === 19 ? 25 : 19)) { setB(q, 0); break; } }
       if (v === 20) { const key = hit.c.join(','), Fu = sv.furn[key]; if (Fu) { if (Fu.n > 0) give0(Fu.in, Fu.n); Object.entries(Fu.out).forEach(([k, n]) => give0(cubeKey(k), n)); delete sv.furn[key]; } }
-      if (SURV) { const d = CUBE_T[v].drop === undefined ? v : CUBE_T[v].drop; if (d) { give(d, 1); if (v === 18) toast('💎 UN DIAMANT !'); } else if (v === 5 && Math.random() < 0.12) { give('apple', 1); toast('🍎 Une pomme !'); } }
+      if (SURV) { const d = CUBE_T[v].drop === undefined ? v : CUBE_T[v].drop; if (d) { give(d, 1); safe('crypto', () => cryptoOre(v)); if (v === 18) toast('💎 UN DIAMANT !'); } else if (v === 5 && Math.random() < 0.12) { give('apple', 1); toast('🍎 Une pomme !'); } }
     } else if (get(...hit.c) === 21 || get(...hit.c) === 22) {
       const v = get(...hit.c), to = v === 21 ? 22 : 21, [x, y, z] = hit.c;
       setB(hit.c, to); for (const dy of [-1, 1]) if (get(x, y + dy, z) === v) setB([x, y + dy, z], to);
@@ -12252,6 +12438,7 @@ function cubePlay(mode, DUO) {
       const got = [];
       for (let n = 0; n < 3; n++) { const L = loot[Math.floor(Math.random() * (Math.random() < 0.15 ? loot.length : loot.length - 2))], q = L[1] + Math.floor(Math.random() * (L[2] - L[1] + 1)); give0(L[0], q); got.push(`${q} ${cubeInfo(L[0]).e}`); }
       hud(); changed(); return toast(`🧰 Dans le coffre : ${got.join(' + ')} !`);
+    } else if (get(...hit.c) === 54) { return astralMenu();
     } else if (get(...hit.c) === 19 || get(...hit.c) === 25) return openInv(3);
     else if (get(...hit.c) === 20) return openInv(3, hit.c.join(','));
     else if (hit.prev) {
