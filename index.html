@@ -4035,7 +4035,7 @@ if ('serviceWorker' in navigator && /(\.web\.app|\.firebaseapp\.com|\.github\.io
   addEventListener('load', () => navigator.serviceWorker.register('sw.js').then(r => { SW_REG = r; }).catch(() => { /* pas grave : le jeu marche sans */ }));
 }
 // 🔄 mises à jour : l'appli installée (ou un onglet resté ouvert) vérifie s'il y a une nouvelle version du jeu
-const BUILD_ID = '2026-12-10w';
+const BUILD_ID = '2026-12-10y';
 let SW_REG = null, updShown = false;
 async function checkUpdate() {
   if (updShown || !/^https?:$/.test(location.protocol) || IN_FRAME) return;
@@ -4332,7 +4332,7 @@ renderer.setPixelRatio(Math.min(devicePixelRatio, MOBILE ? 1.75 : 2));
 renderer.shadowMap.enabled = true;
 renderer.shadowMap.type = THREE.PCFSoftShadowMap;
 renderer.toneMapping = THREE.ACESFilmicToneMapping; // couleurs plus naturelles
-renderer.toneMappingExposure = 1.18;
+renderer.toneMappingExposure = 1.08;
 document.body.prepend(renderer.domElement);
 const canvas = renderer.domElement;
 { const v = document.createElement('div'); v.id = 'vignette'; canvas.after(v); }
@@ -4540,8 +4540,8 @@ const TEX = {
   }),
   // textures en couleur (sol)
   grass: canvasTex((g, s) => {
-    g.fillStyle = '#5fa83a'; g.fillRect(0, 0, s, s);
-    const greens = ['#4f9a30', '#6cbc42', '#58a836', '#7cc84e', '#479028', '#8ed25a'];
+    g.fillStyle = '#4a7f2a'; g.fillRect(0, 0, s, s);
+    const greens = ['#43762a', '#5a8c34', '#4e822e', '#66943a', '#3c6c26', '#729a40'];
     speckle(g, s, 380, () => greens[(Math.random() * greens.length) | 0], 8, 26, 0.12, 0.3);
     for (let k = 0; k < 2600; k++) { g.strokeStyle = greens[(Math.random() * greens.length) | 0]; g.globalAlpha = rand(0.4, 0.9); g.lineWidth = 1.2; const x = Math.random() * s, y = Math.random() * s; g.beginPath(); g.moveTo(x, y); g.lineTo(x + rand(-2, 2), y - rand(3, 7)); g.stroke(); }
     g.globalAlpha = 1;
@@ -4959,7 +4959,7 @@ const grassTufts = new THREE.InstancedMesh(new THREE.ConeGeometry(0.05, 0.32, 3)
     e.set(rand(-0.25, 0.25), Math.random() * 6, rand(-0.25, 0.25)); q.setFromEuler(e);
     const s = rand(0.7, 1.5);
     grassSpots.push({ x, z, m: new THREE.Matrix4().compose(new THREE.Vector3(x, 0, z), q, new THREE.Vector3(s, s * rand(0.8, 1.4), s)),
-      c: new THREE.Color().setHSL(rand(0.24, 0.3), rand(0.62, 0.78), rand(0.2, 0.32)) });
+      c: new THREE.Color().setHSL(rand(0.22, 0.27), rand(0.5, 0.62), rand(0.15, 0.24)) });
   }
   grassTufts.receiveShadow = true; grassTufts.raycast = () => {};
   scene.add(grassTufts);
@@ -12063,6 +12063,8 @@ function browserStart(page, arg) {
 
 // ----- EloCraft : un grand monde en blocs (survie / créatif, villages, animaux, échanges, golem, sable qui tombe) -----
 const CUBE_N = 320, CUBE_H = 48, CUBE_SEA = 9, CUBE_CH = 16;
+let EC_SEA = null, EC_SEA_T = 0;
+const EC_SEASON = () => { const n = Date.now(); if (n - EC_SEA_T > 60000) { EC_SEA_T = n; try { EC_SEA = season(); } catch (_) { EC_SEA = 'ete'; } } return EC_SEA; };
 const CUBE_T = [null,
   { n: 'Herbe', e: '🟩', c: 0x4e9a34, s: 0x7a6a40, drop: 2 }, { n: 'Terre', e: '🟫', c: 0x8a5a32 }, { n: 'Pierre', e: '🪨', c: 0x8d8d92, drop: 13 },
   { n: 'Tronc', e: '🪵', c: 0xa47c4a, s: 0x6b4423 }, { n: 'Feuilles', e: '🍃', c: 0x2f8030, tr: 1, drop: 0 }, { n: 'Sable', e: '🟨', c: 0xe8d38a, sand: 1 },
@@ -12605,6 +12607,11 @@ function cubePlay(mode, DUO) {
         if (T.water && nb) continue;
         const base = B.p.length / 3;
         col.setHex(f === 2 || f === 3 || !T.s ? T.c : T.s);
+        if (v === 5 || (v === 1 && f === 2)) { // 🌸☀️🍂❄️ EloCraft suit les saisons de la ferme
+          const se = EC_SEASON();
+          if (v === 5) col.setHex(se === 'printemps' ? (hv % 3 === 0 ? 0xf2a8c8 : 0x48a838) : se === 'automne' ? [0xd8702a, 0xe8a830, 0xc8452a][hv % 3] : se === 'hiver' ? (f === 2 ? 0xeef4f8 : 0x5a8a5a) : 0x2f8030);
+          else col.setHex(se === 'printemps' ? 0x5cb03c : se === 'automne' ? 0x9aa23a : se === 'hiver' ? 0xf0f4f8 : T.c);
+        }
         const top = T.water && f === 2 ? 0.88 : 1, ax = n[0] ? 0 : n[1] ? 1 : 2, ua = (ax + 1) % 3, va = (ax + 2) % 3;
         for (const c of F.c) {
           // ombre douce dans les coins (ambient occlusion)
