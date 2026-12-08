@@ -4237,7 +4237,7 @@ if ('serviceWorker' in navigator && /(\.web\.app|\.firebaseapp\.com|\.github\.io
   addEventListener('load', () => navigator.serviceWorker.register('sw.js').then(r => { SW_REG = r; }).catch(() => { /* pas grave : le jeu marche sans */ }));
 }
 // 🔄 mises à jour : l'appli installée (ou un onglet resté ouvert) vérifie s'il y a une nouvelle version du jeu
-const BUILD_ID = '2026-12-11v';
+const BUILD_ID = '2026-12-11w';
 let SW_REG = null, updShown = false;
 async function checkUpdate() {
   if (updShown || !/^https?:$/.test(location.protocol) || IN_FRAME) return;
@@ -6575,12 +6575,30 @@ refreshFlowers();
 // Grille pour que les véhicules contournent les bâtiments et les arbres (A*)
 // (la grille couvre aussi les mini-îles ; on peut rouler sur une île achetée et sur son pont)
 const GN = 200, G0 = -100;
-let pathGrid = null, gridDirty = true;
+let pathGrid = null, gridDirty = true; const _gridBox = new THREE.Box3();
 function buildGrid() {
   const g = new Uint8Array(GN * GN);
   // les chemins et les portails ne bloquent pas ; les barrières, fines, prennent moins de marge
-  const rects = S.objects.filter(o => OBJ[o.type] && !OBJ[o.type].flat && !OBJ[o.type].pass).map(o => { const r = rectOf(o.type, o.x, o.z, o.rot), m = OBJ[o.type].tree ? 0.3 : OBJ[o.type].fence ? 0.45 : 0.6; return { x1: r.x1 - m, x2: r.x2 + m, z1: r.z1 - m, z2: r.z2 + m }; });
+  const rects = S.objects.filter(o => OBJ[o.type] && !OBJ[o.type].flat && !OBJ[o.type].pass).map(o => { const r = rectOf(o.type, o.x, o.z, o.rot), m = OBJ[o.type].tree ? 0.55 : OBJ[o.type].fence ? 0.5 : 0.6; return { x1: r.x1 - m, x2: r.x2 + m, z1: r.z1 - m, z2: r.z2 + m }; });
   const inside = (x, z, r) => x > r.x1 && x < r.x2 && z > r.z1 && z < r.z2;
+  // 🏠 un bâtiment agrandi (ex. l'aile de la maison au niveau 2-3) dépasse de sa place : on bloque aussi sa VRAIE forme 3D
+  for (const o of S.objects) {
+    const d = OBJ[o.type]; if (!d || d.flat || d.pass || d.tree || d.fence) continue;
+    const m = typeof objMeshes !== 'undefined' && objMeshes.get(o.id); if (!m) continue;
+    m.updateMatrixWorld(true);
+    const b = { x1: 1e9, x2: -1e9, z1: 1e9, z2: -1e9 };
+    m.traverse(c => {
+      if (!c.isMesh || !c.geometry || !c.visible) return;
+      if (!c.geometry.boundingBox) c.geometry.computeBoundingBox();
+      const gb = _gridBox.copy(c.geometry.boundingBox).applyMatrix4(c.matrixWorld);
+      if (gb.max.y < 0.3 || gb.min.y > 2.2) return; // (sol, toit en hauteur : on passe dessous)
+      b.x1 = Math.min(b.x1, gb.min.x); b.x2 = Math.max(b.x2, gb.max.x); b.z1 = Math.min(b.z1, gb.min.z); b.z2 = Math.max(b.z2, gb.max.z);
+    });
+    const r = rectOf(o.type, o.x, o.z, o.rot);
+    // seulement si ça dépasse vraiment (et sans exploser : au plus 4 m de plus de chaque côté)
+    if (b.x1 < r.x1 - 0.3 || b.x2 > r.x2 + 0.3 || b.z1 < r.z1 - 0.3 || b.z2 > r.z2 + 0.3)
+      rects.push({ x1: Math.max(b.x1, r.x1 - 4) - 0.6, x2: Math.min(b.x2, r.x2 + 4) + 0.6, z1: Math.max(b.z1, r.z1 - 4) - 0.6, z2: Math.min(b.z2, r.z2 + 4) + 0.6 });
+  }
   // on roule sur la grande île, sur une mini-île achetée et sur son pont
   const owned = ISLANDS.filter(I => S.islands[I.id]);
   const lands = owned.flatMap(I => [isleRect(I, 0.5), bridgeRect(I)]);
@@ -6623,10 +6641,27 @@ class Heap {
 function findPath(from, to) {
   if (gridDirty || !pathGrid) buildGrid();
   const ci = v => clamp(Math.floor(v - G0), 0, GN - 1);
-  const s = ci(from[1]) * GN + ci(from[0]);
+  // case libre la plus proche (une porte collée au bâtiment, ou un véhicule garé contre le garage)
+  const nearFree = k0 => {
+    const seen = new Set([k0]), q = [k0];
+    while (q.length) {
+      const k = q.shift();
+      if (!pathGrid[k]) return k;
+      if (seen.size > 400) break;
+      const kx = k % GN, kz = (k / GN) | 0;
+      for (const [dx, dz] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) {
+        const nx = kx + dx, nz = kz + dz;
+        if (nx < 0 || nz < 0 || nx >= GN || nz >= GN) continue;
+        const nk = nz * GN + nx;
+        if (!seen.has(nk)) { seen.add(nk); q.push(nk); }
+      }
+    }
+    return k0;
+  };
+  const s0 = ci(from[1]) * GN + ci(from[0]), s = pathGrid[s0] ? nearFree(s0) : s0;
   let goal = ci(to[1]) * GN + ci(to[0]);
   const endCell = goal;
-  const free = k => !pathGrid[k] || k === s || k === endCell;
+  const free = k => !pathGrid[k] || k === s || k === s0 || k === endCell;
   if (pathGrid[goal]) {
     // la porte est collée au bâtiment : on vise la case libre la plus proche
     const seen = new Set([goal]), q = [goal];
@@ -6664,17 +6699,22 @@ function findPath(from, to) {
       if (ng < gScore[nk]) { gScore[nk] = ng; came[nk] = k; heap.push(ng + h(nk), nk); }
     }
   }
-  if (goal !== s && came[goal] === -1) return [to]; // pas de chemin : tout droit
+  // 🚧 pas de chemin : avant, le véhicule fonçait tout droit à travers tout. Maintenant il renonce proprement (null).
+  if (goal !== s && came[goal] === -1) return null;
   const cells = [];
   for (let k = goal; k !== s && k !== -1; k = came[k]) cells.push(k);
+  if (s !== s0) cells.push(s); // on se dégage d'abord vers la case libre la plus proche
   cells.reverse();
   const pts = cells.map(k => [G0 + (k % GN) + 0.5, G0 + ((k / GN) | 0) + 0.5]);
   pts.push(to);
+  // ligne droite possible seulement si TOUTE la largeur du véhicule passe (pas juste son centre : il coupait les coins des bâtiments)
   const clear = (a, b) => {
-    const d = Math.hypot(b[0] - a[0], b[1] - a[1]), n = Math.ceil(d / 0.35);
+    const d = Math.hypot(b[0] - a[0], b[1] - a[1]), n = Math.ceil(d / 0.3);
+    if (d < 1e-3) return true;
+    const px = -(b[1] - a[1]) / d * 0.45, pz = (b[0] - a[0]) / d * 0.45;
     for (let i = 1; i < n; i++) {
       const x = a[0] + (b[0] - a[0]) * i / n, z = a[1] + (b[1] - a[1]) * i / n;
-      if (!free(ci(z) * GN + ci(x))) return false;
+      for (const w of [0, 1, -1]) if (!free(ci(z + pz * w) * GN + ci(x + px * w))) return false;
     }
     return true;
   };
@@ -7659,7 +7699,7 @@ function startTrip(id, middle) {
   // sortir du garage → mission (chemins calculés pour contourner les obstacles) → retour au garage
   // la place au garage est calculée à la fin (au cas où le garage a été déplacé entre-temps)
   o.steps = [{ to: exitOf(id) }, ...middle, { go: () => exitOf(id) }, { home: true }];
-  o.busy = true; o.si = 0; o.timer = null;
+  o.busy = true; o.si = 0; o.timer = null; o.blockToast = 0; o.waitT = 0;
   changed();
 }
 function endTrip(id) {
@@ -7858,17 +7898,43 @@ function updateVehicle(id, dt) {
       const tgt = st.go();
       if (!tgt) { o.si++; return; }
       const pts = findPath([g.position.x, g.position.z], tgt);
+      if (!pts) {
+        // 🚧 aucun passage (tout est bouché) : on ne traverse rien, on saute cet arrêt (et son travail) ; si c'est le retour, il rentre au garage
+        const back = o.steps.slice(o.si + 1).some(s => s.home) && !o.steps.slice(o.si + 1).some(s => s.go);
+        if (back) { o.si = o.steps.length; return; }
+        if (!o.blockToast) { o.blockToast = 1; toast(`🚧 ${VEHICLES[id].emoji} ${VEHICLES[id].name} : passage bloqué, il ne peut pas atteindre un endroit et le saute.`); }
+        o.steps.splice(o.si, o.steps[o.si + 1] && !o.steps[o.si + 1].go && !o.steps[o.si + 1].to && !o.steps[o.si + 1].home ? 2 : 1);
+        return;
+      }
       o.steps.splice(o.si, 1, ...pts.map(p => ({ to: p })));
       return;
     }
     if (st.to) {
       const dx = st.to[0] - g.position.x, dz = st.to[1] - g.position.z, d = Math.hypot(dx, dz);
-      if (d < 0.05) o.si++;
+      // 🚦 quelqu'un devant (un autre véhicule, ou toi à pied) : on attend qu'il passe au lieu de lui rouler dessus
+      const fx = Math.sin(g.rotation.y), fz = Math.cos(g.rotation.y), myI = VEH_ORDER.indexOf(id);
+      const ahead = (px, pz, R) => { const rx = px - g.position.x, rz = pz - g.position.z, dd = Math.hypot(rx, rz); return dd < R && dd > 1e-3 && (rx * fx + rz * fz) / dd > 0.45; };
+      let wait = false;
+      for (const oid in vehObjs) {
+        const ob = vehObjs[oid]; if (oid === id || !(ob.busy || ob.driven)) continue;
+        const p = ob.group.position; if (!ahead(p.x, p.z, 3)) continue;
+        // face à face : le premier de la liste passe d'abord (sinon ils s'attendraient pour toujours)
+        const oy = ob.group.rotation.y, facing = ((g.position.x - p.x) * Math.sin(oy) + (g.position.z - p.z) * Math.cos(oy)) > 0;
+        if (ob.driven || !facing || VEH_ORDER.indexOf(oid) < myI) { wait = true; break; }
+      }
+      if (!wait && typeof balade !== 'undefined' && balade.on && !balade.drive && ahead(balade.x, balade.z, 2.4)) wait = true;
+      o.waitT = wait ? (o.waitT || 0) + dt : 0;
+      if (wait && o.waitT < 5) { o.moved = 0; o.marker.visible = false; } // (au bout de 5 s on repart doucement : jamais bloqué pour toujours)
+      else if (d < 0.05) o.si++;
       else {
-        const step = Math.min(d, vehSpeed(id) * dt);
-        g.position.x += dx / d * step; g.position.z += dz / d * step;
+        // 🛞 il roule DANS l'axe de ses roues et ralentit pour tourner (avant : il glissait de côté vers le point suivant)
+        const want = Math.atan2(dx, dz), err = Math.abs(lerpAngle(0, want - g.rotation.y, 1));
         const ry0 = g.rotation.y;
-        g.rotation.y = lerpAngle(g.rotation.y, Math.atan2(dx, dz), Math.min(1, dt * 8));
+        g.rotation.y = lerpAngle(g.rotation.y, want, Math.min(1, dt * 5));
+        const k = d < 0.6 ? 1 : Math.max(0.15, Math.pow(Math.max(0, Math.cos(err)), 1.5));
+        const step = Math.min(d, vehSpeed(id) * dt * k * (o.waitT ? 0.4 : 1));
+        if (d < 0.6 || err < 0.12) { g.position.x += dx / d * step; g.position.z += dz / d * step; }
+        else { g.position.x += Math.sin(g.rotation.y) * step; g.position.z += Math.cos(g.rotation.y) * step; }
         o.wheels.forEach(w => { w.rotation.x += step / 0.45; });
         o.moved = step;
         // suspension : petits cahots sur le chemin, et le véhicule penche dans les virages
@@ -16275,7 +16341,7 @@ function petGo(m, tx, tz, speed, dt) {
   m.repath = (m.repath || 0) - dt;
   if (!m.path || !m.goal || Math.hypot(m.goal[0] - tx, m.goal[1] - tz) > 0.8 || m.repath <= 0) {
     m.goal = [tx, tz]; m.repath = 1.5;
-    m.path = findPath([p.x, p.z], [tx, tz]); m.pi = 0;
+    m.path = findPath([p.x, p.z], [tx, tz]) || [[tx, tz]]; m.pi = 0;
   }
   let st = m.path[m.pi];
   while (st && m.pi < m.path.length - 1 && Math.hypot(st[0] - p.x, st[1] - p.z) < 0.3) st = m.path[++m.pi];
