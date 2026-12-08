@@ -4026,7 +4026,7 @@ if ('serviceWorker' in navigator && /(\.web\.app|\.firebaseapp\.com|\.github\.io
   addEventListener('load', () => navigator.serviceWorker.register('sw.js').then(r => { SW_REG = r; }).catch(() => { /* pas grave : le jeu marche sans */ }));
 }
 // 🔄 mises à jour : l'appli installée (ou un onglet resté ouvert) vérifie s'il y a une nouvelle version du jeu
-const BUILD_ID = '2026-12-10d';
+const BUILD_ID = '2026-12-10e';
 let SW_REG = null, updShown = false;
 async function checkUpdate() {
   if (updShown || !/^https?:$/.test(location.protocol) || IN_FRAME) return;
@@ -14998,7 +14998,7 @@ function bobMarker(r, show, emoji, k) {
 }
 function updateObjects(dt) {
   const n = now();
-  for (const o of S.objects) {
+  for (const o of S.objects) { try {
     const g = objMeshes.get(o.id);
     if (!g) continue;
     const r = g.refs || {}; // chemins, barrières, banc… : pas de pièces animées, mais ils sortent de terre aussi
@@ -15095,6 +15095,7 @@ function updateObjects(dt) {
         r.rings.forEach((g2, k) => { const q = (t * 0.7 + g2.userData.ph) % 1; if (q < 0.03) { const a = Math.random() * 6.28, d = 0.85 + Math.random() * 0.3; g2.position.x = Math.cos(a) * d; g2.position.z = Math.sin(a) * d; } g2.scale.setScalar(0.5 + q * 3); g2.material.opacity = 0.6 * (1 - q); });
       }
     } else if (r.anim) r.anim(dt);
+  } catch (e) { if (!updateObjects.bad) updateObjects.bad = new Set(); if (!updateObjects.bad.has(o.type)) { updateObjects.bad.add(o.type); console.warn('objet', o.type, e); } } // 🛡️ un objet en panne ne bloque plus les autres (ex. les pommes qui restaient sur l'arbre)
   }
   for (let k = animsOut.length - 1; k >= 0; k--) {
     const a = animsOut[k];
