@@ -404,6 +404,28 @@
   .pcBar b { flex: 1; }
   .pcTop button, .pcBar button, .cbTop button { border: none; border-radius: 10px; background: #e0304a; color: #fff; padding: 6px 12px; }
   .cbTop button#cbBourse { background: #2f9a4a; }
+  /* ☰ le menu : un panneau en verre, de grandes tuiles faciles à lire, on voit la ferme à travers */
+  body:not(.visit) #quick.open { display: grid !important; grid-template-columns: 1fr 1fr; width: 300px; gap: 8px !important; padding: 40px 12px 12px; background: #10232ab0 !important; border: 1px solid #ffffff40 !important; border-radius: 20px; backdrop-filter: blur(14px) saturate(1.3); -webkit-backdrop-filter: blur(14px) saturate(1.3); box-shadow: 0 12px 30px #0005; animation: qIn .18s ease-out; }
+  body:not(.visit) #quick.open::before { content: '☰ Menu'; position: absolute; top: 10px; left: 16px; color: #fff; font: 800 15px system-ui; opacity: .9; }
+  @keyframes qIn { from { opacity: 0; transform: translateY(-8px) !important; } }
+  body:not(.visit) #quick.open .rbtn { width: 100% !important; height: 48px !important; border-radius: 14px !important; display: flex !important; flex-direction: row !important; justify-content: flex-start !important; gap: 10px; padding: 0 12px !important; background: #ffffff1f !important; border: 1px solid #ffffff33 !important; box-shadow: none !important; color: #fff; font-size: 22px !important; transition: background .15s, transform .15s; }
+  body:not(.visit) #quick.open .rbtn:hover { background: #ffffff3a !important; transform: translateY(-1px); }
+  body:not(.visit) #quick.open .rbtn::after { content: attr(data-l); position: static !important; transform: none !important; font: 700 14px system-ui; color: #fff; text-shadow: none; background: none !important; white-space: nowrap; }
+  body:not(.visit) #quick.open .rbtn.lbl::before, body:not(.visit) #quick.open .rbtn > small { display: none !important; }
+  body:not(.visit) #quick.open #qSettings { grid-column: 1 / -1; background: #4fb39a66 !important; }
+  /* 🌙 le style « verre foncé » du menu, partout : boutons, ruban, fenêtres */
+  .card { background: #10232aa6 !important; border: 1px solid #ffffff40 !important; border-radius: 20px !important; box-shadow: 0 12px 30px #0005 !important; backdrop-filter: blur(14px) saturate(1.3); -webkit-backdrop-filter: blur(14px) saturate(1.3); color: #fff; }
+  .card .head { background: transparent !important; border-bottom: 1px solid #ffffff22 !important; }
+  .card .row { background: #ffffff16 !important; border: 1px solid #ffffff2a !important; box-shadow: none !important; color: #fff; border-radius: 14px; }
+  .card p, .card h3, .card small, .card label, .card b, .card .sub, .card .name { color: inherit; }
+  .card input, .card select { background: #ffffff1c; color: #fff; border: 1px solid #ffffff40; }
+  .rbtn { background: #10232a8c !important; border: 1px solid #ffffff40 !important; box-shadow: 0 4px 12px #0003 !important; backdrop-filter: blur(10px) saturate(1.3); -webkit-backdrop-filter: blur(10px) saturate(1.3); color: #fff; }
+  .rbtn.lbl::after { background: #10232acc !important; color: #fff !important; border: 1px solid #ffffff40 !important; text-shadow: none !important; }
+  .hud { background: #10232a8c !important; border: 1px solid #ffffff38 !important; color: #fff !important; backdrop-filter: blur(12px) saturate(1.3) !important; }
+  .hud * { color: inherit; }
+  .brTick { background: #0006; color: #ffe36f; border-radius: 8px; padding: 5px 9px; font: 700 12px system-ui; margin: 4px 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .brTick::before { content: '🔴 '; animation: blinkLive 1s infinite; } @keyframes blinkLive { 50% { opacity: .2; } }
+  .liveT { font-variant-numeric: tabular-nums; }
   .pcIcons { flex: 1; display: flex; flex-wrap: wrap; gap: 14px; justify-content: center; align-content: center; padding: 14px; }
   .pcIcons button { width: 150px; padding: 14px 8px; border-radius: 16px; border: 2px solid #ffffff40; background: #ffffff18; color: #fff; display: flex; flex-direction: column; align-items: center; gap: 4px; backdrop-filter: blur(4px); }
   .pcIcons button:hover { border-color: #7dff5a; }
@@ -613,7 +635,7 @@
   <button id="qFriends" class="rbtn lbl" data-act="friends" data-l="Amis" title="Amis : visiter leurs fermes"><span>👥</span></button>
   <button id="qProtect" class="rbtn lbl" data-act="protect" data-l="Saisons" title="Protéger champs et animaux selon la saison"><span>🌦️</span></button>
   <button id="qInvite" class="rbtn lbl" data-act="invite" data-l="Inviter" title="Inviter un ami à jouer"><span>💌</span></button>
-  <button id="qSettings" class="rbtn lbl" data-act="settings" data-l="Paramètres" title="Plein écran, sauvegarde, Google, langue"><span>⚙️</span></button>
+  <button id="qWork" class="rbtn lbl" data-act="workers" data-l="Ouvriers" title="Embaucher des ouvriers"><span>👷</span></button><button id="qSettings" class="rbtn lbl" data-act="settings" data-l="Paramètres" title="Plein écran, sauvegarde, Google, langue"><span>⚙️</span></button>
 </div>
 <!-- en bas à gauche : le jour qui passe ; en bas à droite : tes animaux, îles et bâtiments -->
 <div id="dayW"><div id="dial"><i id="dayHand"></i></div><div id="dayTxt" class="hud">Jour 1</div></div>
@@ -2310,9 +2332,14 @@ const CROPS = {
   tomate:     { name: 'Tomate',     emoji: '🍅', time: 180, cost: 10, value: 22, xp: 4, level: 3 },
   fraise:     { name: 'Fraise',     emoji: '🍓', time: 240, cost: 12, value: 30, xp: 5, level: 4 },
   citrouille: { name: 'Citrouille', emoji: '🎃', time: 300, cost: 18, value: 40, xp: 6, level: 5 },
+  betterave:  { name: 'Betterave sucrière', emoji: '🟣', time: 150, cost: 8, value: 16, xp: 3, level: 3 },
+  framboise:  { name: 'Framboise', emoji: '🔴', time: 200, cost: 11, value: 26, xp: 4, level: 4 },
+  myrtille:   { name: 'Myrtille', emoji: '🫐', time: 210, cost: 11, value: 27, xp: 4, level: 4 },
+  vanille:    { name: 'Vanille', emoji: '🌿', time: 360, cost: 22, value: 55, xp: 7, level: 5 },
+  cacao:      { name: 'Cacaoyer (fèves)', emoji: '🫘', time: 420, cost: 25, value: 60, xp: 8, level: 5 },
 };
 // couleur de chaque graine sur le plan des semis du tracteur
-const CROP_COLORS = { ble: '#d9a92e', carotte: '#e0702a', mais: '#8fae2a', tomate: '#b8302a', fraise: '#cf4f88', citrouille: '#7a4a9a' };
+const CROP_COLORS = { ble: '#d9a92e', carotte: '#e0702a', mais: '#8fae2a', tomate: '#b8302a', fraise: '#cf4f88', citrouille: '#7a4a9a', betterave: '#8a2a5a', framboise: '#d0304a', myrtille: '#4a5ac0', vanille: '#e8d890', cacao: '#7a4a2a' };
 const ANIMALS = {
   poule:  { name: 'Poule',  emoji: '🐔', product: 'oeuf',  time: 60,  cost: 60,  level: 2 },
   vache:  { name: 'Vache',  emoji: '🐄', product: 'lait',  time: 120, cost: 250, level: 3 },
@@ -2335,6 +2362,20 @@ const PRODUCTS = {
   croissant:  { name: 'Croissant',        emoji: '🥐', value: 80,  xp: 9 },
   tarte:      { name: 'Tarte aux pommes', emoji: '🥧', value: 95,  xp: 11 },
   gateau:     { name: 'Gâteau aux fraises', emoji: '🍰', value: 150, xp: 15 },
+  // 🍫 la filière du chocolat et des gâteaux (comme dans la vraie vie : fèves → cacao en poudre → chocolat)
+  sucre:      { name: 'Sucre', emoji: '🧂', value: 40, xp: 3 },
+  cacaoPoudre: { name: 'Cacao torréfié moulu', emoji: '🟫', value: 140, xp: 6 },
+  chocolat:   { name: 'Tablette de chocolat', emoji: '🍫', value: 380, xp: 12 },
+  fondant:    { name: 'Fondant au chocolat', emoji: '🎂', value: 900, xp: 28 },
+  foretNoire: { name: 'Forêt-noire aux framboises', emoji: '🍰', value: 1100, xp: 32 },
+  brownie:    { name: 'Brownie aux noisettes', emoji: '🟫', value: 700, xp: 22 },
+  cookie:     { name: 'Cookies aux pépites', emoji: '🍪', value: 560, xp: 18 },
+  fraisier:   { name: 'Fraisier à la vanille', emoji: '🍓', value: 760, xp: 24 },
+  tarteFraise: { name: 'Tarte aux fraises', emoji: '🥧', value: 420, xp: 15 },
+  charlotte:  { name: 'Charlotte aux fraises', emoji: '🧁', value: 520, xp: 18 },
+  muffin:     { name: 'Muffins aux myrtilles', emoji: '🧁', value: 330, xp: 13 },
+  cheesecake: { name: 'Cheesecake framboise', emoji: '🍰', value: 560, xp: 19 },
+  cremeBrulee: { name: 'Crème brûlée vanille', emoji: '🍮', value: 420, xp: 15 },
   // nature
   baie:       { name: 'Mûres',            emoji: '🫐', value: 6,   xp: 1 },
   // mine et forge
@@ -2409,6 +2450,8 @@ const RECIPES = {
   moulin: [
     { id: 'farine',     in: { ble: 2 },  time: 40, level: 2 },
     { id: 'farineMais', in: { mais: 2 }, time: 60, level: 2 },
+    { id: 'sucre',      in: { betterave: 3 }, time: 60, level: 3 },
+    { id: 'cacaoPoudre', in: { cacao: 3 }, time: 120, level: 5 },
     { id: 'pates',      in: { farine: 2, oeuf: 2 }, time: 120, level: 6, blvl: 4 },
   ],
   boulangerie: [
@@ -2418,6 +2461,17 @@ const RECIPES = {
     { id: 'croissant', in: { farine: 2, oeuf: 1, beurre: 1 },           time: 150, level: 3, need: ['laiterie'] },
     { id: 'tarte',     in: { farine: 2, oeuf: 1, pomme: 3 },            time: 180, level: 4 },
     { id: 'gateau',    in: { farine: 2, oeuf: 2, creme: 1, fraise: 3 }, time: 240, level: 5, need: ['laiterie'] },
+    { id: 'chocolat',  in: { cacaoPoudre: 2, sucre: 1, beurre: 1 },      time: 200, level: 5, need: ['laiterie'] },
+    { id: 'fondant',   in: { chocolat: 1, beurre: 1, sucre: 1, oeuf: 3, farine: 1 }, time: 300, level: 5, need: ['laiterie'] },
+    { id: 'foretNoire', in: { farine: 2, oeuf: 3, chocolat: 1, creme: 2, framboise: 4, sucre: 1 }, time: 420, level: 6, need: ['laiterie'] },
+    { id: 'brownie',   in: { chocolat: 1, beurre: 1, sucre: 1, oeuf: 2, farine: 1, noisette: 4 }, time: 260, level: 5, need: ['laiterie', 'foret'] },
+    { id: 'cookie',    in: { farine: 2, beurre: 1, sucre: 1, chocolat: 1, oeuf: 1 }, time: 180, level: 5, need: ['laiterie'] },
+    { id: 'fraisier',  in: { farine: 2, oeuf: 4, sucre: 1, creme: 2, fraise: 4, vanille: 1 }, time: 360, level: 5, need: ['laiterie'] },
+    { id: 'tarteFraise', in: { farine: 2, beurre: 1, sucre: 1, fraise: 5 }, time: 210, level: 4, need: ['laiterie'] },
+    { id: 'charlotte', in: { fraise: 4, creme: 2, sucre: 1, farine: 1, oeuf: 2 }, time: 240, level: 5, need: ['laiterie'] },
+    { id: 'muffin',    in: { farine: 2, oeuf: 1, lait: 1, sucre: 1, myrtille: 4 }, time: 180, level: 4 },
+    { id: 'cheesecake', in: { fromage: 2, sucre: 1, oeuf: 2, framboise: 4, farine: 1 }, time: 300, level: 5, need: ['laiterie'] },
+    { id: 'cremeBrulee', in: { creme: 2, oeuf: 2, sucre: 1, vanille: 1 }, time: 200, level: 5, need: ['laiterie'] },
     { id: 'painEpice', in: { farine: 1, miel: 1 },                      time: 90,  level: 5, need: ['ruche'] },
     // le cuisinier fait aussi des plats avec les produits de la ferme et de la forêt
     { id: 'jusPomme',  in: { pomme: 4 },                                time: 60,  level: 3 },
@@ -2842,6 +2896,22 @@ const QUESTS = [
   { id: 'q_ville',     t: 'Direction la ville', d: 'Prends le train jusqu\'à Villeneuve-les-Meuh 🏘️', ev: 'train', item: 'ville', n: 1, r: [600, 100], after: 'q_tresor' },
   { id: 'q_glace',     t: 'Pause gourmande',   d: 'Achète une glace 🍦 chez le glacier de Villeneuve', ev: 'glace', n: 1, r: [150, 40], after: 'q_ville' },
   { id: 'painEpice2',  t: 'Pain d\'épices',    d: 'Fais 2 pains d\'épices 🍪 (farine + miel) à la boulangerie', ev: 'craft', item: 'painEpice', n: 2, r: [120, 35], after: 'miel6' },
+  { id: 'q_bett',      t: 'Du sucre maison',   d: 'Récolte 10 betteraves sucrières 🟣 (graines, niveau 3)', ev: 'harvest', item: 'betterave', n: 10, r: [120, 30] },
+  { id: 'q_sucre',     t: 'Raffinerie',        d: 'Fais 3 sucres 🧂 au moulin (3 betteraves chacun)', ev: 'craft', item: 'sucre', n: 3, r: [150, 35], after: 'q_bett' },
+  { id: 'q_cacao',     t: 'Fèves de cacao',    d: 'Récolte 9 fèves de cacao 🫘 (niveau 5)', ev: 'harvest', item: 'cacao', n: 9, r: [250, 50] },
+  { id: 'q_poudre',    t: 'Torréfaction',      d: 'Moulins les fèves : fais 2 cacao moulu 🟫 au moulin', ev: 'craft', item: 'cacaoPoudre', n: 2, r: [260, 55], after: 'q_cacao' },
+  { id: 'q_choco',     t: 'Maître chocolatier', d: 'Fais une tablette de chocolat 🍫 (cacao + sucre + beurre)', ev: 'craft', item: 'chocolat', n: 1, r: [400, 80], after: 'q_poudre' },
+  { id: 'q_fondant',   t: 'Fondant de rêve',   d: 'Fais un fondant au chocolat 🎂 à la boulangerie', ev: 'craft', item: 'fondant', n: 1, r: [600, 110], after: 'q_choco' },
+  { id: 'q_foret',     t: 'Forêt-noire',       d: 'Fais une forêt-noire aux framboises 🍰', ev: 'craft', item: 'foretNoire', n: 1, r: [800, 140], after: 'q_fondant' },
+  { id: 'q_fraisier',  t: 'Pâtissier',         d: 'Fais un fraisier à la vanille 🍓', ev: 'craft', item: 'fraisier', n: 1, r: [600, 110] },
+  { id: 'q_tarteF',    t: 'Tarte d’été',       d: 'Fais 2 tartes aux fraises 🥧', ev: 'craft', item: 'tarteFraise', n: 2, r: [350, 70] },
+  { id: 'q_muffin',    t: 'Goûter',            d: 'Fais 3 fournées de muffins aux myrtilles 🧁', ev: 'craft', item: 'muffin', n: 3, r: [350, 70] },
+  { id: 'q_myrt',      t: 'Baies bleues',      d: 'Récolte 12 myrtilles 🫐', ev: 'harvest', item: 'myrtille', n: 12, r: [140, 30] },
+  { id: 'q_framb',     t: 'Baies rouges',      d: 'Récolte 12 framboises 🔴', ev: 'harvest', item: 'framboise', n: 12, r: [140, 30] },
+  { id: 'q_vanille',   t: 'Gousses parfumées', d: 'Récolte 6 vanilles 🌿', ev: 'harvest', item: 'vanille', n: 6, r: [200, 40] },
+  { id: 'q_brulee',    t: 'Crème brûlée',      d: 'Fais 2 crèmes brûlées 🍮', ev: 'craft', item: 'cremeBrulee', n: 2, r: [400, 80], after: 'q_vanille' },
+  { id: 'q_cookie',    t: 'La boîte à cookies', d: 'Fais 3 fournées de cookies 🍪', ev: 'craft', item: 'cookie', n: 3, r: [500, 90], after: 'q_choco' },
+  { id: 'q_ouvrier',   t: 'Patron',            d: 'Embauche un ouvrier 👷 (Menu ☰ → Ouvriers)', ev: 'hire', n: 1, r: [200, 40] },
 ];
 const vehQuest = id => QUESTS.find(q => q.veh === id);
 // quêtes principales du chapitre L : toutes finies = on peut passer au niveau L + 1
@@ -3808,7 +3878,7 @@ if ('serviceWorker' in navigator && /(\.web\.app|\.firebaseapp\.com|\.github\.io
   addEventListener('load', () => navigator.serviceWorker.register('sw.js').then(r => { SW_REG = r; }).catch(() => { /* pas grave : le jeu marche sans */ }));
 }
 // 🔄 mises à jour : l'appli installée (ou un onglet resté ouvert) vérifie s'il y a une nouvelle version du jeu
-const BUILD_ID = '2026-12-09k';
+const BUILD_ID = '2026-12-09l';
 let SW_REG = null, updShown = false;
 async function checkUpdate() {
   if (updShown || !/^https?:$/.test(location.protocol) || IN_FRAME) return;
@@ -6390,6 +6460,25 @@ function cropModel(id) {
         u.add(part(G.sph, 0x47a447, [0, 0.12, 0], [0.3, 0.15, 0.3]));
         for (let k = 0; k < 3; k++) { const a = k * 2.1; u.add(part(G.cone, 0xe0245e, [Math.cos(a) * 0.2, 0.22, Math.sin(a) * 0.2], [0.07, 0.13, 0.07], [Math.PI, 0, 0])); }
         break;
+      case 'betterave':
+        u.add(part(G.sph, 0x8a2a5a, [0, 0.1, 0], [0.16, 0.18, 0.16]));
+        for (const rz of [-0.5, 0, 0.5]) u.add(part(G.box, 0x3f8a3a, [Math.sin(rz) * 0.12, 0.38, 0], [0.12, 0.4, 0.02], [0, 0, rz]));
+        break;
+      case 'framboise': case 'myrtille': {
+        const fc = id === 'framboise' ? 0xd0304a : 0x3a4ab0;
+        u.add(part(G.sph, 0x3f8a3a, [0, 0.35, 0], [0.32, 0.32, 0.32]));
+        for (let k = 0; k < 6; k++) { const a = k * 1.05; u.add(part(G.sph, fc, [Math.cos(a) * 0.28, 0.3 + (k % 2) * 0.15, Math.sin(a) * 0.28], 0.06)); }
+        break;
+      }
+      case 'vanille':
+        u.add(part(G.cyl, 0x4a8a3a, [0, 0.45, 0], [0.03, 0.9, 0.03]));
+        for (const y of [0.3, 0.55, 0.8]) u.add(part(G.box, 0x5aa84a, [0.12, y, 0], [0.24, 0.03, 0.1], [0, 0, 0.3]));
+        u.add(part(G.cyl, 0x3a2a14, [-0.08, 0.6, 0], [0.015, 0.3, 0.015], [0, 0, 0.2]), part(G.sph, 0xf0e8b0, [0, 0.95, 0], 0.06));
+        break;
+      case 'cacao':
+        u.add(part(G.cyl, 0x6a4a2a, [0, 0.4, 0], [0.06, 0.8, 0.06]), part(G.sph, 0x3f7a3a, [0, 0.85, 0], [0.32, 0.25, 0.32]));
+        for (const [a, y] of [[0, 0.45], [2.1, 0.6], [4.2, 0.35]]) u.add(part(G.sph, 0xc07a2a, [Math.cos(a) * 0.08, y, Math.sin(a) * 0.08], [0.06, 0.1, 0.06]));
+        break;
       case 'citrouille':
         u.add(part(G.sph, 0xf28c28, [0, 0.3, 0], [0.42, 0.32, 0.42]), part(G.cyl, 0x6b4b1f, [0, 0.66, 0], [0.04, 0.15, 0.04]), part(G.sph, 0x47a447, [0.32, 0.06, 0.2], [0.22, 0.05, 0.15]));
         break;
@@ -8295,7 +8384,7 @@ const greenTime = l => Math.round(GREEN_TIME * UPG_SPEED[l - 1]);
 function openSerreJardin(o) {
   const l = lvlOf(o), ready = now() >= (o.readyAt || 0), q = l + 2;
   const left = Math.max(0, ((o.readyAt || 0) - now()) / 1000), tot = greenTime(l);
-  const h = `<div class="row"><div class="ico">🥕</div><div class="info"><div class="name">${ready ? `Légumes prêts : ${q} !` : `Légumes prêts dans ${fmt(left)}`}</div>
+  const h = `<div class="row"><div class="ico">🥕</div><div class="info"><div class="name">${ready ? `Légumes prêts : ${q} !` : `Légumes prêts dans ${liveT(o.readyAt)}`}</div>
     <div class="sub">À l'abri du verre, tomates 🍅, fraises 🍓, concombres 🥒 et poivrons 🫑 poussent tout seuls, même en hiver : ${q} toutes les ${fmt(tot)}.</div>${meter((1 - left / tot) * 100, '#4caf50')}</div>
     <button class="btn" data-pick="1" ${ready ? '' : 'disabled'}>Cueillir</button></div>` + upgHtml(o);
   openModal('🌱 Petite serre', h, d => {
@@ -8878,7 +8967,17 @@ function changed() {
 }
 
 let toastTimer;
+// ⏱️ les minuteurs qui défilent en direct (0:30, 0:29, 0:28…) dans les fenêtres et les messages
+const liveT = end => `<b class="liveT" data-end="${end}">${fmt((end - now()) / 1000)}</b>`;
+setInterval(() => document.querySelectorAll('.liveT').forEach(e => { const s = (+e.dataset.end - now()) / 1000; e.textContent = s > 0 ? fmt(s) : '✅ prêt !'; }), 250);
+let liveToastIv = 0;
+function liveToast(pre, end) {
+  const t = $('toast'), upd = () => { const s = (end - now()) / 1000; setCoinText(t, s > 0 ? `${pre} prêt dans ⏱️ ${fmt(s)}` : `${pre} : prêt ! ✅`); };
+  clearInterval(liveToastIv); upd(); t.classList.add('show'); liveToastIv = setInterval(upd, 250);
+  clearTimeout(toastTimer); toastTimer = setTimeout(() => { t.classList.remove('show'); clearInterval(liveToastIv); }, 6000);
+}
 function toast(text) {
+  clearInterval(liveToastIv);
   const t = $('toast'); setCoinText(t, text); t.classList.add('show');
   clearTimeout(toastTimer); toastTimer = setTimeout(() => t.classList.remove('show'), 2600);
 }
@@ -8952,7 +9051,7 @@ const ACTIONS = {
   quests: openQuests, furn: openFurnShop, colors: openColors, exit: exitHouse, rooms: () => openRooms(),
   friends: () => openFriends(), snow: () => throwSnow(), home: () => goHome(),
   event: () => openEvent(), cal: () => openCalendar(),
-  qHarvest: () => quickHarvest(), qApples: () => tripApples(), isles: openIsles, walk: toggleWalk,
+  workers: () => openWorkers(), qHarvest: () => quickHarvest(), qApples: () => tripApples(), isles: openIsles, walk: toggleWalk,
   edAdd, edMove, edRot, edDel, edDone, view: toggleHouseView,
 };
 // joystick de la maison (téléphone) : on le pousse dans la direction où l'on veut marcher
@@ -9647,7 +9746,7 @@ function openProd(type, tab) {
   P.jobs.forEach(j => {
     const it = item(j.r), done = j.end <= n, started = j.start <= n;
     h += `<div class="row"><div class="ico">${it.emoji}</div><div class="info"><div class="name">${it.name}${(j.q || 1) > 1 ? ' × ' + j.q : ''}</div>
-      <div class="sub">${done ? '✅ Prêt !' : started ? '⏳ Prêt dans ' + fmt((j.end - n) / 1000) : '🕒 En attente'}</div>
+      <div class="sub">${done ? '✅ Prêt !' : started ? '⏳ Prêt dans ' + liveT(j.end) : '🕒 En attente'}</div>
       ${started && !done ? meter((n - j.start) / (j.end - j.start) * 100) : ''}</div></div>`;
   });
   const readyN = P.jobs.filter(j => j.end <= n).length;
@@ -10785,7 +10884,10 @@ function bizPending() { bizState(); const min = Math.min(BIZ_CAP_MIN, Math.max(0
 function bourseF(id, ms) {
   let h = 0; for (const ch of id) h = (h * 31 + ch.charCodeAt(0)) % 997;
   const m = ms / 60000;
-  const f = 0.2 * Math.sin(m / 41 + h) + 0.09 * Math.sin(m / 9.7 + h * 2.3) + 0.04 * Math.sin(m / 2.3 + h);
+  const sec = ms / 1000;
+  // + des petits mouvements à la seconde, et des agences qui rachètent (ou revendent) des parts par moments
+  let ag = 0; for (let b = Math.floor(m / 3) - 4; b <= Math.floor(m / 3); b++) { const r = Math.abs(Math.sin(b * 12.9898 + h * 78.233) * 43758.5453) % 1; if (r > 0.82) { const age = m - b * 3; if (age >= 0) ag += (r > 0.91 ? 1 : -1) * 0.07 * Math.exp(-age / 4); } }
+  const f = 0.2 * Math.sin(m / 41 + h) + 0.09 * Math.sin(m / 9.7 + h * 2.3) + 0.04 * Math.sin(m / 2.3 + h) + 0.012 * Math.sin(sec / 3.1 + h) + 0.009 * Math.sin(sec / 1.3 + h * 1.7) + 0.006 * Math.sin(sec / 0.7 + h * 0.3) + ag;
   return 1 + f * (id.startsWith('st:') ? (SHARES[id.slice(3)][3] === 'tech' ? 1.9 : 1.4) : 1); // les actions tech bougent plus fort
 }
 // 💻 actions et 🌾 contrats de cultures : des marchés en plus (on achète, on garde, on revend)
@@ -10824,13 +10926,18 @@ function bourseIds() {
   const farm = [...ids].filter(id => { try { return item(id) && item(id).value > 0; } catch (_) { return false; } });
   return [...farm, ...Object.keys(CB_VAL).map(k => 'cb:' + k), ...Object.keys(SHARES).map(k => 'st:' + k)];
 }
+const bourseLive = id => bItem(id).value * bourseF(id, Date.now()) * (1 + bImpact(id)); // le prix exact, à la seconde
+function agencyNews() { // 🏦 qui rachète quoi en ce moment
+  const m = Date.now() / 60000, b = Math.floor(m / 3), AG = ['🏦 Banque Fermière', '🏢 Agence AgriInvest', '💼 Fonds Tracteur & Co', '🌍 Groupe Vert-Monde', '🐂 Taureau Capital'];
+  return Object.keys(SHARES).map(k => { let h = 0; for (const ch of 'st:' + k) h = (h * 31 + ch.charCodeAt(0)) % 997; const r = Math.abs(Math.sin(b * 12.9898 + h * 78.233) * 43758.5453) % 1; return r > 0.82 ? `${AG[(b + h) % AG.length]} ${r > 0.91 ? 'rachète des parts de' : 'revend ses parts de'} ${SHARES[k][1]} ${SHARES[k][0]} ${r > 0.91 ? '▲' : '▼'}` : null; }).filter(Boolean);
+}
 function spark(id) {
   const pts = [], now = Date.now();
-  for (let k = 29; k >= 0; k--) pts.push(bourseP(id, now - k * 5 * 60000));
+  for (let k = 29; k >= 0; k--) pts.push(k ? bourseP(id, now - k * 4000 - 1001) : bourseLive(id)); // les 2 dernières minutes, point toutes les 4 s
   const lo = Math.min(...pts), hi = Math.max(...pts), r = hi - lo || 1;
   const d = pts.map((v, k) => `${k ? 'L' : 'M'}${(k * 90 / 29).toFixed(1)},${(26 - (v - lo) / r * 22).toFixed(1)}`).join(' ');
   const up = pts[29] >= pts[28];
-  return { svg: `<svg viewBox="0 0 90 28" width="90" height="28"><path d="${d}" fill="none" stroke="${up ? '#3fdc6a' : '#ff5a6a'}" stroke-width="2"/></svg>`, up, pct: Math.round((pts[29] / pts[0] - 1) * 100) };
+  return { svg: `<svg viewBox="0 0 90 28" width="90" height="28"><path d="${d}" fill="none" stroke="${up ? '#3fdc6a' : '#ff5a6a'}" stroke-width="2"/></svg>`, up, pct: Math.round((pts[29] / pts[0] - 1) * 1000) / 10 };
 }
 const NEWS = ['🐄 Une vache élue maire du village : « Meuh », a-t-elle déclaré.', '📈 Le prix de la laine s\'envole : les moutons refusent d\'en parler.',
   '🖥️ Un fermier achète un PC RTX pour regarder pousser ses carottes en 8K.', '🚜 Record : un tracteur dépasse 12 km/h, la police enquête.',
@@ -10899,12 +11006,12 @@ function browserStart(page, arg) {
   } else if (page === 'bourse') {
     const row = id => {
       const it = bItem(id), p = bourseP(id), b = bourseBuy(id), s = spark(id), n = it.have(), good = p > it.value;
-      return `<div class="brRow"><span class="brE">${it.emoji}</span><span class="brN">${it.name}<small>normal ${it.value} · stock ${n}</small></span>${s.svg}
+      return `<div class="brRow" data-row="${id}"><span class="brE">${it.emoji}</span><span class="brN">${it.name}<small>normal ${it.value} · stock ${n}</small></span>${s.svg}
         <span class="brP" style="color:${s.up ? '#3fdc6a' : '#ff5a6a'}">${p} 🪙<small>${s.up ? '▲' : '▼'} ${s.pct}%${good ? ' 🔥' : ''} · achat ${b}</small></span>
         <span class="brB"><button data-sell="${id}" data-n="1" ${n ? '' : 'disabled'}>Vendre 1</button><button data-sell="${id}" data-n="all" ${n ? '' : 'disabled'}>Tout</button><button class="buy" data-buy="${id}" ${S.coins < b ? 'disabled' : ''}>Acheter</button>${it.share ? `<button class="buy" data-buy="${id}" data-n="10" ${S.coins < b * 10 ? 'disabled' : ''}>×10</button>` : ''}</span></div>`;
     };
     const ids = bourseIds();
-    h = coins + `<h2>📈 Bourse de la ferme</h2><p class="brSmall">Les prix bougent tout le temps (courbe des 2 dernières heures). On achète 20 % plus cher qu'on ne vend, et vendre beaucoup d'un coup fait baisser le prix pendant un moment : vends petit à petit, quand c'est vert !</p>
+    h = coins + `<h2>📈 Bourse de la ferme</h2><div class="brTick" id="brTick">${agencyNews().join(' · ') || '🏦 Les agences observent le marché…'}</div><p class="brSmall">🔴 EN DIRECT : les prix bougent chaque seconde (courbe des 2 dernières minutes). Les agences rachètent ou revendent des parts : ça fait monter ou descendre les prix. On achète 20 % plus cher qu'on ne vend, et vendre beaucoup d'un coup fait baisser le prix pendant un moment : vends petit à petit, quand c'est vert !</p>
       <h3>💻 Tech et ordinateurs <small class="brSmall">(ça bouge fort !)</small></h3><div class="brTable">${ids.filter(i => i.startsWith('st:') && bItem(i).share === 'tech').map(row).join('')}</div>
       <h3>🌱 Contrats de cultures</h3><div class="brTable">${ids.filter(i => i.startsWith('st:') && bItem(i).share === 'cult').map(row).join('')}</div>
       <h3>⚡ Énergie et machines</h3><div class="brTable">${ids.filter(i => i.startsWith('st:') && bItem(i).share === 'nrj').map(row).join('')}</div>
@@ -10921,6 +11028,13 @@ function browserStart(page, arg) {
       }).join('');
   }
   P.innerHTML = h; P.scrollTop = 0;
+  clearInterval(browserStart.live);
+  if (page === 'bourse') browserStart.live = setInterval(() => { // 📈 la Bourse bouge sous tes yeux
+    if (!P.isConnected) return clearInterval(browserStart.live);
+    P.querySelectorAll('[data-row]').forEach(r => { const id = r.dataset.row, it = bItem(id), s = spark(id), lv = bourseLive(id), el = r.querySelector('.brP'), sv = r.querySelector('svg');
+      if (sv) sv.outerHTML = s.svg; if (el) { el.style.color = s.up ? '#3fdc6a' : '#ff5a6a'; el.innerHTML = `${lv < 100 ? lv.toFixed(2) : Math.round(lv)} 🪙<small>${s.up ? '▲' : '▼'} ${s.pct}%${lv > it.value ? ' 🔥' : ''} · achat ${bourseBuy(id)}</small>`; } });
+    const tk = $('brTick'); if (tk) tk.textContent = agencyNews().join(' · ') || '🏦 Les agences observent le marché…';
+  }, 1000);
   P.querySelectorAll('[data-q]').forEach(b => b.onclick = () => browserStart('search', b.dataset.q));
   P.querySelectorAll('[data-w]').forEach(b => b.onclick = () => browserStart('article', b.dataset.w));
   P.querySelectorAll('[data-bp2]').forEach(b => b.onclick = () => browserStart(b.dataset.bp2));
@@ -12616,7 +12730,7 @@ function gather(o) {
 function openRuche(o) {
   const l = lvlOf(o), ready = now() >= (o.readyAt || 0), q = l + 1;
   const left = Math.max(0, ((o.readyAt || 0) - now()) / 1000), tot = honeyTime(l);
-  const h = `<div class="row"><div class="ico">🍯</div><div class="info"><div class="name">${ready ? `Miel prêt : ${q} pots !` : `Miel prêt dans ${fmt(left)}`}</div>
+  const h = `<div class="row"><div class="ico">🍯</div><div class="info"><div class="name">${ready ? `Miel prêt : ${q} pots !` : `Miel prêt dans ${liveT(o.readyAt)}`}</div>
     <div class="sub">Les abeilles butinent les fleurs autour de la ferme et remplissent les rayons de miel : ${q} 🍯 toutes les ${fmt(tot)}.</div>${meter((1 - left / tot) * 100, '#e0a020')}</div>
     <button class="btn" data-honey="1" ${ready ? '' : 'disabled'}>Récolter</button></div>` + upgHtml(o);
   openModal('🐝 Ruche', h, d => {
@@ -12645,7 +12759,7 @@ function collectApples(o) {
   return true;
 }
 function pickApples(o) {
-  if (!collectApples(o)) toast(`🍎 Pommes prêtes dans ${fmt((o.readyAt - now()) / 1000)}`);
+  if (!collectApples(o)) liveToast('🍎 Pommes', o.readyAt);
 }
 function objMenu(o) {
   const d = OBJ[o.type];
@@ -12954,7 +13068,7 @@ function plotTap(i) {
     if (S.seed) plant(i, S.seed); else openSeeds(i);
   } else if (st === 'dry') waterPlot(i);
   else if (st === 'ready') harvest(i);
-  else { const c = CROPS[p.crop]; toast(`${c.emoji} ${c.name} : prêt dans ${fmt(c.time * (1 - progress(p)))}`); }
+  else { const c = CROPS[p.crop]; liveToast(`${c.emoji} ${c.name}`, now() + c.time * (1 - progress(p)) * 1000); }
 }
 function animalTap(o) {
   const idx = animalObjs.indexOf(o), a = S.animals[idx];
@@ -12969,7 +13083,7 @@ function animalTap(o) {
     addXp(pr.xp);
     animalsEat();
   } else if (!a.readyAt) toast(`${def.emoji} a faim ! Apporte de l'aliment avec le pick-up 🛻`);
-  else toast(`${def.emoji} ${pr.name} prêt dans ${fmt((a.readyAt - now()) / 1000)}`);
+  else liveToast(`${def.emoji} ${pr.name}`, a.readyAt);
 }
 // ---------- Répartir les animaux dans les enclos ----------
 // enclos suivant (dans l'ordre) qui a encore de la place, pour l'animal n° i
@@ -13017,6 +13131,65 @@ function animalsEat() {
     if (!a.readyAt && S.trough > 0) { S.trough--; a.readyAt = now() + ANIMALS[a.type].time * 1000 * (S.pets.chien ? 0.85 : 1) * (penRoofed(penFrame(a).id) ? 0.9 : season() === 'hiver' ? 1.3 : 1); ate = true; }
   });
   if (ate) safe('hud', updateHUD);
+}
+// 👷 les ouvriers : on les embauche, ils travaillent à ta place (et on leur verse un salaire chaque minute)
+const WORKERS = {
+  soigneur: { n: 'Soigneuse des animaux', e: '👩‍🌾', cost: 600, pay: 3, lvl: 2, d: 'Ramasse les œufs, le lait, la laine et les truffes dès qu’ils sont prêts.', look: { shirt: 0x5a8a4a, pants: 0x3a4a6a, hat: 'scarf' } },
+  livreur:  { n: 'Livreur d’aliment', e: '🧑‍🔧', cost: 900, pay: 4, lvl: 2, d: 'Remplit la mangeoire avec ton aliment 🥣, et en rachète au marché s’il en manque.', look: { shirt: 0xd8783a, pants: 0x3a3a3a, hat: 'cap' } },
+  fermier:  { n: 'Fermier des champs', e: '🧑‍🌾', cost: 1500, pay: 6, lvl: 3, d: 'Récolte, arrose et ressème tout le champ avec la graine que tu choisis.', look: { shirt: 0x3a6ec9, pants: 0x4a3b2a, hat: 'cap', tool: 'hammer' } },
+};
+const wkMesh = {};
+function workerTick() {
+  if (VISIT || !S.workers) return;
+  for (const [id, w] of Object.entries(S.workers)) {
+    const D = WORKERS[id]; if (!D) continue;
+    if (now() - (w.paid || 0) >= 60000) { w.paid = now(); if (S.coins >= D.pay) { S.coins -= D.pay; w.strike = false; } else if (!w.strike) { w.strike = true; toast(`${D.e} ${D.n} fait grève : tu n’as plus de quoi payer son salaire !`); } }
+    if (w.strike || w.pause || S.playTime % 4) continue;
+    let did = null;
+    if (id === 'soigneur') { const k = S.animals.findIndex(a => a.readyAt && now() >= a.readyAt);
+      if (k >= 0) { const a = S.animals[k], def = ANIMALS[a.type], pr = PRODUCTS[def.product]; S.inv[def.product] = (S.inv[def.product] || 0) + 1; a.readyAt = null; addXp(pr.xp); questEvent('collect', def.product); animalsEat(); did = animalObjs[k]?.group.position; if (did && mode === 'farm') floatText(did, `👩‍🌾 +1 ${pr.emoji}`); } }
+    if (id === 'livreur' && S.trough < TROUGH_MAX - 5) {
+      if (!(S.inv.aliment > 0) && S.coins >= 40) { S.coins -= 40; S.inv.aliment = (S.inv.aliment || 0) + 20; }
+      const n = Math.min(S.inv.aliment || 0, TROUGH_MAX - S.trough); if (n > 0) { S.inv.aliment -= n; S.trough += n; animalsEat(); did = { x: TROUGH_STOP[0], z: TROUGH_STOP[1] }; if (mode === 'farm') floatText(new THREE.Vector3(TROUGH_STOP[0], 0, TROUGH_STOP[1]), `🧑‍🔧 +${n} 🥣`); }
+    }
+    if (id === 'fermier') {
+      const seed = CROPS[w.seed] && S.level >= CROPS[w.seed].level ? w.seed : 'ble';
+      for (let i = 0; i < S.plots.length && !did; i++) { const p = S.plots[i], st = plotStatus(p);
+        if (st === 'ready') { harvest(i); did = plotGroups[i].position; }
+        else if (st === 'dry' && S.water > 0) { waterPlot(i, true); did = plotGroups[i].position; }
+        else if (st === 'empty' && S.coins >= CROPS[seed].cost + 20) { S.coins -= CROPS[seed].cost; Object.assign(p, { crop: seed, plantedAt: 0, watered: false }); did = plotGroups[i].position; } }
+    }
+    if (did) { w.tx = did.x; w.tz = did.z; changed(); }
+  }
+}
+function workersAnim(dt) {
+  for (const id of Object.keys(WORKERS)) {
+    const w = S.workers && S.workers[id], show = !!w && mode === 'farm' && !VISIT;
+    if (!show) { if (wkMesh[id]) wkMesh[id].group.visible = false; continue; }
+    if (!wkMesh[id]) { wkMesh[id] = makeWorker(WORKERS[id].look); const z = id === 'fermier' ? FIELD_Z : PEN_Z; wkMesh[id].group.position.set((z.x1 + z.x2) / 2, 0, (z.z1 + z.z2) / 2); const tag = makeSprite(WORKERS[id].e, 0.6); tag.position.y = 2.4; wkMesh[id].group.add(tag); scene.add(wkMesh[id].group); }
+    const M = wkMesh[id], g = M.group; g.visible = true;
+    const tx = w.tx ?? g.position.x, tz = w.tz ?? g.position.z, dx = tx - g.position.x, dz = tz - g.position.z, d = Math.hypot(dx, dz);
+    if (d > 0.9 && !w.strike) { const s = Math.min(d - 0.8, dt * 3.2); g.position.x += dx / d * s; g.position.z += dz / d * s; g.rotation.y = Math.atan2(dx, dz); M.ph = (M.ph || 0) + dt * 9; }
+    else M.ph = (M.ph || 0) * 0.9;
+    const sw = Math.sin(M.ph) * 0.6; M.legL.rotation.x = sw; M.legR.rotation.x = -sw; M.armL.rotation.x = -sw; M.armR.rotation.x = d <= 0.9 ? Math.sin(t * 8) * 0.7 : sw;
+  }
+}
+function openWorkers() {
+  if (!S.workers) S.workers = {};
+  const seeds = Object.entries(CROPS).filter(([, c]) => S.level >= c.level);
+  const h = '<p style="font-size:13px">Embauche des ouvriers : ils travaillent à ta place, même pendant que tu fais autre chose. Ils touchent un salaire chaque minute 🪙.</p>' + Object.entries(WORKERS).map(([id, D]) => {
+    const w = S.workers[id];
+    return `<div class="row"><div class="ico">${D.e}</div><div class="info"><div class="name">${D.n}</div><div class="sub">${D.d}<br>${w ? (w.strike ? '⚠️ En grève (plus de pièces)' : w.pause ? '⏸️ En pause' : '✅ Au travail') + ` · salaire ${D.pay} 🪙/min` : `Embauche ${D.cost} 🪙 · salaire ${D.pay} 🪙/min · niveau ${D.lvl}`}</div>
+      ${w && id === 'fermier' ? `<div class="sub">Graine : ${seeds.map(([s, c]) => `<button class="btn ${(w.seed || 'ble') === s ? 'blue' : 'grey'}" style="padding:2px 6px;font-size:16px" data-seed="${s}">${c.emoji}</button>`).join(' ')}</div>` : ''}</div>
+      ${w ? `<button class="btn grey" data-pause="${id}">${w.pause ? '▶️' : '⏸️'}</button><button class="btn grey" data-fire="${id}">🚪</button>` : `<button class="btn blue" data-hire="${id}" ${S.level < D.lvl || S.coins < D.cost ? 'disabled' : ''}>Embaucher</button>`}</div>`;
+  }).join('');
+  openModal('👷 Les ouvriers de la ferme', h, d => {
+    if (d.hire) { const D = WORKERS[d.hire]; if (S.coins < D.cost) return toast('Pas assez de pièces 🪙'); S.coins -= D.cost; S.workers[d.hire] = { paid: now(), seed: 'ble' }; questEvent('hire'); sfx('coin'); toast(`${D.e} ${D.n} est embauché(e) ! Regarde-le travailler.`); }
+    if (d.fire) { delete S.workers[d.fire]; toast('🚪 Ouvrier remercié.'); }
+    if (d.pause) S.workers[d.pause].pause = !S.workers[d.pause].pause;
+    if (d.seed) S.workers.fermier.seed = d.seed;
+    changed(); const sc = $('mBody').scrollTop; openWorkers(); $('mBody').scrollTop = sc;
+  });
 }
 function sprinklerTick() {
   S.plots.forEach((p, i) => {
@@ -16304,6 +16477,7 @@ function frame(step) {
   fires.forEach((f, k) => { f.scale.set(0.2 + Math.sin(t * 13 + k) * 0.03, 0.4 + Math.sin(t * 9 + k) * 0.08, 0.2); });
   if (PC.on) { let r = false; safe('pc', () => { r = pcFrame(dt); }); if (r) return; }
   safe('heldPrint', () => updateHeldPrint(dt));
+  safe('wkAnim', () => workersAnim(dt));
   if (MG.on) { safe('mg', () => mgUpdate(dt)); if (MG.on) { renderer.render(MG.scene, MG.cam); return; } }
   renderer.render(scene, camera);
 }
@@ -16708,6 +16882,7 @@ function tick() {
   safe('fun', funTick);
   safe('stand', standTick);
   safe('sprinkler', sprinklerTick);
+  safe('workers', workerTick);
   safe('hamster', hamsterTick);
   safe('regrow', regrowTick);
   safe('pests', pestTick);
