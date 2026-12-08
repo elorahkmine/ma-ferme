@@ -168,6 +168,9 @@
   #dpad button.on { background: #3fae8acc; }
   #dpad [data-dp="0,-1"] { left: 49px; top: 0; } #dpad [data-dp="0,1"] { left: 49px; bottom: 0; } #dpad [data-dp="-1,0"] { left: 0; top: 49px; } #dpad [data-dp="1,0"] { right: 0; top: 49px; }
   #joy i { position: absolute; left: 50%; top: 50%; width: 54px; height: 54px; margin: -27px 0 0 -27px; border-radius: 50%; background: radial-gradient(circle at 50% 30%, #ffffff, #bfe9dc 75%); border: 2px solid var(--teal); box-shadow: 0 3px 8px #0005; pointer-events: none; }
+  /* 🕹️ joystick plus petit, posé à droite de la colonne d'outils pour ne rien chevaucher */
+  #joy { width: 96px !important; height: 96px !important; left: calc(max(14px, env(safe-area-inset-left)) + 50px) !important; bottom: calc(max(10px, env(safe-area-inset-bottom)) + 8px) !important; }
+  #joy i { width: 40px !important; height: 40px !important; margin: -20px 0 0 -20px !important; }
   #aim { position: fixed; left: 50%; top: 50%; width: 22px; height: 22px; margin: -11px 0 0 -11px; pointer-events: none; z-index: 5; transition: transform .12s; }
   #aim::before, #aim::after { content: ''; position: absolute; background: #fff; box-shadow: 0 0 0 1.5px #000a; border-radius: 1px; }
   #aim::before { left: 10px; top: 0; width: 2.5px; height: 22px; } #aim::after { top: 10px; left: 0; height: 2.5px; width: 22px; }
@@ -253,6 +256,10 @@
   #lockCross small { position: fixed; top: 64px; background: #0008; color: #fff; padding: 4px 10px; border-radius: 10px; font: 700 12px system-ui; }
   #moveBtns { position: fixed; right: calc(var(--sR, 0px) + 14px); bottom: calc(var(--sB) + var(--rb) + 92px); z-index: 6; display: none; flex-direction: column; gap: 8px; }
   body.walking.mobile:not(.driving) #moveBtns, body.inHouseFps.mobile #moveBtns { display: flex; }
+  /* sur téléphone, en marchant : sauter / accroupi et la boule de neige passent à gauche de la colonne Quêtes/Commandes… */
+  body.walking.mobile #moveBtns { right: calc(var(--sR, 0px) + var(--rb) + 22px); bottom: calc(var(--sB) + 70px); }
+  body.walking.mobile #moveBtns button { width: 44px !important; height: 44px !important; }
+  body.walking.mobile #snowBtn { right: calc(var(--sR, 0px) + var(--rb) + 22px); bottom: calc(var(--sB) + 14px); }
   #doorHint { position: fixed; left: 50%; top: 62%; transform: translateX(-50%); z-index: 30; padding: 7px 14px; border-radius: 14px; background: #0b1a2270; border: 1px solid #bfeaff55; backdrop-filter: blur(8px); -webkit-backdrop-filter: blur(8px); color: #74d2ff; font: 700 14px system-ui; text-shadow: 0 0 3px #04121a, 0 1px 2px #04121a; cursor: pointer; white-space: nowrap; animation: dhIn .2s ease-out; }
   #doorHint kbd { background: #fff; color: #222; border-radius: 5px; padding: 0 6px; text-shadow: none; box-shadow: 0 2px 0 #999; }
   @keyframes dhIn { from { opacity: 0; transform: translate(-50%, 6px); } }
@@ -725,6 +732,79 @@
   .adv.week:not(.done) { border-color: #3a8fd0; }
   .adv.big:not(.done) { border-color: #e05a9a; background: #ffe0ef; }
   @keyframes advPulse { 50% { transform: scale(1.08); } }
+
+  /* ATH renforcé : verre bleu nuit, liserés dorés et touches menthe, dans la DA de la ferme 3D */
+  :root {
+    --hud-night: rgba(24, 48, 57, .88);
+    --hud-edge: rgba(255, 232, 171, .72);
+    --hud-copy: #fff8df;
+    --hud-shadow: 0 5px 16px rgba(15, 35, 36, .38), inset 0 1px 0 rgba(255,255,255,.16);
+  }
+  #ribbonWrap { left: calc(var(--sL) + 48px); right: var(--sR); }
+  #ribbon {
+    gap: clamp(7px, 1.15vw, 15px); min-height: 46px; padding: 5px clamp(10px, 1.6vw, 18px);
+    color: var(--hud-copy); background: linear-gradient(180deg, rgba(43, 75, 83, .96), var(--hud-night));
+    border: 1px solid var(--hud-edge); box-shadow: var(--hud-shadow), 0 0 0 2px rgba(22, 45, 50, .48);
+    -webkit-backdrop-filter: blur(10px) saturate(1.15); backdrop-filter: blur(10px) saturate(1.15);
+  }
+  #ribbon .ri { gap: 5px; min-height: 28px; }
+  #ribbon .ri.sep { padding-left: clamp(7px, 1.15vw, 15px); border-left: 1px solid rgba(244, 206, 112, .36); }
+  #ribbon #coinRi { padding: 3px 9px; border-radius: 999px; color: #fff0b0; background: linear-gradient(180deg, rgba(247, 194, 63, .24), rgba(139, 91, 22, .2)); box-shadow: inset 0 0 0 1px rgba(255, 224, 137, .36); }
+  #ribbon .lvl .star b { color: #402c08; text-shadow: 0 1px 2px #fff7c7; }
+  .xpbar { height: 9px; background: rgba(13, 34, 39, .7); border-color: rgba(244, 206, 112, .72); }
+  #xpfill { background: linear-gradient(180deg, #fff0a5, #e4aa36); box-shadow: 0 0 7px rgba(255, 217, 105, .6); }
+
+  #corner .rbtn, #side .rbtn, #quick .rbtn {
+    color: var(--hud-copy); background: radial-gradient(circle at 50% 24%, rgba(88, 126, 128, .98), rgba(28, 57, 64, .98) 72%);
+    border: 2px solid rgba(240, 222, 174, .9);
+    box-shadow: 0 3px 0 #18333a, 0 5px 14px rgba(12, 30, 33, .38), inset 0 1px 0 rgba(255,255,255,.24);
+    text-shadow: 0 1px 3px #10252a;
+  }
+  #corner .rbtn:active, #side .rbtn:active, #quick .rbtn:active { box-shadow: 0 1px 0 #18333a, 0 2px 6px rgba(12, 30, 33, .3); }
+  #side { gap: clamp(12px, 1.8vh, 17px); }
+  #side .rbtn, #quick .rbtn { --rb: clamp(42px, 5vw, 50px); }
+  #side .rbtn.lbl::after, #quick .rbtn.lbl::after {
+    bottom: -7px; padding: 1px 6px; border: 1px solid rgba(255, 229, 163, .78); border-radius: 999px;
+    background: rgba(25, 49, 56, .92); color: #fff7df; box-shadow: 0 2px 5px #07191b66;
+    font-size: 9px; line-height: 1.35; text-shadow: 0 1px 2px #0008;
+  }
+  #questTrack {
+    padding: 7px 12px 7px 8px; border: 1px solid rgba(255, 229, 163, .8); border-radius: 14px;
+    color: var(--hud-copy); background: linear-gradient(180deg, rgba(49, 82, 87, .95), var(--hud-night));
+    box-shadow: var(--hud-shadow); -webkit-backdrop-filter: blur(8px); backdrop-filter: blur(8px);
+  }
+  #questTrack .qi { color: #604612; background: linear-gradient(#fff7cf, #e9c76d); border-color: #fff1bb; box-shadow: 0 2px 4px #10282c66; }
+  #questTrack small { color: #f4d980; }
+  .bar#farmBar {
+    gap: clamp(5px, 1vw, 10px); padding: 7px 10px 5px; border: 1px solid rgba(255, 229, 163, .74); border-radius: 22px;
+    background: linear-gradient(180deg, rgba(50, 82, 87, .94), rgba(23, 49, 55, .93));
+    box-shadow: var(--hud-shadow), 0 0 0 2px rgba(22, 45, 50, .4);
+    -webkit-backdrop-filter: blur(9px); backdrop-filter: blur(9px);
+  }
+  #farmBar button { min-width: clamp(53px, 7vw, 70px); color: #fff7df; text-shadow: 0 1px 3px #10252a; font-size: 10.5px; gap: 4px; }
+  #farmBar button > span {
+    width: clamp(42px, 5vw, 50px); height: clamp(42px, 5vw, 50px); border-radius: 15px;
+    border: 2px solid rgba(255, 232, 171, .88); color: #fff8df;
+    background: radial-gradient(circle at 50% 25%, #66877f, #315b5b 75%);
+    box-shadow: 0 3px 0 #193b3c, 0 4px 8px #0b202455, inset 0 1px 0 #ffffff45;
+  }
+  #farmBar button:active > span { transform: translateY(2px) scale(.97); box-shadow: 0 1px 0 #193b3c, inset 0 1px 0 #ffffff35; }
+  #farmBar button.notif > span::after { top: -5px; right: -5px; border-color: #24454a; box-shadow: 0 2px 5px #0005; }
+  #dayW .hud, #stats .hud { color: var(--hud-copy); background: var(--hud-night); border: 1px solid var(--hud-edge); box-shadow: var(--hud-shadow); }
+  #dayTxt { padding: 2px 8px; }
+  #stats div { padding: 3px 9px; }
+  #buildBtn.on { background: radial-gradient(circle at 50% 25%, #ffe6a3, #d99b38 75%); color: #50370d; border-color: #fff0bd; }
+  @media (max-width: 520px) {
+    #ribbonWrap { left: calc(var(--sL) + 45px); right: var(--sR); }
+    #ribbon { justify-content: flex-start; flex-wrap: nowrap; white-space: nowrap; overflow-x: auto; overflow-y: hidden; border-radius: 18px; min-height: 42px; max-width: 100%; }
+    #ribbon #resMore { flex-wrap: nowrap; max-width: none; }
+    #ribbon .ri.sep { padding-left: 7px; }
+    #side { right: calc(var(--sR) + 1px); }
+    #side .rbtn { --rb: 43px; }
+    .bar#farmBar { gap: 3px; padding: 6px 7px 4px; border-radius: 18px; }
+    #farmBar button { min-width: 51px; font-size: 9px; }
+    #farmBar button > span { width: 40px; height: 40px; border-radius: 13px; }
+  }
 </style>
 </head>
 <body>
@@ -4105,7 +4185,7 @@ if ('serviceWorker' in navigator && /(\.web\.app|\.firebaseapp\.com|\.github\.io
   addEventListener('load', () => navigator.serviceWorker.register('sw.js').then(r => { SW_REG = r; }).catch(() => { /* pas grave : le jeu marche sans */ }));
 }
 // 🔄 mises à jour : l'appli installée (ou un onglet resté ouvert) vérifie s'il y a une nouvelle version du jeu
-const BUILD_ID = '2026-12-11h';
+const BUILD_ID = '2026-12-11i';
 let SW_REG = null, updShown = false;
 async function checkUpdate() {
   if (updShown || !/^https?:$/.test(location.protocol) || IN_FRAME) return;
