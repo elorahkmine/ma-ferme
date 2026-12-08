@@ -2837,6 +2837,7 @@ const VEHICLES = {
   moissonneuse: { name: 'Moissonneuse',   emoji: '🌾', role: 'Récolte toutes les cultures prêtes', action: '✂️ Récolter', speed: 4.5 },
   charrette:    { name: 'Charrette à bœuf', emoji: '🐂', role: 'Récolte les cultures prêtes, lentement et quelques parcelles à la fois', action: '🧺 Récolter', speed: 2.6, noFaults: true },
   moto:         { name: 'Moto',           emoji: '🏍️', role: 'Pour le plaisir : fais le tour de la ferme à toute vitesse !', action: '🏍️ Faire un tour', speed: 9, noFaults: true, price: 1500, level: 3 },
+  supercar:     { name: 'Supercar Éclair', emoji: '🏎️', role: 'Voiture de sport futuriste : basse, large, ultra rapide. Vue 1re ou 3e personne !', action: '🏎️ Conduire', speed: 12, noFaults: true, price: 8000, level: 6 },
 };
 // ---------- saisons et fêtes : d'après la vraie date du téléphone ----------
 let dateShift = null; // pour tester : ferme.setDate('2026-10-31')
@@ -2900,7 +2901,7 @@ const toolMax = () => TOOL_MAX;
 const toolUpg = (id, l) => l >= toolMax(id) ? null : l + 1 > 3 ? PIOCHE_UPG[l + 1] : TOOL_UPG[l + 1];
 const toolNeed = (id, l) => id === 'pioche' ? PIOCHE_MET[l + 1] || 0 : 0;
 const toolLvl = id => S.tools[id] || 1;
-const VEH_ORDER = ['tracteur', 'citerne', 'pickup', 'moissonneuse', 'charrette', 'moto'];
+const VEH_ORDER = ['tracteur', 'citerne', 'pickup', 'moissonneuse', 'charrette', 'moto', 'supercar'];
 const cartCap = () => [6, 10, 15, 20, 25][vehLvl('charrette') - 1]; // parcelles récoltées par voyage
 const FAULTS = {
   pneu:     { name: 'Pneu crevé',         emoji: '⚙️', cost: 15 },
@@ -4226,7 +4227,7 @@ if ('serviceWorker' in navigator && /(\.web\.app|\.firebaseapp\.com|\.github\.io
   addEventListener('load', () => navigator.serviceWorker.register('sw.js').then(r => { SW_REG = r; }).catch(() => { /* pas grave : le jeu marche sans */ }));
 }
 // 🔄 mises à jour : l'appli installée (ou un onglet resté ouvert) vérifie s'il y a une nouvelle version du jeu
-const BUILD_ID = '2026-12-11o';
+const BUILD_ID = '2026-12-11p';
 let SW_REG = null, updShown = false;
 async function checkUpdate() {
   if (updShown || !/^https?:$/.test(location.protocol) || IN_FRAME) return;
@@ -7522,6 +7523,45 @@ function vehicleModel(id) {
     cargo.visible = false; g.add(cargo);
     addW(0.76, 0.6, -0.5, 0.6, 0.12, 0x8a6440, 0x5a4028); addW(-0.76, 0.6, -0.5, 0.6, 0.12, 0x8a6440, 0x5a4028);
     my = 2.5;
+  } else if (id === 'supercar') {
+    // 🏎️ la Supercar Éclair : carrosserie blanche taillée en facettes, toit plongeant vitré noir, bas de caisse et diffuseur noirs, barre de feux rouge
+    const W = S.carColor || 0xeef0f2, K = 0x1c1e22, Kd = 0x2e3136; // (S.carColor : pour d'autres couleurs plus tard, le design ne change pas)
+    const ext = (pts, w) => { const s = new THREE.Shape(); pts.forEach(([z, y], i) => i ? s.lineTo(z, y) : s.moveTo(z, y)); s.closePath();
+      const geo = new THREE.ExtrudeGeometry(s, { depth: w, bevelEnabled: true, bevelThickness: 0.03, bevelSize: 0.03, bevelSegments: 1 }); geo.rotateY(-Math.PI / 2); geo.translate(w / 2, 0, 0); geo.computeVertexNormals(); return geo; };
+    const bodyM = new THREE.MeshStandardMaterial({ color: W, roughness: 0.35, metalness: 0.25, flatShading: true });
+    // le corps (vu de côté : nez pointu, capot qui monte, ligne de caisse, arrière haut et coupé net)
+    g.add(part(ext([[-2.1, 0.3], [2.02, 0.3], [2.18, 0.5], [2.12, 0.62], [1.2, 0.78], [0.55, 0.86], [-0.9, 0.92], [-1.8, 0.93], [-2.2, 0.88], [-2.22, 0.64]], 1.74), bodyM));
+    // les flancs plus larges au-dessus des roues (épaules arrière musclées)
+    g.add(part(ext([[-2.0, 0.5], [-0.9, 0.5], [-0.6, 0.78], [-1.0, 0.9], [-1.9, 0.9], [-2.1, 0.78]], 1.92), bodyM), part(ext([[0.9, 0.5], [1.9, 0.5], [2.02, 0.62], [1.4, 0.76], [0.85, 0.8], [0.7, 0.66]], 1.9), bodyM));
+    // l'habitacle vitré noir, très incliné, et les montants blancs
+    const glass = new THREE.MeshStandardMaterial({ color: 0x101418, roughness: 0.08, metalness: 0.6, transparent: true, opacity: 0.92 });
+    const cab = part(ext([[0.62, 0.84], [-0.15, 1.2], [-0.85, 1.21], [-1.85, 0.94], [-1.7, 0.9], [0.62, 0.84]], 1.42), glass); g.add(cab);
+    g.add(part(G.box, bodyM, [0.74, 1.04, -0.5], [0.05, 0.36, 0.95], [-0.95, 0, 0]), part(G.box, bodyM, [-0.74, 1.04, -0.5], [0.05, 0.36, 0.95], [-0.95, 0, 0]));
+    // bas de caisse, bouclier avant (lame) et diffuseur arrière noirs avec 4 sorties d'échappement
+    g.add(part(G.box, Kd, [0.9, 0.36, 0], [0.08, 0.16, 2.6]), part(G.box, Kd, [-0.9, 0.36, 0], [0.08, 0.16, 2.6]),
+      part(G.box, K, [0, 0.27, 2.08], [1.8, 0.06, 0.3]), part(G.box, K, [0, 0.42, 2.17], [1.5, 0.12, 0.06]),
+      part(G.box, K, [0, 0.46, -2.12], [1.86, 0.34, 0.22]));
+    for (let k = 0; k < 4; k++) { g.add(part(G.cyl, 0x0c0c0c, [-0.57 + k * 0.38, 0.5, -2.24], [0.07, 0.08, 0.07], [Math.PI / 2, 0, 0]), part(G.cyl, 0x50545a, [-0.57 + k * 0.38, 0.5, -2.2], [0.085, 0.06, 0.085], [Math.PI / 2, 0, 0]));
+      g.add(part(G.box, 0x15171a, [-0.57 + k * 0.38, 0.36, -2.2], [0.3, 0.12, 0.05])); }
+    // 🔴 la barre de feux sur toute la largeur (elle brille plus fort quand on freine) et la fine barre blanche à l'avant
+    const tailM = new THREE.MeshStandardMaterial({ color: 0xff5030, emissive: 0xff2a10, emissiveIntensity: 1.2 });
+    g.add(part(G.box, 0x0d0d0d, [0, 0.79, -2.23], [1.78, 0.12, 0.04]), part(G.box, tailM, [0, 0.79, -2.255], [1.7, 0.045, 0.02]));
+    g.add(part(G.box, glowMat(0xf4f8ff), [0, 0.6, 2.15], [1.6, 0.025, 0.03]));
+    for (const sx of [1, -1]) g.add(part(G.box, glowMat(0xff8a30), [sx * 0.88, 0.69, 1.25], [0.02, 0.04, 0.16]), part(G.box, K, [sx * 0.88, 0.69, 1.1], [0.02, 0.035, 0.14]));
+    // 🪑 l'intérieur (vu en 1re personne) : sièges baquets, volant, tableau de bord à écran
+    const inner = grp(part(G.box, 0x202228, [0.35, 0.6, -0.45], [0.48, 0.12, 0.55]), part(G.box, 0x202228, [0.35, 0.86, -0.72], [0.48, 0.5, 0.12], [-0.25, 0, 0]),
+      part(G.box, 0x202228, [-0.35, 0.6, -0.45], [0.48, 0.12, 0.55]), part(G.box, 0x202228, [-0.35, 0.86, -0.72], [0.48, 0.5, 0.12], [-0.25, 0, 0]),
+      part(G.box, 0x15171a, [0, 0.8, 0.45], [1.5, 0.14, 0.4]), part(G.box, glowMat(0x5ab0ff), [-0.05, 0.89, 0.36], [0.4, 0.12, 0.02], [-0.5, 0, 0]),
+      part(new THREE.TorusGeometry(0.15, 0.025, 6, 16), 0x111111, [0.35, 0.9, 0.2], 1, [-0.4, 0, 0]), part(G.box, 0x15171a, [0, 0.62, 0], [0.18, 0.12, 0.8]));
+    g.add(inner);
+    // les roues : pneu, jante blanche, 5 branches noires (elles tournent vraiment)
+    for (const [x, z] of [[0.86, 1.42], [-0.86, 1.42], [0.86, -1.38], [-0.86, -1.38]]) {
+      const r = 0.38, w = 0.26, wh = grp(part(G.cyl, 0x18191b, [0, 0, 0], [r, w, r]), part(G.cyl, 0xe8eaec, [0, Math.sign(x) * 0.005, 0], [r * 0.72, w * 1.04, r * 0.72]), part(G.cyl, 0x111111, [0, 0, 0], [r * 0.16, w * 1.1, r * 0.16]));
+      for (let k = 0; k < 5; k++) { const a = k * Math.PI * 2 / 5; wh.add(part(G.box, 0x111111, [Math.cos(a) * r * 0.36, 0, Math.sin(a) * r * 0.36], [r * 0.7, w * 1.08, 0.05], [0, -a, 0])); }
+      wh.position.set(x, r, z); wh.rotation.z = Math.PI / 2; wheels.push(wh); g.add(wh);
+    }
+    g.car = { tailM, cab, inner }; // (pas dans userData : il est remplacé quand la voiture devient cliquable)
+    my = 1.9;
   } else if (id === 'moto') {
     const R = [0, 0xd9302a, 0x2f62b0, 0xeeeae0, 0xe0b020, 0x3fae4a][LC], K = 0x222222, C = 0xc8ccd0;
     g.add(part(G.box, R, [0, 0.78, 0.15], [0.32, 0.26, 0.6]), part(G.box, K, [0, 0.84, -0.36], [0.3, 0.1, 0.55]),
@@ -7551,7 +7591,7 @@ function vehicleModel(id) {
   return { group: g, wheels, cargo, reel, ox, marker, markerY: my, rider };
 }
 const garageObj = () => objOf('garage');
-const SLOT_X = [-3.6, -1.2, 1.2, 3.6, 7.2, -4.85]; // la moto, toute fine, se range contre le mur de gauche // la charrette se gare dehors, à droite du garage
+const SLOT_X = [-3.6, -1.2, 1.2, 3.6, 7.2, -4.85, 10.2]; // (la supercar se gare dehors, à droite de la charrette) // la moto, toute fine, se range contre le mur de gauche // la charrette se gare dehors, à droite du garage
 const homeOf = id => local2world(garageObj(), SLOT_X[VEH_ORDER.indexOf(id)], -0.2);
 const exitOf = id => local2world(garageObj(), SLOT_X[VEH_ORDER.indexOf(id)], 4.6);
 const DOORS = { barn: [0, 4.6], tank: [0, 2.9] };
@@ -8822,7 +8862,7 @@ function updateHand(dt) {
 }
 
 // ---------- conduire un véhicule (en balade : touche-le) ----------
-const DRIVE_CAM = { tracteur: [6.5, 3.4], citerne: [7.5, 3.8], pickup: [6.5, 3.2], moissonneuse: [8.5, 4.6], charrette: [7, 3.4], moto: [5.6, 3.3] };
+const DRIVE_CAM = { tracteur: [6.5, 3.4], citerne: [7.5, 3.8], pickup: [6.5, 3.2], moissonneuse: [8.5, 4.6], charrette: [7, 3.4], moto: [5.6, 3.3], supercar: [6.2, 2.6] };
 const DRIVE_TIP = {
   tracteur: '🚜 Roule sur les parcelles vides : le tracteur sème la graine choisie.',
   moissonneuse: '🌾 Roule sur les cultures prêtes : la moissonneuse les récolte.',
@@ -8830,6 +8870,7 @@ const DRIVE_TIP = {
   charrette: '🐂 Roule sur les cultures prêtes et passe près des pommiers 🍎 : la charrette ramasse tout.',
   pickup: '🛻 Passe tout près des pommiers 🍎 : les pommes tombent dans la benne !',
   moto: '🏍️ Vroum ! Maj pour le turbo. Roule sur les surprises des fêtes pour les ramasser !',
+  supercar: '🏎️ Vroum ! Maj pour le turbo, 🎥 (ou V) pour passer en vue intérieure. Les feux rouges s\'allument quand tu freines.',
 };
 function startDrive(id) {
   const o = vehObjs[id], v = S.vehicles[id];
@@ -8840,6 +8881,7 @@ function startDrive(id) {
   if (o.rider) o.rider.group.visible = true;
   balade.x = o.group.position.x; balade.z = o.group.position.z; balade.yaw = o.group.rotation.y - Math.PI;
   document.body.classList.add('driving'); $('driveBtn').classList.remove('hidden');
+  balade.driveFps = false; driveViewBtn().classList.toggle('hidden', id !== 'supercar');
   updateHouseUI();
   toast(DRIVE_TIP[id]);
 }
@@ -8848,7 +8890,8 @@ function stopDrive(quiet) {
   if (!id) return;
   const o = vehObjs[id];
   balade.drive = null; balade.v = 0;
-  document.body.classList.remove('driving'); $('driveBtn').classList.add('hidden');
+  document.body.classList.remove('driving'); $('driveBtn').classList.add('hidden'); driveViewBtn().classList.add('hidden');
+  if (o && o.group.car) { o.group.car.cab.visible = true; } balade.driveFps = false;
   const [x, z] = walkSpot(balade.x, balade.z); balade.x = x; balade.z = z;
   if (o) {
     o.driven = false;
@@ -8867,7 +8910,7 @@ function driveWork(id, dt) {
   driveWorkT = 0.1;
   if (S.ev.items.length) evNear(balade.x, balade.z, 1.8);
   if (id === 'pickup' || id === 'charrette') for (const o of applesReady()) if (Math.hypot(o.x - balade.x, o.z - balade.z) < 3.2 && collectApples(o) && vehObjs[id].cargo) vehObjs[id].cargo.visible = true;
-  if (id === 'pickup' || id === 'moto') return;
+  if (id === 'pickup' || id === 'moto' || id === 'supercar') return;
   for (let i = 0; i < plotGroups.length; i++) {
     const g = plotGroups[i];
     if (Math.abs(g.position.x - balade.x) > 1.0 || Math.abs(g.position.z - balade.z) > 1.0) continue;
@@ -8910,7 +8953,8 @@ function driveMove(dt) {
   const g = o.group;
   g.position.set(balade.x, 0, balade.z);
   g.rotation.y = balade.yaw + Math.PI;
-  o.wheels.forEach(w => { w.rotation.x += step / 0.45; });
+  o.wheels.forEach(w => { w.rotation.x += step / (id === 'supercar' ? 0.38 : 0.45); });
+  const car = o.group.car; if (car) car.tailM.emissiveIntensity = (f < -0.05 && balade.v > 0.3) || (!tgt && Math.abs(balade.v) > 0.6) ? 3.2 : 1.2; // 🔴 feux stop
   o.moved = Math.abs(step);
   if (o.reel) o.reel.rotation.x += dt * Math.abs(balade.v) * 1.2;
   o.bp = (o.bp || 0) + Math.abs(step) * 4.5;
@@ -8921,7 +8965,23 @@ function driveMove(dt) {
   }
   driveWork(id, dt);
 }
+// 🎥 vue intérieure de la supercar (bouton 🎥 ou touche V)
+function driveViewBtn() {
+  let b = $('driveViewBtn');
+  if (!b) { b = document.createElement('button'); b.id = 'driveViewBtn'; b.className = 'hidden'; b.textContent = '🎥'; b.title = 'Vue intérieure / extérieure (V)';
+    b.style.cssText = 'position:fixed;z-index:20;right:calc(var(--sR,0px) + 140px);bottom:calc(var(--sB,0px) + 14px);width:48px;height:48px;border-radius:50%;border:2px solid #fff;background:#1a2a33cc;color:#fff;font-size:22px';
+    b.onclick = e => { e.stopPropagation(); balade.driveFps = !balade.driveFps; }; b.addEventListener('pointerdown', e => e.stopPropagation());
+    document.body.appendChild(b); addEventListener('keydown', e => { if (e.key.toLowerCase() === 'v' && balade.drive === 'supercar' && !/input|textarea/i.test(e.target.tagName)) balade.driveFps = !balade.driveFps; }); }
+  return b;
+}
 function driveCamera() {
+  const car = balade.drive && vehObjs[balade.drive] && vehObjs[balade.drive].group.car;
+  if (car) car.cab.visible = !balade.driveFps;
+  if (car && balade.driveFps) { // assis au volant, on regarde devant
+    const sy = Math.sin(balade.yaw), cy = Math.cos(balade.yaw), lx = -0.35, lz = -0.4; // siège conducteur (à gauche, un peu en arrière du volant)
+    camera.position.set(balade.x + cy * lx - sy * lz, 1.06, balade.z - sy * lx - cy * lz); camera.lookAt(camera.position.x - sy * 10, 0.7, camera.position.z - cy * 10);
+    camFarm.target.set(balade.x, 0, balade.z); return;
+  }
   const sy = Math.sin(balade.yaw), cy = Math.cos(balade.yaw), [back, up] = DRIVE_CAM[balade.drive] || [7, 3.5];
   camera.position.set(balade.x + sy * back, up, balade.z + cy * back);
   camera.lookAt(balade.x - sy * 3, 1.3, balade.z - cy * 3);
@@ -10530,7 +10590,7 @@ function openGarage() {
     } else if (d.fix) openAtelier(d.fix);
     else if (d.buyveh) { buyVehicle(d.buyveh); openGarage(); }
     else if (d.go) {
-      if (d.go === 'moto') { closeModal(); rideMoto(); return; }
+      if (d.go === 'moto' || d.go === 'supercar') { closeModal(); rideMoto(d.go); return; }
       if (d.go === 'tracteur') { if (canUse('tracteur')) openTractorPlan(); return; }
       if (d.go === 'pommes') { tripApples(d.veh); openGarage(); return; }
       ({ citerne: tripWater, pickup: tripFeed, moissonneuse: tripHarvester, charrette: tripCart })[d.go]();
@@ -18853,12 +18913,12 @@ function buyVehicle(id) {
   toast(`${d.emoji} ${d.name} est au garage ! En balade 🚶, touche-la pour monter dessus.`);
   changed();
 }
-function rideMoto() {
-  if (!canUse('moto')) return;
+function rideMoto(id = 'moto') {
+  if (!canUse(id)) return;
   if (mode !== 'farm') return toast('Sors d\'abord de la maison.');
-  const o = vehObjs.moto, p = o.group.position;
+  const o = vehObjs[id], p = o.group.position;
   startWalk({ x: p.x, z: p.z + 2, yaw: 0 });
-  startDrive('moto');
+  startDrive(id);
 }
 
 syncEvMeshes();
