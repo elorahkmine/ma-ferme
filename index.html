@@ -4026,7 +4026,7 @@ if ('serviceWorker' in navigator && /(\.web\.app|\.firebaseapp\.com|\.github\.io
   addEventListener('load', () => navigator.serviceWorker.register('sw.js').then(r => { SW_REG = r; }).catch(() => { /* pas grave : le jeu marche sans */ }));
 }
 // 🔄 mises à jour : l'appli installée (ou un onglet resté ouvert) vérifie s'il y a une nouvelle version du jeu
-const BUILD_ID = '2026-12-10b';
+const BUILD_ID = '2026-12-10c';
 let SW_REG = null, updShown = false;
 async function checkUpdate() {
   if (updShown || !/^https?:$/.test(location.protocol) || IN_FRAME) return;
@@ -14071,14 +14071,14 @@ function animalsEat() {
 const WORKERS = {
   soigneur: { n: 'Soigneuse des animaux', e: '👩‍🌾', cost: 600, pay: 3, lvl: 2, d: 'Ramasse les œufs, le lait, la laine et les truffes dès qu’ils sont prêts.', look: { shirt: 0x5a8a4a, pants: 0x3a4a6a, hat: 'scarf' } },
   livreur:  { n: 'Livreur d’aliment', e: '🧑‍🔧', cost: 900, pay: 4, lvl: 2, d: 'Remplit la mangeoire avec ton aliment 🥣, et en rachète au marché s’il en manque.', look: { shirt: 0xd8783a, pants: 0x3a3a3a, hat: 'cap' } },
-  fermier:  { n: 'Fermier des champs', e: '🧑‍🌾', cost: 1500, pay: 6, lvl: 3, d: 'Récolte, arrose et ressème tout le champ avec la graine que tu choisis.', look: { shirt: 0x3a6ec9, pants: 0x4a3b2a, hat: 'cap', tool: 'hammer' } },
-  porteur:  { n: 'Porteur d’eau', e: '🧑‍🚒', cost: 800, pay: 3, lvl: 2, d: 'Va chercher de l’eau à la mare 💧 et remplit le réservoir tout seul dès qu’il baisse.', look: { shirt: 0x3a9ad8, pants: 0x2a3a5a, hat: 'cap' } },
   vendeur:  { n: 'Vendeur', e: '🧑‍💼', cost: 2000, pay: 8, lvl: 4, d: 'Vend tes produits finis à la Bourse à ta place (il en garde toujours 3 de chaque).', look: { shirt: 0x2a2a3a, pants: 0x2a2a3a, apron: 0xd04040, hat: null } },
 };
 const wkMesh = {};
 function workerTick() {
   if (VISIT || !S.workers) return;
   for (const [id, w] of Object.entries(S.workers)) {
+    if (id === 'fermier' || id === 'porteur') { // 🌾 les champs et l'eau, c'est toi qui t'en occupes maintenant : on rembourse l'embauche
+      const ref = (id === 'fermier' ? 1500 : 800) * (w.n || 1); S.coins += ref; delete S.workers[id]; if (wkMesh[id]) { wkMesh[id].group.removeFromParent(); delete wkMesh[id]; } toast('🌾 Les champs et l’eau, c’est toi le fermier maintenant ! Embauche remboursée : +' + ref + ' 🪙'); changed(); continue; }
     const D = WORKERS[id]; if (!D) continue;
     const n = w.n || 1, pay = Math.round(D.pay * n * (1 - 0.08 * perk('formation')));
     if (now() - (w.paid || 0) >= 60000) { w.paid = now(); if (S.coins >= pay) { S.coins -= pay; w.strike = false; } else if (!w.strike) { w.strike = true; toast(`${D.e} ${D.n} fait grève : tu n’as plus de quoi payer son salaire !`); } }
@@ -14090,9 +14090,9 @@ function workerTick() {
       if (k >= 0) { const a = S.animals[k], def = ANIMALS[a.type], pr = PRODUCTS[def.product], q = 1 + (Math.random() < 0.5 ? 1 : 0) + (Math.random() < 0.1 * wkSk(id, 'soin') ? 1 : 0); S.inv[def.product] = (S.inv[def.product] || 0) + q; a.readyAt = null; addXp(pr.xp); questEvent('collect', def.product); animalsEat(); did = animalObjs[k]?.group.position; if (did && mode === 'farm') floatText(did, `👩‍🌾 +${q} ${pr.emoji}`); } }
     if (id === 'vendeur') { // 🧑‍💼 il vend les produits finis quand le prix est bon (meilleur flair = il attend mieux)
       const ids = Object.keys(S.inv).filter(k => S.inv[k] > 3 && PRODUCTS[k] && PRODUCTS[k].value >= 30 && !['aliment', 'bois'].includes(k));
-      const want = 0.92 + 0.04 * wkSk(id, 'bourse');
+      const want = 1.0 + 0.05 * wkSk(id, 'bourse'); // 📈 il attend un meilleur prix qu'avant
       const k = ids.find(k => { try { return bourseP(k) >= item(k).value * want; } catch (_) { return false; } });
-      if (k) { const p = Math.round(bourseP(k) * 1.5 * (1 + 0.06 * wkSk(id, 'nego') + 0.04 * perk('marketing'))); S.inv[k]--; S.coins += p; bPush(k, -0.004); stat('sold'); did = { x: wkMesh.vendeur?.group.position.x ?? 0, z: wkMesh.vendeur?.group.position.z ?? 0 }; if (mode === 'farm' && wkMesh.vendeur) floatText(wkMesh.vendeur.group.position, `🧑‍💼 ${item(k).emoji} +${p} 🪙`); }
+      if (k) { const luck = Math.random() < 0.2 + 0.04 * wkSk(id, 'nego') ? 1.35 : 1, p = Math.round(bourseP(k) * 1.6 * luck * (1 + 0.1 * wkSk(id, 'nego') + 0.04 * perk('marketing'))); if (luck > 1 && mode === 'farm') toast('📈 Coup de bourse ! Ton vendeur a trouvé un acheteur qui paie +35 %'); S.inv[k]--; S.coins += p; bPush(k, -0.002); stat('sold'); did = { x: wkMesh.vendeur?.group.position.x ?? 0, z: wkMesh.vendeur?.group.position.z ?? 0 }; if (mode === 'farm' && wkMesh.vendeur) floatText(wkMesh.vendeur.group.position, `🧑‍💼 ${item(k).emoji} +${p} 🪙`); }
     }
     if (id === 'livreur' && S.trough < TROUGH_MAX - 5 - wkSk(id, 'charge') * 4) {
       const pr = Math.round(40 * (1 - 0.12 * wkSk(id, 'eco')));
