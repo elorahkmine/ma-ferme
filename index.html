@@ -603,6 +603,8 @@
   .pw .aiLog p.bot { background: #ffffff14 !important; border-color: #bfeaff30 !important; color: #d4f3ff; }
   .pw .notes { background: #fff8c814 !important; color: #ffeebb !important; }
   .pw .row { background: #ffffff10 !important; color: #a6e3ff; border-color: #bfeaff2a !important; } .pw .name { color: #d4f3ff; }
+  .planGrid { display: flex; flex-wrap: wrap; gap: 5px; margin-top: 4px; } .planCell { display: inline-flex; align-items: center; gap: 3px; padding: 2px 4px; border-radius: 9px; background: #ffffff10; } .planCell.on { background: #3fdc6a30; outline: 1px solid #3fdc6a80; }
+  .planCell .btn { padding: 1px 7px !important; font-size: 13px !important; min-width: 0; } .planCell b { min-width: 38px; text-align: center; font-size: 14px; }
   .pw .brTabs { flex-shrink: 0; background: none !important; padding: 6px 0 8px !important; }
   .pw .brTabs button { padding: 7px 14px !important; border-radius: 12px !important; font: 700 13px system-ui !important; }
   .pw .btn { background: #ffffff1a !important; border: 1px solid #bfeaff44 !important; color: #d4f3ff !important; box-shadow: none !important; text-shadow: none !important; border-radius: 10px !important; }
@@ -4009,7 +4011,7 @@ if ('serviceWorker' in navigator && /(\.web\.app|\.firebaseapp\.com|\.github\.io
   addEventListener('load', () => navigator.serviceWorker.register('sw.js').then(r => { SW_REG = r; }).catch(() => { /* pas grave : le jeu marche sans */ }));
 }
 // 🔄 mises à jour : l'appli installée (ou un onglet resté ouvert) vérifie s'il y a une nouvelle version du jeu
-const BUILD_ID = '2026-12-09w';
+const BUILD_ID = '2026-12-09x';
 let SW_REG = null, updShown = false;
 async function checkUpdate() {
   if (updShown || !/^https?:$/.test(location.protocol) || IN_FRAME) return;
@@ -13874,6 +13876,7 @@ const WORKERS = {
   soigneur: { n: 'Soigneuse des animaux', e: '👩‍🌾', cost: 600, pay: 3, lvl: 2, d: 'Ramasse les œufs, le lait, la laine et les truffes dès qu’ils sont prêts.', look: { shirt: 0x5a8a4a, pants: 0x3a4a6a, hat: 'scarf' } },
   livreur:  { n: 'Livreur d’aliment', e: '🧑‍🔧', cost: 900, pay: 4, lvl: 2, d: 'Remplit la mangeoire avec ton aliment 🥣, et en rachète au marché s’il en manque.', look: { shirt: 0xd8783a, pants: 0x3a3a3a, hat: 'cap' } },
   fermier:  { n: 'Fermier des champs', e: '🧑‍🌾', cost: 1500, pay: 6, lvl: 3, d: 'Récolte, arrose et ressème tout le champ avec la graine que tu choisis.', look: { shirt: 0x3a6ec9, pants: 0x4a3b2a, hat: 'cap', tool: 'hammer' } },
+  porteur:  { n: 'Porteur d’eau', e: '🧑‍🚒', cost: 800, pay: 3, lvl: 2, d: 'Va chercher de l’eau à la mare 💧 et remplit le réservoir tout seul dès qu’il baisse.', look: { shirt: 0x3a9ad8, pants: 0x2a3a5a, hat: 'cap' } },
   vendeur:  { n: 'Vendeur', e: '🧑‍💼', cost: 2000, pay: 8, lvl: 4, d: 'Vend tes produits finis à la Bourse à ta place (il en garde toujours 3 de chaque).', look: { shirt: 0x2a2a3a, pants: 0x2a2a3a, apron: 0xd04040, hat: null } },
 };
 const wkMesh = {};
@@ -13883,7 +13886,7 @@ function workerTick() {
     const D = WORKERS[id]; if (!D) continue;
     const n = w.n || 1, pay = Math.round(D.pay * n * (1 - 0.08 * perk('formation')));
     if (now() - (w.paid || 0) >= 60000) { w.paid = now(); if (S.coins >= pay) { S.coins -= pay; w.strike = false; } else if (!w.strike) { w.strike = true; toast(`${D.e} ${D.n} fait grève : tu n’as plus de quoi payer son salaire !`); } }
-    const every = Math.max(1, 4 - perk('logistique') - (id === 'soigneur' && wkSk(id, 'vite') >= 3 ? 1 : 0));
+    const every = Math.max(1, 4 - perk('logistique') - ((id === 'soigneur' || id === 'porteur') && wkSk(id, 'vite') >= 3 ? 1 : 0));
     if (w.strike || w.pause || S.playTime % every) continue;
     let did = null;
     for (let rep = 0; rep < n; rep++) {
@@ -13900,12 +13903,19 @@ function workerTick() {
       if (!(S.inv.aliment > 0) && S.coins >= pr) { S.coins -= pr; S.inv.aliment = (S.inv.aliment || 0) + 20; }
       const n = Math.min(S.inv.aliment || 0, TROUGH_MAX - S.trough); if (n > 0) { S.inv.aliment -= n; S.trough += n; animalsEat(); did = { x: TROUGH_STOP[0], z: TROUGH_STOP[1] }; if (mode === 'farm') floatText(new THREE.Vector3(TROUGH_STOP[0], 0, TROUGH_STOP[1]), `🧑‍🔧 +${n} 🥣`); }
     }
+    if (id === 'porteur' && S.water < S.tankMax - 4) { // 🧑‍🚒 des seaux de la mare jusqu'au réservoir
+      const add = Math.min(S.tankMax - S.water, 4 + 2 * wkSk(id, 'seaux')); S.water += add; did = { x: POND_STOP[0], z: POND_STOP[1] };
+      if (mode === 'farm') floatText(new THREE.Vector3(POND_STOP[0], 0, POND_STOP[1]), `🧑‍🚒 +${add} 💧`);
+    }
     if (id === 'fermier') {
       const seed = CROPS[w.seed] && S.level >= CROPS[w.seed].level ? w.seed : 'ble';
+      // 📋 le plan du champ : « 6 parcelles de blé, 8 de citrouilles… » (sinon, la même graine partout)
+      const plan = Object.entries(w.plan || {}).filter(([s, q]) => q > 0 && CROPS[s] && S.level >= CROPS[s].level);
+      const pick = () => { if (!plan.length) return seed; const f = plan.find(([s, q]) => S.plots.filter(p => p.crop === s).length < q); return f ? f[0] : null; };
       for (let i = 0; i < S.plots.length && !did; i++) { const p = S.plots[i], st = plotStatus(p);
         if (st === 'ready') { const c = p.crop; harvest(i); if (Math.random() < 0.12 * wkSk(id, 'rend') + 0.08 * perk('agronomie')) { S.inv[c] = (S.inv[c] || 0) + 1; } did = plotGroups[i].position; }
         else if (st === 'dry' && S.water > 0) { waterPlot(i, true); did = plotGroups[i].position; }
-        else if (st === 'empty' && S.coins >= CROPS[seed].cost + 20) { if (Math.random() >= 0.15 * wkSk(id, 'precis')) S.coins -= CROPS[seed].cost; Object.assign(p, { crop: seed, plantedAt: 0, watered: false }); did = plotGroups[i].position; } }
+        else if (st === 'empty') { const sd = pick(); if (sd && S.coins >= CROPS[sd].cost + 20) { if (Math.random() >= 0.15 * wkSk(id, 'precis')) S.coins -= CROPS[sd].cost; Object.assign(p, { crop: sd, plantedAt: 0, watered: false }); did = plotGroups[i].position; } } }
     }
     }
     if (did) { w.tx = did.x; w.tz = did.z; w.busyT = now(); changed(); }
@@ -13930,6 +13940,7 @@ const WK_SK = {
   soigneur: [['vite', '⚡ Rapidité', 'agit plus souvent'], ['soin', '💗 Soins', 'chance d’un produit en plus']],
   livreur: [['eco', '💰 Négociation', 'aliment acheté moins cher'], ['charge', '📦 Gros chargements', 'remplit plus tôt']],
   fermier: [['precis', '🎯 Précision', 'plante sans gâcher de graines'], ['rend', '🌾 Rendement', 'récolte en plus']],
+  porteur: [['seaux', '🪣 Grands seaux', 'plus d’eau à chaque voyage'], ['vite', '⚡ Rapidité', 'agit plus souvent']],
   vendeur: [['nego', '🤝 Négociation', 'vend plus cher'], ['bourse', '📈 Flair boursier', 'attend les meilleurs prix']],
 };
 const CORP_PERKS = [['formation', '🎓 Formation', '−8 % sur les salaires par niveau'], ['marketing', '📣 Marketing', '+4 % sur les ventes du vendeur'], ['logistique', '🚚 Logistique', 'tous les employés travaillent plus vite'], ['agronomie', '🧪 Agronomie', 'le fermier récolte encore plus']];
@@ -13943,7 +13954,9 @@ function empHTML() {
   return Object.entries(WORKERS).map(([id, D]) => {
     const w = S.workers[id], n = w ? w.n || 1 : 0, pay = Math.round(D.pay * n * (1 - 0.08 * perk('formation')));
     return `<div class="row" style="flex-wrap:wrap"><div class="ico">${D.e}</div><div class="info"><div class="name">${D.n}${n ? ` × ${n}` : ''}</div><div class="sub">${D.d}<br>${w ? (w.strike ? '⚠️ En grève (plus de pièces)' : w.pause ? '⏸️ En pause' : '✅ Au travail') + ` · salaires ${pay} 🪙/min` : `Embauche ${D.cost} 🪙 · salaire ${D.pay} 🪙/min · niveau ${D.lvl}`}</div>
-      ${w && id === 'fermier' ? `<div class="sub">Graine : ${seeds.map(([s, c]) => `<button class="btn ${(w.seed || 'ble') === s ? 'blue' : 'grey'}" style="padding:2px 6px;font-size:16px" data-seed="${s}">${c.emoji}</button>`).join(' ')}</div>` : ''}
+      ${w && id === 'fermier' ? (() => { const P = w.plan || {}, tot = Object.values(P).reduce((a, q) => a + (q || 0), 0);
+        return `<div class="sub" style="flex:1 1 100%"><b>📋 Plan du champ</b> (${tot}/${S.plots.filter(p => p.unlocked).length} parcelles) : choisis combien de parcelles de chaque graine il plante. Le reste, il n’y touche pas.${tot ? '' : ` Tout à 0 = la même graine partout : ${CROPS[w.seed || 'ble'].emoji}`}</div>
+        <div class="sub planGrid" style="flex:1 1 100%">${seeds.map(([s, c]) => `<span class="planCell ${P[s] ? 'on' : ''}"><button class="btn grey" data-pq="${s}|-1" ${P[s] ? '' : 'disabled'}>−</button><b title="${c.name || s}">${c.emoji} ${P[s] || 0}</b><button class="btn grey" data-pq="${s}|1" ${tot >= S.plots.filter(p => p.unlocked).length ? 'disabled' : ''}>+</button><button class="btn ${!tot && (w.seed || 'ble') === s ? 'blue' : 'grey'}" data-seed="${s}" title="Mode simple : cette graine partout">⭐</button></span>`).join('')}</div>`; })() : ''}
       ${w ? `<div class="sub" style="display:flex;gap:6px;flex-wrap:wrap;margin-top:4px">${WK_SK[id].map(([k, l, t]) => { const lv = wkSk(id, k), c = skCost(id, lv); return `<button class="btn ${lv >= 5 ? 'grey' : 'blue'}" style="padding:3px 8px;font-size:12px" data-sk="${id}|${k}" ${lv >= 5 || S.coins < c ? 'disabled' : ''} title="${t}">${l} ${'★'.repeat(lv)}${'☆'.repeat(5 - lv)}${lv < 5 ? ` · ${c} 🪙` : ''}</button>`; }).join('')}</div>` : ''}</div>
       ${w ? `<button class="btn blue" data-more="${id}" ${n >= 5 || S.coins < D.cost ? 'disabled' : ''} title="Embaucher un de plus (${D.cost} 🪙)">➕</button><button class="btn grey" data-less="${id}" title="En renvoyer un">➖</button><button class="btn grey" data-pause="${id}">${w.pause ? '▶️' : '⏸️'}</button>` : `<button class="btn blue" data-hire="${id}" ${S.level < D.lvl || S.coins < D.cost ? 'disabled' : ''}>Embaucher</button>`}</div>`;
   }).join('');
@@ -13954,7 +13967,10 @@ function empAct(d) {
   if (d.more) { const D = WORKERS[d.more], w = S.workers[d.more]; if (S.coins < D.cost || (w.n || 1) >= 5) return; S.coins -= D.cost; w.n = (w.n || 1) + 1; sfx('coin'); }
   if (d.less) { const w = S.workers[d.less]; if ((w.n || 1) <= 1) { delete S.workers[d.less]; toast('🚪 Ouvrier remercié.'); } else w.n--; }
   if (d.pause) S.workers[d.pause].pause = !S.workers[d.pause].pause;
-  if (d.seed) S.workers.fermier.seed = d.seed;
+  if (d.seed) { S.workers.fermier.seed = d.seed; S.workers.fermier.plan = {}; }
+  if (d.pq) { const [s, k] = d.pq.split('|'), w = S.workers.fermier, P = w.plan || (w.plan = {}), tot = Object.values(P).reduce((a, q) => a + (q || 0), 0);
+    if (+k > 0 && tot >= S.plots.filter(p => p.unlocked).length) return toast('Ton champ est plein : enlève une parcelle d’une autre graine.');
+    P[s] = Math.max(0, (P[s] || 0) + +k); if (!P[s]) delete P[s]; }
   if (d.sk) { const [id, k] = d.sk.split('|'), w = S.workers[id], lv = wkSk(id, k), c = skCost(id, lv); if (!w || lv >= 5 || S.coins < c) return; S.coins -= c; if (!w.sk) w.sk = {}; w.sk[k] = lv + 1; sfx('gift'); toast(`⬆️ ${WORKERS[id].e} ${WK_SK[id].find(s => s[0] === k)[1]} niveau ${lv + 1} !`); }
   changed();
 }
@@ -13985,7 +14001,7 @@ function corpStart(tab = 'emp') {
   if (tab === 'map') corpMapStart(C);
 }
 // 🗺️ la carte des chemins : la vraie forme de l'île, nette à toutes les tailles (redessinée à la taille de la fenêtre)
-const ROUTE_COL = { soigneur: '#ffd34d', livreur: '#7ad0ff', fermier: '#8ef07a', vendeur: '#ff8fd8' };
+const ROUTE_COL = { porteur: '#4aa8ff', soigneur: '#ffd34d', livreur: '#7ad0ff', fermier: '#8ef07a', vendeur: '#ff8fd8' };
 function corpMapView(cv) {
   const W = cv.width, H = cv.height, hx = MAIN_HX + 5, hz = MAIN_HZ + 5, k = Math.min(W / (2 * hx), H / (2 * hz));
   return { k, sx: v => W / 2 + v * k, sz: v => H / 2 + v * k, wx: p => (p - W / 2) / k, wz: p => (p - H / 2) / k };
