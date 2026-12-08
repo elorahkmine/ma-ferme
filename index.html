@@ -692,6 +692,9 @@
   /* la barre des tâches, comme sur un vrai ordi : elle se cache en bas et remonte quand on approche la souris */
   #pcTaskbar { background: #0b1a22b0 !important; border-top: 1px solid #bfeaff40 !important; backdrop-filter: blur(14px) saturate(1.3); -webkit-backdrop-filter: blur(14px) saturate(1.3); transition: transform .28s ease; z-index: 5; }
   #pcTaskbar.hide { transform: translateY(100%); }
+  body.mobile #pcTaskbar.hide { transform: none; } /* sur téléphone, la barre des tâches reste toujours visible (pas de souris pour la faire remonter) */
+  body.mobile #pcWinArea { bottom: 40px !important; }
+  body.mobile .pwBar button { width: 36px; height: 30px; font-size: 15px; }
   #pcTaskbar button { color: #a6e3ff !important; background: #ffffff14 !important; } #pcTaskbar button.on { background: #74d2ff40 !important; box-shadow: inset 0 -3px 0 #74d2ff !important; }
   #pcTaskbar button.start { background: linear-gradient(135deg, #74d2ff, #2f7cf6) !important; color: #06202c !important; }
   #pcTaskbar button.pin { width: 34px; padding: 0 !important; font-size: 18px; } #pcTaskbar button.pin:hover { background: #74d2ff33 !important; }
@@ -4191,7 +4194,7 @@ if ('serviceWorker' in navigator && /(\.web\.app|\.firebaseapp\.com|\.github\.io
   addEventListener('load', () => navigator.serviceWorker.register('sw.js').then(r => { SW_REG = r; }).catch(() => { /* pas grave : le jeu marche sans */ }));
 }
 // 🔄 mises à jour : l'appli installée (ou un onglet resté ouvert) vérifie s'il y a une nouvelle version du jeu
-const BUILD_ID = '2026-12-11l';
+const BUILD_ID = '2026-12-11m';
 let SW_REG = null, updShown = false;
 async function checkUpdate() {
   if (updShown || !/^https?:$/.test(location.protocol) || IN_FRAME) return;
@@ -11586,10 +11589,14 @@ function pcFloat(id, title, body, w = 560, h = 420) {
     // on déplace la fenêtre en tirant sa barre
     const bar = el.querySelector('.pwBar');
     bar.onpointerdown = e => {
-      if (e.target.tagName === 'BUTTON' || el.classList.contains('max')) return;
-      const ox = e.clientX - el.offsetLeft, oy = e.clientY - el.offsetTop; bar.setPointerCapture(e.pointerId);
-      bar.onpointermove = m => { el.style.left = clamp(m.clientX - ox, -el.offsetWidth + 80, innerWidth - 80) + 'px'; el.style.top = clamp(m.clientY - oy, 0, innerHeight - 80) + 'px'; };
-      bar.onpointerup = () => { bar.onpointermove = null; };
+      if (e.target.closest('button') || el.classList.contains('max')) return;
+      // on n'attrape la fenêtre qu'après un vrai glissement (un simple toucher reste un toucher)
+      const ox = e.clientX - el.offsetLeft, oy = e.clientY - el.offsetTop, sx = e.clientX, sy = e.clientY; let cap = false;
+      bar.onpointermove = m => {
+        if (!cap) { if (Math.hypot(m.clientX - sx, m.clientY - sy) < 6) return; cap = true; try { bar.setPointerCapture(m.pointerId); } catch (_) {} }
+        el.style.left = clamp(m.clientX - ox, -el.offsetWidth + 80, innerWidth - 80) + 'px'; el.style.top = clamp(m.clientY - oy, 0, innerHeight - 80) + 'px';
+      };
+      bar.onpointerup = bar.onpointercancel = () => { bar.onpointermove = null; try { if (cap) bar.releasePointerCapture(e.pointerId); } catch (_) {} };
     };
     bar.ondblclick = () => el.classList.toggle('max');
   }
@@ -15233,6 +15240,12 @@ addEventListener('resize', resize);
 addEventListener('orientationchange', () => { resize(); setTimeout(resize, 300); setTimeout(resize, 900); });
 if (window.visualViewport) visualViewport.addEventListener('resize', resize);
 setInterval(() => { if (resize.k !== scrW() + 'x' + scrH()) resize(); }, 1000); // filet de sécurité
+// 📱 iPhone : après le clavier (ex. renommer l'entreprise), Safari laisse la page « décalée » vers le haut :
+// on voit les boutons à un endroit mais le doigt touche ailleurs → plus rien ne répond. On remet la page en place.
+const unshift = () => { if (scrollX || scrollY || document.documentElement.scrollTop || document.body.scrollTop) { scrollTo(0, 0); document.documentElement.scrollTop = document.body.scrollTop = 0; } };
+document.addEventListener('focusout', () => { setTimeout(unshift, 50); setTimeout(unshift, 400); });
+if (window.visualViewport) visualViewport.addEventListener('resize', () => setTimeout(unshift, 100));
+setInterval(() => { if (!document.activeElement || !/INPUT|TEXTAREA/.test(document.activeElement.tagName)) unshift(); }, 800);
 resize();
 if (camera.aspect < 1) { camFarm.dist = 46; camHouse.dist = 14; }
 
