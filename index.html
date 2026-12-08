@@ -3029,9 +3029,40 @@ const FURN = {
   panierLinge: { name: 'Panier à linge', emoji: '🧺', price: 18, size: [1, 1] },
   aspirateur: { name: 'Aspirateur', emoji: '🧹', price: 75, size: [1, 1] },
   etagere:  { name: 'Étagère à bibelots', emoji: '🗄️', price: 50, size: [1, 1] },
+  douche: { name: "Douche à l'italienne", emoji: '🚿', price: 220, size: [1,1] },
+  baignoireIlot: { name: 'Baignoire îlot', emoji: '🛁', price: 300, size: [2,1] },
+  lavaboDouble: { name: 'Double vasque', emoji: '🪥', price: 160, size: [2,1] },
+  meubleLavabo: { name: 'Meuble vasque', emoji: '🚰', price: 90, size: [1,1] },
+  miroirSdb: { name: 'Miroir lumineux', emoji: '🪞', price: 70, size: [1,1] },
+  wcModerne: { name: 'WC suspendu', emoji: '🚽', price: 110, size: [1,1] },
+  colonneSdb: { name: 'Colonne de rangement', emoji: '🗄️', price: 85, size: [1,1] },
+  etagereSdb: { name: 'Échelle à serviettes', emoji: '🧺', price: 45, size: [1,1] },
+  porteServiettes: { name: 'Sèche-serviettes', emoji: '♨️', price: 60, size: [1,1] },
+  accessoiresSdb: { name: 'Desserte de toilette', emoji: '🧼', price: 25, size: [1,1] },
+  tapisBain: { name: 'Tapis de bain', emoji: '🟦', price: 20, size: [1,1], floor: true },
+  planteSdb: { name: 'Fougère', emoji: '🌿', price: 30, size: [1,1] },
+  appliqueSdb: { name: 'Applique murale', emoji: '💡', price: 40, size: [1,1] },
+  decoSdb: { name: 'Bougies & galets', emoji: '🕯️', price: 25, size: [1,1] },
+  planTravail: { name: 'Plan de travail', emoji: '🔪', price: 60, size: [1,1] },
+  meubleHaut: { name: 'Meuble bas + haut', emoji: '🗃️', price: 90, size: [1,1] },
+  placard: { name: 'Placard à provisions', emoji: '🚪', price: 100, size: [1,1] },
+  evierModerne: { name: 'Évier inox', emoji: '🚰', price: 80, size: [1,1] },
+  frigoAmericain: { name: 'Frigo américain', emoji: '🧊', price: 380, size: [2,1] },
+  four: { name: 'Four encastré', emoji: '🔥', price: 150, size: [1,1] },
+  plaques: { name: 'Plaques de cuisson', emoji: '🍳', price: 110, size: [1,1] },
+  hotte: { name: 'Hotte aspirante', emoji: '💨', price: 90, size: [1,1] },
+  laveVaisselle: { name: 'Lave-vaisselle', emoji: '🍽️', price: 140, size: [1,1] },
+  ilot: { name: 'Îlot central', emoji: '🏝️', price: 320, size: [2,1] },
+  tableCuisine: { name: 'Table et chaises', emoji: '🍽️', price: 170, size: [2,2] },
+  etagereCuisine: { name: 'Étagère à épices', emoji: '🫙', price: 40, size: [1,1] },
+  buffet: { name: 'Vaisselier', emoji: '🥣', price: 150, size: [2,1] },
+  petitsAppareils: { name: 'Grille-pain & bouilloire', emoji: '🫖', price: 70, size: [1,1] },
+  ustensiles: { name: 'Ustensiles suspendus', emoji: '🥄', price: 35, size: [1,1] },
+  herbes: { name: 'Herbes aromatiques', emoji: '🌱', price: 25, size: [1,1] },
+  corbeilleFruits: { name: 'Corbeille de fruits', emoji: '🍎', price: 20, size: [1,1] },
 };
 // les rayons de la boutique de meubles
-const FURN_CAT = { chambre: ['🛏️ Chambre', ['lit', 'litEnfant', 'armoire', 'bureau', 'chaise', 'lampe', 'coffreJouets', 'tapis', 'plante']], jeux: ['🎮 Salle de jeu', ['console', 'pcGamer', 'imprimante3d', 'vitrine', 'babyfoot', 'tele', 'canape']], cuisine: ['🍳 Cuisine & salle de bain', ['cuisiniere', 'evier', 'frigo', 'table', 'baignoire', 'lavabo', 'toilettes']], bar: ['🍸 Bar & café', ['machineCafe', 'bar', 'tabouret', 'caveVin', 'transat', 'jacuzzi']], quot: ['🏡 Le quotidien', ['laveLinge', 'microOndes', 'horloge', 'poubelle', 'ventilo', 'porteManteau', 'miroir', 'panierLinge', 'aspirateur', 'etagere']], salon: ['🛋️ Salon & déco', null] };
+const FURN_CAT = { chambre: ['🛏️ Chambre', ['lit', 'litEnfant', 'armoire', 'bureau', 'chaise', 'lampe', 'coffreJouets', 'tapis', 'plante']], jeux: ['🎮 Salle de jeu', ['console', 'pcGamer', 'imprimante3d', 'vitrine', 'babyfoot', 'tele', 'canape']], cuisine: ['🍳 Cuisine', ['cuisiniere', 'evier', 'frigo', 'table', 'planTravail', 'meubleHaut', 'placard', 'evierModerne', 'frigoAmericain', 'four', 'plaques', 'hotte', 'laveVaisselle', 'ilot', 'tableCuisine', 'etagereCuisine', 'buffet', 'petitsAppareils', 'ustensiles', 'herbes', 'corbeilleFruits']], bain: ['🛁 Salle de bain', ['jacuzzi', 'baignoire', 'lavabo', 'toilettes', 'douche', 'baignoireIlot', 'lavaboDouble', 'meubleLavabo', 'miroirSdb', 'wcModerne', 'colonneSdb', 'etagereSdb', 'porteServiettes', 'accessoiresSdb', 'tapisBain', 'planteSdb', 'appliqueSdb', 'decoSdb']], bar: ['🍸 Bar & café', ['machineCafe', 'bar', 'tabouret', 'caveVin', 'transat']], quot: ['🏡 Le quotidien', ['laveLinge', 'microOndes', 'horloge', 'poubelle', 'ventilo', 'porteManteau', 'miroir', 'panierLinge', 'aspirateur', 'etagere']], salon: ['🛋️ Salon & déco', null] };
 const furnCatOf = id => Object.keys(FURN_CAT).find(c => FURN_CAT[c][1] && FURN_CAT[c][1].includes(id)) || 'salon';
 const WALL_COLORS = ['#f3e5c8', '#ffd6d6', '#d6ecff', '#d9f2d0', '#efe0ff', '#fff3b0', '#e0e0e0', '#c9a27e'];
 const FLOOR_COLORS = ['#b07a4a', '#8a5a2b', '#d8b78a', '#7d7d7d', '#e8e2d6', '#5c3b25'];
@@ -4303,7 +4334,7 @@ if ('serviceWorker' in navigator && /(\.web\.app|\.firebaseapp\.com|\.github\.io
   addEventListener('load', () => navigator.serviceWorker.register('sw.js').then(r => { SW_REG = r; }).catch(() => { /* pas grave : le jeu marche sans */ }));
 }
 // 🔄 mises à jour : l'appli installée (ou un onglet resté ouvert) vérifie s'il y a une nouvelle version du jeu
-const BUILD_ID = '2026-12-12f';
+const BUILD_ID = '2026-12-12g';
 let SW_REG = null, updShown = false;
 async function checkUpdate() {
   if (updShown || !/^https?:$/.test(location.protocol) || IN_FRAME) return;
@@ -8698,9 +8729,206 @@ function vitrineDeco(i) {
   }
   return g;
 }
-function furnModel(type) {
+const FG = {}; // géométries et matières partagées des meubles
+const shinyMat = c => matCache['sh' + c] || (matCache['sh' + c] = new THREE.MeshStandardMaterial({ color: c, roughness: 0.18, metalness: 0.05 }));
+const glassMat = () => FG.glass || (FG.glass = new THREE.MeshStandardMaterial({ color: 0xcfe8f0, roughness: 0.05, metalness: 0.2, transparent: true, opacity: 0.32, depthWrite: false }));
+let furnAnims = [];
+function furnModel(type, opts = {}) {
   const g = new THREE.Group(), wood = 0xa0703c;
   switch (type) {
+    // ================= 🛁 SALLE DE BAIN et 🍳 CUISINE (meubles en 3D, tournés vers la pièce : le devant est vers +z) =================
+    case 'jacuzzi': { // 💦 jacuzzi : coque en bois à lattes, rebord épais, eau transparente qui ondule, bulles, buses, appuie-tête, vapeur
+      const oct = FG.oct || (FG.oct = new THREE.CylinderGeometry(1, 1, 1, 8, 1, true).rotateY(Math.PI / 8)), rimTop = FG.rimTop || (FG.rimTop = new THREE.RingGeometry(0.8, 1.04, 8, 1).rotateZ(Math.PI / 8).rotateX(-Math.PI / 2));
+      g.add(part(oct, 0x7a5232, [0, 0.33, 0], [0.98, 0.66, 0.98]));
+      for (let k = 0; k < 16; k++) { const a = k / 16 * Math.PI * 2 + Math.PI / 16; g.add(part(G.box, 0x5e3e24, [Math.sin(a) * 0.925, 0.33, Math.cos(a) * 0.925], [0.015, 0.62, 0.03], [0, a, 0])); } // les joints des lattes
+      g.add(part(rimTop, shinyMat(0xe9e4da), [0, 0.74, 0], 1), part(oct, shinyMat(0xd8d2c6), [0, 0.7, 0], [1.04, 0.08, 1.04])); // rebord épais (creux au milieu)
+      const inner = new THREE.Mesh(FG.jIn || (FG.jIn = new THREE.CylinderGeometry(0.8, 0.74, 0.6, 32, 1, true)), FG.jInM || (FG.jInM = new THREE.MeshStandardMaterial({ color: 0x9fdcec, roughness: 0.3, side: THREE.DoubleSide })));
+      inner.position.y = 0.44; g.add(inner, part(G.cyl, 0x8fd2e6, [0, 0.15, 0], [0.76, 0.02, 0.76]));
+      g.add(part(G.cyl, glowMat(0x7fe6ff), [0, 0.165, 0], [0.12, 0.01, 0.12])); // la lumière au fond
+      for (let k = 0; k < 6; k++) { const a = k / 6 * Math.PI * 2; const j = new THREE.Mesh(FG.ring || (FG.ring = new THREE.TorusGeometry(0.035, 0.012, 6, 14)), lvMetalMat(0xd0d6dc)); j.position.set(Math.sin(a) * 0.8, 0.42, Math.cos(a) * 0.8); j.rotation.y = a; g.add(j); } // buses
+      for (const a of [Math.PI * 0.75, Math.PI * 1.25]) g.add(part(G.box, 0x3a3f46, [Math.sin(a) * 0.86, 0.77, Math.cos(a) * 0.86], [0.32, 0.07, 0.14], [0, a, 0])); // appuie-tête
+      g.add(part(G.box, 0x6a4628, [0, 0.12, 0.96], [0.6, 0.24, 0.12])); // marches
+      // l'eau : un disque qui ondule
+      const wg = new THREE.RingGeometry(0.001, 0.8, 36, 7), wm = new THREE.Mesh(wg, FG.water || (FG.water = new THREE.MeshStandardMaterial({ color: 0x3ec0ea, emissive: 0x0a4a66, emissiveIntensity: 0.35, roughness: 0.08, metalness: 0.1, transparent: true, opacity: 0.72 })));
+      wm.rotation.x = -Math.PI / 2; wm.position.y = 0.62; g.add(wm);
+      const base = wg.attributes.position.array.slice();
+      const bub = [], foam = [], steam = [];
+      for (let k = 0; k < 28; k++) { const b = part(G.sph, FG.bubM || (FG.bubM = new THREE.MeshStandardMaterial({ color: 0xffffff, transparent: true, opacity: 0.7, roughness: 0.1 })), [0, 0, 0], 0.018 + (k % 4) * 0.006); b.userData.r = Math.random(); g.add(b); bub.push(b); }
+      for (let k = 0; k < 14; k++) { const f = part(G.sph, FG.bubM, [0, 0.63, 0], [0.05, 0.01, 0.05]); const a = k / 14 * Math.PI * 2; f.userData.a = a; g.add(f); foam.push(f); }
+      for (let k = 0; k < 6; k++) { const s = part(G.sph, FG.steamM || (FG.steamM = new THREE.MeshBasicMaterial({ color: 0xffffff, transparent: true, opacity: 0.12, depthWrite: false })), [0, 0.8, 0], 0.2); s.userData.r = k / 6; g.add(s); steam.push(s); }
+      const seat = k => { const a = (k * 2.39) % (Math.PI * 2), r = 0.15 + (k * 0.137) % 0.6; return [Math.sin(a) * r, Math.cos(a) * r]; };
+      if (!opts.icon) furnAnims.push(dt => {
+        const p = wg.attributes.position.array;
+        for (let i = 0; i < p.length; i += 3) { const x = base[i], y = base[i + 1], r = Math.hypot(x, y); p[i + 2] = Math.sin(r * 16 - t * 5) * 0.008 * (r / 0.8) + Math.sin(x * 9 + t * 3.1) * Math.cos(y * 8 - t * 2.3) * 0.009; }
+        wg.attributes.position.needsUpdate = true; wg.computeVertexNormals();
+        bub.forEach((b, k) => { const [x, z] = seat(k), f = (t * (0.35 + (k % 5) * 0.06) + b.userData.r) % 1; b.position.set(x + Math.sin(t * 6 + k) * 0.02, 0.18 + f * 0.45, z + Math.cos(t * 5 + k) * 0.02); b.visible = f < 0.97; });
+        foam.forEach((f, k) => { const a = f.userData.a + t * 0.6, r = 0.3 + Math.sin(t * 2 + k) * 0.25 + 0.2; f.position.set(Math.sin(a) * r, 0.63 + Math.sin(t * 7 + k) * 0.006, Math.cos(a) * r); f.scale.set(0.05 + Math.sin(t * 4 + k) * 0.02, 0.008, 0.05); });
+        steam.forEach((s, k) => { const f = (t * 0.12 + s.userData.r) % 1; s.position.set(Math.sin(k * 2.1 + t * 0.3) * 0.4, 0.75 + f * 1.2, Math.cos(k * 1.7) * 0.4); s.scale.setScalar(0.12 + f * 0.35); s.material.opacity = 0.12; s.visible = f < 0.9; });
+      });
+      break;
+    }
+    case 'douche': { // 🚿 douche à l'italienne : receveur, carrelage, parois en verre, colonne de douche
+      g.add(part(G.box, shinyMat(0xf4f4f2), [0, 0.04, 0], [0.98, 0.08, 0.98]), part(G.cyl, lvMetalMat(0xb8c0c6), [0, 0.085, 0], [0.06, 0.005, 0.06]));
+      g.add(part(G.box, 0xdcebf0, [0, 1.12, -0.47], [0.98, 2.1, 0.04]), part(G.box, 0xdcebf0, [-0.47, 1.12, 0], [0.04, 2.1, 0.98]));
+      for (let r = 1; r < 10; r++) g.add(part(G.box, 0xb8cdd4, [0, 0.08 + r * 0.21, -0.448], [0.98, 0.008, 0.004]), part(G.box, 0xb8cdd4, [-0.448, 0.08 + r * 0.21, 0], [0.004, 0.008, 0.98]));
+      for (let c = 1; c < 5; c++) g.add(part(G.box, 0xb8cdd4, [-0.49 + c * 0.196, 1.12, -0.448], [0.006, 2.1, 0.004]));
+      g.add(part(G.box, glassMat(), [0.47, 1.02, 0.02], [0.015, 1.9, 0.92]), part(G.box, lvMetalMat(0xd0d6dc), [0.47, 1.98, 0.02], [0.03, 0.03, 0.94]), part(G.box, lvMetalMat(0xd0d6dc), [0.47, 0.06, 0.02], [0.03, 0.03, 0.94]));
+      g.add(part(G.cyl, lvMetalMat(0xd0d6dc), [-0.2, 1.1, -0.42], [0.016, 1.8, 0.016]), part(G.box, lvMetalMat(0xd0d6dc), [-0.2, 1.98, -0.28], [0.025, 0.025, 0.3]), part(G.cyl, lvMetalMat(0xd0d6dc), [-0.2, 1.96, -0.14], [0.16, 0.02, 0.16]));
+      g.add(part(G.box, lvMetalMat(0xd0d6dc), [-0.2, 1.05, -0.42], [0.18, 0.08, 0.05]), part(G.box, 0xeeeeee, [0.25, 1.2, -0.42], [0.3, 0.03, 0.08]), part(G.cyl, 0x7ac8a0, [0.18, 1.27, -0.42], [0.03, 0.12, 0.03]), part(G.cyl, 0xf0a0c0, [0.28, 1.26, -0.42], [0.03, 0.1, 0.03]));
+      break;
+    }
+    case 'baignoireIlot': { // 🛁 baignoire îlot sur pieds dorés, robinet sur colonne
+      g.add(part(G.cyl, shinyMat(0xf7f6f2), [0, 0.38, 0], [0.92, 0.5, 0.44]), part(G.cyl, shinyMat(0xffffff), [0, 0.64, 0], [0.94, 0.04, 0.46]));
+      g.add(part(G.cyl, shinyMat(0xe6eef0), [0, 0.665, 0], [0.84, 0.01, 0.37]), part(G.cyl, FG.water || shinyMat(0x6fd0f0), [0, 0.672, 0], [0.8, 0.005, 0.34]));
+      for (const x of [-0.68, 0.68]) for (const z of [-0.26, 0.26]) g.add(part(G.sph, lvMetalMat(0xd9b04a), [x, 0.1, z], [0.06, 0.1, 0.06]));
+      g.add(part(G.cyl, lvMetalMat(0xd9b04a), [0.98, 0.45, 0], [0.02, 0.9, 0.02]), part(G.box, lvMetalMat(0xd9b04a), [0.88, 0.9, 0], [0.22, 0.025, 0.025]), part(G.cyl, lvMetalMat(0xd9b04a), [0.78, 0.86, 0], [0.018, 0.08, 0.018]));
+      g.add(part(G.box, 0xf2b8c8, [-0.4, 0.69, 0.4], [0.3, 0.04, 0.2], [0, 0.3, 0])); // une serviette posée sur le bord
+      break;
+    }
+    case 'lavaboDouble': case 'meubleLavabo': { // 🪥 meuble vasque (simple ou double) avec miroir et lumière
+      const dbl = type === 'lavaboDouble', W2 = dbl ? 1.9 : 0.86, cab = 0x7a5236;
+      g.add(part(rbox(W2, 0.72, 0.48, 0.03), cab, [0, 0.46, -0.24]), part(G.box, 0x5e3e24, [0, 0.05, -0.24], [W2 - 0.1, 0.1, 0.42]));
+      const nd = dbl ? 4 : 2; for (let k = 0; k < nd; k++) { const x = -W2 / 2 + (k + 0.5) * W2 / nd; g.add(part(G.box, 0x8a6040, [x, 0.46, 0.005], [W2 / nd - 0.03, 0.66, 0.02]), part(G.box, lvMetalMat(0x2a2a2a), [x + (k % 2 ? -1 : 1) * (W2 / nd / 2 - 0.06), 0.62, 0.025], [0.02, 0.16, 0.02])); }
+      g.add(part(G.box, shinyMat(0xeae6df), [0, 0.845, -0.22], [W2 + 0.04, 0.05, 0.54]));
+      for (const x of dbl ? [-0.48, 0.48] : [0]) { g.add(part(G.cyl, shinyMat(0xffffff), [x, 0.92, -0.2], [0.2, 0.1, 0.16]), part(G.cyl, shinyMat(0xd8e4e8), [x, 0.97, -0.2], [0.16, 0.01, 0.12])); g.add(part(G.cyl, lvMetalMat(0xd0d6dc), [x, 1.0, -0.4], [0.018, 0.22, 0.018]), part(G.box, lvMetalMat(0xd0d6dc), [x, 1.1, -0.33], [0.025, 0.025, 0.14])); }
+      g.add(part(rbox(W2 - 0.2, 0.75, 0.03, 0.05), 0x5e3e24, [0, 1.55, -0.47]), part(G.box, FG.mirror || (FG.mirror = new THREE.MeshStandardMaterial({ color: 0xdfeff6, metalness: 0.9, roughness: 0.04 })), [0, 1.55, -0.452], [W2 - 0.3, 0.65, 0.01]));
+      g.add(part(G.box, glowMat(0xfff4d6), [0, 1.97, -0.44], [W2 - 0.3, 0.04, 0.05]));
+      break;
+    }
+    case 'miroirSdb': { // 🪞 miroir rond lumineux avec sa tablette
+      const ring = new THREE.Mesh(FG.mRing || (FG.mRing = new THREE.TorusGeometry(0.36, 0.025, 8, 40)), glowMat(0xfff2cc)); ring.position.set(0, 1.55, -0.46); g.add(ring);
+      g.add(part(G.cyl, FG.mirror || (FG.mirror = new THREE.MeshStandardMaterial({ color: 0xdfeff6, metalness: 0.9, roughness: 0.04 })), [0, 1.55, -0.47], [0.35, 0.01, 0.35], [Math.PI / 2, 0, 0]));
+      g.add(part(G.box, shinyMat(0xf2efe8), [0, 1.08, -0.42], [0.6, 0.03, 0.12]), part(G.cyl, 0xe8a0b8, [-0.15, 1.15, -0.42], [0.03, 0.11, 0.03]), part(G.cyl, 0x9ad0e8, [0.12, 1.13, -0.42], [0.035, 0.08, 0.035]));
+      break;
+    }
+    case 'wcModerne': { // 🚽 WC suspendu : bâti, plaque de commande, cuvette, abattant, dérouleur
+      g.add(part(rbox(0.56, 1.15, 0.16, 0.02), shinyMat(0xf4f4f2), [0, 0.58, -0.42]), part(G.box, lvMetalMat(0xd0d6dc), [0, 1.0, -0.335], [0.22, 0.14, 0.01]), part(G.box, 0xbfc6cc, [0, 1.0, -0.33], [0.005, 0.12, 0.005]));
+      g.add(part(G.sph, shinyMat(0xffffff), [0, 0.38, -0.08], [0.2, 0.15, 0.3]), part(G.cyl, shinyMat(0xffffff), [0, 0.49, -0.06], [0.21, 0.035, 0.29]), part(G.cyl, shinyMat(0xf0f0f0), [0, 0.51, -0.06], [0.2, 0.01, 0.27]));
+      g.add(part(G.box, lvMetalMat(0xd0d6dc), [0.38, 0.7, -0.44], [0.12, 0.02, 0.06]), part(G.cyl, 0xffffff, [0.38, 0.66, -0.39], [0.055, 0.1, 0.055], [0, 0, Math.PI / 2]));
+      break;
+    }
+    case 'colonneSdb': { // 🗄️ colonne de rangement avec serviettes roulées
+      g.add(part(rbox(0.5, 1.8, 0.38, 0.03), shinyMat(0xf4f2ee), [0, 0.92, -0.28]));
+      g.add(part(G.box, 0x9a6a3e, [0, 1.42, -0.09], [0.44, 0.7, 0.02]), part(G.box, 0x9a6a3e, [0, 0.4, -0.09], [0.44, 0.6, 0.02]), part(G.box, lvMetalMat(0x2a2a2a), [0.17, 1.2, -0.075], [0.02, 0.14, 0.02]), part(G.box, lvMetalMat(0x2a2a2a), [0.17, 0.62, -0.075], [0.02, 0.14, 0.02]));
+      g.add(part(G.box, 0xe6e0d4, [0, 0.9, -0.28], [0.44, 0.3, 0.34]));
+      [0xf2b8c8, 0x9ad0e8, 0xffffff].forEach((c, k) => g.add(part(G.cyl, c, [-0.13 + k * 0.13, 0.84, -0.2], [0.055, 0.28, 0.055], [Math.PI / 2, 0, 0])));
+      break;
+    }
+    case 'etagereSdb': { // 🧺 échelle à serviettes
+      for (const x of [-0.25, 0.25]) { const r = part(G.box, 0x9a6a3e, [x, 0.9, -0.3], [0.05, 1.85, 0.05]); r.rotation.x = -0.12; g.add(r); }
+      [0xf2b8c8, 0x9ad0e8, 0xffffff, 0xc8e6c0].forEach((c, k) => { const y = 0.35 + k * 0.42, z = -0.3 + (0.9 - y) * 0.12; g.add(part(G.cyl, 0x9a6a3e, [0, y, z], [0.02, 0.5, 0.02], [0, 0, Math.PI / 2]), part(G.box, c, [0, y - 0.08, z + 0.02], [0.42, 0.18, 0.05])); });
+      break;
+    }
+    case 'porteServiettes': { // ♨️ sèche-serviettes chauffant en chrome, une serviette dessus
+      for (const x of [-0.26, 0.26]) g.add(part(G.cyl, lvMetalMat(0xd0d6dc), [x, 1.0, -0.43], [0.025, 1.3, 0.025]));
+      for (let k = 0; k < 9; k++) g.add(part(G.cyl, lvMetalMat(0xd0d6dc), [0, 0.45 + k * 0.14, -0.43], [0.015, 0.52, 0.015], [0, 0, Math.PI / 2]));
+      g.add(part(G.box, 0x9ad0e8, [0, 1.25, -0.39], [0.44, 0.5, 0.03]), part(G.box, 0x9ad0e8, [0, 1.47, -0.43], [0.44, 0.04, 0.1]));
+      break;
+    }
+    case 'accessoiresSdb': { // 🧼 petite desserte : distributeur de savon, gobelet et brosses à dents, porte-savon
+      g.add(part(G.cyl, shinyMat(0xf4f2ee), [0, 0.58, -0.1], [0.24, 0.04, 0.24]), part(G.cyl, lvMetalMat(0xd0d6dc), [0, 0.29, -0.1], [0.025, 0.56, 0.025]), part(G.cyl, shinyMat(0xf4f2ee), [0, 0.02, -0.1], [0.18, 0.03, 0.18]));
+      g.add(part(G.cyl, 0xb8e0d8, [-0.1, 0.67, -0.1], [0.045, 0.14, 0.045]), part(G.cyl, lvMetalMat(0xd0d6dc), [-0.1, 0.76, -0.1], [0.012, 0.05, 0.012]), part(G.box, lvMetalMat(0xd0d6dc), [-0.08, 0.785, -0.1], [0.05, 0.012, 0.012]));
+      g.add(part(G.cyl, 0xe8f0f2, [0.08, 0.65, -0.04], [0.04, 0.1, 0.04]), part(G.box, 0x4fa8e0, [0.07, 0.73, -0.04], [0.012, 0.16, 0.012], [0, 0, 0.15]), part(G.box, 0xf06a8a, [0.095, 0.73, -0.04], [0.012, 0.16, 0.012], [0, 0, -0.15]));
+      g.add(part(G.cyl, shinyMat(0xffffff), [0.06, 0.61, -0.2], [0.07, 0.015, 0.05]), part(G.box, 0xf6d8a8, [0.06, 0.63, -0.2], [0.08, 0.03, 0.05]));
+      break;
+    }
+    case 'tapisBain': g.add(part(rbox(0.9, 0.025, 0.6, 0.08), 0x8fc9d8, [0, 0.013, 0]), part(G.box, 0xffffff, [0, 0.027, -0.12], [0.8, 0.004, 0.05]), part(G.box, 0xffffff, [0, 0.027, 0.12], [0.8, 0.004, 0.05])); break;
+    case 'planteSdb': { // 🌿 fougère dans un pot en céramique
+      g.add(part(G.cyl, shinyMat(0xf2efe8), [0, 0.2, 0], [0.18, 0.4, 0.18]), part(G.cyl, 0x4a3420, [0, 0.4, 0], [0.16, 0.01, 0.16]));
+      for (let k = 0; k < 11; k++) { const a = k * 2.4, l = part(G.sph, leafMat(k % 2 ? 0x4f8f3a : 0x6aa84a), [Math.sin(a) * 0.18, 0.62 + (k % 3) * 0.08, Math.cos(a) * 0.18], [0.07, 0.03, 0.26]); l.rotation.set(0.6, a, 0); g.add(l); }
+      break;
+    }
+    case 'appliqueSdb': // 💡 applique murale : platine chromée et globe lumineux
+      g.add(part(G.box, lvMetalMat(0xd0d6dc), [0, 1.8, -0.47], [0.12, 0.2, 0.02]), part(G.cyl, lvMetalMat(0xd0d6dc), [0, 1.8, -0.42], [0.015, 0.1, 0.015], [Math.PI / 2, 0, 0]), part(G.sph, glowMat(0xfff2cc), [0, 1.8, -0.33], 0.1));
+      break;
+    case 'decoSdb': { // 🕯️ bougies et galets sur un tabouret en bois
+      g.add(part(G.cyl, 0x9a6a3e, [0, 0.44, 0], [0.22, 0.04, 0.22]), ...[0, 2.1, 4.2].map(a => part(G.cyl, 0x9a6a3e, [Math.sin(a) * 0.15, 0.21, Math.cos(a) * 0.15], [0.02, 0.42, 0.02])));
+      [[-0.08, 0.12], [0.06, 0.08], [0.0, 0.17]].forEach(([x, h], k) => g.add(part(G.cyl, 0xfff4de, [x, 0.46 + h / 2, -0.05 + k * 0.05], [0.04, h, 0.04]), part(G.cone, glowMat(0xffb040), [x, 0.48 + h, -0.05 + k * 0.05], [0.012, 0.04, 0.012])));
+      [0x8a8a86, 0x6a6a68, 0xa8a49e].forEach((c, k) => g.add(part(G.sph, c, [0.1 - k * 0.07, 0.48, 0.1], [0.05 - k * 0.008, 0.025, 0.04])));
+      break;
+    }
+    // ---- 🍳 cuisine : les éléments bas ont tous la même hauteur (plan de travail à 0,9 m) et se mettent bout à bout ----
+    case 'planTravail': case 'meubleHaut': case 'evierModerne': case 'plaques': case 'hotte': case 'laveVaisselle': case 'petitsAppareils': case 'ustensiles': {
+      const body = 0xf2efe8, top = 0xb98a5a, h = lvMetalMat(0x8a8f94);
+      g.add(part(rbox(0.98, 0.84, 0.6, 0.02), body, [0, 0.47, -0.19]), part(G.box, 0x3a3a3a, [0, 0.04, -0.17], [0.94, 0.08, 0.54]));
+      if (type === 'laveVaisselle') g.add(part(G.box, lvMetalMat(0xc4cacf), [0, 0.47, 0.115], [0.9, 0.74, 0.02]), part(G.box, 0x222428, [0, 0.8, 0.128], [0.9, 0.08, 0.01]), part(G.box, glowMat(0x4fe08a), [0.3, 0.8, 0.135], [0.06, 0.02, 0.005]), part(G.box, h, [0, 0.72, 0.14], [0.6, 0.03, 0.03]));
+      else if (type === 'plaques') g.add(part(G.box, 0x1e2024, [0, 0.42, 0.115], [0.88, 0.52, 0.02]), part(G.box, glassMat(), [0, 0.42, 0.127], [0.7, 0.34, 0.005]), part(G.box, h, [0, 0.74, 0.14], [0.7, 0.03, 0.03]));
+      else { g.add(part(G.box, 0xe6e2da, [-0.24, 0.47, 0.115], [0.46, 0.76, 0.02]), part(G.box, 0xe6e2da, [0.24, 0.47, 0.115], [0.46, 0.76, 0.02]), part(G.box, h, [-0.05, 0.62, 0.135], [0.02, 0.16, 0.02]), part(G.box, h, [0.05, 0.62, 0.135], [0.02, 0.16, 0.02])); }
+      g.add(part(G.box, type === 'plaques' ? 0x111214 : top, [0, 0.915, -0.18], [1, 0.05, 0.64]));
+      g.add(part(G.box, 0xdfe6e8, [0, 1.25, -0.485], [1, 0.62, 0.02])); // crédence
+      for (let k = 1; k < 4; k++) g.add(part(G.box, 0xc4ced2, [0, 0.94 + k * 0.155, -0.474], [1, 0.006, 0.004]));
+      if (type === 'meubleHaut') { g.add(part(rbox(0.98, 0.7, 0.34, 0.02), body, [0, 1.92, -0.33]), part(G.box, glassMat(), [-0.24, 1.92, -0.155], [0.44, 0.6, 0.01]), part(G.box, 0xe6e2da, [0.24, 1.92, -0.155], [0.44, 0.6, 0.02]), part(G.box, h, [0.05, 1.7, -0.14], [0.02, 0.12, 0.02])); [0xffffff, 0xf2d8a0, 0xa8d0e8].forEach((c, k) => g.add(part(G.cyl, c, [-0.36 + k * 0.12, 1.85, -0.33], [0.045, 0.1, 0.045]))); }
+      if (type === 'evierModerne') { g.add(part(G.box, lvMetalMat(0xc4cacf), [0, 0.935, -0.16], [0.62, 0.01, 0.44]), part(G.box, 0x6a7076, [0, 0.93, -0.16], [0.56, 0.02, 0.38])); const sp = new THREE.Mesh(FG.half || (FG.half = new THREE.TorusGeometry(1, 0.08, 5, 14, Math.PI)), lvMetalMat(0xd0d6dc)); sp.scale.set(0.12, 0.14, 0.12); sp.rotation.y = Math.PI / 2; sp.position.set(0, 1.2, -0.33); g.add(sp, part(G.cyl, lvMetalMat(0xd0d6dc), [0, 1.08, -0.43], [0.02, 0.28, 0.02])); }
+      if (type === 'plaques') { for (const [x, z, r] of [[-0.22, -0.3, 0.11], [0.22, -0.3, 0.09], [-0.22, -0.05, 0.09], [0.22, -0.05, 0.12]]) { const c = new THREE.Mesh(FG.coil || (FG.coil = new THREE.TorusGeometry(1, 0.06, 4, 28)), FG.coilM || (FG.coilM = new THREE.MeshStandardMaterial({ color: 0x5a1a14, emissive: 0xc0281a, emissiveIntensity: 0.35 }))); c.scale.setScalar(r); c.rotation.x = Math.PI / 2; c.position.set(x, 0.942, z); g.add(c); } g.add(part(G.sph, 0xd8a040, [0.22, 0.99, -0.3], [0.1, 0.05, 0.1]), part(G.cyl, lvMetalMat(0x3a3a3a), [0.22, 0.97, -0.3], [0.11, 0.05, 0.11])); }
+      if (type === 'hotte') { g.add(part(new THREE.CylinderGeometry(0.2, 0.62, 0.3, 4, 1).rotateY(Math.PI / 4), lvMetalMat(0xc4cacf), [0, 1.78, -0.26], [1, 1, 0.75]), part(G.box, lvMetalMat(0xc4cacf), [0, 2.25, -0.36], [0.28, 0.66, 0.22]), part(G.box, glowMat(0xfff2cc), [0, 1.625, -0.26], [0.4, 0.01, 0.16])); }
+      if (type === 'petitsAppareils') { g.add(part(rbox(0.26, 0.18, 0.16, 0.03), lvMetalMat(0xd04030), [-0.25, 1.03, -0.25]), part(G.box, 0x222222, [-0.25, 1.125, -0.25], [0.18, 0.01, 0.03]), part(G.cyl, lvMetalMat(0xc4cacf), [0.08, 1.05, -0.28], [0.08, 0.22, 0.08]), part(G.cone, lvMetalMat(0xc4cacf), [0.17, 1.08, -0.28], [0.02, 0.1, 0.02], [0, 0, -1.2]), part(G.cyl, 0x222222, [0.08, 1.17, -0.28], [0.03, 0.03, 0.03]), part(G.cyl, glassMat(), [0.32, 1.1, -0.3], [0.06, 0.24, 0.06]), part(G.cyl, 0x2a2a2a, [0.32, 0.96, -0.3], [0.08, 0.06, 0.08])); }
+      if (type === 'ustensiles') { g.add(part(G.cyl, lvMetalMat(0xd0d6dc), [0, 1.48, -0.44], [0.012, 0.9, 0.012], [0, 0, Math.PI / 2])); [[-0.3, 0.12], [-0.05, 0.09], [0.22, 0.1]].forEach(([x, r]) => g.add(part(G.cyl, 0x2a2a2e, [x, 1.3, -0.45], [r, 0.02, r], [Math.PI / 2, 0, 0]), part(G.box, 0x6a4628, [x, 1.46 - 0.02, -0.45], [0.02, 0.1, 0.02]))); [-0.4, 0.38, 0.42].forEach(x => g.add(part(G.box, lvMetalMat(0xc4cacf), [x, 1.36, -0.44], [0.025, 0.24, 0.01]))); g.add(part(G.box, 0xc89a6a, [0.1, 0.95, -0.15], [0.4, 0.025, 0.26]), part(G.box, lvMetalMat(0xd0d6dc), [0.15, 0.97, -0.1], [0.2, 0.008, 0.03])); }
+      if (type === 'planTravail') g.add(part(G.box, 0xc89a6a, [-0.1, 0.95, -0.15], [0.42, 0.025, 0.28]), part(G.sph, 0xd94a3a, [0.25, 0.98, -0.2], 0.045), part(G.sph, 0x6ab04a, [0.32, 0.98, -0.28], 0.04));
+      break;
+    }
+    case 'placard': case 'four': { // colonne haute : placard à provisions, ou four + micro-ondes encastrés
+      g.add(part(rbox(0.98, 2.1, 0.6, 0.02), 0xf2efe8, [0, 1.05, -0.19]));
+      const h = lvMetalMat(0x8a8f94);
+      if (type === 'placard') g.add(part(G.box, 0xe6e2da, [-0.24, 1.05, 0.115], [0.46, 2.0, 0.02]), part(G.box, 0xe6e2da, [0.24, 1.05, 0.115], [0.46, 2.0, 0.02]), part(G.box, h, [-0.05, 1.05, 0.135], [0.02, 0.4, 0.02]), part(G.box, h, [0.05, 1.05, 0.135], [0.02, 0.4, 0.02]));
+      else {
+        g.add(part(G.box, 0xe6e2da, [0, 0.3, 0.115], [0.94, 0.5, 0.02]), part(G.box, 0xe6e2da, [0, 1.85, 0.115], [0.94, 0.4, 0.02]));
+        g.add(part(G.box, 0x1a1c20, [0, 0.95, 0.115], [0.9, 0.62, 0.02]), part(G.box, FG.ovenG || (FG.ovenG = new THREE.MeshStandardMaterial({ color: 0x3a2a1a, emissive: 0xff8a2a, emissiveIntensity: 0.25, roughness: 0.2 })), [0, 0.9, 0.127], [0.66, 0.4, 0.005]), part(G.box, h, [0, 1.2, 0.145], [0.6, 0.03, 0.03]));
+        g.add(part(G.box, 0x1a1c20, [0, 1.42, 0.115], [0.9, 0.3, 0.02]), part(G.box, glassMat(), [-0.08, 1.42, 0.127], [0.56, 0.22, 0.005]), part(G.box, glowMat(0x4fd0ff), [0.32, 1.48, 0.13], [0.1, 0.04, 0.005]));
+      }
+      break;
+    }
+    case 'frigoAmericain': { // 🧊 grand frigo américain inox, distributeur d'eau
+      g.add(part(rbox(1.8, 1.95, 0.72, 0.03), lvMetalMat(0xc4cacf), [0, 0.98, -0.13]), part(G.box, 0x6a7076, [0, 0.98, 0.235], [0.01, 1.9, 0.01]));
+      for (const x of [-0.08, 0.08]) g.add(part(G.cyl, lvMetalMat(0xe0e4e8), [x, 1.15, 0.29], [0.02, 1.1, 0.02]));
+      g.add(part(G.box, 0x1e2024, [-0.5, 1.25, 0.24], [0.28, 0.4, 0.02]), part(G.box, 0x3a3e44, [-0.5, 1.2, 0.25], [0.2, 0.22, 0.02]), part(G.box, glowMat(0x7fd0ff), [-0.5, 1.4, 0.252], [0.12, 0.04, 0.005]));
+      g.add(part(G.box, 0x3a3e44, [0, 0.06, 0.2], [1.7, 0.1, 0.06]));
+      break;
+    }
+    case 'ilot': { // 🏝️ îlot central : bloc de rangement, plan en marbre qui déborde (côté tabourets), coupe de fruits
+      g.add(part(rbox(1.7, 0.86, 0.66, 0.03), 0x5e6e78, [0, 0.45, -0.12]));
+      for (let k = 0; k < 3; k++) g.add(part(G.box, 0x6e7e88, [-0.56 + k * 0.56, 0.47, 0.215], [0.52, 0.74, 0.02]), part(G.box, lvMetalMat(0xd9b04a), [-0.56 + k * 0.56, 0.78, 0.235], [0.26, 0.02, 0.02]));
+      g.add(part(G.box, shinyMat(0xf2efea), [0, 0.92, 0], [1.96, 0.06, 0.96]));
+      g.add(part(G.cyl, shinyMat(0xffffff), [0.4, 0.98, 0], [0.16, 0.06, 0.16]), part(G.sph, 0xd94a3a, [0.36, 1.03, 0.04], 0.05), part(G.sph, 0xf2c230, [0.45, 1.03, -0.03], 0.05), part(G.sph, 0x6ab04a, [0.4, 1.06, 0.06], 0.045));
+      break;
+    }
+    case 'tableCuisine': { // 🍽️ table de cuisine et ses 4 chaises
+      const wd = 0xb98a5a;
+      g.add(part(rbox(1.4, 0.06, 0.9, 0.03), wd, [0, 0.76, 0]));
+      for (const x of [-0.62, 0.62]) for (const z of [-0.36, 0.36]) g.add(part(G.box, 0x8a6040, [x, 0.37, z], [0.06, 0.74, 0.06]));
+      for (const [x, z, r] of [[-0.35, -0.72, 0], [0.35, -0.72, 0], [-0.35, 0.72, Math.PI], [0.35, 0.72, Math.PI]]) {
+        const c = grp(part(G.box, wd, [0, 0.46, 0], [0.42, 0.05, 0.42]), part(G.box, wd, [0, 0.74, -0.19], [0.42, 0.5, 0.04]));
+        for (const a of [-0.17, 0.17]) for (const b of [-0.17, 0.17]) c.add(part(G.box, 0x8a6040, [a, 0.22, b], [0.04, 0.44, 0.04]));
+        c.position.set(x, 0, z); c.rotation.y = r; g.add(c);
+      }
+      g.add(part(G.cyl, shinyMat(0xffffff), [-0.3, 0.8, 0], [0.12, 0.015, 0.12]), part(G.cyl, shinyMat(0xffffff), [0.3, 0.8, 0], [0.12, 0.015, 0.12]), part(G.cyl, glassMat(), [0, 0.86, 0], [0.04, 0.14, 0.04]));
+      break;
+    }
+    case 'etagereCuisine': { // 🫙 étagères murales à épices et bocaux
+      for (const y of [1.1, 1.45, 1.8]) { g.add(part(G.box, 0xb98a5a, [0, y, -0.38], [0.9, 0.03, 0.22])); for (const x of [-0.38, 0.38]) g.add(part(G.box, lvMetalMat(0x3a3a3a), [x, y - 0.06, -0.46], [0.02, 0.1, 0.06])); }
+      const cols = [0xd94a3a, 0xf2c230, 0x8a5a2a, 0x6ab04a, 0xf0e0c0, 0xc87a3a];
+      for (let s = 0; s < 3; s++) for (let k = 0; k < 6; k++) { const x = -0.36 + k * 0.145, y = [1.1, 1.45, 1.8][s]; g.add(part(G.cyl, glassMat(), [x, y + 0.08, -0.38], [0.045, 0.13, 0.045]), part(G.cyl, cols[(k + s) % 6], [x, y + 0.06, -0.38], [0.04, 0.08, 0.04]), part(G.cyl, lvMetalMat(0xd0d6dc), [x, y + 0.155, -0.38], [0.046, 0.02, 0.046])); }
+      break;
+    }
+    case 'buffet': { // 🍽️ vaisselier : buffet bas et vitrine à assiettes
+      g.add(part(rbox(1.9, 0.86, 0.55, 0.03), 0x9a6a3e, [0, 0.45, -0.2]), part(G.box, 0xb98a5a, [0, 0.9, -0.2], [1.96, 0.05, 0.6]));
+      for (let k = 0; k < 3; k++) g.add(part(G.box, 0x8a5a34, [-0.62 + k * 0.62, 0.44, 0.08], [0.58, 0.7, 0.02]), part(G.sph, lvMetalMat(0xd9b04a), [-0.62 + k * 0.62, 0.62, 0.1], 0.025));
+      g.add(part(rbox(1.8, 1.15, 0.3, 0.03), 0x9a6a3e, [0, 1.52, -0.33]), part(G.box, glassMat(), [0, 1.52, -0.175], [1.7, 1.05, 0.01]));
+      for (const y of [1.25, 1.62]) { g.add(part(G.box, 0x8a5a34, [0, y - 0.1, -0.33], [1.7, 0.02, 0.26])); for (let k = 0; k < 6; k++) g.add(part(G.cyl, k % 2 ? 0xf2f6f8 : 0x8ec0e0, [-0.7 + k * 0.28, y + 0.05, -0.38], [0.11, 0.01, 0.11], [Math.PI / 2 - 0.2, 0, 0])); }
+      break;
+    }
+    case 'herbes': { // 🌿 jardinière d'herbes aromatiques sur son support
+      g.add(part(G.box, 0x9a6a3e, [0, 0.62, -0.1], [0.8, 0.22, 0.3]), part(G.box, 0x4a3420, [0, 0.73, -0.1], [0.74, 0.01, 0.24]));
+      for (const x of [-0.34, 0.34]) for (const z of [-0.2, 0]) g.add(part(G.box, 0x7a5232, [x, 0.26, z], [0.04, 0.52, 0.04]));
+      [[-0.25, 0x4f8f3a], [0, 0x6aa84a], [0.25, 0x3f7f2a]].forEach(([x, c]) => { for (let k = 0; k < 5; k++) g.add(part(G.sph, leafMat(c), [x + Math.sin(k * 2.4) * 0.06, 0.8 + (k % 2) * 0.06, -0.1 + Math.cos(k * 2.4) * 0.06], [0.06, 0.05, 0.06])); });
+      break;
+    }
+    case 'corbeilleFruits': { // 🍎 guéridon et corbeille de fruits
+      g.add(part(G.cyl, 0xb98a5a, [0, 0.66, 0], [0.32, 0.04, 0.32]), part(G.cyl, 0x8a6040, [0, 0.33, 0], [0.04, 0.64, 0.04]), part(G.cyl, 0x8a6040, [0, 0.02, 0], [0.2, 0.03, 0.2]));
+      g.add(part(G.cyl, 0xc89a5a, [0, 0.74, 0], [0.2, 0.1, 0.2]), part(G.cyl, 0x8a6a3a, [0, 0.79, 0], [0.18, 0.01, 0.18]));
+      [[0xd94a3a, -0.08, 0], [0xf2c230, 0.07, 0.04], [0x6ab04a, 0, -0.08], [0xf08a2a, 0.06, -0.06], [0xd94a3a, -0.03, 0.08]].forEach(([c, x, z]) => g.add(part(G.sph, c, [x, 0.84, z], 0.055)));
+      const ban = new THREE.Mesh(FG.ban || (FG.ban = new THREE.TorusGeometry(0.1, 0.025, 6, 12, 2)), mat(0xf6d84a)); ban.position.set(0, 0.88, 0); ban.rotation.set(0.4, 0, 0.6); g.add(ban);
+      break;
+    }
     case 'chaise':
       g.add(part(G.box, wood, [0, 0.45, 0], [0.5, 0.07, 0.5]), part(G.box, wood, [0, 0.75, -0.22], [0.5, 0.55, 0.06]));
       for (const x of [-0.2, 0.2]) for (const z of [-0.2, 0.2]) g.add(part(G.box, wood, [x, 0.22, z], [0.05, 0.44, 0.05]));
@@ -8955,12 +9183,7 @@ function furnModel(type) {
       for (let r = 0; r < 4; r++) for (let c = 0; c < 3; c++) { const d = [['vin', 0x3a0f14, 0x8d1c1c, 0xf4efe0], ['vin', 0x1e3a1e, 0xc8a040, 0xffffff], ['champ', 0x2e6b2a, 0xf2e6c0, 0xf8f8f0]][(r + c) % 3], b = bottle(...d, 0.3);
         b.rotation.x = Math.PI / 2; b.position.set(-0.2 + c * 0.2, 0.3 + r * 0.35, -0.16); g.add(b); g.add(part(G.box, 0x5a3a20, [0, 0.3 + r * 0.35 - 0.065, 0], [0.7, 0.02, 0.42])); }
       break;
-    case 'jacuzzi': {
-      g.add(part(G.cyl, 0xf0f0f0, [0, 0.35, 0], [0.95, 0.7, 0.95]), part(G.cyl, 0x8a6a48, [0, 0.36, 0], [1, 0.66, 1]), part(G.cyl, 0x4fc3f7, [0, 0.66, 0], [0.82, 0.04, 0.82]));
-      for (let k = 0; k < 12; k++) { const a = k * 2.4; g.add(part(G.sph, 0xffffff, [Math.sin(a) * (0.2 + k * 0.05), 0.7, Math.cos(a) * (0.2 + k * 0.05)], 0.05)); }
-      g.add(part(G.box, 0xc0c6cc, [0, 0.8, -0.9], [0.4, 0.1, 0.1]));
-      break;
-    }
+
     case 'laveLinge': g.add(part(G.box, 0xf4f4f4, [0, 0.42, 0], [0.7, 0.84, 0.65]), part(G.cyl, 0x9ad0f0, [0, 0.4, 0.33], [0.24, 0.02, 0.24], [Math.PI / 2, 0, 0]), part(G.cyl, 0x888888, [0, 0.4, 0.33], [0.28, 0.01, 0.28], [Math.PI / 2, 0, 0]), part(G.box, 0xdddddd, [0, 0.76, 0.3], [0.6, 0.1, 0.04])); break;
     case 'microOndes': g.add(part(G.box, 0x6b4a2a, [0, 0.4, 0], [0.8, 0.8, 0.6]), part(G.box, 0xeeeeee, [0, 0.98, 0], [0.6, 0.36, 0.4]), part(G.box, 0x223344, [-0.06, 0.98, 0.205], [0.38, 0.26, 0.01]), part(G.box, 0x888888, [0.21, 0.98, 0.205], [0.1, 0.26, 0.01])); break;
     case 'horloge': g.add(part(G.box, 0x5a3a20, [0, 0.95, 0], [0.5, 1.9, 0.35]), part(G.cyl, 0xfff8e0, [0, 1.55, 0.18], [0.18, 0.02, 0.18], [Math.PI / 2, 0, 0]), part(G.box, 0x222222, [0, 1.6, 0.2], [0.02, 0.12, 0.01]), part(G.sph, 0xd9b030, [0, 0.8, 0.18], 0.09)); break;
@@ -9122,7 +9345,7 @@ function openVitrine() {
   });
 }
 function rebuildRoom() {
-  vitrineN = 0; furnGroup.clear(); pushedF.clear(); fires = []; pcRGB = []; pcFans = [];
+  vitrineN = 0; furnGroup.clear(); pushedF.clear(); fires = []; furnAnims = []; pcRGB = []; pcFans = [];
   const R = roomData();
   R.placed.forEach((f, idx) => {
     const g = furnModel(f.type), [w, d] = fsize(f.type, f.rot);
@@ -9608,6 +9831,7 @@ const I3 = (() => {
   // 🛤️ chemins et clôtures du magasin : leur icône est une photo de leur vrai modèle
   for (const k of ['cheminTerre', 'cheminGravier', 'cheminDalles', 'cheminPaves', 'cheminBrique', 'cheminPlanche', 'palissade', 'haie', 'muret']) if (BUILD[k] && OBJ[k]) B[k] = () => { const o = BUILD[k](); return OBJ[k].flat ? grp(grp(o).rotateX(1.0)) : o; };
   // 💦 l'arroseur automatique, tel qu'il est posé dans le champ
+  for (const k of Object.keys(FURN)) B['f_' + k] = () => furnModel(k, { icon: true });
   B.arroseur = () => { const steel = lvMetalMat(0xb8c2c8), brass = lvMetalMat(0xd9a440), head = grp(part(G.cyl, 0x2f8fd6, [0, 0, 0], [0.12, 0.12, 0.12]), part(G.sph, 0x2f8fd6, [0, 0.07, 0], [0.12, 0.06, 0.12]));
     for (const sd of [-1, 1]) head.add(part(G.cyl, steel, [sd * 0.26, 0.02, 0], [0.025, 0.44, 0.025], [0, 0, Math.PI / 2 - sd * 0.25]), part(G.cyl, brass, [sd * 0.48, 0.08, 0], [0.04, 0.07, 0.04], [0, 0, -sd * 0.9]));
     head.position.y = 1.05; head.rotation.y = 0.5;
@@ -15426,7 +15650,8 @@ function openFurnShop(tab) {
   const tabs = '<div class="btnrow">' + Object.entries(FURN_CAT).map(([k, [n]]) => `<button class="btn ${k === furnTab ? '' : 'grey'}" data-ftab="${k}">${n}</button>`).join('') + '</div>';
   const h = tabs + Object.entries(FURN).filter(([id]) => furnCatOf(id) === furnTab).map(([id, f]) => {
     const n = S.house.storage[id] || 0;
-    return `<div class="row"><div class="ico">${f.emoji}</div><div class="info"><div class="name">${f.name}</div><div class="sub">${f.price} 🪙 · en réserve : ${n}</div></div>
+    let ic = f.emoji; try { ic = `<img class="ico3d" src="${I3.photo('f_' + id).url}" alt="">`; } catch (e) {}
+    return `<div class="row"><div class="ico">${ic}</div><div class="info"><div class="name">${f.name}</div><div class="sub">${f.price} 🪙 · en réserve : ${n}</div></div>
       <div class="btns"><button class="btn" data-buy="${id}" ${S.coins < f.price ? 'disabled' : ''}>Acheter</button>${n ? `<button class="btn blue" data-place="${id}">Placer</button>` : ''}</div></div>`;
   }).join('');
   openModal('🛋️ Meubles', h, d => {
@@ -19787,6 +20012,7 @@ function frame(step) {
   // 🏗️ en balade, ce qu'on construit flotte devant soi et suit le regard
   if (balade.on && mode === 'farm' && moving && !moving.zone && !balade.drive) safe('fpsBuild', () => { const r = rectOf(moving.type, 0, 0, moving.rot), d = 2.5 + Math.max(r.x2 - r.x1, r.z2 - r.z1) / 2; moveGhostTo(balade.x - Math.sin(balade.yaw) * d, balade.z - Math.cos(balade.yaw) * d); });
   safe('swimArms', () => updateSwimArms(dt));
+  if (mode === 'house') furnAnims.forEach(f => safe('furnAnim', () => f(dt)));
   fires.forEach((f, k) => { f.scale.set(0.2 + Math.sin(t * 13 + k) * 0.03, 0.4 + Math.sin(t * 9 + k) * 0.08, 0.2); });
   if (PC.on) { let r = false; safe('pc', () => { r = pcFrame(dt); }); if (r) return; }
   safe('heldPrint', () => updateHeldPrint(dt));
