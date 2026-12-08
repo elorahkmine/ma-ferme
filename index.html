@@ -894,6 +894,34 @@
   body.mobile #questTrack { padding: 4px 9px 4px 6px; font-size: 11px; border-radius: 11px; max-width: 34vw; } body.mobile #questTrack .qi { transform: scale(.8); }
   body.mobile #farmBar button > span { width: 31px; height: 31px; border-radius: 10px; border-width: 1.5px; font-size: 16px; box-shadow: 0 2px 0 #193b3c; }
   body.mobile #farmBar button > span .uic { transform: scale(.8); }
+  /* ===== 🧊 icônes « sans pastille » : seulement le symbole, avec une ombre douce pour rester lisible ; commandes en verre sombre ===== */
+  :root { --glass: linear-gradient(180deg, rgba(30, 48, 56, .55), rgba(11, 26, 34, .5)); --glassBd: 1px solid rgba(255, 255, 255, .22); --glassSh: 0 4px 14px rgba(0, 0, 0, .28), inset 0 1px 0 rgba(255, 255, 255, .16); --icoSh: drop-shadow(0 2px 2px rgba(0, 0, 0, .45)) drop-shadow(0 0 1px rgba(0, 0, 0, .5)); }
+  #farmBar button > span, #houseBar button > span { background: none !important; border: none !important; box-shadow: none !important; -webkit-backdrop-filter: none !important; backdrop-filter: none !important; filter: var(--icoSh); }
+  #farmBar button:active > span, #houseBar button:active > span { transform: translateY(2px) scale(.94); }
+  .rbtn { background: none !important; border: none !important; box-shadow: none !important; -webkit-backdrop-filter: none !important; backdrop-filter: none !important; }
+  .rbtn > :not(span) , .rbtn img, #farmBar img.ico3d, #houseBar img.ico3d { filter: var(--icoSh); }
+  #questTrack .qi { background: none !important; border: none !important; filter: var(--icoSh); }
+  .ntf .ni { background: none !important; border: none !important; box-shadow: none !important; filter: var(--icoSh); font-size: 24px; }
+  .pcell i { background: none !important; border: none !important; filter: var(--icoSh); }
+  #giftBtn, #questTrack .qi, .ntf .ni { -webkit-backdrop-filter: none !important; backdrop-filter: none !important; }
+  #giftBtn { background: none !important; border: none !important; box-shadow: none !important; filter: var(--icoSh); }
+  #giftBtn::before { display: none; }
+  /* plan de la maison : flèches, étages et étiquettes comme la barre du haut (verre sombre translucide) */
+  #planUI .pArr { width: 40px; height: 40px; border-radius: 14px; border: var(--glassBd); background: var(--glass); box-shadow: var(--glassSh); color: #f4fbff; -webkit-backdrop-filter: blur(8px); backdrop-filter: blur(8px); animation: pArrG 1.6s ease-in-out infinite; }
+  @keyframes pArrG { 50% { box-shadow: 0 4px 14px rgba(0, 0, 0, .28), inset 0 1px 0 rgba(255, 255, 255, .16), 0 0 0 4px rgba(191, 234, 255, .18); } }
+  #planUI .pArr i { font-size: 20px; text-shadow: 0 1px 3px #000a; }
+  #planUI .pArr:active { transform-origin: center; filter: brightness(1.25); }
+  #planUI .pFloors { background: var(--glass); border: var(--glassBd); box-shadow: var(--glassSh); -webkit-backdrop-filter: blur(8px); backdrop-filter: blur(8px); border-radius: 16px; }
+  #planUI .pFloors button { height: 34px; border-radius: 11px; border: 1px solid rgba(255, 255, 255, .25); background: rgba(255, 255, 255, .08); box-shadow: inset 0 1px 0 rgba(255, 255, 255, .15); color: #f4fbff; }
+  #planUI .pFloors button:not(:disabled):active { background: rgba(255, 255, 255, .2); }
+  #planUI .pFloors span { color: #dfeaf0; font-size: 12px; }
+  #planUI .pFloors span.on { background: rgba(255, 255, 255, .16); color: #fff; box-shadow: inset 0 0 0 1px rgba(255, 255, 255, .35); }
+  #planUI .pLbl { background: rgba(11, 26, 34, .62); border: 1px solid rgba(255, 255, 255, .28); border-radius: 12px; padding: .28em .75em; font: 800 var(--lblF, 14px)/1.2 system-ui, -apple-system, "Segoe UI", sans-serif; color: #fff; text-shadow: 0 1px 2px #000c; box-shadow: 0 3px 10px rgba(0, 0, 0, .3), inset 0 1px 0 rgba(255, 255, 255, .14); white-space: normal; width: max-content; }
+  #planUI .pLbl.here { background: rgba(30, 110, 190, .72); border-color: rgba(255, 255, 255, .55); }
+  body.mobile #planUI .pLbl { font-size: var(--lblF, 13px); padding: .25em .6em; } body.mobile #planUI .pLbl:not(.here) b { display: inline !important; }
+  #planUI .pArr small { font: 700 12px system-ui, -apple-system, "Segoe UI", sans-serif; background: rgba(11, 26, 34, .62); border: 1px solid rgba(255, 255, 255, .25); border-radius: 9px; padding: 2px 7px; text-shadow: 0 1px 2px #000b; }
+  body.mobile #planUI .pArr { width: 38px; height: 38px; } body.mobile #planUI .pArr i { font-size: 18px; } body.mobile #planUI .pArr small { display: none; } @media (max-height: 520px) { #planUI .pArr small { display: none; } #planUI .pLbl { font-size: var(--lblF, 12px); padding: .2em .5em; border-radius: 9px; } }
+  body.mobile #planUI .pFloors button { height: 30px; } body.mobile #planUI .pFloors span { font-size: 10px; }
 </style>
 </head>
 <body>
@@ -4275,7 +4303,7 @@ if ('serviceWorker' in navigator && /(\.web\.app|\.firebaseapp\.com|\.github\.io
   addEventListener('load', () => navigator.serviceWorker.register('sw.js').then(r => { SW_REG = r; }).catch(() => { /* pas grave : le jeu marche sans */ }));
 }
 // 🔄 mises à jour : l'appli installée (ou un onglet resté ouvert) vérifie s'il y a une nouvelle version du jeu
-const BUILD_ID = '2026-12-12e';
+const BUILD_ID = '2026-12-12f';
 let SW_REG = null, updShown = false;
 async function checkUpdate() {
   if (updShown || !/^https?:$/.test(location.protocol) || IN_FRAME) return;
@@ -5026,21 +5054,13 @@ function bubbleTex(e, st) {
     const gl = g.createRadialGradient(cx, cy, R * 0.6, cx, cy, 63); gl.addColorStop(0, 'rgba(255,230,120,0.9)'); gl.addColorStop(1, 'rgba(255,200,60,0)');
     g.fillStyle = gl; g.beginPath(); g.arc(cx, cy, 63, 0, Math.PI * 2); g.fill();
   }
-  // ombre douce + pointe vers l'animal
-  g.fillStyle = 'rgba(60,30,0,0.25)'; g.beginPath(); g.arc(cx + 2, cy + 4, R + 4, 0, Math.PI * 2); g.fill();
-  const rim = g.createLinearGradient(0, cy - R, 0, 126);
-  if (lock) { rim.addColorStop(0, '#c9ccd2'); rim.addColorStop(1, '#6f747c'); } else { rim.addColorStop(0, '#ffe27a'); rim.addColorStop(0.55, '#f0b42c'); rim.addColorStop(1, '#b87412'); }
-  g.fillStyle = rim; g.beginPath(); g.arc(cx, cy, R + 5, 0.2 * Math.PI + 0.5, 0.8 * Math.PI - 0.5, true); g.lineTo(cx - 12, cy + R - 2); g.lineTo(cx, 124); g.lineTo(cx + 12, cy + R - 2); g.closePath(); g.fill();
-  const inn = g.createRadialGradient(cx - 12, cy - 16, 6, cx, cy, R);
-  if (lock) { inn.addColorStop(0, '#f2f3f5'); inn.addColorStop(1, '#a9adb4'); } else { inn.addColorStop(0, '#fffbea'); inn.addColorStop(0.7, '#fbe6a8'); inn.addColorStop(1, '#efc96a'); }
-  g.fillStyle = inn; g.beginPath(); g.arc(cx, cy, R - 1, 0, Math.PI * 2); g.fill();
+  // (plus de pastille dorée : seulement le symbole, avec une ombre douce pour rester lisible sur l'herbe comme sur la neige)
   g.textAlign = 'center'; g.textBaseline = 'middle';
-  if (lock) g.globalAlpha = 0.55; // (pas de ctx.filter : mal géré sur certains iPhone)
-  if (e === COIN) drawCoin(g, cx, cy, 26); else if (e === '🔨' && !lock) drawHammer(g, cx, cy + 6, 62); else drawEmoji(g, lock ? '🔒' : e, cx, cy + 4, 50);
+  g.shadowColor = 'rgba(0,0,0,0.55)'; g.shadowBlur = 7; g.shadowOffsetY = 3;
+  if (lock) g.globalAlpha = 0.8; // (pas de ctx.filter : mal géré sur certains iPhone)
+  if (e === COIN) drawCoin(g, cx, cy, 34); else if (e === '🔨' && !lock) drawHammer(g, cx, cy + 6, 78); else drawEmoji(g, lock ? '🔒' : e, cx, cy + 4, 66);
   g.globalAlpha = 1;
-  g.fillStyle = 'rgba(255,255,255,0.55)'; g.beginPath(); g.ellipse(cx - 20, cy - 24, 14, 6, -0.6, 0, Math.PI * 2); g.fill();
-  const badge = (col, txt) => { g.fillStyle = '#fff'; g.beginPath(); g.arc(104, 20, 19, 0, Math.PI * 2); g.fill(); g.fillStyle = col; g.beginPath(); g.arc(104, 20, 15, 0, Math.PI * 2); g.fill();
-    g.fillStyle = '#fff'; g.font = 'bold 24px sans-serif'; g.fillText(txt, 104, 22); };
+  const badge = (col, txt) => { g.font = '900 40px system-ui, sans-serif'; g.lineJoin = 'round'; g.lineWidth = 7; g.strokeStyle = '#fff'; g.strokeText(txt, 106, 26); g.shadowColor = 'transparent'; g.fillStyle = col; g.fillText(txt, 106, 26); };
   if (st === 'u') badge('#e0322a', '!'); if (st === 'd') badge('#2fae4a', '✔');
   return c;
 }
@@ -5050,14 +5070,11 @@ function emojiTex(e) {
   if (bi > 0) { const t = new THREE.CanvasTexture(bubbleTex(e.slice(0, bi), e.slice(bi + 1))); t.colorSpace = THREE.SRGBColorSpace; t.generateMipmaps = false; t.minFilter = THREE.LinearFilter; return (texCache[e] = t); }
   const c = document.createElement('canvas'); c.width = c.height = 128;
   const g = c.getContext('2d');
-  // médaillon en parchemin cerclé de bois et d'or
-  const bg = g.createRadialGradient(56, 52, 8, 64, 64, 60); bg.addColorStop(0, 'rgba(252,243,220,0.96)'); bg.addColorStop(1, 'rgba(226,203,150,0.96)');
-  g.fillStyle = bg; g.beginPath(); g.arc(64, 64, 58, 0, Math.PI * 2); g.fill();
-  g.strokeStyle = '#5b3a1e'; g.lineWidth = 7; g.stroke();
-  g.strokeStyle = '#c9a24a'; g.lineWidth = 2.5; g.beginPath(); g.arc(64, 64, 52, 0, Math.PI * 2); g.stroke();
-  if (e === COIN) drawCoin(g, 64, 64, 36); // la pièce d'or dessinée (l'émoji est gris sur iPhone)
+  // (plus de médaillon : seulement le symbole, avec une ombre douce)
+  g.shadowColor = 'rgba(0,0,0,0.55)'; g.shadowBlur = 8; g.shadowOffsetY = 3;
+  if (e === COIN) drawCoin(g, 64, 64, 44); // la pièce d'or dessinée (l'émoji est gris sur iPhone)
   else {
-    g.textAlign = 'center'; g.textBaseline = 'middle'; drawEmoji(g, e, 64, 70, 72);
+    g.textAlign = 'center'; g.textBaseline = 'middle'; drawEmoji(g, e, 64, 66, 92);
   }
   const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; t.generateMipmaps = false; t.minFilter = THREE.LinearFilter;
   return (texCache[e] = t);
@@ -9277,7 +9294,9 @@ function planBuild() {
   PLAN.box = [Math.min(...xs) - 4.3, Math.max(...xs) + 4.3, Math.min(...zs) - 4.3, Math.max(...zs) + 4.3];
   PLAN.cx = (Math.min(...xs) + Math.max(...xs)) / 2; PLAN.cz = (Math.min(...zs) + Math.max(...zs)) / 2;
   const span = Math.max(Math.max(...xs) - Math.min(...xs), Math.max(...zs) - Math.min(...zs)) + 8.6;
-  camHouse.dist = span * RS * (camera.aspect < 1.2 ? 1.25 : MOBILE ? 0.62 : 0.85) + 2; camHouse.phi = 0.42; camHouse.theta = 0;
+  // en paysage, on cadre selon la place réelle : la largeur ET la hauteur de l'étage (un étage tout en hauteur doit tenir sur un téléphone couché)
+  const fit = Math.max((Math.max(...xs) - Math.min(...xs) + 8.6) / camera.aspect, Math.max(...zs) - Math.min(...zs) + 8.6);
+  camHouse.dist = camera.aspect < 1.2 ? span * RS * 1.25 + 2 : fit * RS * ((MOBILE || innerHeight < 520) ? 1.3 : 1.38) + 2; camHouse.phi = 0.42; camHouse.theta = 0;
   planTarget();
   safe('hideOut', () => hideOutsideInRoom(true, true));
   planUI();
@@ -9297,7 +9316,7 @@ function planUI() {
   }
   const f = floorOf(curRoom), hasUp = Object.keys(ROOMS).some(id => floorOf(id) === 1);
   let h = '';
-  for (const id of Object.keys(PLAN.rooms)) h += `<button class="pLbl ${id === curRoom ? 'here' : ''}" data-pgo="${id}" data-r="${id}">${ROOMS[id].emoji} <b>${ROOMS[id].name.replace(/^1er étage : /, '')}</b></button>`;
+  for (const id of Object.keys(PLAN.rooms)) h += `<button class="pLbl ${id === curRoom ? 'here' : ''}" data-pgo="${id}" data-r="${id}">${ROOMS[id].emoji} <b>${ROOMS[id].name.replace(/^1er étage : /, '').replace(/ ?[(]étage[)]$/, '')}</b></button>`;
   for (const [sd, to] of Object.entries(ROOMS[curRoom].doors)) if (to !== 'exit' && (PLAN.rooms[to] || floorOf(to) !== f))
     h += `<button class="pArr" data-pgo="${to}" data-from="${OPP[sd]}" data-sd="${sd}" title="${ROOMS[to].name}"><i>➜</i><small>${ROOMS[to].emoji} ${ROOMS[to].name.replace(/^1er étage : /, '')}</small></button>`;
   if (hasUp) h += `<div class="pFloors"><button data-pgo="etage" data-from="o" ${f === 1 ? 'disabled' : ''}>▲</button><span class="${f === 1 ? 'on' : ''}">Étage 1</span><span class="${f === 0 ? 'on' : ''}">Rez-de-chaussée</span><button data-pgo="salon" data-from="s" ${f === 0 ? 'disabled' : ''}>▼</button></div>`;
@@ -9313,7 +9332,8 @@ function planTick() {
   planTarget();
   const v = new THREE.Vector3(), W = innerWidth, H = innerHeight;
   const scr = (x, y, z) => { v.set(x, y, z); room.localToWorld(v); v.project(camera); return [(v.x + 1) / 2 * W, (1 - v.y) / 2 * H, v.z < 1]; };
-  for (const b of u.querySelectorAll('.pLbl')) { const p = PLAN.rooms[b.dataset.r]; if (!p) continue; const [x, y, ok] = scr(p[0], 0.2, p[1]); b.style.transform = `translate(${x}px,${y}px) translate(-50%,-50%)`; b.style.display = ok ? '' : 'none'; }
+  for (const b of u.querySelectorAll('.pLbl')) { const p = PLAN.rooms[b.dataset.r]; if (!p) continue; const [x, y, ok] = scr(p[0], 0.2, p[1]), [xa] = scr(p[0] - 4, 0.2, p[1]), [xb] = scr(p[0] + 4, 0.2, p[1]);
+    const f = Math.round(Math.max(innerHeight < 520 ? 11 : 13, Math.min(20, Math.abs(xb - xa) * 0.11))); if (b.dataset.f != f) { b.dataset.f = f; b.style.setProperty('--lblF', f + 'px'); b.style.maxWidth = Math.max(72, Math.abs(xb - xa) * 0.96) + 'px'; } b.style.transform = `translate(${x}px,${y}px) translate(-50%,-50%)`; b.style.display = ok ? '' : 'none'; }
   const FLe = u.querySelector('.pFloors'), FL = FLe && FLe.getBoundingClientRect();
   for (const b of u.querySelectorAll('.pArr')) {
     const sd = b.dataset.sd, d = DOOR_C[sd], B = PLAN.box, m = 1.9;
@@ -9587,6 +9607,13 @@ const I3 = (() => {
     B[k] = () => { const mm = M(c, { r: r + 0.15, m: 0.45, flat: true, e: c, ei: 0.12 }); const o = g(P(ING, mm, [0, -0.2, 0], [0.34, 0.14, 0.2]), P(ING, mm, [0.04, -0.06, 0.02], [0.34, 0.14, 0.2], [0, 0.5, 0])); o.rotation.x = 0.5; return g(o); };
   // 🛤️ chemins et clôtures du magasin : leur icône est une photo de leur vrai modèle
   for (const k of ['cheminTerre', 'cheminGravier', 'cheminDalles', 'cheminPaves', 'cheminBrique', 'cheminPlanche', 'palissade', 'haie', 'muret']) if (BUILD[k] && OBJ[k]) B[k] = () => { const o = BUILD[k](); return OBJ[k].flat ? grp(grp(o).rotateX(1.0)) : o; };
+  // 💦 l'arroseur automatique, tel qu'il est posé dans le champ
+  B.arroseur = () => { const steel = lvMetalMat(0xb8c2c8), brass = lvMetalMat(0xd9a440), head = grp(part(G.cyl, 0x2f8fd6, [0, 0, 0], [0.12, 0.12, 0.12]), part(G.sph, 0x2f8fd6, [0, 0.07, 0], [0.12, 0.06, 0.12]));
+    for (const sd of [-1, 1]) head.add(part(G.cyl, steel, [sd * 0.26, 0.02, 0], [0.025, 0.44, 0.025], [0, 0, Math.PI / 2 - sd * 0.25]), part(G.cyl, brass, [sd * 0.48, 0.08, 0], [0.04, 0.07, 0.04], [0, 0, -sd * 0.9]));
+    head.position.y = 1.05; head.rotation.y = 0.5;
+    const o = grp(part(G.cyl, 0x9e9e9e, [0, 0.04, 0], [0.38, 0.08, 0.38]), part(G.cyl, 0x8a8a8a, [0, 0.1, 0], [0.22, 0.06, 0.22]), part(G.cyl, steel, [0, 0.55, 0], [0.05, 0.9, 0.05]), part(G.cyl, brass, [0, 0.98, 0], [0.08, 0.06, 0.08]), head);
+    for (let k = 0; k < 7; k++) { const f = k / 7; for (const sd of [-1, 1]) o.add(part(G.sph, dropMat, [sd * (0.55 + f * 0.6), 1.15 + Math.sin(f * Math.PI) * 0.25 - f * 0.4, 0.2 * sd], 0.04)); }
+    return o; };
   B.pierre = () => g(P(rock(0.36, 0.4, 81, v => v < 0.5 ? 0x8a8680 : 0x9e9a92), VC({ r: 0.95 }), [0, -0.1, 0]));
 
   // ---------- l'icône : une « photo » du modèle (un petit moteur 3D à part, fond transparent) ----------
@@ -11973,7 +12000,7 @@ function openShop(tab = shopTab) {
       }).join('');
   } else if (tab === 'equip') {
     const sprLocked = S.level < 2;
-    h += `<div class="row ${sprLocked ? 'locked' : ''}"><div class="ico">💦</div><div class="info"><div class="name">Arroseur automatique</div>
+    h += `<div class="row ${sprLocked ? 'locked' : ''}"><div class="ico"><img class="ico3d" src="${I3.photo('arroseur').url}" alt="💦"></div><div class="info"><div class="name">Arroseur automatique</div>
         <div class="sub">Arrose tout seul les 8 parcelles autour de lui (eau du réservoir). En stock : ${S.items.arroseur}</div>
         <div class="sub">Astuce : pose-le sur la 2e parcelle, puis toutes les 3 parcelles (les 💦 te montrent où). 9 arroseurs couvrent tout un champ.</div></div>
         <div class="btns">${sprLocked ? '<button class="btn" disabled>Niv 2</button>' : `<button class="btn" data-spr="buy" ${S.coins < 120 ? 'disabled' : ''}>120 🪙</button>`}
