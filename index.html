@@ -548,6 +548,21 @@
   #heldBar button { width: 38px; height: 38px; border-radius: 50%; border: 2px solid #fff; background: #1a2a33; color: #fff; font-size: 18px; }
   #heldBar.hidden { display: none; }
   body.mobile #heldBar { top: auto; bottom: calc(var(--sB,0px) + 74px); left: calc(50% + 148px); transform: none; padding: 3px; gap: 4px; font-size: 0; } body.mobile #heldBar img.ico3d { font-size: 20px; } body.mobile #heldBar button { width: 34px; height: 34px; font-size: 16px; }
+  #planUI { position: fixed; inset: 0; pointer-events: none; z-index: 15; }
+  #planUI.hidden { display: none; }
+  #planUI .pLbl, #planUI .pArr, #planUI .pFloors { pointer-events: auto; position: absolute; left: 0; top: 0; }
+  #planUI .pLbl { background: #0b1a22b0; color: #fff; border: 1px solid #ffffff55; border-radius: 12px; padding: 3px 9px; font: 700 12px system-ui; white-space: nowrap; }
+  #planUI .pLbl.here { background: #2f8fe0e6; border-color: #fff; }
+  #planUI .pArr { width: 34px; height: 34px; border-radius: 50%; border: 2px solid #fff; background: radial-gradient(circle at 35% 30%, #7fd0ff, #1e78d8); color: #fff; box-shadow: 0 0 0 3px #1e78d855, 0 3px 8px #0008; display: grid; place-items: center; animation: pArrP 1.4s ease-in-out infinite; }
+  #planUI .pArr i { font-style: normal; font-size: 18px; font-weight: 900; display: block; }
+  @keyframes pArrP { 50% { box-shadow: 0 0 0 7px #1e78d822, 0 3px 8px #0008; } }
+  #planUI .pFloors { left: auto; right: calc(var(--sR,0px) + 74px); top: 50%; transform: translateY(-50%); display: flex; flex-direction: column; gap: 4px; align-items: stretch; background: #0b1a22cc; border: 1px solid #6fe3ff66; border-radius: 14px; padding: 5px; }
+  #planUI .pFloors button { height: 30px; border-radius: 10px; border: 0; background: #1e78d8; color: #fff; font-size: 16px; }
+  #planUI .pFloors button:disabled { background: #33424c; color: #7a8a94; }
+  #planUI .pFloors span { color: #cfe; font: 700 11px system-ui; text-align: center; padding: 3px 6px; border-radius: 8px; }
+  #planUI .pFloors span.on { background: #6fe3ff; color: #062; }
+  body.mobile #planUI .pLbl { font-size: 10px; padding: 2px 6px; } body.mobile #planUI .pLbl:not(.here) b { display: none; } body.mobile #planUI .pArr { width: 28px; height: 28px; } body.mobile #planUI .pArr i { font-size: 15px; }
+  body.mobile #planUI .pFloors { right: calc(var(--sR,0px) + 6px); padding: 3px; gap: 2px; } body.mobile #planUI .pFloors button { height: 24px; font-size: 13px; } body.mobile #planUI .pFloors span { font-size: 9px; padding: 2px 4px; }
   .fhGrid span { background: #0007; border: 1px solid #6fe3ff66; border-radius: 8px; padding: 2px 6px; font: 700 12px system-ui; }
   .cbSlots { display: flex; flex-wrap: wrap; gap: 4px; margin-top: 8px; padding-top: 8px; border-top: 1px solid #ffffff30; }
   img.cbIc { width: 30px; height: 30px; display: block; margin: auto; pointer-events: none; }
@@ -4243,7 +4258,7 @@ if ('serviceWorker' in navigator && /(\.web\.app|\.firebaseapp\.com|\.github\.io
   addEventListener('load', () => navigator.serviceWorker.register('sw.js').then(r => { SW_REG = r; }).catch(() => { /* pas grave : le jeu marche sans */ }));
 }
 // 🔄 mises à jour : l'appli installée (ou un onglet resté ouvert) vérifie s'il y a une nouvelle version du jeu
-const BUILD_ID = '2026-12-11x';
+const BUILD_ID = '2026-12-11y';
 let SW_REG = null, updShown = false;
 async function checkUpdate() {
   if (updShown || !/^https?:$/.test(location.protocol) || IN_FRAME) return;
@@ -8239,7 +8254,7 @@ function buildWalls() {
     }
     else wallWithHoles(side, side === 'n' || side === 's' ? [big(-2), big(2)] : [{ c: 0, w: 1.7, y0: 1.1, y1: 2.5 }]);
   }
-  if (ROOMS[curRoom].open) safe('toitBalcon', balconyRoof);
+  if (ROOMS[curRoom].open && !window.PLAN_NOROOF) safe('toitBalcon', balconyRoof); // (vue du ciel : pas de toit au-dessus des pièces)
   // cadres en bois, croisillons, appuis ; la porte d'entrée reste grande ouverte
   for (const h of WIN) {
     if (h.idoor) continue; // (la porte intérieure a son propre cadre)
@@ -8320,6 +8335,7 @@ function goRoom(id, from, walk) {
   }
   if (walk) safe('ghost', () => showGhost(from)); // la pièce qu'on vient de quitter reste derrière la porte, qui se referme
   updateHouseUI(); changed();
+  if (fps.view === 'plan') safe('plan', planBuild);
   toast(`${ROOMS[id].emoji} ${ROOMS[id].name}`);
 }
 function openRooms() {
@@ -8977,6 +8993,7 @@ function fpsCamera() {
     const c = camHouse;
     camera.position.set(c.target.x + Math.sin(c.theta) * Math.sin(c.phi) * c.dist, c.target.y + Math.cos(c.phi) * c.dist, c.target.z + Math.cos(c.theta) * Math.sin(c.phi) * c.dist);
     camera.lookAt(c.target);
+    planTick();
   }
 }
 function toggleHouseView() {
@@ -8984,8 +9001,111 @@ function toggleHouseView() {
   ceiling.visible = fps.view === 'fps';
   camHouse.target.copy(room.position);
   updateHouseUI();
-  toast(fps.view === 'fps' ? '👀 Vue dans la maison' : '🗺️ Vue de dessus : idéal pour ranger les meubles');
+  if (fps.view === 'plan') safe('plan', planBuild); else { planClear(); buildWalls(); rebuildRoom(); ceiling.visible = !ROOMS[curRoom].open; safe('hideOut', () => hideOutsideInRoom(true)); }
+  toast(fps.view === 'fps' ? '👀 Vue dans la maison' : '🗺️ Vue du ciel : touche une flèche bleue ou le nom d’une pièce pour y aller');
 }
+
+// =================================================================
+// 🗺️ VUE DU CIEL DE LA MAISON : tout l'étage vu d'en haut, murs abaissés (comme une maison de poupée),
+// flèches bleues aux portes pour changer de pièce, boutons ▲ ▼ pour changer d'étage.
+// Les autres pièces sont des copies fidèles (murs, couleurs, meubles à leur place) ; on ne range que dans la pièce où l'on est.
+// =================================================================
+const PLAN = { g: null, rooms: {}, ui: null, wallLow: 0.32 };
+const floorOf = id => ROOMS[id] && ROOMS[id].up ? 1 : 0;
+// où est chaque pièce de l'étage, en suivant les portes depuis la pièce où l'on est
+function planLayout() {
+  const pos = { [curRoom]: [0, 0] }, q = [curRoom], f = floorOf(curRoom);
+  while (q.length) {
+    const id = q.shift();
+    for (const [sd, to] of Object.entries(ROOMS[id].doors)) {
+      if (to === 'exit' || pos[to] || floorOf(to) !== f) continue;
+      const taken = p => Object.values(pos).some(v => Math.abs(v[0] - p[0]) < 1 && Math.abs(v[1] - p[1]) < 1);
+      // (jamais deux pièces au même endroit : si la place est prise, la pièce se met à la première place libre à côté)
+      let p = null; for (const s2 of [sd, 'o', 'e', 'n', 's']) { const c = [pos[id][0] + GHOST_OFF[s2][0], pos[id][1] + GHOST_OFF[s2][1]]; if (!taken(c)) { p = c; break; } }
+      if (!p) continue;
+      pos[to] = p; q.push(to);
+    }
+  }
+  return pos;
+}
+function planClear() {
+  if (PLAN.g) { room.remove(PLAN.g); PLAN.g.traverse(o => { if (o.userData.ownMat) o.material.dispose(); }); PLAN.g = null; }
+  PLAN.rooms = {}; wallGroup.scale.y = 1;
+  if (PLAN.ui) PLAN.ui.classList.add('hidden');
+}
+function planBuild() {
+  planClear();
+  if (mode !== 'house' || fps.view !== 'plan') return;
+  const pos = planLayout();
+  dropGhosts();
+  const keep = {}; for (const k in RDOORS) keep[k] = { o: RDOORS[k].o, t: RDOORS[k].t, openT: RDOORS[k].openT, arrive: RDOORS[k].arrive };
+  const me = curRoom, hp = housePlacing, wi = () => room.children.indexOf(wallGroup), ci = () => room.children.indexOf(ceiling);
+  room.remove(ghostLight); window.PLAN_NOROOF = true;
+  const g = new THREE.Group(); g.userData.plan = true;
+  for (const [id, p] of Object.entries(pos)) {
+    if (id === me) continue;
+    curRoom = id; housePlacing = null; ghostSkip = null; buildWalls(); rebuildRoom();
+    const iw = wi(), ic = ci(), c = room.clone(true);
+    c.traverse(o => { if (o.isMesh && (o.material === wallMat || o.material === floorMat)) { o.material = o.material.clone(); o.userData.ownMat = true; } o.raycast = () => {}; });
+    if (c.children[iw]) c.children[iw].scale.y = PLAN.wallLow;
+    if (c.children[ic]) c.children[ic].visible = false;
+    const drop = []; c.traverse(o => { if (o.isLight || o.type === 'GridHelper' || o.isSprite) drop.push(o); }); drop.forEach(o => o.parent && o.parent.remove(o));
+    c.position.set(p[0], 0, p[1]); c.rotation.set(0, 0, 0); c.scale.set(1, 1, 1); c.userData = { planRoom: id };
+    g.add(c);
+  }
+  curRoom = me; housePlacing = hp; buildWalls(); rebuildRoom(); window.PLAN_NOROOF = false;
+  for (const k in keep) if (RDOORS[k]) { Object.assign(RDOORS[k], keep[k]); RDOORS[k].hinge.rotation.y = RDOORS[k].k * DOOR_A * RDOORS[k].o; }
+  room.add(ghostLight); room.add(g); PLAN.g = g; PLAN.rooms = pos;
+  wallGroup.scale.y = PLAN.wallLow; ceiling.visible = false;
+  // 🎥 la caméra cadre tout l'étage, presque à la verticale
+  const xs = Object.values(pos).map(v => v[0]), zs = Object.values(pos).map(v => v[1]);
+  PLAN.cx = (Math.min(...xs) + Math.max(...xs)) / 2; PLAN.cz = (Math.min(...zs) + Math.max(...zs)) / 2;
+  const span = Math.max(Math.max(...xs) - Math.min(...xs), Math.max(...zs) - Math.min(...zs)) + 8.6;
+  camHouse.dist = span * RS * (camera.aspect < 1.2 ? 1.25 : MOBILE ? 0.62 : 0.85) + 2; camHouse.phi = 0.42; camHouse.theta = 0;
+  planTarget();
+  safe('hideOut', () => hideOutsideInRoom(true, true));
+  planUI();
+}
+function planTarget() { camHouse.target.copy(room.localToWorld(new THREE.Vector3(PLAN.cx || 0, 0, PLAN.cz || 0))); }
+// les boutons : flèches bleues aux portes de la pièce, nom de chaque pièce (on touche pour y aller), étages
+function planUI() {
+  let u = PLAN.ui;
+  if (!u) {
+    u = PLAN.ui = document.createElement('div'); u.id = 'planUI';
+    document.body.appendChild(u);
+    u.addEventListener('pointerdown', e => {
+      const b = e.target.closest('[data-pgo]'); if (!b) return;
+      e.stopPropagation(); e.preventDefault(); sfx('click');
+      planGo(b.dataset.pgo, b.dataset.from || 's');
+    });
+  }
+  const f = floorOf(curRoom), hasUp = Object.keys(ROOMS).some(id => floorOf(id) === 1);
+  let h = '';
+  for (const id of Object.keys(PLAN.rooms)) h += `<button class="pLbl ${id === curRoom ? 'here' : ''}" data-pgo="${id}" data-r="${id}">${ROOMS[id].emoji} <b>${ROOMS[id].name.replace(/^1er étage : /, '')}</b></button>`;
+  for (const [sd, to] of Object.entries(ROOMS[curRoom].doors)) if (to !== 'exit' && (PLAN.rooms[to] || floorOf(to) !== f))
+    h += `<button class="pArr" data-pgo="${to}" data-from="${OPP[sd]}" data-sd="${sd}" title="${ROOMS[to].name}"><i>➜</i></button>`;
+  if (hasUp) h += `<div class="pFloors"><button data-pgo="etage" data-from="o" ${f === 1 ? 'disabled' : ''}>▲</button><span class="${f === 1 ? 'on' : ''}">Étage 1</span><span class="${f === 0 ? 'on' : ''}">Rez-de-chaussée</span><button data-pgo="salon" data-from="s" ${f === 0 ? 'disabled' : ''}>▼</button></div>`;
+  u.innerHTML = h; u.classList.remove('hidden');
+}
+function planGo(id, from) {
+  if (!ROOMS[id] || id === curRoom) return;
+  goRoom(id, from);
+}
+// chaque image : les étiquettes et les flèches suivent la caméra
+function planTick() {
+  const u = PLAN.ui; if (!u || u.classList.contains('hidden')) return;
+  planTarget();
+  const v = new THREE.Vector3(), W = innerWidth, H = innerHeight;
+  const scr = (x, y, z) => { v.set(x, y, z); room.localToWorld(v); v.project(camera); return [(v.x + 1) / 2 * W, (1 - v.y) / 2 * H, v.z < 1]; };
+  for (const b of u.querySelectorAll('.pLbl')) { const p = PLAN.rooms[b.dataset.r]; if (!p) continue; const [x, y, ok] = scr(p[0], 0.2, p[1] + 1.1); b.style.transform = `translate(${x}px,${y}px) translate(-50%,-50%)`; b.style.display = ok ? '' : 'none'; }
+  for (const b of u.querySelectorAll('.pArr')) {
+    const sd = b.dataset.sd, d = DOOR_C[sd];
+    const [x, y, ok] = scr(d[0] * 0.78, 0.25, d[1] * 0.78), [x2, y2] = scr(d[0] * 1.2, 0.25, d[1] * 1.2);
+    b.style.transform = `translate(${x}px,${y}px) translate(-50%,-50%)`; b.style.display = ok ? '' : 'none';
+    b.firstChild.style.transform = `rotate(${Math.atan2(y2 - y, x2 - x)}rad)`;
+  }
+}
+
 function updateHouseUI() {
   const walking = balade.on && mode === 'farm', inFps = (mode === 'house' && fps.view === 'fps') || walking;
   const pad = touchMode() === 'pad';
@@ -14755,7 +14875,7 @@ function enterHouse() {
   const hm = houseMesh(); if (hm) hm.visible = false;
   room.visible = true;
   grassHole = { x: room.position.x, z: room.position.z }; refreshGrass();
-  Object.assign(fps, { x: 0, z: 3.1, yaw: 0, pitch: -0.08, view: 'fps', ry: room.position.y, jy: 0, vy: 0 });
+  Object.assign(fps, { x: 0, z: 3.1, yaw: 0, pitch: -0.08, view: 'plan', ry: room.position.y, jy: 0, vy: 0 });
   curRoom = 'salon'; houseRooms(); buildWalls();
   ceiling.visible = true; camHouse.target.copy(room.position);
   safe('hideOut', () => hideOutsideInRoom(true));
@@ -14765,20 +14885,19 @@ function enterHouse() {
   // anciennes parties : un meuble posé devant la porte (l'ancienne pièce n'avait pas de mur) retourne en réserve
   const blocking = S.house.placed.filter(f => { if (FURN[f.type].floor) return false; const [w, d] = fsize(f.type, f.rot); return doorZone(f.x, f.z, w, d); });
   for (const f of blocking) { S.house.placed.splice(S.house.placed.indexOf(f), 1); S.house.storage[f.type] = (S.house.storage[f.type] || 0) + 1; }
-  rebuildRoom(); updateHouseUI(); changed();
+  rebuildRoom(); updateHouseUI(); changed(); safe('plan', planBuild);
   if (blocking.length) setTimeout(() => toast(`📦 ${blocking.length} meuble(s) devant la porte rangé(s) en réserve (bouton Meubles pour les replacer).`), 2500);
-  toast(MOBILE ? '🏠 Bienvenue chez toi ! Approche-toi d\'une porte et touche-la pour l\'ouvrir, puis passe (ou bouton 🚪 Pièces).'
-    : '🏠 Bienvenue chez toi ! Va devant une porte, appuie sur E pour l\'ouvrir, puis passe. C : s\'accroupir · Espace : sauter.');
+  toast('🏠 Bienvenue chez toi ! Vue du ciel : touche une flèche bleue ou une pièce pour y aller, ▲ ▼ pour changer d’étage. 👀 Visite : marcher dedans.');
 }
 // 🏠 dans la maison, rien du dehors ne doit traverser les pièces : arbres, tas de neige, trésors, objets posés autour de la maison
 // (toutes les pièces sont dessinées à l'endroit de la maison de la ferme ; on cache ce qui est dans cette zone, et on le remet en sortant)
 let inHid = [];
-function hideOutsideInRoom(on) {
+function hideOutsideInRoom(on, sq) {
   for (const o of inHid) { if (o.isInstancedMesh) { if (o.userData.keepM) { o.instanceMatrix.array.set(o.userData.keepM); o.instanceMatrix.needsUpdate = true; delete o.userData.keepM; } } else o.visible = true; }
   inHid = []; if (!on) return;
   room.updateMatrixWorld(true);
   const ct = Math.cos(room.rotation.y), sn = Math.sin(room.rotation.y), A = 7.8, B = 2.9; // la pièce + les pièces voisines vues par les portes (en croix)
-  const inZ = v => { const dx = v.x - room.position.x, dz = v.z - room.position.z, a = Math.abs(dx * ct - dz * sn), b = Math.abs(dx * sn + dz * ct); return v.y < 9 && ((a < A && b < B) || (a < B && b < A)); };
+  const inZ = v => { const dx = v.x - room.position.x, dz = v.z - room.position.z, a = Math.abs(dx * ct - dz * sn), b = Math.abs(dx * sn + dz * ct); return v.y < 12 && ((sq && a < 16 && b < 16) || (a < A && b < B) || (a < B && b < A)); }; // (vue du ciel : tout le carré de l'étage)
   const v = new THREE.Vector3(), M = new THREE.Matrix4(), sc = new THREE.Vector3();
   const walk = o => { for (const ch of o.children) {
     if (ch === room || !ch.visible || ch.isLight || ch.isCamera) continue;
@@ -14787,13 +14906,13 @@ function hideOutsideInRoom(on) {
       if (keep) { ch.userData.keepM = keep; ch.instanceMatrix.needsUpdate = true; inHid.push(ch); } continue; }
     if (ch.isMesh || ch.isSprite || ch.isPoints || ch.isLine) { const g = ch.geometry; if (g && !g.boundingSphere) g.computeBoundingSphere();
       const r = g && g.boundingSphere ? g.boundingSphere.radius * ch.getWorldScale(sc).x : 0;
-      if (r < 6) { v.copy(g && g.boundingSphere ? g.boundingSphere.center : v.set(0, 0, 0)).applyMatrix4(ch.matrixWorld); if (inZ(v)) { ch.visible = false; inHid.push(ch); continue; } } }
+      if (r < (sq ? 14 : 6)) { v.copy(g && g.boundingSphere ? g.boundingSphere.center : v.set(0, 0, 0)).applyMatrix4(ch.matrixWorld); if (inZ(v)) { ch.visible = false; inHid.push(ch); continue; } } }
     walk(ch); } };
   walk(scene);
 }
 function exitHouse() {
   if (mode !== 'house') return;
-  safe('hideOut', () => hideOutsideInRoom(false));
+  planClear(); safe('hideOut', () => hideOutsideInRoom(false));
   mode = 'farm'; housePlacing = null; grid.visible = false;
   const hm = houseMesh(); if (hm) hm.visible = true;
   room.visible = false;
