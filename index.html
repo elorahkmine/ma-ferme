@@ -4258,7 +4258,7 @@ if ('serviceWorker' in navigator && /(\.web\.app|\.firebaseapp\.com|\.github\.io
   addEventListener('load', () => navigator.serviceWorker.register('sw.js').then(r => { SW_REG = r; }).catch(() => { /* pas grave : le jeu marche sans */ }));
 }
 // 🔄 mises à jour : l'appli installée (ou un onglet resté ouvert) vérifie s'il y a une nouvelle version du jeu
-const BUILD_ID = '2026-12-11y';
+const BUILD_ID = '2026-12-11z';
 let SW_REG = null, updShown = false;
 async function checkUpdate() {
   if (updShown || !/^https?:$/.test(location.protocol) || IN_FRAME) return;
@@ -5384,14 +5384,26 @@ const OUTFITS = {
   noel: { n: 'Noël', e: '🎅', shirt: 0xd8282a, pants: 0xd8282a, hat: 'santa', scarf: 0xffffff },
   renne: { n: 'Renne', e: '🦌', shirt: 0x8a5a3a, pants: 0x6a4228, hat: 'antlers', hatC: 0x8a5a3a, scarf: 0xd8343a },
 };
-function makeWorker({ shirt = 0xffffff, pants = 0x333333, apron = null, hat = 'chef', tool = null, skin = 0xf1c27d, bib = null, scarf = null, hatC = null } = {}) {
-  const leg = x => { const l = grp(part(G.box, pants, [0, -0.35, 0], [0.15, 0.7, 0.18])); l.position.set(x, 0.7, 0); return l; };
-  const arm = x => { const a = grp(part(G.box, shirt, [0, -0.28, 0], [0.13, 0.55, 0.13]), part(G.sph, skin, [0, -0.58, 0], 0.08)); a.position.set(x, 1.28, 0); return a; };
-  const legL = leg(-0.12), legR = leg(0.12), armL = arm(-0.36), armR = arm(0.36);
+function makeWorker({ shirt = 0xffffff, pants = 0x333333, apron = null, hat = 'chef', tool = null, skin = 0xf1c27d, bib = null, scarf = null, hatC = null, hair = 0x5a3a1f } = {}) {
+  // 🧑‍🌾 un vrai petit personnage : jambes arrondies et chaussures, bras avec avant-bras et mains, buste, cou, visage expressif
+  const shoe = 0x3a2a1e, skinD = new THREE.Color(skin).multiplyScalar(0.88).getHex();
+  const leg = x => { const l = grp(part(capGeo(0.085, 0.46), pants, [0, -0.32, 0]), part(G.sph, shoe, [0, -0.66, 0.05], [0.1, 0.07, 0.15])); l.position.set(x, 0.7, 0); return l; };
+  const arm = x => { const a = grp(part(G.sph, shirt, [0, -0.02, 0], 0.085), part(capGeo(0.07, 0.3), shirt, [0, -0.2, 0]), part(capGeo(0.055, 0.14), skin, [0, -0.45, 0]), part(G.sph, skin, [0, -0.59, 0.01], [0.075, 0.08, 0.07])); a.position.set(x, 1.28, 0); return a; };
+  const legL = leg(-0.12), legR = leg(0.12), armL = arm(-0.33), armR = arm(0.33);
+  const eye = sx => grp(part(G.sph, 0xffffff, [sx * 0.085, 1.58, 0.198], [0.05, 0.055, 0.03]), part(G.sph, 0x2a1a10, [sx * 0.085, 1.578, 0.222], 0.027), part(G.sph, 0xffffff, [sx * 0.085 + 0.01, 1.59, 0.243], 0.009));
   const g = grp(legL, legR, armL, armR,
-    part(G.box, shirt, [0, 1.0, 0], [0.55, 0.65, 0.35]),
-    part(G.sph, skin, [0, 1.55, 0], 0.24), part(G.sph, 0x222222, [0.08, 1.58, 0.21], 0.03), part(G.sph, 0x222222, [-0.08, 1.58, 0.21], 0.03),
-    part(G.box, 0x5a3a1f, [0, 1.47, 0.22], [0.18, 0.04, 0.03]));
+    part(capGeo(0.24, 0.3), shirt, [0, 1.02, 0], [1, 1, 0.74]),                       // buste arrondi
+    part(G.cyl, shoe, [0, 0.76, 0], [0.245, 0.07, 0.185]), part(G.box, 0xd8b040, [0, 0.76, 0.18], [0.07, 0.05, 0.02]), // ceinture et boucle
+    part(G.cyl, skin, [0, 1.33, 0], [0.08, 0.12, 0.08]),                              // cou
+    part(G.sph, skin, [0, 1.55, 0], [0.24, 0.245, 0.23]),                              // tête
+    part(G.sph, skin, [0.235, 1.55, 0], [0.045, 0.06, 0.035]), part(G.sph, skin, [-0.235, 1.55, 0], [0.045, 0.06, 0.035]), // oreilles
+    part(G.sph, hair, [0, 1.6, -0.06], [0.25, 0.22, 0.22]),                            // cheveux (dépassent derrière le chapeau)
+    eye(1), eye(-1),
+    part(G.box, hair, [0.085, 1.645, 0.215], [0.08, 0.018, 0.02], [0, 0, -0.12]), part(G.box, hair, [-0.085, 1.645, 0.215], [0.08, 0.018, 0.02], [0, 0, 0.12]), // sourcils
+    part(G.sph, skinD, [0, 1.53, 0.235], [0.035, 0.04, 0.035]),                        // nez
+    part(new THREE.TorusGeometry(0.05, 0.012, 4, 10, Math.PI), 0x8a3a2a, [0, 1.485, 0.215], 1, [0, 0, Math.PI]), // sourire
+    part(G.sph, 0xf2a0a0, [0.14, 1.5, 0.19], [0.045, 0.028, 0.015]), part(G.sph, 0xf2a0a0, [-0.14, 1.5, 0.19], [0.045, 0.028, 0.015])); // joues roses
+
   if (apron) g.add(part(G.box, apron, [0, 0.85, 0.18], [0.45, 0.6, 0.03]));
   if (bib) g.add(part(G.box, bib, [0, 0.95, 0.18], [0.36, 0.4, 0.03]), ...[-0.15, 0.15].map(x => part(G.box, bib, [x, 1.2, 0.18], [0.06, 0.4, 0.03])), ...[-0.12, 0.12].map(x => part(G.sph, 0xf2c430, [x, 1.1, 0.2], 0.025)));
   if (scarf) g.add(part(new THREE.TorusGeometry(0.2, 0.06, 6, 14), scarf, [0, 1.34, 0], 1, [Math.PI / 2, 0, 0]));
@@ -7259,6 +7271,12 @@ function addBlob(g, sx, sz) {
   m.scale.set(sx, 1, sz); m.position.y = 0.05; // au-dessus du sol de l'enclos m.renderOrder = 1; m.raycast = () => {};
   g.add(m); return m;
 }
+// 👁️ œil expressif : blanc, pupille, petit reflet de lumière (side : vers où il regarde, -1 gauche, 1 droite, 0 devant)
+function eyeP(pos, r, side = 0) {
+  const d = new THREE.Vector3(side * 0.7, 0, 1).normalize(), [x, y, z] = pos;
+  return grp(part(G.sph, 0xffffff, pos, r * 1.3), part(G.sph, 0x15110e, [x + d.x * r * 0.55, y, z + d.z * r * 0.55], r * 0.85),
+    part(G.sph, 0xffffff, [x + d.x * r * 1.05 + r * 0.2, y + r * 0.4, z + d.z * r * 1.05], r * 0.3));
+}
 // patte articulée à la hanche (hauteur y) : elle tourne autour de la hanche pour marcher
 function animalLeg(legs, x, y, z, color, r, hoof) {
   const l = grp(part(capGeo(r, Math.max(0.01, y - 2 * r)), color, [0, -y / 2, 0]));
@@ -7285,7 +7303,7 @@ function animalModel(type, variant = 0) {
     head.add(part(G.sph, W, [0, 0.16, 0.06], 0.145),
              part(G.sph, red, [0, 0.31, 0.0], 0.05), part(G.sph, red, [0, 0.33, 0.07], 0.055), part(G.sph, red, [0, 0.3, 0.13], 0.045),
              part(G.cone, yel, [0, 0.14, 0.23], [0.045, 0.1, 0.045], [P2, 0, 0]), part(G.sph, red, [0, 0.05, 0.17], [0.03, 0.06, 0.03]),
-             part(G.sph, 0x1a1a1a, [0.1, 0.19, 0.13], 0.025), part(G.sph, 0x1a1a1a, [-0.1, 0.19, 0.13], 0.025));
+             eyeP([0.1, 0.19, 0.13], 0.025, 1), eyeP([-0.1, 0.19, 0.13], 0.025, -1));
     for (const s of [-1, 1]) {
       const l = animalLeg(legs, s * 0.09, 0.25, 0, yel, 0.022);
       l.add(part(G.box, yel, [0, -0.24, 0.05], [0.1, 0.02, 0.13]));
@@ -7305,7 +7323,8 @@ function animalModel(type, variant = 0) {
              part(G.sph, 0x3a2626, [0.07, 0.06, 0.99], 0.025), part(G.sph, 0x3a2626, [-0.07, 0.06, 0.99], 0.025),
              part(G.sph, spot, [0.08, 0.4, 0.55], [0.12, 0.08, 0.14]));
     for (const s of [-1, 1]) head.add(
-      part(G.sph, 0xffffff, [s * 0.16, 0.3, 0.62], 0.05), part(G.sph, 0x111111, [s * 0.185, 0.3, 0.65], 0.028),
+      part(G.sph, 0xffffff, [s * 0.16, 0.3, 0.62], 0.05), part(G.sph, 0x111111, [s * 0.185, 0.3, 0.65], 0.028), part(G.sph, 0xffffff, [s * 0.19, 0.315, 0.675], 0.009),
+      part(G.box, 0x2a2020, [s * 0.165, 0.355, 0.63], [0.08, 0.012, 0.03], [0, 0, 0.15 * s]),
       part(G.cone, 0xeee6cc, [s * 0.14, 0.5, 0.45], [0.045, 0.16, 0.045], [0, 0, -0.5 * s]),
       part(G.sph, cw, [s * 0.27, 0.37, 0.47], [0.13, 0.05, 0.08], [0, 0, -0.3 * s]));
     tail.position.set(0, 1.25, -0.77); tail.rotation.x = 0.15;
@@ -7318,7 +7337,7 @@ function animalModel(type, variant = 0) {
     head.position.set(0, 0.7, 0.42);
     head.add(part(G.sph, pk, [0, 0.05, 0.12], [0.27, 0.25, 0.24]), part(G.cyl, dk, [0, 0.0, 0.36], [0.12, 0.08, 0.1], [P2, 0, 0]),
       part(G.sph, 0x7a3a44, [0.05, 0.0, 0.41], 0.025), part(G.sph, 0x7a3a44, [-0.05, 0.0, 0.41], 0.025));
-    for (const s of [-1, 1]) head.add(part(G.sph, 0x111111, [s * 0.11, 0.12, 0.31], 0.03),
+    for (const s of [-1, 1]) head.add(eyeP([s * 0.11, 0.12, 0.3], 0.03, s * 0.3), part(G.sph, 0xe88a9a, [s * 0.15, 0.27, 0.1], [0.05, 0.09, 0.02], [0.5, 0, -0.5 * s]),
       part(G.cone, pk, [s * 0.16, 0.28, 0.08], [0.08, 0.14, 0.05], [0.5, 0, -0.5 * s]));
     tail.position.set(0, 0.72, -0.5);
     tail.add(part(new THREE.TorusGeometry(0.06, 0.018, 6, 10, 5), dk, [0, 0.04, -0.03], 1, [0, P2, 0]));
@@ -7330,7 +7349,7 @@ function animalModel(type, variant = 0) {
     for (const s of [-1, 1]) b.add(part(G.sph, variant ? 0x6a4a2a : 0xe8e4da, [s * 0.22, 0.4, -0.02], [0.06, 0.13, 0.26]));
     head.position.set(0, 0.62, 0.26);
     head.add(part(G.sph, variant ? gr : W, [0, 0.06, 0], [0.15, 0.15, 0.16]), part(G.box, beak, [0, 0.03, 0.19], [0.13, 0.04, 0.16]));
-    for (const s of [-1, 1]) head.add(part(G.sph, 0x111111, [s * 0.1, 0.1, 0.08], 0.022));
+    for (const s of [-1, 1]) head.add(eyeP([s * 0.1, 0.1, 0.08], 0.022, s));
     b.add(part(G.cyl, W, [0, 0.5, 0.2], [0.07, 0.2, 0.07], [-0.3, 0, 0]));
     tail.position.set(0, 0.45, -0.36);
     tail.add(part(G.cone, W, [0, 0.03, -0.05], [0.08, 0.14, 0.05], [-1.9, 0, 0]));
@@ -7341,7 +7360,7 @@ function animalModel(type, variant = 0) {
     b.add(part(G.sph, fur, [0, 0.3, -0.05], [0.24, 0.24, 0.32]), part(WOOL_GEO, woolMat, [0, 0.42, -0.08], 0.2));
     head.position.set(0, 0.45, 0.24);
     head.add(part(G.sph, fur, [0, 0.05, 0.02], [0.16, 0.15, 0.16]), part(G.sph, pink, [0, 0.02, 0.17], 0.025));
-    for (const s of [-1, 1]) head.add(part(G.sph, 0x111111, [s * 0.09, 0.08, 0.12], 0.022), part(G.sph, fur, [s * 0.06, 0.32, -0.02], [0.05, 0.2, 0.035], [0, 0, s * 0.15]), part(G.sph, pink, [s * 0.06, 0.32, 0.0], [0.03, 0.15, 0.01], [0, 0, s * 0.15]));
+    for (const s of [-1, 1]) head.add(eyeP([s * 0.09, 0.08, 0.12], 0.022, s * 0.7), part(G.sph, fur, [s * 0.06, 0.32, -0.02], [0.05, 0.2, 0.035], [0, 0, s * 0.15]), part(G.sph, pink, [s * 0.06, 0.32, 0.0], [0.03, 0.15, 0.01], [0, 0, s * 0.15]));
     tail.position.set(0, 0.32, -0.36);
     tail.add(part(G.sph, 0xffffff, [0, 0, -0.02], 0.07));
     for (const [x, z] of [[0.12, 0.14], [-0.12, 0.14], [0.13, -0.18], [-0.13, -0.18]]) g.add(animalLeg(legs, x, 0.14, z, fur, 0.045, fur));
@@ -7352,7 +7371,7 @@ function animalModel(type, variant = 0) {
     head.position.set(0, 0.92, 0.38);
     head.add(part(capGeo(0.13, 0.2), fur, [0, 0.0, 0.16], 1, [P2 + 0.6, 0, 0]), part(G.cone, fur, [0, -0.2, 0.24], [0.05, 0.14, 0.05], [Math.PI, 0, 0]),
       part(G.sph, dk, [0, -0.02, 0.34], 0.03));
-    for (const s of [-1, 1]) head.add(part(G.sph, 0x111111, [s * 0.09, 0.07, 0.22], 0.025), part(G.cone, horn, [s * 0.06, 0.24, 0.05], [0.035, 0.22, 0.035], [-0.6, 0, -0.2 * s]),
+    for (const s of [-1, 1]) head.add(eyeP([s * 0.09, 0.07, 0.22], 0.025, s * 0.5), part(G.cone, horn, [s * 0.06, 0.24, 0.05], [0.035, 0.22, 0.035], [-0.6, 0, -0.2 * s]),
       part(G.sph, fur, [s * 0.17, 0.05, 0.1], [0.1, 0.035, 0.05], [0, 0, -0.5 * s]));
     tail.position.set(0, 0.88, -0.48);
     tail.add(part(G.cone, fur, [0, 0.05, -0.02], [0.04, 0.12, 0.04], [-0.6, 0, 0]));
@@ -7367,7 +7386,7 @@ function animalModel(type, variant = 0) {
     head.add(part(capGeo(0.14, 0.18), face, [0, 0.03, 0.3], 1, [P2 + 0.5, 0, 0]), part(WOOL_GEO, woolMat, [0, 0.18, 0.2], 0.16));
     for (const s of [-1, 1]) head.add(
       part(G.sph, face, [s * 0.19, 0.1, 0.2], [0.12, 0.04, 0.06], [0, 0, -0.4 * s]),
-      part(G.sph, 0xffffff, [s * 0.085, 0.1, 0.38], 0.035), part(G.sph, 0x111111, [s * 0.09, 0.1, 0.405], 0.02));
+      part(G.sph, 0xffffff, [s * 0.085, 0.1, 0.38], 0.035), part(G.sph, 0x111111, [s * 0.09, 0.1, 0.405], 0.02), part(G.sph, 0xffffff, [s * 0.085 + 0.006, 0.11, 0.422], 0.007));
     tail.position.set(0, 0.9, -0.56);
     tail.add(part(WOOL_GEO, woolMat, [0, -0.04, -0.04], 0.11));
     for (const [x, z] of [[0.19, 0.28], [-0.19, 0.28], [0.19, -0.28], [-0.19, -0.28]]) g.add(animalLeg(legs, x, 0.55, z, face, 0.055, 0x1a1a1a));
@@ -7425,9 +7444,17 @@ const ANIM_RIG = {
 // que faire en attendant : brouter, regarder autour, picorer, battre des ailes, se reposer
 function pickIdle(o) {
   const r = Math.random();
-  if (o.type === 'poule') o.act = r < 0.5 ? 'peck' : r < 0.82 ? 'look' : 'flap';
-  else o.act = r < 0.55 ? 'graze' : r < 0.88 ? 'look' : 'rest';
   o.actT = 0; o.lookT = 0;
+  if (o.drinkGo) { o.drinkGo = false; o.act = 'drink'; o.wait = rand(3.5, 6); return; } // arrivé à l'abreuvoir : il boit
+  if (o.type === 'poule' || o.type === 'canard') { o.act = r < 0.42 ? 'peck' : r < 0.6 ? 'scratch' : r < 0.84 ? 'look' : 'flap'; return; }
+  const a = o.idx != null && S.animals[o.idx];
+  if (r < 0.1 && a) { // 💧 il va boire à l'abreuvoir (coin de l'enclos)
+    const P = penFrame(a), [x, z] = local2world(P, P.hw - 1.1 - (0.85 + o.rig.r), -P.hd + 1.1);
+    o.target = new THREE.Vector3(x, 0, z); o.drinkGo = true; o.wait = 0; o.walkT = 0; o.act = 'look'; return;
+  }
+  if (r < 0.2) { o.act = 'sleep'; o.wait = rand(8, 14); return; } // 💤 il se couche
+  if (o.type === 'cochon' && r < 0.45) { o.act = 'sniff'; return; } // 🐽 il renifle le sol
+  o.act = r < 0.62 ? 'graze' : r < 0.9 ? 'look' : 'rest';
 }
 // L'enclos d'un animal : le grand enclos (a.pen vide) ou un enclos acheté (a.pen = id de l'objet).
 // Repère commun : centre (x, z), rotation, demi-largeurs ; mangeoire côté x-, abreuvoir au coin (x+, z-)
@@ -7465,7 +7492,7 @@ function spawnAnimalObj(idx) {
   o.group.rotation.y = Math.random() * 6;
   o.target = randomPenPoint(penFrame(a)); o.wait = rand(0, 2);
   o.rig = ANIM_RIG[a.type] || ANIM_RIG.poule; o.speed = o.rig.speed;
-  o.v = 0; o.ph = rand(0, 6); o.seed = rand(0, 100); o.walkT = 0; o.lookY = 0; o.lookT = 0;
+  o.v = 0; o.ph = rand(0, 6); o.seed = rand(0, 100); o.walkT = 0; o.lookY = 0; o.lookT = 0; o.idx = idx;
   pickIdle(o);
   scene.add(clickable(o.group, 'animal', { obj: o }));
   animalObjs.push(o);
@@ -7543,7 +7570,24 @@ function animateOx(o, moved, dt) {
   X.head.position.y = X.headY + Math.sin(X.ph * 2) * 0.03 * m;
   X.ears.forEach((e, k) => { e.rotation.z = ((t * 0.4 + k * 0.3) % 1 < 0.06 ? Math.sin(t * 40) * 0.5 : 0) + (k ? -0.15 : 0.15); });
   X.tail.rotation.z = Math.sin(t * 1.6) * 0.2 + ((t * 0.21) % 1 < 0.1 ? Math.sin(t * 13) * 0.5 : 0);
+  const Ld = X.lead; if (!Ld) return;
+  // ses pas suivent la distance parcourue (pas de glissade) ; penché en avant, le bras droit tiré en arrière sur la corde
+  Ld.ph += moved * 4.4;
+  const sw = Math.sin(Ld.ph) * 0.6 * m;
+  Ld.legL.rotation.x = sw; Ld.legR.rotation.x = -sw; Ld.armL.rotation.x = -sw * 0.7;
+  Ld.armR.rotation.x = easeTo(Ld.armR.rotation.x, walking ? 0.85 : 0.3, Math.min(1, dt * 4));
+  Ld.armR.rotation.z = 0.12;
+  Ld.group.rotation.x = easeTo(Ld.group.rotation.x, walking ? 0.17 : 0, Math.min(1, dt * 4));
+  Ld.group.position.y = Math.abs(Math.cos(Ld.ph)) * 0.045 * m;
+  Ld.group.rotation.y = easeTo(Ld.group.rotation.y, walking ? 0 : Math.sin(t * 0.4) * 0.5 - 0.6, Math.min(1, dt * 2)); // à l'arrêt, il se retourne vers son bœuf
+  // la corde : de sa main au museau du bœuf
+  const par = Ld.group.parent; if (!par) return; par.updateMatrixWorld(true);
+  const h = Ld.armR.localToWorld(_ropeA.set(0, -0.6, 0.02)), n = X.head.localToWorld(_ropeB.set(0, -0.1, 0.42));
+  par.worldToLocal(h); par.worldToLocal(n);
+  const Lr = h.distanceTo(n); X.rope.position.copy(h).add(n).multiplyScalar(0.5); X.rope.position.y -= 0.06; X.rope.scale.set(0.018, Lr, 0.018);
+  X.rope.quaternion.setFromUnitVectors(_ropeUp, n.sub(h).normalize());
 }
+const _ropeA = new THREE.Vector3(), _ropeB = new THREE.Vector3(), _ropeUp = new THREE.Vector3(0, 1, 0);
 function vehicleModel(id) {
   const g = new THREE.Group(), wheels = [];
   let cargo = null, reel = null, ox = null, my = 2.6, rider = null;
@@ -7603,6 +7647,12 @@ function vehicleModel(id) {
     if (L >= 2) { for (const z of [-1.3, -0.5, 0.3]) g.add(part(new THREE.TorusGeometry(0.62, 0.035, 6, 16, Math.PI), 0x6a4a2a, [0, 1.2, z])); g.add(part(new THREE.CylinderGeometry(0.64, 0.64, 1.7, 16, 1, true, -Math.PI / 2, Math.PI), 0xeee4cc, [0, 1.2, -0.5], 1, [Math.PI / 2, 0, 0])); } // 🐂 niv 2 : une bâche
     if (L === 3) g.add(tb('plank', 0xb8382a, [0.04, 0.3, 1.8], [0.66, 1.0, -0.5]), tb('plank', 0xb8382a, [0.04, 0.3, 1.8], [-0.66, 1.0, -0.5]), part(G.box, glowMat(0xffc860), [0.55, 1.5, 0.45], [0.12, 0.16, 0.12])); // niv 3 : ridelles peintes et lanterne
     ox = oxModel(); ox.group.position.set(0, 0, 2.3); g.add(ox.group);
+    // 🧑‍🌾 le bouvier marche devant et tire le bœuf par une corde
+    const lead = makeWorker({ shirt: 0x4a7ab0, pants: 0x6a5238, hat: 'straw', bib: 0x2f5a8a, hair: 0x6a4224 });
+    lead.group.scale.setScalar(0.95); lead.group.position.set(-0.45, 0, 4.35); g.add(lead.group);
+    lead.group.traverse(m => { m.raycast = () => {}; });
+    const rope = part(G.cyl, 0xc8a870, [0, 0, 0], [0.018, 1, 0.018]); rope.castShadow = false; g.add(rope);
+    ox.lead = lead; ox.rope = rope; lead.ph = 0;
     cargo = grp(part(G.sph, 0xd9a92e, [0, 1.05, -0.5], [0.52, 0.28, 0.82]), part(G.sph, 0xe0702a, [0.25, 1.22, -0.75], 0.14), part(G.sph, 0x8fae2a, [-0.2, 1.2, -0.2], 0.16));
     cargo.visible = false; g.add(cargo);
     addW(0.76, 0.6, -0.5, 0.6, 0.12, 0x8a6440, 0x5a4028); addW(-0.76, 0.6, -0.5, 0.6, 0.12, 0x8a6440, 0x5a4028);
@@ -7957,7 +8007,7 @@ function updateVehicle(id, dt) {
         const step = Math.min(d, vehSpeed(id) * dt * k * (o.waitT ? 0.4 : 1));
         if (d < 0.6 || err < 0.12) { g.position.x += dx / d * step; g.position.z += dz / d * step; }
         else { g.position.x += Math.sin(g.rotation.y) * step; g.position.z += Math.cos(g.rotation.y) * step; }
-        o.wheels.forEach(w => { w.rotation.x += step / 0.45; });
+        o.wheels.forEach(w => { w.rotation.x += step / (id === 'charrette' ? 0.6 : 0.45); });
         o.moved = step;
         // suspension : petits cahots sur le chemin, et le véhicule penche dans les virages
         o.bp = (o.bp || 0) + step * 4.5;
@@ -9601,7 +9651,7 @@ function driveMove(dt) {
   const g = o.group;
   g.position.set(balade.x, 0, balade.z);
   g.rotation.y = balade.yaw + Math.PI;
-  o.wheels.forEach(w => { w.rotation.x += step / (id === 'supercar' ? 0.38 : 0.45); });
+  o.wheels.forEach(w => { w.rotation.x += step / (id === 'supercar' ? 0.38 : id === 'charrette' ? 0.6 : 0.45); });
   const car = o.group.car; if (car) car.tailM.emissiveIntensity = (f < -0.05 && balade.v > 0.3) || (!tgt && Math.abs(balade.v) > 0.6) ? 3.2 : 1.2; // 🔴 feux stop
   o.moved = Math.abs(step);
   if (o.reel) o.reel.rotation.x += dt * Math.abs(balade.v) * 1.2;
@@ -16431,12 +16481,21 @@ function updateAnimals(dt) {
   animalObjs.forEach((o, k) => {
     const a = S.animals[k], g = o.group, R = o.rig;
     if (!a) return;
+    o.idx = k;
     const hen = o.type === 'poule';
     let hp = hen ? 0.05 : 0, hy = 0, hz = 0, bodyP = 0, vt = 0; // tête : penchée (x), tournée (y), inclinée (z) ; corps penché ; vitesse voulue
     if (o.wait > 0) {
       o.wait -= dt; o.actT += dt;
       if (o.act === 'graze') { hp = 1.15; hz = Math.sin(t * 7 + o.seed) * 0.06; bodyP = 0.08; } // broute et mâche
       else if (o.act === 'peck') { const p = (t * 1.7 + o.seed) % 1; hp = p < 0.35 ? 0.2 + Math.sin(p / 0.35 * Math.PI) * 1.2 : 0.15; bodyP = 0.35; }
+      else if (o.act === 'drink') { // boit : museau dans l'eau, petites gorgées, tourné vers l'abreuvoir
+        hp = 1.0 + Math.sin(t * 3 + o.seed) * 0.08; bodyP = 0.1;
+        const P = penFrame(a), [wx, wz] = local2world(P, P.hw - 1.1, -P.hd + 1.1);
+        g.rotation.y += (lerpAngle(g.rotation.y, Math.atan2(wx - g.position.x, wz - g.position.z), 1) - g.rotation.y) * Math.min(1, dt * 3);
+      }
+      else if (o.act === 'sniff') { hp = 0.78 + Math.sin(t * 15 + o.seed) * 0.1; hy = Math.sin(t * 1.3 + o.seed) * 0.35; bodyP = 0.06; }
+      else if (o.act === 'sleep') { hp = 0.5; hy = 0.25; }
+      else if (o.act === 'scratch') { o.scr = (t * 2 + o.seed) % 1; hp = o.scr < 0.5 ? 0.95 : 0.25; bodyP = 0.28; }
       else if (o.act !== 'rest') { // regarde autour de lui
         if ((o.lookT -= dt) <= 0) { o.lookY = rand(-0.9, 0.9); o.lookT = rand(0.6, 1.8); }
         hy = o.lookY; hp = -0.12;
@@ -16462,8 +16521,18 @@ function updateAnimals(dt) {
     const s = Math.sin(o.ph) * R.swing * m, step = Math.abs(Math.cos(o.ph));
     if (hen) { o.legs[0].rotation.x = s; o.legs[1].rotation.x = -s; }
     else o.legs.forEach((l, i) => { l.rotation.x = (i === 0 || i === 3) ? s : -s; });
+    // 🐔 la poule gratte la terre d'une patte puis de l'autre
+    if (hen && o.act === 'scratch' && o.wait > 0) { o.legs[0].rotation.x = o.scr < 0.22 ? -0.75 : 0; o.legs[1].rotation.x = o.scr > 0.5 && o.scr < 0.72 ? -0.75 : 0; }
+    // 💤 se coucher : les pattes se replient sous le ventre et tout le corps descend doucement
+    o.lie = easeTo(o.lie || 0, o.act === 'sleep' && o.wait > 0 && !hen ? 1 : 0, Math.min(1, dt * 1.6));
+    if (o.lie > 0.005) {
+      const L = o.lie;
+      o.legs.forEach((l, i) => { l.rotation.x = l.rotation.x * (1 - L) + (i < 2 ? 1.35 : -1.35) * L; });
+      g.position.y = -o.legs[0].position.y * 0.62 * L;
+      if (o.act === 'sleep' && o.wait > 0 && L > 0.8 && (o.zT = (o.zT || 0) - dt) <= 0) { o.zT = 2.8; floatText(new THREE.Vector3(g.position.x, 1.1, g.position.z), '💤'); }
+    } else if (g.position.y) g.position.y = 0;
     // le corps se soulève à chaque pas et se dandine un peu ; il « respire » à l'arrêt
-    o.body.position.y = (hen ? 0.05 : 0.03) * m * step + Math.sin(t * 2 + o.seed) * 0.006;
+    o.body.position.y = (hen ? 0.05 : 0.03) * m * step + Math.sin(t * (o.lie > 0.5 ? 1.1 : 2) + o.seed) * (o.lie > 0.5 ? 0.014 : 0.006);
     o.body.rotation.z = Math.sin(o.ph) * (hen ? 0.12 : 0.035) * m;
     o.body.rotation.x = easeTo(o.body.rotation.x, bodyP, Math.min(1, dt * 5));
     // tête
