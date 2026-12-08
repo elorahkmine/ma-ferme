@@ -692,6 +692,17 @@
   /* la barre des tâches, comme sur un vrai ordi : elle se cache en bas et remonte quand on approche la souris */
   #pcTaskbar { background: #0b1a22b0 !important; border-top: 1px solid #bfeaff40 !important; backdrop-filter: blur(14px) saturate(1.3); -webkit-backdrop-filter: blur(14px) saturate(1.3); transition: transform .28s ease; z-index: 5; }
   #pcTaskbar.hide { transform: translateY(100%); }
+  /* 📱 FermOS sur iPhone : rien sous l'encoche / la Dynamic Island / la barre du bas, bureau en grille, fenêtres dans l'écran */
+  body.mobile #pcOS { padding: env(safe-area-inset-top) env(safe-area-inset-right) 0 env(safe-area-inset-left); box-sizing: border-box; }
+  body.mobile #pcWinArea { top: env(safe-area-inset-top) !important; left: env(safe-area-inset-left) !important; right: env(safe-area-inset-right) !important; bottom: calc(40px + env(safe-area-inset-bottom)) !important; }
+  body.mobile #pcTaskbar { height: calc(40px + env(safe-area-inset-bottom)); padding: 0 max(8px, env(safe-area-inset-right)) env(safe-area-inset-bottom) max(8px, env(safe-area-inset-left)); overflow-x: auto; scrollbar-width: none; }
+  body.mobile #pcTaskbar button { height: 34px; min-width: 38px; flex-shrink: 0; }
+  body.mobile #pcStart { left: max(6px, env(safe-area-inset-left)); bottom: calc(46px + env(safe-area-inset-bottom)); max-height: calc(100% - 70px - env(safe-area-inset-top)); overflow-y: auto; -webkit-overflow-scrolling: touch; touch-action: pan-y; }
+  body.mobile .deskGrid { grid-auto-flow: row; grid-template-columns: repeat(auto-fill, 78px); grid-template-rows: none; grid-auto-rows: 86px; justify-content: center; padding: 8px 10px calc(54px + env(safe-area-inset-bottom)); touch-action: pan-y; }
+  body.mobile .dIco { width: 78px; height: 84px; }
+  body.mobile .pw { min-width: 0; min-height: 0; max-width: 100%; max-height: 100%; resize: none; }
+  body.mobile .pwBody { -webkit-overflow-scrolling: touch; touch-action: pan-x pan-y; }
+  body.mobile .pwBar { min-height: 38px; }
   body.mobile #pcTaskbar.hide { transform: none; } /* sur téléphone, la barre des tâches reste toujours visible (pas de souris pour la faire remonter) */
   body.mobile #pcWinArea { bottom: 40px !important; }
   body.mobile .pwBar button { width: 36px; height: 30px; font-size: 15px; }
@@ -4215,7 +4226,7 @@ if ('serviceWorker' in navigator && /(\.web\.app|\.firebaseapp\.com|\.github\.io
   addEventListener('load', () => navigator.serviceWorker.register('sw.js').then(r => { SW_REG = r; }).catch(() => { /* pas grave : le jeu marche sans */ }));
 }
 // 🔄 mises à jour : l'appli installée (ou un onglet resté ouvert) vérifie s'il y a une nouvelle version du jeu
-const BUILD_ID = '2026-12-11n';
+const BUILD_ID = '2026-12-11o';
 let SW_REG = null, updShown = false;
 async function checkUpdate() {
   if (updShown || !/^https?:$/.test(location.protocol) || IN_FRAME) return;
@@ -7942,19 +7953,22 @@ function interiorDoor(side, to) {
   const at = (u, y, d = 0) => along ? [u, y, p - s * d] : [p - s * d, y, u];
   const sz = (len, hh, th) => along ? [len, hh, th] : [th, hh, len];
   const wood = 0x5a3a20;
+  // 🚪 UNE seule porte par passage, la même vue des deux pièces : elle s'ouvre toujours vers la pièce « couloir » (celle qui a le plus de portes),
+  // jamais vers la pièce d'arrivée (avant, elle s'ouvrait vers la pièce où l'on était : en passant, elle sautait de l'autre côté et cachait les meubles)
+  const nd = r => Object.keys(ROOMS[r]?.doors || {}).length, inw = nd(curRoom) !== nd(to) ? nd(curRoom) > nd(to) : curRoom < to;
   const g = grp(
-    // le cadre colle pile au trou du mur (1,3 × 2,5 m) : montants de chaque côté, linteau juste au-dessus, seuil au sol
-    part(G.box, wood, at(-0.72, 1.32, 0.06), sz(0.14, 2.64, 0.3)), part(G.box, wood, at(0.72, 1.32, 0.06), sz(0.14, 2.64, 0.3)),
-    part(G.box, wood, at(0, 2.57, 0.06), sz(1.58, 0.14, 0.3)), part(G.box, 0x4a3018, at(0, 0.012, 0.06), sz(1.3, 0.024, 0.3)));
-  const hinge = new THREE.Group(), leaf = grp(tbv('plank', 0x8a5a30, sz(1.29, 2.47, 0.08), [0, 0, 0]), part(G.sph, 0xd9b030, along ? [0.42, -0.05, -s * 0.07] : [-s * 0.07, -0.05, 0.42], 0.07));
+    // le cadre traverse toute l'épaisseur du mur (des deux côtés), linteau juste au-dessus, seuil en bois au ras du sol qui bouche la fente entre les deux pièces
+    part(G.box, wood, at(-0.72, 1.32, -0.04), sz(0.14, 2.64, 0.5)), part(G.box, wood, at(0.72, 1.32, -0.04), sz(0.14, 2.64, 0.5)),
+    part(G.box, wood, at(0, 2.57, -0.04), sz(1.58, 0.14, 0.5)), part(G.box, 0x9a6a3a, at(0, 0.01, -0.1), sz(1.3, 0.02, 0.44)));
+  const hinge = new THREE.Group(), leaf = grp(tbv('plank', 0x8a5a30, sz(1.29, 2.47, 0.08), [0, 0, 0]), part(G.sph, 0xd9b030, along ? [0.42, -0.05, -s * 0.07] : [-s * 0.07, -0.05, 0.42], 0.07), part(G.sph, 0xd9b030, along ? [0.42, -0.05, s * 0.07] : [s * 0.07, -0.05, 0.42], 0.07));
   leaf.position.set(along ? 0.645 : 0, 1.26, along ? 0 : 0.645); hinge.add(leaf);
-  hinge.position.set(...at(-0.65, 0, 0.12)); g.add(hinge); // (la porte affleure le cadre : plus de fente sombre)
+  hinge.position.set(...at(-0.65, 0, inw ? 0.12 : -0.32)); g.add(hinge); // charnière fixe, du côté où la porte s'ouvre
   // 🪧 une plaque en bois gravée au-dessus de la porte (nom de la pièce + son logo), posée à plat sur le mur
   const sign = new THREE.Mesh(new THREE.PlaneGeometry(1.2, 0.34), new THREE.MeshStandardMaterial({ map: doorPlaqueTex(to), roughness: 0.85, transparent: true, alphaTest: 0.5 }));
   sign.position.set(...at(0, 2.86, 0.215)); sign.rotation.y = { n: 0, s: Math.PI, o: Math.PI / 2, e: -Math.PI / 2 }[side]; g.add(sign);
   g.userData = { kind: 'door', to, side };
   wallGroup.add(g);
-  const st = RDOORS[side] = { hinge, k: (along ? s : -s), o: 0, t: 0, to, openT: 0 };
+  const st = RDOORS[side] = { hinge, k: (along ? s : -s) * (inw ? 1 : -1), o: 0, t: 0, to, openT: 0 };
   if (doorArrive === side) { st.o = st.t = 1; st.openT = 0.01; st.arrive = true; }
   hinge.rotation.y = st.k * 1.75 * st.o;
 }
@@ -7998,6 +8012,7 @@ function dropGhosts() {
 function houseJump() { if ((fps.jy || 0) <= 0.001 && !walkCrouch()) { fps.vy = 4.2; sfx('hop'); } }
 // chaque image dans la maison : les portes bougent, le saut, l'accroupi, l'escalier, et le petit texte devant une porte
 function houseDoorsTick(dt) {
+  safe('prn', () => printerTick(dt));
   const on = mode === 'house' && fps.view === 'fps';
   document.body.classList.toggle('inHouseFps', on);
   if (fps.ry != null) room.position.y += (fps.ry - room.position.y) * Math.min(1, dt * 4);
@@ -8077,6 +8092,8 @@ function buildWalls() {
       const hinge = new THREE.Group(); hinge.add(leaf); leaf.position.set(h.along ? h.w / 2 : 0, (h.y1 - h.y0) / 2, 0);
       hinge.position.set(...at(h.c - h.w / 2, 0, -out * 0.12)); hinge.rotation.y = out * (Math.PI - 0.35); // presque contre le mur
       wallGroup.add(hinge);
+      // 🪵 seuil en bois au ras du plancher (il bouche la fente noire sous la porte), et la marche en pierre juste dehors
+      wallGroup.add(part(G.box, 0x9a6a3a, at(h.c, 0.01, out * 0.02), sz(h.w, 0.02, 0.36)), part(G.box, 0x8f8f88, at(h.c, -0.45, out * 0.62), sz(h.w + 0.5, 0.88, 0.8)));
       continue;
     }
     wallGroup.add(part(G.box, 0x6b4a2a, at(h.c, h.y0 - 0.05, -Math.sign(h.p) * 0.1), sz(h.w + 0.3, 0.1, 0.42)), // appui
@@ -8143,6 +8160,68 @@ function placeRoom() {
   return true;
 }
 
+// 🧱 une boîte aux bords arrondis (machines, imprimante…)
+const RBOX = {};
+function rbox(w, h, d, r = 0.04) {
+  const key = [w, h, d, r].join(); if (RBOX[key]) return RBOX[key];
+  const b = Math.min(r * 0.6, d / 4, w / 4, h / 4), W = w - 2 * b, H = h - 2 * b, R = Math.max(0.001, Math.min(r - b, W / 2 - 0.001, H / 2 - 0.001));
+  const s = new THREE.Shape(), x = -W / 2, y = -H / 2;
+  s.moveTo(x + R, y); s.lineTo(x + W - R, y); s.quadraticCurveTo(x + W, y, x + W, y + R); s.lineTo(x + W, y + H - R); s.quadraticCurveTo(x + W, y + H, x + W - R, y + H);
+  s.lineTo(x + R, y + H); s.quadraticCurveTo(x, y + H, x, y + H - R); s.lineTo(x, y + R); s.quadraticCurveTo(x, y, x + R, y);
+  const g = new THREE.ExtrudeGeometry(s, { depth: Math.max(0.001, d - 2 * b), bevelEnabled: true, bevelThickness: b, bevelSize: b, bevelSegments: 3, curveSegments: 5 });
+  g.center(); g.computeVertexNormals(); return RBOX[key] = g;
+}
+// un cylindre tendu entre deux points (le fil de l'imprimante)
+const _sa = new THREE.Vector3(), _sb = new THREE.Vector3(), _up = new THREE.Vector3(0, 1, 0);
+function seg(m, a, b) { _sa.set(...a); _sb.set(...b); const L = _sa.distanceTo(_sb); m.position.copy(_sa).add(_sb).multiplyScalar(0.5); m.scale.set(0.006, L, 0.006); m.quaternion.setFromUnitVectors(_up, _sb.sub(_sa).normalize()); }
+// 🍾 de vraies bouteilles en volume (profils tournés) : vin, champagne, cognac, fiole, bocal, whisky carré
+const BOT_P = { vin: [[0, 0], [.5, 0], [.52, .04], [.52, .6], [.46, .7], [.2, .8], [.17, .84], [.17, 1]], champ: [[0, 0], [.56, 0], [.58, .04], [.58, .48], [.44, .66], [.21, .82], [.21, 1]],
+  cognac: [[0, 0], [.44, 0], [.62, .16], [.64, .4], [.42, .6], [.15, .7], [.15, 1]], fiole: [[0, 0], [.3, 0], [.62, .18], [.62, .42], [.32, .6], [.13, .68], [.13, 1]], bocal: [[0, 0], [.62, 0], [.64, .04], [.64, .86], [.56, .9], [.56, 1]] };
+const BOT_G = {}, BOT_LAB = { vin: .53, champ: .59, cognac: .655, fiole: .63, bocal: .65 }, GLASS_M = {};
+const glassM = c => GLASS_M[c] || (GLASS_M[c] = new THREE.MeshStandardMaterial({ color: c, roughness: 0.15, metalness: 0.1, side: THREE.DoubleSide, transparent: c === 0xdff3ff, opacity: c === 0xdff3ff ? 0.5 : 1, depthWrite: c !== 0xdff3ff }));
+const BOTTLE_SET = [['vin', 0x1e3a1e, 0x8d1c1c, 0xf4efe0], ['carre', 0x7a3a12, 0x111111, 0x222222], ['champ', 0x2e6b2a, 0xf2e6c0, 0xf8f8f0], ['cognac', 0x8a1a20, 0xd8a030, 0xf2e8c8], ['vin', 0x3a0f14, 0xc8a040, 0xffffff],
+  ['fiole', 0xdff3ff, 0x8a5a30, null], ['vin', 0xb8701a, 0x2a2a2a, 0xe8d8b0], ['champ', 0x1a3a2a, 0xd8b040, 0xf0e0c0], ['carre', 0xdff3ff, 0x2a5a9a, 0xe8e8e8], ['cognac', 0x6a3a12, 0x8a5a30, 0xf2e0b0]];
+function bottle(kind, col, cap, lab, h = 0.3) {
+  const g = new THREE.Group(), w = h * 0.36;
+  if (kind === 'carre') {
+    g.add(part(G.box, glassM(col), [0, h * 0.33, 0], [w * 0.95, h * 0.66, w * 0.95]), part(G.cyl, glassM(col), [0, h * 0.72, 0], [w * 0.2, h * 0.14, w * 0.2]), part(G.cyl, cap, [0, h * 0.86, 0], [w * 0.24, h * 0.22, w * 0.24]));
+    if (lab) g.add(part(G.box, lab, [0, h * 0.32, 0], [w * 0.97, h * 0.36, w * 0.97]));
+    return g;
+  }
+  const geo = BOT_G[kind] || (BOT_G[kind] = new THREE.LatheGeometry(BOT_P[kind].map(([r, y]) => new THREE.Vector2(r, y)), 16));
+  const b = new THREE.Mesh(geo, glassM(col)); b.scale.set(w, h, w); g.add(b);
+  const nk = BOT_P[kind][BOT_P[kind].length - 1][0];
+  g.add(part(G.cyl, cap, [0, h * 0.93, 0], [w * nk * 1.2, h * 0.14, w * nk * 1.2]));
+  if (lab) g.add(part(G.cyl, lab, [0, h * 0.32, 0], [w * BOT_LAB[kind], h * 0.24, w * BOT_LAB[kind]]));
+  return g;
+}
+// 🖨️ l'imprimante 3D bouge vraiment : préparation (plateau qui chauffe), impression (la tête balaie, le fil sort de la buse), terminée
+const PRNS = new Set();
+function printerTick(dt) {
+  if (mode !== 'house' || !PRNS.size) return;
+  const j = S.printJob, rd = S.printReady, now = Date.now();
+  for (const p of PRNS) {
+    let o = p.g; while (o.parent) o = o.parent; if (o !== scene) { PRNS.delete(p); p.tex.dispose(); continue; }
+    p.t += dt;
+    const k = j ? Math.min(1, (now - j.t0) / j.dur) : rd ? 1 : 0, prep = j && now - j.t0 < Math.min(4000, j.dur * 0.12);
+    const st = !j && !rd ? 'idle' : rd ? 'done' : prep ? 'prep' : 'print';
+    const L = j ? Math.min(VX, Math.floor(k * VX) + 1) : rd ? VX : 0, top = 0.35 + L * 0.06;
+    let hx = 0.28, hz = -0.2, hy = 1.25;
+    if (st === 'print') { hx = Math.sin(p.t * 4.2) * 0.2; hz = Math.sin(p.t * 1.37) * 0.18; hy = top + 0.11; }
+    else if (st === 'prep') { hx = Math.sin(p.t * 1.6) * 0.08; hz = 0; hy = 0.55; }
+    else if (st === 'done') hy = top + 0.3;
+    const f = Math.min(1, dt * (st === 'print' ? 10 : 3)); p.hx += (hx - p.hx) * f; p.hz += (hz - p.hz) * f; p.hy += (hy - p.hy) * f;
+    p.gantry.position.set(0, p.hy, p.hz); p.head.position.x = p.hx;
+    p.noz.visible = st === 'print'; p.noz.scale.setScalar(0.012 * (0.8 + 0.3 * Math.sin(p.t * 20)));
+    p.heat.material.emissiveIntensity = st === 'prep' ? 0.5 + 0.3 * Math.sin(p.t * 5) : st === 'print' ? 0.2 : 0;
+    if (st === 'print') p.reel.rotation.y += dt * 0.8;
+    seg(p.fil2, [-0.2, 1.46, -0.1], [p.hx, p.hy + 0.08, p.hz]);
+    const txt = st === 'idle' ? 'Prête ✔' : st === 'prep' ? 'Préparation…' : st === 'done' ? 'Terminé ! ✨' : `Impression 3D… ${Math.round(k * 100)} %`;
+    if (txt !== p.txt) { p.txt = txt; const c = p.cv.getContext('2d');
+      c.fillStyle = '#121a2e'; c.fillRect(0, 0, 256, 96); c.fillStyle = '#e8e0ff'; c.font = 'bold 26px system-ui, sans-serif'; c.textAlign = 'center'; c.fillText(txt, 128, 40);
+      c.fillStyle = '#2a3350'; c.fillRect(24, 58, 208, 16); c.fillStyle = st === 'done' ? '#5ad07a' : '#b47aff'; c.fillRect(24, 58, 208 * (st === 'idle' ? 0 : st === 'prep' ? 0.02 : k), 16); p.tex.needsUpdate = true; }
+  }
+}
 function furnModel(type) {
   const g = new THREE.Group(), wood = 0xa0703c;
   switch (type) {
@@ -8192,16 +8271,42 @@ function furnModel(type) {
       for (const xx of [-0.25, 0.3]) g.add(part(G.box, xx < 0 ? 0x2f6fd6 : 0xd63a3a, [xx, 0.53, 0.12], [0.16, 0.04, 0.09]));
       break;
     }
-    case 'imprimante3d': { // 🖨️ l'imprimante : le cadre, la buse, et ta création qui monte couche par couche
-      const frame = 0x2a2f38, acc = 0xff7a1a;
-      g.add(part(G.box, frame, [0, 0.4, 0], [0.8, 0.8, 0.7]), part(G.box, 0x3a4250, [0, 0.82, 0], [0.7, 0.04, 0.6]));
-      [[-0.37, -0.32], [0.37, -0.32], [-0.37, 0.32], [0.37, 0.32]].forEach(([x, z]) => g.add(part(G.box, frame, [x, 1.25, z], [0.05, 0.9, 0.05])));
-      g.add(part(G.box, frame, [0, 1.7, 0], [0.8, 0.05, 0.7]), part(G.box, acc, [0, 1.45, 0], [0.74, 0.04, 0.05]), part(G.box, 0xc0c4cc, [0.1, 1.38, 0], [0.08, 0.12, 0.08]));
-      g.add(part(G.box, 0x111111, [0.25, 0.55, 0.36], [0.2, 0.14, 0.01]), part(G.box, acc, [0.25, 0.55, 0.362], [0.16, 0.1, 0.005]));
+    case 'imprimante3d': { // 🖨️ une vraie imprimante 3D à figurines : caisson vitré, bobine de filament, tête qui bouge (X/Y), plateau, écran de progression
+      const frame = 0x2c3038, glow = glowMat(0xa45cff), metal = 0xc8ccd4;
+      const glass = new THREE.MeshStandardMaterial({ color: 0xd8ccff, transparent: true, opacity: 0.14, roughness: 0.05, metalness: 0.2, depthWrite: false });
+      g.add(part(rbox(0.86, 0.3, 0.76, 0.05), frame, [0, 0.15, 0]), part(rbox(0.86, 0.08, 0.76, 0.03), frame, [0, 1.44, 0]));
+      for (const [x, z] of [[-0.4, -0.35], [0.4, -0.35], [-0.4, 0.35], [0.4, 0.35]]) g.add(part(G.box, frame, [x, 0.85, z], [0.06, 1.1, 0.06]));
+      for (const x of [-0.4, 0.4]) g.add(part(G.box, glow, [x, 0.85, 0.383], [0.014, 0.96, 0.006]));
+      g.add(part(G.box, glow, [0, 1.395, 0.383], [0.74, 0.014, 0.006]), part(G.box, glow, [0, 1.44, 0.405], [0.07, 0.05, 0.006]));
+      g.add(part(G.box, glass, [0, 0.85, 0.37], [0.74, 1.08, 0.01]), part(G.box, glass, [-0.4, 0.85, 0], [0.01, 1.08, 0.64]), part(G.box, glass, [0.4, 0.85, 0], [0.01, 1.08, 0.64]), part(G.box, 0x3a3f4a, [0, 0.85, -0.365], [0.74, 1.08, 0.01]));
+      g.add(part(G.cyl, 0x1e2228, [0.2, 1.15, -0.355], [0.09, 0.01, 0.09], [Math.PI / 2, 0, 0])); // le ventilateur du fond
+      for (const x of [-0.3, 0.3]) g.add(part(G.cyl, metal, [x, 0.85, -0.3], [0.012, 1.08, 0.012])); // les vis de l'axe Z
+      // le plateau (il chauffe pendant la préparation)
+      g.add(part(G.box, 0x6a707a, [0, 0.325, 0], [0.6, 0.03, 0.54]));
+      const heat = part(G.box, new THREE.MeshStandardMaterial({ color: 0x9aa0aa, roughness: 0.5, emissive: 0xff5a1a, emissiveIntensity: 0 }), [0, 0.345, 0], [0.56, 0.01, 0.5]); g.add(heat);
+      // le portique (axe Y) et la tête d'impression (axe X)
+      const gantry = new THREE.Group(), head = new THREE.Group(); g.add(gantry); gantry.add(head);
+      for (const z of [-0.035, 0.035]) gantry.add(part(G.cyl, metal, [0, 0.03, z], [0.012, 0.76, 0.012], [0, 0, Math.PI / 2]));
+      for (const x of [-0.37, 0.37]) gantry.add(part(G.box, frame, [x, 0.03, 0], [0.05, 0.06, 0.12]));
+      head.add(part(rbox(0.12, 0.1, 0.1, 0.02), frame, [0, 0.03, 0]), part(G.box, glow, [0, 0.03, 0.052], [0.045, 0.045, 0.004]), part(G.cyl, 0x3a3f4a, [0, -0.03, 0], [0.025, 0.03, 0.025]),
+        part(G.cone, 0xd8a040, [0, -0.06, 0], [0.022, 0.04, 0.022], [Math.PI, 0, 0]));
+      const noz = part(G.sph, glowMat(0xffa040), [0, -0.085, 0], 0.012); head.add(noz);
+      // la bobine de filament violet sur le côté
+      const spool = new THREE.Group(); spool.position.set(-0.52, 0.85, 0); spool.rotation.z = Math.PI / 2; g.add(spool);
+      const reel = grp(part(G.cyl, 0xa060ff, [0, 0, 0], [0.19, 0.1, 0.19]), part(G.cyl, 0x22252c, [0, 0.055, 0], [0.23, 0.012, 0.23]), part(G.cyl, 0x22252c, [0, -0.055, 0], [0.23, 0.012, 0.23]), part(G.cyl, 0x444a55, [0, 0, 0], [0.05, 0.14, 0.05]));
+      for (let k = 0; k < 6; k++) reel.add(part(G.box, 0x8a48e8, [Math.cos(k) * 0.19, 0, Math.sin(k) * 0.19], [0.012, 0.1, 0.012]));
+      spool.add(reel); g.add(part(G.box, frame, [-0.45, 0.85, 0], [0.06, 0.06, 0.06]));
+      const fil1 = part(G.cyl, 0xb070ff, [0, 0, 0], 1), fil2 = part(G.cyl, 0xb070ff, [0, 0, 0], 1); g.add(fil1, fil2);
+      seg(fil1, [-0.52, 1.06, 0], [-0.2, 1.46, -0.1]);
+      // l'écran de progression, devant
+      const cv = document.createElement('canvas'); cv.width = 256; cv.height = 96; const tex = new THREE.CanvasTexture(cv); tex.colorSpace = THREE.SRGBColorSpace;
+      g.add(part(rbox(0.46, 0.18, 0.02, 0.02), 0x1a1e26, [0, 0.16, 0.38]));
+      const scr = new THREE.Mesh(new THREE.PlaneGeometry(0.42, 0.155), new THREE.MeshBasicMaterial({ map: tex, toneMapped: false })); scr.position.set(0, 0.16, 0.392); g.add(scr);
       const j = S.printJob, rd = S.printReady;
-      if (j || rd) { const k = j ? Math.min(1, (Date.now() - j.t0) / j.dur) : 1, m = voxGroup((j || rd).v, 0.06, j ? Math.floor(k * VX) + 1 : 99); m.position.y = 0.84; g.add(m); }
-      if (rd) { const sp = makeSprite('✨', 0.35); sp.position.y = 1.95; g.add(sp); }
-      g.add(new THREE.PointLight(0xffd0a0, 0.6, 1.4).translateY(1.5));
+      if (j || rd) { const k = j ? Math.min(1, (Date.now() - j.t0) / j.dur) : 1, m = voxGroup((j || rd).v, 0.06, j ? Math.floor(k * VX) + 1 : 99); m.position.y = 0.35; g.add(m); }
+      if (rd) { const sp = makeSprite('✨', 0.35); sp.position.y = 1.7; g.add(sp); }
+      g.add(new THREE.PointLight(0xb47aff, 0.7, 1.6).translateY(1.2));
+      PRNS.add({ g, gantry, head, noz, heat, reel, fil2, cv, tex, t: Math.random() * 9, hx: 0.28, hy: 1.2, hz: -0.2, txt: '' });
       break;
     }
     case 'vitrine': { // 🏆 une armoire en verre qui montre ta collection
@@ -8296,14 +8401,32 @@ function furnModel(type) {
       g.add(part(G.sph, 0xa0703c, [-0.2, 0.6, -0.6], 0.12), part(G.sph, 0xa0703c, [-0.2, 0.75, -0.6], 0.08));
       break;
     case 'pcGamer': pcModel(g); break;
-    case 'machineCafe':
-      g.add(part(G.box, 0x6b4a2a, [0, 0.4, 0], [0.8, 0.8, 0.6]), part(G.box, 0x2a2a2e, [0, 1.05, -0.05], [0.42, 0.5, 0.36]), part(G.box, 0xc0c6cc, [0, 1.12, 0.14], [0.3, 0.06, 0.1]),
-            part(G.cyl, 0xffffff, [0, 0.88, 0.1], [0.06, 0.08, 0.06]), part(G.sph, 0xe53935, [0.14, 1.22, 0.14], 0.025), part(G.cyl, 0x3a2414, [-0.25, 0.86, 0.15], [0.05, 0.1, 0.05]));
+    case 'machineCafe': { // ☕ une vraie machine expresso arrondie, posée sur son meuble
+      const y0 = 0.8, br = 0x6b4a2a, dk = 0x3a2414, sil = 0xd0d4da;
+      g.add(part(G.box, 0x8a6a48, [0, 0.4, 0], [0.8, 0.8, 0.6]), part(G.box, 0x5a3a20, [0, 0.79, 0], [0.84, 0.03, 0.64]));
+      g.add(part(rbox(0.52, 0.08, 0.44, 0.03), dk, [0, y0 + 0.045, 0]), part(rbox(0.52, 0.025, 0.44, 0.01), 0xe8c07a, [0, y0 + 0.1, 0]));
+      g.add(part(G.box, sil, [0, y0 + 0.125, 0.07], [0.34, 0.02, 0.24])); for (const z of [0.0, 0.05, 0.1, 0.15]) g.add(part(G.box, 0x6a6e74, [0, y0 + 0.136, z], [0.3, 0.004, 0.012]));
+      g.add(part(rbox(0.48, 0.42, 0.2, 0.05), br, [0, y0 + 0.34, -0.12]), part(rbox(0.52, 0.19, 0.44, 0.06), br, [0, y0 + 0.62, -0.01]));
+      g.add(part(rbox(0.46, 0.15, 0.03, 0.03), sil, [0, y0 + 0.62, 0.21]), part(G.box, 0x8a6a4a, [0, y0 + 0.62, 0.224], [0.4, 0.11, 0.008]));
+      g.add(part(G.cyl, 0xffffff, [-0.12, y0 + 0.62, 0.23], [0.042, 0.012, 0.042], [Math.PI / 2, 0, 0]), part(G.box, 0x3a2414, [-0.12, y0 + 0.635, 0.237], [0.006, 0.03, 0.004]));
+      for (let r = 0; r < 2; r++) for (let c = 0; c < 3; c++) g.add(part(rbox(0.032, 0.032, 0.016, 0.006), c === 2 ? 0xf2c27a : 0xf4efe6, [0.0 + c * 0.045, y0 + 0.645 - r * 0.045, 0.232]));
+      g.add(part(G.box, glowMat(0x5ad0ff), [0.165, y0 + 0.62, 0.229], [0.05, 0.035, 0.004])); // le petit écran
+      g.add(part(G.cyl, sil, [-0.02, y0 + 0.495, 0.1], [0.055, 0.045, 0.055]), part(G.cyl, 0xe8a050, [-0.02, y0 + 0.46, 0.1], [0.04, 0.03, 0.04]),
+        part(G.cyl, dk, [-0.13, y0 + 0.49, 0.13], [0.018, 0.14, 0.018], [0, 0.6, Math.PI / 2]), part(G.sph, dk, [-0.19, y0 + 0.49, 0.155], 0.022)); // porte-filtre et sa poignée
+      for (const x of [-0.04, 0]) g.add(part(G.cyl, sil, [x, y0 + 0.43, 0.1], [0.008, 0.03, 0.008])); // le bec verseur
+      g.add(part(G.cyl, sil, [0.17, y0 + 0.4, 0.13], [0.008, 0.18, 0.008]), part(G.cyl, sil, [0.17, y0 + 0.52, 0.1], [0.012, 0.04, 0.012])); // la buse vapeur
+      g.add(part(G.cyl, 0x4a2a1a, [-0.02, y0 + 0.18, 0.1], [0.06, 0.09, 0.06]), part(G.cyl, 0x5a3010, [-0.02, y0 + 0.226, 0.1], [0.052, 0.004, 0.052]),
+        part(new THREE.TorusGeometry(0.03, 0.009, 6, 12), 0x4a2a1a, [0.045, y0 + 0.18, 0.1], 1)); // la tasse de café
+      const tank = new THREE.MeshStandardMaterial({ color: 0x9ad8ff, transparent: true, opacity: 0.45, roughness: 0.1, depthWrite: false });
+      g.add(part(G.box, tank, [0, y0 + 0.36, -0.25], [0.36, 0.36, 0.06]), part(G.box, 0x3a8ad0, [0, y0 + 0.28, -0.25], [0.33, 0.18, 0.045])); // le réservoir d'eau, à moitié plein
       break;
+    }
     case 'bar':
       g.add(part(G.box, 0x4a2c18, [0, 0.55, 0.15], [1.9, 1.1, 0.4]), part(G.box, 0x2a1a10, [0, 1.13, 0.2], [2, 0.06, 0.55]), part(G.box, 0xc0a060, [0, 0.12, 0.38], [1.9, 0.04, 0.04]),
             part(G.box, 0x6b4a2a, [0, 1.5, -0.4], [1.9, 0.05, 0.22]), part(G.box, 0x6b4a2a, [0, 1.9, -0.4], [1.9, 0.05, 0.22]));
-      [0x2e7d32, 0x8d1c1c, 0xd8b030, 0x5a8acb, 0xe8e0d0, 0x6a3a1a, 0x2e7d32, 0xa05020].forEach((c, k) => g.add(part(G.cyl, c, [-0.85 + (k % 4) * 0.55 + (k > 3 ? 0.2 : 0), k > 3 ? 2.05 : 1.65, -0.4], [0.05, 0.24, 0.05])));
+      // 🍾 l'étagère du bar : montants fixés, fond, et des bouteilles bien posées à plat (aucune ne flotte ni ne traverse une planche)
+      g.add(part(G.box, 0x5a3a20, [-0.97, 1.72, -0.4], [0.05, 0.5, 0.22]), part(G.box, 0x5a3a20, [0.97, 1.72, -0.4], [0.05, 0.5, 0.22]), part(G.box, 0x4a2c18, [0, 1.72, -0.515], [1.99, 0.5, 0.02]));
+      BOTTLE_SET.forEach((b, k) => { const m = bottle(...b, 0.3); m.position.set(-0.76 + (k % 5) * 0.38, k < 5 ? 1.525 : 1.925, -0.4); g.add(m); });
       for (const x of [-0.5, 0.4]) g.add(part(G.cyl, 0xd8f0ff, [x, 1.22, 0.25], [0.04, 0.12, 0.04]));
       break;
     case 'tabouret':
@@ -8311,7 +8434,8 @@ function furnModel(type) {
       break;
     case 'caveVin':
       g.add(part(G.box, 0x3a2414, [0, 0.8, 0], [0.8, 1.6, 0.5]), part(G.box, 0x9ad0f0, [0, 0.8, 0.26], [0.66, 1.4, 0.02]));
-      for (let r = 0; r < 4; r++) for (let c = 0; c < 3; c++) g.add(part(G.cyl, 0x5a1020, [-0.2 + c * 0.2, 0.3 + r * 0.35, 0.05], [0.05, 0.3, 0.05], [Math.PI / 2, 0, 0]));
+      for (let r = 0; r < 4; r++) for (let c = 0; c < 3; c++) { const d = [['vin', 0x3a0f14, 0x8d1c1c, 0xf4efe0], ['vin', 0x1e3a1e, 0xc8a040, 0xffffff], ['champ', 0x2e6b2a, 0xf2e6c0, 0xf8f8f0]][(r + c) % 3], b = bottle(...d, 0.3);
+        b.rotation.x = Math.PI / 2; b.position.set(-0.2 + c * 0.2, 0.3 + r * 0.35, -0.16); g.add(b); g.add(part(G.box, 0x5a3a20, [0, 0.3 + r * 0.35 - 0.065, 0], [0.7, 0.02, 0.42])); }
       break;
     case 'jacuzzi': {
       g.add(part(G.cyl, 0xf0f0f0, [0, 0.35, 0], [0.95, 0.7, 0.95]), part(G.cyl, 0x8a6a48, [0, 0.36, 0], [1, 0.66, 1]), part(G.cyl, 0x4fc3f7, [0, 0.66, 0], [0.82, 0.04, 0.82]));
@@ -8328,9 +8452,22 @@ function furnModel(type) {
     case 'miroir': g.add(part(G.box, 0xb08a5a, [0, 0.95, 0], [0.7, 1.8, 0.08]), part(G.box, 0xdff2ff, [0, 0.95, 0.045], [0.6, 1.66, 0.01])); break;
     case 'panierLinge': g.add(part(G.cyl, 0xc8a070, [0, 0.25, 0], [0.25, 0.5, 0.25]), part(G.sph, 0x9ad0f0, [0.05, 0.5, 0], 0.15), part(G.sph, 0xf2a0b8, [-0.08, 0.52, 0.05], 0.12)); break;
     case 'aspirateur': g.add(part(G.box, 0xe53935, [0, 0.15, 0], [0.35, 0.25, 0.5]), part(G.cyl, 0x333333, [0.1, 0.6, -0.1], [0.025, 0.9, 0.025], [0.3, 0, 0]), part(G.box, 0x333333, [0.1, 0.03, 0.35], [0.35, 0.04, 0.1])); break;
-    case 'etagere': g.add(part(G.box, 0x8a5a30, [0, 0.8, 0], [0.8, 1.6, 0.35]));
-      [[0xe53935, 0.3], [0x3a6ec9, 0.75], [0xf4c542, 1.2]].forEach(([c, y], k) => g.add(part(G.box, 0x6b4a2a, [0, y - 0.1, 0.02], [0.72, 0.04, 0.3]), part(k % 2 ? G.sph : G.cyl, c, [-0.15 + k * 0.12, y + 0.02, 0.05], [0.1, 0.18, 0.1])));
+    case 'etagere': { // 📚 étagère ouverte : montants, fond, planches régulières, et des objets posés à plat dessus
+      const w = 0x8a5a30;
+      g.add(part(G.box, 0x6b4426, [0, 0.8, -0.155], [0.8, 1.6, 0.03]), part(G.box, w, [-0.385, 0.8, 0], [0.04, 1.6, 0.34]), part(G.box, w, [0.385, 0.8, 0], [0.04, 1.6, 0.34]));
+      for (const y of [0.02, 0.54, 1.06, 1.58]) g.add(part(G.box, w, [0, y, 0], [0.74, 0.04, 0.32]));
+      const top = y => y + 0.02;
+      [0xc0392b, 0x2f6fb5, 0xe0b030, 0x3f8f3a].forEach((c, k) => g.add(part(G.box, c, [-0.3 + k * 0.07, top(0.54) + 0.14, 0], [0.06, 0.28, 0.22]))); // des livres debout
+      g.add(part(G.box, 0x7a4fa0, [-0.27, top(0.54) + 0.33, 0], [0.18, 0.05, 0.22]));
+      { const b = bottle('bocal', 0xdff3ff, 0x8a5a30, null, 0.2); b.position.set(0.05, top(0.54), 0); b.add(part(G.cyl, 0xe08a2a, [0, 0.07, 0], [0.04, 0.12, 0.04])); g.add(b); }
+      { const b = bottle('fiole', 0x3fae8a, 0xc8a070, null, 0.22); b.position.set(0.24, top(0.54), 0); g.add(b); }
+      [['vin', 0x1e3a1e, 0x8d1c1c, 0xf4efe0], ['cognac', 0x8a1a20, 0xd8a030, 0xf2e8c8], ['carre', 0x7a3a12, 0x111111, 0x222222]].forEach((d, k) => { const b = bottle(...d, 0.34); b.position.set(-0.22 + k * 0.22, top(1.06), 0); g.add(b); });
+      g.add(part(G.box, 0xc89a5a, [-0.15, top(0.02) + 0.13, 0], [0.3, 0.26, 0.26]), part(G.box, 0xa87a3a, [-0.15, top(0.02) + 0.27, 0], [0.32, 0.03, 0.28])); // une caisse
+      { const b = bottle('bocal', 0xdff3ff, 0x8a5a30, null, 0.24); b.position.set(0.2, top(0.02), 0); b.add(part(G.cyl, 0x8a3a6a, [0, 0.09, 0], [0.05, 0.15, 0.05])); g.add(b); }
+      { const b = bottle('fiole', 0xdff3ff, 0x8a5a30, null, 0.2); b.position.set(-0.2, top(1.58), 0); g.add(b); }
+      g.add(part(G.cyl, 0x3a7a3a, [0.18, top(1.58) + 0.08, 0], [0.08, 0.16, 0.08]), part(G.sph, 0x4caf50, [0.18, top(1.58) + 0.22, 0], 0.11)); // une petite plante
       break;
+    }
     case 'transat':
       g.add(part(G.box, 0xf0f0f0, [0, 0.3, 0.2], [0.7, 0.06, 1.2]), part(G.box, 0x3a8fd0, [0, 0.34, 0.2], [0.66, 0.04, 1.1]));
       { const b = part(G.box, 0x3a8fd0, [0, 0.6, -0.55], [0.66, 0.06, 0.7]); b.rotation.x = 0.9; g.add(b); }
@@ -10760,6 +10897,7 @@ function spawnColl(force, cx = 0, cz = 0, R = 24) {
   for (let k = 0; k < 30; k++) {
     const a = Math.random() * 6.28, r = Math.min(5, R / 2) + Math.random() * R, x = cx + Math.cos(a) * r, z = cz + Math.sin(a) * r;
     if (!walkable(x, z)) continue;
+    { const hh = objOf('house'); if (hh && Math.abs(x - hh.x) < 6 && Math.abs(z - hh.z) < 6) continue; } // 🎁 les trésors restent dehors, jamais dans (ou sous) la maison
     const g = new THREE.Group(), sp = makeSprite(c.e + '|g', 1.0); g.add(sp);
     const glow = new THREE.Mesh(new THREE.RingGeometry(0.3, 0.42, 24), new THREE.MeshBasicMaterial({ color: [0, 0xffffff, 0x6ad0ff, 0xc070ff, 0xffd040][c.r], transparent: true, opacity: 0.7, side: THREE.DoubleSide }));
     glow.rotation.x = -Math.PI / 2; glow.position.y = -0.5; g.add(glow);
@@ -11600,6 +11738,7 @@ function pcFloat(id, title, body, w = 560, h = 420) {
     const el = document.createElement('div'); el.className = 'pw';
     const n = pwN++ % 6, aw = innerWidth, ah = innerHeight - 40;
     w = Math.min(w, aw - 10); h = Math.min(h, ah - 10);
+    if (MOBILE) el.classList.add('max'); // 📱 sur téléphone, chaque fenêtre s'ouvre en plein écran (dans les zones sûres) ; ▢ pour la réduire et la déplacer au doigt
     el.style.cssText = `left:${Math.max(0, Math.min(aw - w, 40 + n * 36 + (aw - w) * 0.15))}px;top:${Math.max(0, Math.min(ah - h, 50 + n * 30))}px;width:${w}px;height:${h}px`;
     el.innerHTML = `<div class="pwBar"><b></b><button data-w="min" title="Réduire">—</button><button data-w="max" title="Agrandir">▢</button><button data-w="x" class="x" title="Fermer">✖</button></div><div class="pwBody"></div>`;
     $('pcWinArea').appendChild(el);
@@ -13928,6 +14067,7 @@ function enterHouse() {
   Object.assign(fps, { x: 0, z: 3.1, yaw: 0, pitch: -0.08, view: 'fps', ry: room.position.y, jy: 0, vy: 0 });
   curRoom = 'salon'; houseRooms(); buildWalls();
   ceiling.visible = true; camHouse.target.copy(room.position);
+  safe('hideOut', () => hideOutsideInRoom(true));
   joy.x = joy.y = 0; keys.clear();
   $('farmBar').classList.add('hidden'); $('houseBar').classList.remove('hidden');
   camera.near = 0.05; camera.fov = camera.aspect < 1 ? 75 : 68; camera.updateProjectionMatrix();
@@ -13939,8 +14079,30 @@ function enterHouse() {
   toast(MOBILE ? '🏠 Bienvenue chez toi ! Approche-toi d\'une porte et touche-la pour l\'ouvrir, puis passe (ou bouton 🚪 Pièces).'
     : '🏠 Bienvenue chez toi ! Va devant une porte, appuie sur E pour l\'ouvrir, puis passe. C : s\'accroupir · Espace : sauter.');
 }
+// 🏠 dans la maison, rien du dehors ne doit traverser les pièces : arbres, tas de neige, trésors, objets posés autour de la maison
+// (toutes les pièces sont dessinées à l'endroit de la maison de la ferme ; on cache ce qui est dans cette zone, et on le remet en sortant)
+let inHid = [];
+function hideOutsideInRoom(on) {
+  for (const o of inHid) { if (o.isInstancedMesh) { if (o.userData.keepM) { o.instanceMatrix.array.set(o.userData.keepM); o.instanceMatrix.needsUpdate = true; delete o.userData.keepM; } } else o.visible = true; }
+  inHid = []; if (!on) return;
+  room.updateMatrixWorld(true);
+  const ct = Math.cos(room.rotation.y), sn = Math.sin(room.rotation.y), A = 7.8, B = 2.9; // la pièce + les pièces voisines vues par les portes (en croix)
+  const inZ = v => { const dx = v.x - room.position.x, dz = v.z - room.position.z, a = Math.abs(dx * ct - dz * sn), b = Math.abs(dx * sn + dz * ct); return v.y < 9 && ((a < A && b < B) || (a < B && b < A)); };
+  const v = new THREE.Vector3(), M = new THREE.Matrix4(), sc = new THREE.Vector3();
+  const walk = o => { for (const ch of o.children) {
+    if (ch === room || !ch.visible || ch.isLight || ch.isCamera) continue;
+    if (ch.isInstancedMesh) { const arr = ch.instanceMatrix.array; let keep = null;
+      for (let i = 0; i < ch.count; i++) { ch.getMatrixAt(i, M); v.setFromMatrixPosition(M).applyMatrix4(ch.matrixWorld); if (!inZ(v)) continue; if (!keep) keep = arr.slice(); M.makeScale(0, 0, 0); ch.setMatrixAt(i, M); }
+      if (keep) { ch.userData.keepM = keep; ch.instanceMatrix.needsUpdate = true; inHid.push(ch); } continue; }
+    if (ch.isMesh || ch.isSprite || ch.isPoints || ch.isLine) { const g = ch.geometry; if (g && !g.boundingSphere) g.computeBoundingSphere();
+      const r = g && g.boundingSphere ? g.boundingSphere.radius * ch.getWorldScale(sc).x : 0;
+      if (r < 6) { v.copy(g && g.boundingSphere ? g.boundingSphere.center : v.set(0, 0, 0)).applyMatrix4(ch.matrixWorld); if (inZ(v)) { ch.visible = false; inHid.push(ch); continue; } } }
+    walk(ch); } };
+  walk(scene);
+}
 function exitHouse() {
   if (mode !== 'house') return;
+  safe('hideOut', () => hideOutsideInRoom(false));
   mode = 'farm'; housePlacing = null; grid.visible = false;
   const hm = houseMesh(); if (hm) hm.visible = true;
   room.visible = false;
@@ -17560,17 +17722,25 @@ function gameCans() {
 // 🔨 le chantier de la cabane : rondins, plancher, clous, toit (comme sur un vrai chantier, en plus simple)
 function gameCabane(o) {
   const F = { st: 0, left: 0, nails: [] }, STEPS = ['🪵 Poser les rondins', '🟫 Poser le plancher', '🔨 Clouer', '🏠 Poser le toit'];
-  const ghost = (w, h, d, x, y, z, rx = 0, rz = 0) => { const m = mB(w, h, d, 0x9fe0ff, x, y, z, { transparent: true, opacity: 0.35, emissive: 0x3aa0ff, emissiveIntensity: 0.4 }); m.rotation.set(rx, 0, rz); return m; };
+  const ghost = (w, h, d, x, y, z, rx = 0, rz = 0) => { const m = mB(w, h, d, 0xfff0a0, x, y, z, { transparent: true, opacity: 0.15, emissive: 0xffc81a, emissiveIntensity: 0.1 }); m.rotation.set(rx, 0, rz); return m; };
+  // ✨ un seul emplacement clignote en jaune : le prochain à poser (dans l'ordre) ; les autres restent pâles
+  const nextOne = () => MG.objs.find(m => !m.userData.done && !m.userData.off);
+  clearInterval(gameCabane.iv);
+  gameCabane.iv = setInterval(() => { if (!MG.on) return clearInterval(gameCabane.iv);
+    const n = nextOne(), p = 0.5 + 0.5 * Math.sin(Date.now() / 160);
+    for (const m of MG.objs) { const M = m.material; if (!M || !M.emissive) continue; const on = m === n;
+      if (M.transparent) { M.opacity = on ? 0.35 + 0.4 * p : 0.12; M.emissiveIntensity = on ? 0.4 + 0.8 * p : 0.05; }
+      else { M.emissive.setHex(on ? 0xffc81a : 0x000000); M.emissiveIntensity = on ? 0.3 + 0.9 * p : 0; } } }, 50);
   const logMesh = (x, y, z, len, alongX) => { const m = mC(0.09, 0.09, len, 0x8a5a30, x, y, z, { roughness: 0.9 }); m.rotation.set(alongX ? 0 : Math.PI / 2, 0, alongX ? Math.PI / 2 : 0); return m; };
   const stage = () => {
     MG.objs.length = 0; F.left = 0;
     mgSteps(STEPS, F.st);
     if (F.st === 0) {
-      for (let r = 0; r < 2; r++) [[0, -0.9, true], [0, 0.9, true], [-0.9, 0, false], [0.9, 0, false]].forEach(([x, z, ax]) => {
+      for (let r = 0; r < 2; r++) [[-0.9, 0, false], [0.9, 0, false], [0, -0.9, true], [0, 0.9, true]].forEach(([x, z, ax]) => { // gauche, puis celui d'en face, puis devant/derrière
         const y = 0.2 + r * 0.19 + (ax ? 0 : 0.09), gh = ghost(ax ? 1.9 : 0.18, 0.18, ax ? 0.18 : 1.9, x, y, z); gh.userData.to = { x, y, z, ax, len: 1.9 }; gh.userData.r = r; mgAct(gh, 'log'); F.left++;
         if (r) gh.userData.off = true; // la 2e rangée vient après la 1re
       });
-      mgSay('🪵 Touche les emplacements bleus : chaque rondin vole depuis la pile et se pose. D\'abord la rangée du bas !');
+      mgSay('🪵 Touche l\'emplacement qui clignote en jaune : chaque rondin vole depuis la pile et se pose. Ensuite le suivant clignote !');
     } else if (F.st === 1) {
       for (let k = 0; k < 5; k++) { const gh = ghost(1.7, 0.05, 0.32, 0, 0.14, -0.66 + k * 0.33); gh.userData.k = k; mgAct(gh, 'plank'); F.left++; }
       mgSay('🟫 Pose les 5 planches du plancher (touche chaque emplacement).');
@@ -17604,6 +17774,7 @@ function gameCabane(o) {
     },
     tap(a, h) {
       const m = h && h.o; if (!m || m.userData.done) return;
+      if (MG.objs.includes(m) && m !== nextOne()) return mgSay('✨ Pose d\'abord celui qui clignote en jaune !');
       if (a === 'log') { if (m.userData.off) return mgSay('🪵 Finis d\'abord la rangée du bas !'); m.userData.done = true; MG.objs.splice(MG.objs.indexOf(m), 1); MG.scene.remove(m);
         const T = m.userData.to, L = logMesh(1.7, 0.4, 0, T.len, T.ax); mgTween(L, { pos: V3(T.x, T.y, T.z) }, 0.45, () => { sfx('chop'); vib(15); }); MG.swing = 1; return next(); }
       if (a === 'plank') { m.userData.done = true; MG.objs.splice(MG.objs.indexOf(m), 1); MG.scene.remove(m);
