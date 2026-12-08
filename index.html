@@ -2609,7 +2609,7 @@ const OBJ = {
   glaise:      { name: 'Glaise',          emoji: '🟤', size: [1.4, 1.4], natural: true, breakable: true, gather: { item: 'argile', base: 2, tool: 'pioche', verb: '⛏️ Creuser' } },
   buisson:     { name: 'Buisson fleuri',  emoji: '🌺', size: [1.2, 1.2], breakable: true, price: 10,  level: 1, shop: 'deco', desc: 'Décoration.' },
   ponton:      { name: 'Ponton sur l\'eau', emoji: '🪵', size: [2, 2], water: true, flat: true, chain: true, breakable: true, price: 15, level: 1, shop: 'amenag', group: 'eau', desc: 'Des planches sur pilotis, posées SUR L\'EAU : relie tes îles et marche dessus sans nager.' },
-  pilotis:     { name: 'Cabane sur pilotis', emoji: '🛖', size: [3.4, 3.4], water: true, breakable: true, price: 300, mat: { bois: 15 }, level: 3, shop: 'amenag', group: 'eau', desc: 'Une petite cabane perchée au-dessus de la rivière. Se pose sur l\'eau !' },
+  pilotis:     { name: 'Cabane sur pilotis', emoji: '🛖', size: [3.4, 3.4], water: true, breakable: true, price: 300, mat: { bois: 15 }, level: 3, shop: 'amenag', group: 'eau', desc: 'Un chantier sur l\'eau : pose-le, puis touche-le pour construire toi-même ta cabane (pilotis, plancher, clous, toit en mini-jeu).' },
   banc:        { name: 'Banc',            emoji: '🪑', size: [2, 1],     breakable: true, price: 25,  level: 1, shop: 'deco', desc: 'Décoration.' },
   epouvantail: { name: 'Épouvantail',     emoji: '🧑‍🌾', size: [1, 1],   breakable: true, price: 35,  level: 1, shop: 'deco', desc: 'Décoration.' },
   lampadaire:  { name: 'Lampadaire',      emoji: '💡', size: [0.8, 0.8], breakable: true, price: 30,  level: 1, shop: 'deco', desc: 'Décoration.' },
@@ -3771,7 +3771,7 @@ if ('serviceWorker' in navigator && /(\.web\.app|\.firebaseapp\.com|\.github\.io
   addEventListener('load', () => navigator.serviceWorker.register('sw.js').then(r => { SW_REG = r; }).catch(() => { /* pas grave : le jeu marche sans */ }));
 }
 // 🔄 mises à jour : l'appli installée (ou un onglet resté ouvert) vérifie s'il y a une nouvelle version du jeu
-const BUILD_ID = '2026-12-09f';
+const BUILD_ID = '2026-12-09g';
 let SW_REG = null, updShown = false;
 async function checkUpdate() {
   if (updShown || !/^https?:$/.test(location.protocol) || IN_FRAME) return;
@@ -5275,10 +5275,11 @@ const BUILD = {
     for (const z of [-0.9, 0.9]) g.add(tb('plank', 0x6e4a2a, [2, 0.06, 0.12], [0, 0.22, z]));
     return g;
   },
-  pilotis() {
+  pilotis(o) {
     const g = new THREE.Group();
     for (const x of [-1.4, 0, 1.4]) for (const z of [-1.4, 0, 1.4]) g.add(part(G.cyl, 0x6a4628, [x, -0.9, z], [0.13, 3, 0.13]));
     g.add(tb('plank', 0xb08a5a, [3.4, 0.14, 3.4], [0, 0.55, 0]));
+    if (o && !o.built) { for (let k = 0; k < 5; k++) g.add(part(G.cyl, 0x8a5a30, [-0.8 + k * 0.3, 0.75, 1.1], [0.12, 2.2, 0.12], [0, 0, Math.PI / 2])); g.add(tb('plank', 0xc8a070, [1, 0.3, 0.6], [0.8, 0.8, -0.8])); const sign = makeSprite('🔨', 0.9); sign.position.set(0, 2, 0); g.add(sign); return g; }
     g.add(tb('plank', 0xc8a070, [2.4, 1.5, 2.2], [0, 1.37, -0.2]));
     g.add(tb('plank', 0x5a3a20, [0.6, 1.0, 0.06], [0, 1.12, 0.92]));
     for (const s of [-1, 1]) { const rf = tb('plank', 0x8a4a2a, [2.9, 0.1, 1.5], [0, 2.4, -0.2 + s * 0.6]); rf.rotation.x = s * 0.6; g.add(rf); }
@@ -12384,6 +12385,7 @@ function objTap(o) {
     case 'hamster': return openHamster(o);
     case 'gare': return openGare();
     case 'cabane': return o.built ? toast('🛖 Ta cabane en rondins, construite de tes mains ! 💪') : mgStart(gameCabane(o));
+    case 'pilotis': return o.built ? toast('🛖 Ta cabane sur pilotis, construite de tes mains ! 🌊') : mgStart(gameCabane(o));
     case 'enclos': return openPens(o.id);
   }
   if (PROD_TYPES.includes(o.type)) return openProd(o.type);
@@ -15505,11 +15507,12 @@ function gameCabane(o) {
     if (--F.left > 0) { if (F.st === 0 && MG.objs.every(m => m.userData.off || m.userData.done)) MG.objs.forEach(m => { m.userData.off = false; }); return; }
     F.st++; sfx('win'); vib([20, 30]);
     if (F.st < 4) return setTimeout(() => MG.on && stage(), 700);
-    MG.done = true; o.built = true; S.coins += 150; addXp(20, true); stat('cabane'); changed(); safe('cab', () => rebuildObjMesh(o));
+    MG.done = true; o.built = true; S.coins += 150; addXp(20, true); if (o.type === 'cabane') stat('cabane'); changed(); safe('cab', () => rebuildObjMesh(o));
+    if (o.type === 'pilotis') return setTimeout(() => MG.on && mgFinish('🌊 Cabane sur pilotis terminée !', '<p style="font-size:50px">🛖</p><p>Pilotis, plancher, clous et toit : ta cabane tient au-dessus de l’eau !</p><p>Tu gagnes <b>150 🪙</b> et de l’expérience.</p>'), 900);
     setTimeout(() => MG.on && mgFinish('🛖 Cabane terminée !', '<p style="font-size:50px">🛖</p><p>Rondins, plancher, clous et toit : tu as tout construit toi-même !</p><p>Tu gagnes <b>150 🪙</b> et de l\'expérience.</p>'), 900);
   };
   return {
-    title: '🔨 Chantier : la cabane en rondins', bg: 0x8ac0e8,
+    title: o.type === 'pilotis' ? '🔨 Chantier : la cabane sur pilotis' : '🔨 Chantier : la cabane en rondins', bg: 0x8ac0e8,
     build() {
       mT('grass', 0x6cc04a, [12, 0.1, 12], [0, -0.05, 0]);
       mB(2.2, 0.1, 2.2, 0x9a9284, 0, 0.05, 0);
