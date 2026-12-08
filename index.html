@@ -4353,7 +4353,7 @@ if ('serviceWorker' in navigator && /(\.web\.app|\.firebaseapp\.com|\.github\.io
   addEventListener('load', () => navigator.serviceWorker.register('sw.js').then(r => { SW_REG = r; }).catch(() => { /* pas grave : le jeu marche sans */ }));
 }
 // 🔄 mises à jour : l'appli installée (ou un onglet resté ouvert) vérifie s'il y a une nouvelle version du jeu
-const BUILD_ID = '2026-12-12j';
+const BUILD_ID = '2026-12-12k';
 let SW_REG = null, updShown = false;
 async function checkUpdate() {
   if (updShown || !/^https?:$/.test(location.protocol) || IN_FRAME) return;
@@ -8318,7 +8318,7 @@ function wallWithHoles(side, holes) {
 // furn : meubles offerts à la première visite [type, x, z, rot] (cases de 0 à 7 ; on garde libres les cases devant les portes)
 const ROOMS = {
   salon:   { name: 'Salon', emoji: '🛋️', doors: { s: 'exit', n: 'cuisine', o: 'chambre', e: 'enfant' } },
-  cuisine: { name: 'Cuisine', emoji: '🍳', doors: { s: 'salon', o: 'bain', e: 'escalier' }, wall: '#fff3b0', floor: '#f6f4ef',
+  cuisine: { name: 'Cuisine', emoji: '🍳', doors: { s: 'salon', o: 'bain', e: 'escalier', n: 'rdc8' }, wall: '#fff3b0', floor: '#f6f4ef',
     furn: [['cuisiniere', 1, 0, 0], ['evier', 2, 0, 0], ['frigo', 6, 0, 0], ['table', 3, 3, 0], ['chaise', 3, 2, 0], ['chaise', 3, 4, 2], ['chaise', 4, 3, 1], ['plante', 7, 7, 0]] },
   chambre: { name: 'Chambre', emoji: '🛏️', doors: { e: 'salon' }, wall: '#d6ecff', floor: '#d8b78a',
     furn: [['lit', 1, 0, 0], ['lampe', 0, 0, 0], ['armoire', 5, 0, 0], ['tapis', 1, 3, 0], ['fauteuil', 6, 6, 0], ['plante', 0, 7, 0]] },
@@ -8328,14 +8328,20 @@ const ROOMS = {
     furn: [['baignoire', 0, 0, 0], ['lavabo', 3, 0, 0], ['toilettes', 5, 0, 0], ['tapis', 2, 3, 0], ['plante', 0, 7, 0]] },
   enfant:  { name: 'Chambre d\'enfant', emoji: '🧸', doors: { o: 'salon' }, wall: '#ffd6d6', floor: '#d8b78a',
     furn: [['litEnfant', 0, 0, 0], ['coffreJouets', 2, 0, 0], ['bureau', 6, 0, 0], ['chaise', 6, 1, 2], ['tapis', 3, 3, 0], ['lampe', 7, 7, 0], ['plante', 0, 7, 0]] },
-  etage:   { name: '1er étage : le salon-bar', emoji: '🪜', doors: { o: 'haut3', n: 'balcon', s: 'haut2', e: 'jeux' }, wall: '#efe0ff', floor: '#5c3b25', up: true,
+  etage:   { name: '1er étage : le salon-bar', emoji: '🪜', doors: { o: 'haut3', n: 'haut6', s: 'haut2', e: 'jeux' }, wall: '#efe0ff', floor: '#5c3b25', up: true,
     furn: [['bar', 0, 0, 1], ['tabouret', 1, 0, 0], ['tabouret', 1, 1, 0], ['machineCafe', 7, 0, 0], ['canape', 5, 6, 2], ['tapis', 5, 4, 0], ['plante', 0, 7, 0]] },
   haut1:   { name: 'Pièce vide (étage)', emoji: '📦', doors: { n: 'haut3', e: 'haut2' }, wall: '#f3e5c8', floor: '#d8b78a', up: true, furn: [] },
   haut2:   { name: 'Grande pièce vide (étage)', emoji: '📦', doors: { n: 'etage', o: 'haut1', e: 'haut4' }, wall: '#f3e5c8', floor: '#d8b78a', up: true, furn: [] },
-  haut3:   { name: 'Pièce du fond (étage)', emoji: '📦', doors: { e: 'etage', s: 'haut1' }, wall: '#d6ecff', floor: '#b07a4a', up: true, furn: [] },
+  haut3:   { name: 'Pièce du fond (étage)', emoji: '📦', doors: { e: 'etage', s: 'haut1', n: 'haut5' }, wall: '#d6ecff', floor: '#b07a4a', up: true, furn: [] },
   haut4:   { name: 'Pièce d’angle (étage)', emoji: '📦', doors: { o: 'haut2', n: 'jeux' }, wall: '#ffd6d6', floor: '#b07a4a', up: true, furn: [] },
-  escalier: { name: 'Escalier', emoji: '🪜', doors: { o: 'cuisine' }, wall: '#efe6d6', floor: '#b07a4a', furn: [] },
-  balcon:  { name: 'Le balcon', emoji: '🌅', doors: { s: 'etage' }, wall: '#c9a27e', floor: '#8a5a2b', up: true, open: true,
+  escalier: { name: 'Escalier', emoji: '🪜', doors: { o: 'cuisine', n: 'rdc9' }, wall: '#efe6d6', floor: '#b07a4a', furn: [] },
+  rdc7:    { name: 'Buanderie', emoji: '🧺', doors: { e: 'rdc8' }, wall: '#e6eef2', floor: '#d8d2c6', furn: [] },
+  rdc8:    { name: 'Salle à manger', emoji: '🍽️', doors: { s: 'cuisine', o: 'rdc7', e: 'rdc9' }, wall: '#fbe9d0', floor: '#b07a4a', furn: [] },
+  rdc9:    { name: 'Bureau', emoji: '🖋️', doors: { s: 'escalier', o: 'rdc8' }, wall: '#dfe8d6', floor: '#a8784a', furn: [] },
+  haut5:   { name: 'Grenier (étage)', emoji: '📦', doors: { s: 'haut3', e: 'haut6' }, wall: '#f3e5c8', floor: '#d8b78a', up: true, furn: [] },
+  haut6:   { name: 'Véranda (étage)', emoji: '🪴', doors: { s: 'etage', o: 'haut5', e: 'haut7', n: 'balcon' }, wall: '#e8f4ea', floor: '#c8a070', up: true, furn: [] },
+  haut7:   { name: 'Atelier (étage)', emoji: '📦', doors: { o: 'haut6' }, wall: '#f3e5c8', floor: '#d8b78a', up: true, furn: [] },
+  balcon:  { name: 'Le balcon', emoji: '🌅', doors: { s: 'haut6' }, wall: '#c9a27e', floor: '#8a5a2b', up: true, open: true,
     furn: [['transat', 1, 1, 0], ['transat', 6, 1, 0], ['plante', 0, 0, 0], ['plante', 7, 0, 0], ['table', 4, 2, 0]] },
 };
 const OPP = { n: 's', s: 'n', e: 'o', o: 'e' };
@@ -8367,8 +8373,8 @@ function houseRooms() {
     for (const list of [H.placed, ...Object.values(H.rooms).map(r => r && r.placed || [])])
       for (const f of list) if (['ventilo', 'miroir', 'porteManteau'].includes(f.type) && f.z >= 6 && !f.rot) f.rot = 2;
   }
-  if (!H.fix5) {
-    H.fix5 = 1; const me = curRoom, moved = {}; let shifted = 0;
+  if (!H.fix5 || !H.fix7) {
+    H.fix5 = H.fix7 = 1; const me = curRoom, moved = {}; let shifted = 0;
     for (const [id, R] of Object.entries(H.rooms)) {
       if (!ROOMS[id] || !R || !Array.isArray(R.placed)) continue; curRoom = id;
       for (let i = R.placed.length - 1; i >= 0; i--) {
@@ -8382,7 +8388,7 @@ function houseRooms() {
     }
     curRoom = me;
     const n = Object.values(moved).reduce((a, b) => a + b, 0);
-    if (n || shifted) setTimeout(() => safe('fix5', () => toast(`🏠 Nouvelle maison avec un vrai escalier ! ${shifted ? `${shifted} meuble${shifted > 1 ? 's ont' : ' a'} été décalé${shifted > 1 ? 's' : ''} pour libérer une porte ou l’escalier.` : ''}${n ? ` ${n} meuble${n > 1 ? 's' : ''} sans place libre ${n > 1 ? 'sont rangés' : 'est rangé'} dans ta réserve : ${Object.entries(moved).map(([k, v]) => FURN[k].emoji + (v > 1 ? '×' + v : '')).join(' ')}` : ''}`)), 3000);
+    if (n || shifted) setTimeout(() => safe('fix5', () => toast(`🏠 La maison s’agrandit ! ${shifted ? `${shifted} meuble${shifted > 1 ? 's ont' : ' a'} été décalé${shifted > 1 ? 's' : ''} pour libérer une porte ou l’escalier.` : ''}${n ? ` ${n} meuble${n > 1 ? 's' : ''} sans place libre ${n > 1 ? 'sont rangés' : 'est rangé'} dans ta réserve : ${Object.entries(moved).map(([k, v]) => FURN[k].emoji + (v > 1 ? '×' + v : '')).join(' ')}` : ''}`)), 3000);
   }
   if (!H.fix6) {
     H.fix6 = 1; const WALLY = ['bar', 'armoire', 'biblio', 'tele', 'console', 'cuisiniere', 'evier', 'frigo', 'caveVin', 'machineCafe', 'laveLinge', 'microOndes', 'horloge', 'etagere', 'miroir', 'planTravail', 'meubleHaut', 'placard', 'four', 'evierModerne', 'plaques', 'hotte', 'laveVaisselle', 'petitsAppareils', 'ustensiles', 'frigoAmericain', 'buffet', 'etagereCuisine', 'herbes', 'meubleLavabo', 'lavaboDouble', 'miroirSdb', 'wcModerne', 'colonneSdb', 'etagereSdb', 'porteServiettes', 'appliqueSdb', 'douche', 'lavabo', 'toilettes', 'pcGamer', 'bureau'];
