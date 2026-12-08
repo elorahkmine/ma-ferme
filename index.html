@@ -711,10 +711,10 @@
   body.mobile .corpWin { height: 100% !important; min-height: 0; } body.mobile .corpWin #corpBody { flex: 1; min-height: 0; overflow-y: auto; -webkit-overflow-scrolling: touch; touch-action: pan-y; }
   body.mobile .corpWin #corpBody > * { flex-shrink: 0; }
   body.mobile .corpWin > div:first-child { margin-bottom: 2px !important; } body.mobile .corpWin #corpName { padding: 3px 8px !important; font-size: 15px !important; }
-  body.mobile .corpWin .brTabs { flex-shrink: 0; position: relative; z-index: 5; background: #0b1a22 !important; margin: 0 -10px; padding: 6px 10px !important; flex-wrap: wrap; gap: 6px; box-shadow: 0 4px 10px #0007; }
+  body.mobile .corpWin .brTabs { flex-shrink: 0; position: relative; z-index: 5; background: #0b1a22 !important; margin: 0 -10px; padding: 6px 10px !important; flex-wrap: nowrap; gap: 6px; box-shadow: 0 4px 10px #0007; }
   body.mobile .corpWin .brTabs button { flex: 1 1 0; min-width: 0; min-height: 40px; padding: 6px 8px !important; font-size: 13px !important; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; touch-action: manipulation; }
   body.mobile #pcTaskbar.hide { transform: none; } /* sur téléphone, la barre des tâches reste toujours visible (pas de souris pour la faire remonter) */
-  body.mobile #pcWinArea { bottom: 40px !important; }
+  body.mobile #pcWinArea { bottom: calc(40px + env(safe-area-inset-bottom)) !important; } /* (la barre des tâches est plus haute sur iPhone : la fenêtre s’arrête juste au-dessus) */
   body.mobile .pwBar button { width: 36px; height: 30px; font-size: 15px; }
   #pcTaskbar button { color: #a6e3ff !important; background: #ffffff14 !important; } #pcTaskbar button.on { background: #74d2ff40 !important; box-shadow: inset 0 -3px 0 #74d2ff !important; }
   #pcTaskbar button.start { background: linear-gradient(135deg, #74d2ff, #2f7cf6) !important; color: #06202c !important; }
@@ -4237,7 +4237,7 @@ if ('serviceWorker' in navigator && /(\.web\.app|\.firebaseapp\.com|\.github\.io
   addEventListener('load', () => navigator.serviceWorker.register('sw.js').then(r => { SW_REG = r; }).catch(() => { /* pas grave : le jeu marche sans */ }));
 }
 // 🔄 mises à jour : l'appli installée (ou un onglet resté ouvert) vérifie s'il y a une nouvelle version du jeu
-const BUILD_ID = '2026-12-11u';
+const BUILD_ID = '2026-12-11v';
 let SW_REG = null, updShown = false;
 async function checkUpdate() {
   if (updShown || !/^https?:$/.test(location.protocol) || IN_FRAME) return;
