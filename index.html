@@ -572,6 +572,50 @@
   #farmBar button > span { background: #0b1a2252 !important; border: 1px solid #bfeaff55 !important; box-shadow: 0 4px 12px #0003 !important; backdrop-filter: blur(8px) saturate(1.2); -webkit-backdrop-filter: blur(8px) saturate(1.2); }
   #farmBar button { color: #74d2ff !important; text-shadow: -1px -1px 0 #04121a, 1px -1px 0 #04121a, -1px 1px 0 #04121a, 1px 1px 0 #04121a, 0 0 6px #04121a !important; }
   #modal { background: rgba(15, 40, 45, .3); backdrop-filter: blur(3px); }
+  /* 🖥️ FermOS : le même verre bleu ciel que la ferme, dans toutes les fenêtres et tous les onglets */
+  .pw { background: #0b1a22b8 !important; border: 1px solid #bfeaff40 !important; backdrop-filter: blur(16px) saturate(1.3); -webkit-backdrop-filter: blur(16px) saturate(1.3); }
+  .pw.focus { border-color: #74d2ff !important; box-shadow: 0 12px 40px #000a, 0 0 0 2px #74d2ff44 !important; }
+  .pwBar { background: #ffffff10 !important; border-bottom: 1px solid #bfeaff2a; color: #d4f3ff; }
+  .pwBar button { background: #ffffff1c !important; color: #d4f3ff !important; } .pwBar button.x { background: #e0304acc !important; color: #fff !important; }
+  .pwBody, .pw .br, #pcOS.win .br, .pw .ai, .pw .tube { background: transparent !important; color: #a6e3ff !important; }
+  .pw h2, .pw h3, .pw .brLogo, #brPage h2, #brPage h3 { color: #d4f3ff !important; }
+  .pw .brNav, .pw .brTabs, .pw .aiIn { background: #ffffff0d !important; }
+  .pw .brNav button, .pw .brTabs button, .pw .brChips button, .pw .tubeCtl button { background: #ffffff1a !important; color: #a6e3ff !important; border: 1px solid #bfeaff33 !important; }
+  .pw .brTabs button.on { background: #74d2ff40 !important; color: #fff !important; border-color: #74d2ff !important; }
+  .pw input, .pw textarea, .pw select { background: #ffffff14 !important; color: #d4f3ff !important; border: 1px solid #bfeaff40 !important; }
+  .pw .brSmall, .pw .brN small, .pw .brP small, .pw .brRes p, .pw .sub { color: #8fc6de !important; }
+  .pw .brRes b { color: #9fdcff !important; } .pw .brRes small { color: #8fe0a0 !important; }
+  .pw .brRow, .pw .brRes { border-color: #ffffff18 !important; }
+  .pw .brCoins { background: #ffe36f22 !important; color: #ffe36f !important; } .pw .brCash { background: #2f9e4426 !important; }
+  .pw .aiLog p.bot { background: #ffffff14 !important; border-color: #bfeaff30 !important; color: #d4f3ff; }
+  .pw .notes { background: #fff8c814 !important; color: #ffeebb !important; }
+  .pw .row { background: #ffffff10 !important; color: #a6e3ff; border-color: #bfeaff2a !important; } .pw .name { color: #d4f3ff; }
+  .pcTop { background: #0b1a2270 !important; backdrop-filter: blur(10px); -webkit-backdrop-filter: blur(10px); color: #d4f3ff; }
+  #pcOS.desk { background: #12002a var(--wall) center / cover no-repeat !important; }
+  /* le bureau : petites icônes avec leur logo, dossiers et sous-dossiers */
+  .deskGrid { flex: 1; display: grid; grid-auto-flow: column; grid-template-rows: repeat(auto-fill, 92px); grid-auto-columns: 84px; gap: 4px; padding: 12px 12px 48px; align-content: start; justify-content: start; overflow: auto; }
+  .deskGrid.inDir { flex: 1; grid-auto-flow: row; grid-template-columns: repeat(auto-fill, 84px); grid-template-rows: none; grid-auto-rows: 92px; padding: 8px; }
+  .dIco { width: 84px; height: 90px; border: 1px solid transparent; border-radius: 10px; background: none; color: #fff; display: flex; flex-direction: column; align-items: center; gap: 5px; padding: 6px 2px; font: 600 11.5px system-ui !important; text-shadow: 0 1px 3px #000, 0 0 6px #000; cursor: pointer; touch-action: manipulation; }
+  .dIco:hover { background: #74d2ff22; border-color: #74d2ff44; } .dIco.sel, .dIco.drop { background: #74d2ff3a; border-color: #74d2ff; }
+  .dIco span { line-height: 1.15; text-align: center; overflow: hidden; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; word-break: break-word; }
+  .dLogo { width: 44px; height: 44px; border-radius: 12px; display: grid; place-items: center; font-style: normal; font-size: 25px; text-shadow: none; background: linear-gradient(145deg, color-mix(in srgb, var(--c) 70%, #fff), var(--c) 55%, color-mix(in srgb, var(--c) 70%, #000)); box-shadow: 0 3px 8px #0007, inset 0 1px 0 #ffffff70; }
+  .dLogo.dir { background: none; box-shadow: none; font-size: 40px; filter: drop-shadow(0 3px 4px #0008); }
+  .pcCtx { position: fixed; z-index: 60; min-width: 200px; background: #0b1a22e6; border: 1px solid #bfeaff40; border-radius: 12px; padding: 5px; backdrop-filter: blur(14px); -webkit-backdrop-filter: blur(14px); pointer-events: auto; display: grid; gap: 2px; box-shadow: 0 10px 30px #0008; }
+  .pcCtx button { text-align: left; border: none; background: none; color: #a6e3ff; padding: 7px 10px; border-radius: 8px; font: 700 13px system-ui; cursor: pointer; } .pcCtx button:hover { background: #74d2ff30; color: #fff; }
+  .pcCtx hr { border: none; border-top: 1px solid #ffffff20; margin: 3px 0; width: 100%; } .pcCtx small { padding: 4px 10px; color: #8fc6de; font: 700 11px system-ui; }
+  .dirWin { display: flex; flex-direction: column; height: 100%; }
+  .dirTools { display: flex; gap: 6px; padding: 6px 8px; align-items: center; border-bottom: 1px solid #ffffff18; } .dirTools button { border: none; border-radius: 8px; background: #ffffff1a; color: #a6e3ff; padding: 5px 10px; cursor: pointer; font: 700 12px system-ui; }
+  .dirTools .path { flex: 1; color: #8fc6de; font: 600 12px system-ui; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  /* la barre des tâches, comme sur un vrai ordi : elle se cache en bas et remonte quand on approche la souris */
+  #pcTaskbar { background: #0b1a22b0 !important; border-top: 1px solid #bfeaff40 !important; backdrop-filter: blur(14px) saturate(1.3); -webkit-backdrop-filter: blur(14px) saturate(1.3); transition: transform .28s ease; z-index: 5; }
+  #pcTaskbar.hide { transform: translateY(100%); }
+  #pcTaskbar button { color: #a6e3ff !important; background: #ffffff14 !important; } #pcTaskbar button.on { background: #74d2ff40 !important; box-shadow: inset 0 -3px 0 #74d2ff !important; }
+  #pcTaskbar button.start { background: linear-gradient(135deg, #74d2ff, #2f7cf6) !important; color: #06202c !important; }
+  #pcTaskbar button.pin { width: 34px; padding: 0 !important; font-size: 18px; } #pcTaskbar button.pin:hover { background: #74d2ff33 !important; }
+  #pcTaskbar .sep { width: 1px; height: 24px; background: #bfeaff40; } #pcTaskbar .clock { color: #a6e3ff; }
+  #tbHandle { position: absolute; left: 50%; bottom: 3px; transform: translateX(-50%); width: 90px; height: 6px; border-radius: 3px; background: #74d2ffaa; pointer-events: auto; cursor: pointer; z-index: 4; box-shadow: 0 0 8px #74d2ff; }
+  #pcWinArea { bottom: 0 !important; } body.pcMode #pcOS { bottom: 0 !important; }
+  #pcStart { background: #0b1a22e6 !important; border-color: #bfeaff40 !important; backdrop-filter: blur(14px); -webkit-backdrop-filter: blur(14px); z-index: 6; } #pcStart button { color: #a6e3ff !important; } #pcStart button:hover { background: #74d2ff30 !important; }
   .payCoin { position: fixed; z-index: 90; font-size: 26px; pointer-events: none; transition: transform .6s cubic-bezier(.5, -0.3, .6, 1), opacity .6s; }
   .drinkPop { position: fixed; left: 50%; top: 45%; z-index: 90; font-size: 90px; pointer-events: none; transform: translate(-50%, -50%) scale(.2); opacity: 0; transition: transform .5s cubic-bezier(.3, 1.6, .5, 1), opacity .4s; filter: drop-shadow(0 8px 14px #0006); }
   .drinkPop.on { transform: translate(-50%, -50%) scale(1); opacity: 1; }
@@ -3941,7 +3985,7 @@ if ('serviceWorker' in navigator && /(\.web\.app|\.firebaseapp\.com|\.github\.io
   addEventListener('load', () => navigator.serviceWorker.register('sw.js').then(r => { SW_REG = r; }).catch(() => { /* pas grave : le jeu marche sans */ }));
 }
 // 🔄 mises à jour : l'appli installée (ou un onglet resté ouvert) vérifie s'il y a une nouvelle version du jeu
-const BUILD_ID = '2026-12-09r';
+const BUILD_ID = '2026-12-09s';
 let SW_REG = null, updShown = false;
 async function checkUpdate() {
   if (updShown || !/^https?:$/.test(location.protocol) || IN_FRAME) return;
@@ -7318,7 +7362,7 @@ const roomData = () => curRoom === 'salon' ? S.house : houseRooms()[curRoom];
 function allFurn() { return [...S.house.placed, ...Object.values(S.house.rooms || {}).flatMap(r => (r && r.placed) || [])]; }
 // une porte intérieure fermée : on la touche (ou on marche dedans) pour passer dans la pièce d'à côté
 // 🚪 une vraie porte intérieure : un battant sur ses gonds qui s'ouvre (on voit la pièce d'à côté), et l'on passe en marchant
-const RDOORS = {}; let doorArrive = null, doorFocus = null;
+const RDOORS = {}; let doorArrive = null, doorFocus = null, ghostSkip = null;
 function interiorDoor(side, to) {
   const along = side === 'n' || side === 's', p = side === 'n' || side === 'o' ? -4 : 4, s = Math.sign(p);
   const at = (u, y, d = 0) => along ? [u, y, p - s * d] : [p - s * d, y, u];
@@ -7355,7 +7399,7 @@ function showGhost(side) {
     const keep = {}; for (const k in RDOORS) keep[k] = { o: RDOORS[k].o, t: RDOORS[k].t, openT: RDOORS[k].openT, arrive: RDOORS[k].arrive };
     const others = Object.values(GHOSTS); others.forEach(x => room.remove(x)); room.remove(ghostLight);
     const me = curRoom, ceilV = ceiling.visible, hp = housePlacing;
-    curRoom = to; housePlacing = null; doorArrive = OPP[side]; buildWalls(); rebuildRoom(); doorArrive = null; ceiling.visible = !ROOMS[to].open;
+    curRoom = to; housePlacing = null; ghostSkip = OPP[side]; buildWalls(); rebuildRoom(); ghostSkip = null; ceiling.visible = !ROOMS[to].open;
     g = room.clone(true);
     curRoom = me; housePlacing = hp; buildWalls(); rebuildRoom(); ceiling.visible = ceilV;
     for (const k in keep) if (RDOORS[k]) { Object.assign(RDOORS[k], keep[k]); RDOORS[k].hinge.rotation.y = RDOORS[k].k * 1.75 * RDOORS[k].o; }
@@ -7434,7 +7478,7 @@ function buildWalls() {
   for (const side of ['n', 's', 'o', 'e']) {
     const to = D[side];
     if (to === 'exit') wallWithHoles(side, [{ c: 0, w: 1.5, y0: 0, y1: 2.6, door: true }, small(-2.7), small(2.7)]);
-    else if (to) { wallWithHoles(side, [{ c: 0, w: 1.3, y0: 0, y1: 2.5, idoor: true }]); interiorDoor(side, to); }
+    else if (to) { wallWithHoles(side, [{ c: 0, w: 1.3, y0: 0, y1: 2.5, idoor: true }]); if (side !== ghostSkip) interiorDoor(side, to); } // (la pièce vue derrière une porte n'a pas de 2e porte au même endroit)
     else if (ROOMS[curRoom].open) { // 🌅 le balcon : une rambarde en bois à la place du mur, on voit toute la ferme
       const along = side === 'n' || side === 's', p = side === 'n' || side === 'o' ? -4.05 : 4.05;
       wallGroup.add(part(G.box, 0x5a3a20, along ? [0, 1.05, p] : [p, 1.05, 0], along ? [8.4, 0.1, 0.14] : [0.14, 0.1, 8.4]));
@@ -10862,11 +10906,13 @@ function pwClose(id) {
 function pwTask() {
   const T = $('pcTaskbar'); if (!T) return;
   const main = PC.app && PC.app.scene ? '🧊 EloCraft' : null;
-  T.innerHTML = `<button class="start" data-t="start">🟢 Démarrer</button><button data-t="desk" class="${!PC.focus && !main ? 'on' : ''}">🖥️ Bureau</button>${main ? `<button data-t="main" class="${!PC.focus ? 'on' : ''}">${main}</button>` : ''}` +
+  T.innerHTML = `<button class="start" data-t="start">🟢 Démarrer</button>${['web', 'bourse', 'corp', 'cube', 'notes'].map(a => `<button class="pin" data-t="app:${a}" title="${PC_APPS[a][1]}">${PC_APPS[a][0]}</button>`).join('')}<span class="sep"></span><button data-t="desk" class="${!PC.focus && !main ? 'on' : ''}">🖥️ Bureau</button>${main ? `<button data-t="main" class="${!PC.focus ? 'on' : ''}">${main}</button>` : ''}` +
     Object.entries(PC.w).map(([k, W]) => `<button data-t="${k}" class="${PC.focus === k && !W.el.classList.contains('min') ? 'on' : ''}">${W.el.querySelector('.pwBar b').textContent}</button>`).join('') +
-    `<span class="clock">${new Date().toLocaleTimeString('fr-FR', { hour: '2-digit', minute: '2-digit' })} · 🪙 ${Math.floor(S.coins).toLocaleString('fr-FR')}</span>`;
+    `<span class="clock">${new Date().toLocaleTimeString('fr-FR', { hour: '2-digit', minute: '2-digit' })} · 🪙 ${Math.floor(S.coins).toLocaleString('fr-FR')}</span><button data-t="pinbar" title="Garder la barre affichée">${pcState().tbPin ? '📌' : '📍'}</button>`;
   T.querySelectorAll('[data-t]').forEach(b => b.onclick = () => {
     const k = b.dataset.t;
+    if (k.startsWith('app:')) return launchApp(k.slice(4));
+    if (k === 'pinbar') { pcState().tbPin = !pcState().tbPin; changed(); toast(pcState().tbPin ? '📌 La barre des tâches reste affichée.' : '📍 La barre des tâches se cache toute seule (approche la souris du bas).'); tbShow(true); return pwTask(); }
     if (k === 'start') return pwStartMenu();
     if (k === 'desk') { if (PC.app && PC.app.scene) pcDesktop(); Object.values(PC.w).forEach(W => W.el.classList.add('min')); PC.focus = null; return pwTask(); }
     if (k === 'main') { PC.focus = null; Object.values(PC.w).forEach(W => W.el.classList.remove('focus')); return pwTask(); }
@@ -10976,31 +11022,159 @@ function pcClose() {
 function pcDesktop() {
   pcStopApp();
   const best = pcState().snake || 0;
-  $('pcOS').className = 'desk';
+  $('pcOS').className = 'desk'; $('pcOS').style.setProperty('--wall', pcWallpaper());
   $('pcOS').innerHTML = `<div class="pcTop"><b>🖥️ FermOS 11 Ultra</b><span>RTX 9090 Ti SUPER · 4096 Go de RAM · 🌡️ 12 °C</span><button id="pcOff">⏻ Éteindre</button></div>
-    <div class="pcIcons">
-      <button data-pc="cube"><i>🧊</i>EloCraft<small>Survie ou créatif</small></button>
-      <button data-pc="corp"><i>💼</i>Entreprise<small>Employés, chemins</small></button>
-      <button data-pc="web"><i>🌐</i>Navigateur<small>Recherche, guide, infos</small></button>
-      <button data-pc="bourse"><i>📈</i>Bourse<small>Acheter, vendre</small></button>
-      <button data-pc="immo"><i>🏢</i>ImmoFerme<small>Tes commerces</small></button>
-      <button data-pc="tube"><i>📺</i>MeuhTube<small>Vidéos de la ferme</small></button>
-      <button data-pc="ai"><i>🤖</i>Fermo<small>L'assistant qui t'aide</small></button>
-      <button data-pc="notes"><i>📝</i>Bloc-notes<small>Tes notes</small></button>
-      <button data-pc="snake"><i>🐍</i>Serpent RGB<small>Record : ${best}</small></button>
-      <button data-pc="bench"><i>🚀</i>Benchmark RTX<small>Teste la puissance</small></button>
-      <button data-pc="trophy"><i>🏆</i>Trophées<small>Ta collection</small></button>
-      <button data-pc="print"><i>🖨️</i>Fermo3D<small>Modélise et imprime</small></button>
-      <button data-pc="furn"><i>🔧</i>Déplacer le PC<small>Tourner, ranger…</small></button>
-    </div>
-    <div class="pcTask">💡 Ouvre plusieurs applis en même temps : elles s'affichent en fenêtres (tire la barre pour les déplacer, coin en bas à droite pour les agrandir). Tu peux même jouer à EloCraft avec la Bourse ouverte à côté !</div>`;
+    <div class="deskGrid" id="deskGrid"></div>`;
   $('pcOff').onclick = pcClose;
-  $('pcOS').querySelectorAll('[data-pc]').forEach(b => b.onclick = () => {
-    const a = b.dataset.pc;
-    if (PC_APPS[a]) PC_APPS[a][2]();
-    else if (a === 'furn') { const i = PC.idx; pcClose(); furnMenu(i); }
-  });
+  deskRender($('deskGrid'), null);
+  tbShow(true); clearTimeout(tbHideT); tbHideT = setTimeout(() => tbShow(false), 2500);
+  void best;
 }
+// 🖼️ le fond d'écran : un monde fantasy (ciel du soir, lune, château, îles volantes, cristaux et lucioles), dessiné en SVG
+let PC_WALL = null;
+function pcWallpaper() {
+  if (PC_WALL) return PC_WALL;
+  let seed = 7, st = '', ff = '';
+  const r = () => (seed = (seed * 9301 + 49297) % 233280) / 233280;
+  for (let k = 0; k < 130; k++) st += `<circle cx="${(r() * 1600) | 0}" cy="${(r() * 470) | 0}" r="${(r() * 1.6 + 0.4).toFixed(1)}" fill="#fff" opacity="${(r() * 0.7 + 0.3).toFixed(2)}"/>`;
+  for (let k = 0; k < 40; k++) ff += `<circle cx="${(r() * 1600) | 0}" cy="${(560 + r() * 320) | 0}" r="${(r() * 2.5 + 1).toFixed(1)}" fill="#ffe98a" opacity="${(r() * 0.6 + 0.4).toFixed(2)}"/>`;
+  const svg = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1600 900" preserveAspectRatio="xMidYMid slice"><defs>
+<linearGradient id="sk" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#140834"/><stop offset=".45" stop-color="#3a1d6e"/><stop offset=".72" stop-color="#b0507a"/><stop offset=".92" stop-color="#f4a35e"/></linearGradient>
+<radialGradient id="mo"><stop offset="0" stop-color="#fff8e0"/><stop offset=".55" stop-color="#ffe9b0" stop-opacity=".6"/><stop offset="1" stop-color="#ffe9b0" stop-opacity="0"/></radialGradient>
+<linearGradient id="cr" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#d8feff"/><stop offset="1" stop-color="#3aa8ff"/></linearGradient>
+<linearGradient id="cp" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#f2c8ff"/><stop offset="1" stop-color="#8a3ae8"/></linearGradient>
+<linearGradient id="wf" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#bdf3ff" stop-opacity=".9"/><stop offset="1" stop-color="#bdf3ff" stop-opacity="0"/></linearGradient>
+<filter id="gl"><feGaussianBlur stdDeviation="6"/></filter></defs>
+<rect width="1600" height="900" fill="url(#sk)"/>${st}
+<circle cx="1220" cy="190" r="200" fill="url(#mo)"/><circle cx="1220" cy="190" r="78" fill="#fff4d6"/><circle cx="1196" cy="172" r="14" fill="#eadcb8"/><circle cx="1246" cy="214" r="9" fill="#eadcb8"/>
+<path d="M0 640 L180 470 L300 560 L470 380 L620 540 L760 430 L900 560 L1060 410 L1220 540 L1380 450 L1600 600 L1600 900 L0 900Z" fill="#2a1a52" opacity=".9"/>
+<g fill="#1a0f38"><rect x="1010" y="300" width="100" height="120"/><rect x="995" y="250" width="28" height="170"/><rect x="1097" y="240" width="28" height="180"/><rect x="1045" y="210" width="30" height="110"/><polygon points="991,250 1009,195 1027,250"/><polygon points="1093,240 1111,180 1129,240"/><polygon points="1041,210 1060,145 1079,210"/></g>
+<g fill="#ffd36a"><rect x="1056" y="240" width="8" height="12"/><rect x="1005" y="290" width="7" height="10"/><rect x="1107" y="280" width="7" height="10"/><rect x="1030" y="345" width="9" height="13"/><rect x="1080" y="345" width="9" height="13"/></g>
+<g><ellipse cx="340" cy="300" rx="130" ry="24" fill="#5a9a52"/><path d="M212 302 Q340 480 468 302Z" fill="#5a4030"/><rect x="331" y="318" width="18" height="230" fill="url(#wf)"/><circle cx="296" cy="272" r="30" fill="#2f6a3a"/><circle cx="380" cy="262" r="40" fill="#2f6a3a"/><rect x="236" y="262" width="26" height="30" fill="#c8a070"/><polygon points="230,264 249,240 268,264" fill="#8a3a2a"/></g>
+<g opacity=".92"><ellipse cx="660" cy="200" rx="72" ry="14" fill="#5a9a52"/><path d="M590 202 Q660 300 730 202Z" fill="#5a4030"/><circle cx="660" cy="180" r="22" fill="#2f6a3a"/></g>
+<g opacity=".8"><ellipse cx="840" cy="320" rx="40" ry="9" fill="#5a9a52"/><path d="M800 321 Q840 380 880 321Z" fill="#5a4030"/></g>
+<path d="M0 760 L120 690 L260 740 L420 650 L560 720 L700 660 L860 740 L1000 680 L1160 750 L1320 690 L1480 740 L1600 700 L1600 900 L0 900Z" fill="#160d30"/>
+<g filter="url(#gl)"><ellipse cx="222" cy="740" rx="50" ry="40" fill="#7ff0ff" opacity=".5"/><ellipse cx="1375" cy="745" rx="50" ry="45" fill="#d47fff" opacity=".5"/></g>
+<polygon points="200,770 220,690 240,770" fill="url(#cr)"/><polygon points="230,772 242,725 254,772" fill="url(#cr)"/><polygon points="185,774 194,738 203,774" fill="url(#cr)"/>
+<polygon points="1350,775 1372,680 1394,775" fill="url(#cp)"/><polygon points="1382,777 1394,732 1406,777" fill="url(#cp)"/>
+${ff}</svg>`;
+  return (PC_WALL = 'url("data:image/svg+xml,' + encodeURIComponent(svg) + '")');
+}
+// 🗂️ les icônes du bureau, rangées dans des dossiers (et des sous-dossiers) comme sur un vrai ordinateur
+const APP_COL = { web: '#2f7cf6', bourse: '#16a34a', immo: '#7c3aed', tube: '#e11d48', ai: '#f97316', notes: '#eab308', snake: '#10b981', bench: '#ef4444', trophy: '#d97706', print: '#0ea5e9', cube: '#22c55e', corp: '#475569', furn: '#64748b' };
+const deskApps = () => [...Object.keys(PC_APPS), 'furn'];
+function deskData() {
+  const P = pcState();
+  if (!P.desk || !Array.isArray(P.desk.items)) P.desk = { items: ['cube', 'corp', 'web', 'bourse', 'immo', 'tube', 'ai', 'notes', 'snake', 'bench', 'trophy', 'print', 'furn'].map(a => ({ a })), nid: 1 };
+  const seen = new Set(), walk = L => L.forEach(i => i.d ? walk(i.items || (i.items = [])) : seen.add(i.a));
+  walk(P.desk.items);
+  deskApps().forEach(a => { if (!seen.has(a)) P.desk.items.push({ a }); });
+  return P.desk;
+}
+function deskFind(id, L = deskData().items, path = []) {
+  for (const i of L) { if (!i.d) continue; if (i.d === id) return { i, L, path: [...path, i] }; const r = deskFind(id, i.items, [...path, i]); if (r) return r; }
+  return null;
+}
+const dirList = id => id ? (deskFind(id)?.i.items || []) : deskData().items;
+const appMeta = a => a === 'furn' ? ['🔧', 'Déplacer le PC'] : PC_APPS[a] ? [PC_APPS[a][0], PC_APPS[a][1]] : ['❔', a];
+function launchApp(a) { if (PC_APPS[a]) PC_APPS[a][2](); else if (a === 'furn') { const i = PC.idx; pcClose(); furnMenu(i); } }
+function iconHTML(it) {
+  if (it.d) return `<button class="dIco" data-dir="${it.d}" draggable="true" title="${escTxt(it.n)}"><i class="dLogo dir">📁</i><span>${escTxt(it.n)}</span></button>`;
+  const [e, n] = appMeta(it.a);
+  return `<button class="dIco" data-app="${it.a}" draggable="true" title="${escTxt(n)}"><i class="dLogo" style="--c:${APP_COL[it.a] || '#555'}">${e}</i><span>${escTxt(n)}</span></button>`;
+}
+function deskRender(box, dirId) {
+  if (!box) return;
+  box.innerHTML = dirList(dirId).map(iconHTML).join('');
+  box.querySelectorAll('.dIco').forEach(b => {
+    const open = () => b.dataset.dir ? openDir(b.dataset.dir) : launchApp(b.dataset.app);
+    let lp = null, longed = false;
+    b.onpointerdown = e => { longed = false; if (e.pointerType !== 'mouse') lp = setTimeout(() => { longed = true; iconMenu(e.clientX, e.clientY, b, dirId); }, 550); };
+    b.onpointerup = b.onpointerleave = () => clearTimeout(lp);
+    b.ondblclick = open;
+    b.onclick = e => { if (longed) return; if (MOBILE || e.pointerType === 'touch') return open(); box.querySelectorAll('.dIco.sel').forEach(x => x.classList.remove('sel')); b.classList.add('sel'); };
+    b.oncontextmenu = e => { e.preventDefault(); e.stopPropagation(); iconMenu(e.clientX, e.clientY, b, dirId); };
+    b.ondragstart = e => { clearTimeout(lp); e.dataTransfer.setData('text/plain', JSON.stringify({ a: b.dataset.app, d: b.dataset.dir, from: dirId || '' })); };
+    if (b.dataset.dir) {
+      b.ondragover = e => { e.preventDefault(); b.classList.add('drop'); };
+      b.ondragleave = () => b.classList.remove('drop');
+      b.ondrop = e => { e.preventDefault(); e.stopPropagation(); b.classList.remove('drop'); try { moveItem(JSON.parse(e.dataTransfer.getData('text/plain')), b.dataset.dir); } catch (_) {} };
+    }
+  });
+  box.oncontextmenu = e => { if (e.target !== box) return; e.preventDefault(); ctxMenu(e.clientX, e.clientY, [['📁 Nouveau dossier', () => newDir(dirId)]]); };
+  box.ondragover = e => e.preventDefault();
+  box.ondrop = e => { e.preventDefault(); try { const p = JSON.parse(e.dataTransfer.getData('text/plain')); if ((p.from || '') !== (dirId || '')) moveItem(p, dirId || ''); } catch (_) {} };
+}
+function deskRefresh() {
+  deskRender($('deskGrid'), null);
+  for (const k of Object.keys(PC.w)) if (k.startsWith('dir_')) { if (!deskFind(k.slice(4))) pwClose(k); else openDir(k.slice(4), true); }
+}
+function moveItem(p, to) {
+  if (p.d && (to === p.d || deskFind(to || '__', deskFind(p.d)?.i.items || []))) return toast('📁 Un dossier ne peut pas aller dans lui-même.');
+  const from = dirList(p.from || null), dest = dirList(to || null), k = from.findIndex(i => p.d ? i.d === p.d : i.a === p.a); // (la destination d'abord : rien ne doit manquer pendant le déplacement)
+  if (k < 0 || from === dest) return;
+  const [it] = from.splice(k, 1); dest.push(it);
+  sfx('click'); changed(); deskRefresh();
+}
+function newDir(parent) {
+  const D = deskData(), id = 'k' + (D.nid = (D.nid || 1) + 1);
+  pcAsk('📁 Nom du nouveau dossier', 'Nouveau dossier', n => { dirList(parent).push({ d: id, n: n || 'Nouveau dossier', items: [] }); sfx('pop'); changed(); deskRefresh(); });
+}
+function openDir(id, refresh) {
+  const f = deskFind(id); if (!f) return;
+  if (refresh && !PC.w['dir_' + id]) return;
+  const path = ['🖥️ Bureau', ...f.path.map(x => x.n)].join(' › ');
+  const body = pcFloat('dir_' + id, '📁 ' + f.i.n, `<div class="dirWin"><div class="dirTools"><button data-up="1">⬆️</button><span class="path">${escTxt(path)}</span><button data-nd="1">📁 Nouveau dossier</button></div><div class="deskGrid inDir"></div></div>`, 470, 340);
+  deskRender(body.querySelector('.deskGrid'), id);
+  body.querySelector('[data-nd]').onclick = () => newDir(id);
+  body.querySelector('[data-up]').onclick = () => { const par = f.path[f.path.length - 2]; pwClose('dir_' + id); if (par) openDir(par.d); };
+}
+function allDirs(L = deskData().items, pre = '') { return L.flatMap(i => i.d ? [[i.d, pre + i.n], ...allDirs(i.items, pre + i.n + ' › ')] : []); }
+function iconMenu(x, y, b, dirId) {
+  const p = { a: b.dataset.app, d: b.dataset.dir, from: dirId || '' }, items = [['📂 Ouvrir', () => b.dataset.dir ? openDir(p.d) : launchApp(p.a)]];
+  if (p.d) items.push(['✏️ Renommer', () => { const f = deskFind(p.d); pcAsk('✏️ Nouveau nom', f.i.n, n => { if (n) { f.i.n = n; changed(); deskRefresh(); } }); }],
+    ['🗑️ Supprimer le dossier', () => { const f = deskFind(p.d); f.L.splice(f.L.indexOf(f.i), 1, ...f.i.items); changed(); deskRefresh(); toast('🗑️ Dossier supprimé : son contenu est revenu à sa place.'); }]);
+  items.push('—', '📦 Déplacer vers…');
+  if (dirId) items.push(['🖥️ Bureau', () => moveItem(p, '')]);
+  allDirs().filter(([id]) => id !== dirId && id !== p.d).forEach(([id, n]) => items.push(['📁 ' + n, () => moveItem(p, id)]));
+  ctxMenu(x, y, items);
+}
+function ctxMenu(x, y, items) {
+  document.querySelector('.pcCtx')?.remove();
+  const m = document.createElement('div'); m.className = 'pcCtx';
+  m.innerHTML = items.map((it, k) => it === '—' ? '<hr>' : typeof it === 'string' ? `<small>${it}</small>` : `<button data-k="${k}">${it[0]}</button>`).join('');
+  $('pcWins').appendChild(m);
+  m.style.left = Math.min(x, innerWidth - m.offsetWidth - 6) + 'px'; m.style.top = Math.min(y, innerHeight - m.offsetHeight - 6) + 'px';
+  m.querySelectorAll('[data-k]').forEach(bt => bt.onclick = () => { m.remove(); items[+bt.dataset.k][1](); });
+  m.onpointerdown = e => e.stopPropagation();
+  setTimeout(() => addEventListener('pointerdown', () => m.remove(), { once: true }), 0);
+}
+function pcAsk(title, val, cb) {
+  document.querySelector('.pcCtx')?.remove();
+  const m = document.createElement('div'); m.className = 'pcCtx';
+  m.style.cssText = 'left:50%;top:40%;transform:translate(-50%,-50%);min-width:270px;padding:10px';
+  m.innerHTML = `<small>${title}</small><input value="${escTxt(val)}" maxlength="24" style="margin:6px 0;padding:8px 10px;border-radius:8px;border:1px solid #bfeaff55;background:#ffffff14;color:#d4f3ff;font:700 14px system-ui"><button>✅ OK</button>`;
+  $('pcWins').appendChild(m);
+  const i = m.querySelector('input'), ok = () => { m.remove(); cb(i.value.trim().slice(0, 24)); };
+  i.focus(); i.select();
+  m.querySelector('button').onclick = ok; i.onkeydown = e => { e.stopPropagation(); if (e.key === 'Enter') ok(); if (e.key === 'Escape') m.remove(); };
+  m.onpointerdown = e => e.stopPropagation();
+}
+// la barre des tâches qui se cache et remonte
+let tbHideT = 0;
+function tbShow(on) {
+  const T = $('pcTaskbar'); if (!T) return;
+  const show = on || !!pcState().tbPin || !!$('pcStart');
+  T.classList.toggle('hide', !show);
+  let h = $('tbHandle'); if (!h) { h = document.createElement('div'); h.id = 'tbHandle'; h.title = 'Afficher la barre des tâches'; h.onclick = () => { tbShow(true); clearTimeout(tbHideT); tbHideT = setTimeout(() => tbShow(false), 4000); }; $('pcWins').appendChild(h); }
+  h.style.display = show ? 'none' : '';
+}
+addEventListener('pointermove', e => {
+  if (!PC.on) return;
+  const T = $('pcTaskbar'); if (!T) return;
+  if (e.clientY > innerHeight - 14 || T.matches(':hover')) { clearTimeout(tbHideT); tbShow(true); }
+  else if (!T.classList.contains('hide') && !$('pcStart')) { clearTimeout(tbHideT); tbHideT = setTimeout(() => tbShow(false), 1200); }
+}, true);
 function pcStopApp() {
   const A = PC.app; PC.app = null;
   if (A && A.stop) safe('pc', A.stop);
@@ -11031,6 +11205,7 @@ function pcFrame(dt) {
 const pcKeys = new Set();
 addEventListener('keydown', e => {
   if (!PC.on) return;
+  if (e.target && /^(INPUT|TEXTAREA|SELECT)$/.test(e.target.tagName)) return; // on écrit dans un champ (nom, dossier, notes…)
   const k = e.key.toLowerCase();
   const FW = PC.focus && PC.w[PC.focus];
   if (k === 'escape') { if (document.pointerLockElement) return; if (FW) pwClose(PC.focus); else PC.app ? pcDesktop() : pcClose(); }
@@ -13493,7 +13668,7 @@ const WK_SK = {
   vendeur: [['nego', '🤝 Négociation', 'vend plus cher'], ['bourse', '📈 Flair boursier', 'attend les meilleurs prix']],
 };
 const CORP_PERKS = [['formation', '🎓 Formation', '−8 % sur les salaires par niveau'], ['marketing', '📣 Marketing', '+4 % sur les ventes du vendeur'], ['logistique', '🚚 Logistique', 'tous les employés travaillent plus vite'], ['agronomie', '🧪 Agronomie', 'le fermier récolte encore plus']];
-const corp = () => { if (!S.corp || typeof S.corp !== 'object') S.corp = { name: 'Fermo & Cie', perks: {}, routes: {} }; if (!S.corp.perks) S.corp.perks = {}; if (!S.corp.routes) S.corp.routes = {}; return S.corp; };
+const corp = () => { if (!S.corp || typeof S.corp !== 'object') S.corp = { name: 'Fermo et Cie', perks: {}, routes: {} }; if (S.corp.name === 'Fermo  Cie') S.corp.name = 'Fermo et Cie'; if (!S.corp.perks) S.corp.perks = {}; if (!S.corp.routes) S.corp.routes = {}; return S.corp; };
 const perk = k => corp().perks[k] || 0;
 const wkSk = (id, k) => (S.workers && S.workers[id] && S.workers[id].sk && S.workers[id].sk[k]) || 0;
 const skCost = (id, l) => Math.round(WORKERS[id].cost * 0.6 * (l + 1) * (l + 1));
@@ -13533,7 +13708,7 @@ function corpStart(tab = 'emp') {
   pcFloat('corp', '💼 Entreprise', `<div class="br" style="padding:10px;color:#fff"><div style="display:flex;gap:8px;align-items:center;margin-bottom:6px"><span style="font-size:26px">💼</span><input id="corpName" value="${(C.name || '').replace(/"/g, '&quot;')}" maxlength="28" style="flex:1;font:800 17px system-ui;background:#ffffff1c;color:#fff;border:1px solid #ffffff40;border-radius:10px;padding:6px 10px" title="Le nom de ton entreprise"></div>
     <p class="brSmall">${Object.values(S.workers || {}).reduce((a, w) => a + (w.n || 1), 0)} employé(s) · 🪙 ${Math.floor(S.coins).toLocaleString('fr-FR')}</p>${tabs}<div id="corpBody">${body}</div></div>`, 600, 520);
   const el = PC.w.corp.el;
-  const nm = $('corpName'); nm.onkeydown = e => e.stopPropagation(); nm.onchange = () => { C.name = nm.value.trim().slice(0, 28) || 'Fermo & Cie'; changed(); toast(`💼 Ton entreprise s’appelle « ${C.name} » !`); };
+  const nm = $('corpName'); nm.onkeydown = e => e.stopPropagation(); nm.onchange = () => { C.name = nm.value.replace(/[&<>"']/g, ' ').replace(/ +/g, ' ').trim().slice(0, 28) || 'Fermo et Cie'; changed(); toast(`💼 Ton entreprise s’appelle « ${C.name} » !`); };
   el.querySelectorAll('[data-ct]').forEach(b => b.onclick = () => corpStart(b.dataset.ct));
   el.querySelector('#corpBody').onclick = e => { const b = e.target.closest('button'); if (!b) return; const d = b.dataset;
     if (d.perk) { const lv = perk(d.perk), c = 2000 * (lv + 1) * (lv + 1); if (S.coins < c || lv >= 3) return; S.coins -= c; C.perks[d.perk] = lv + 1; sfx('gift'); changed(); }
