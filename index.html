@@ -3941,7 +3941,7 @@ if ('serviceWorker' in navigator && /(\.web\.app|\.firebaseapp\.com|\.github\.io
   addEventListener('load', () => navigator.serviceWorker.register('sw.js').then(r => { SW_REG = r; }).catch(() => { /* pas grave : le jeu marche sans */ }));
 }
 // 🔄 mises à jour : l'appli installée (ou un onglet resté ouvert) vérifie s'il y a une nouvelle version du jeu
-const BUILD_ID = '2026-12-09q';
+const BUILD_ID = '2026-12-09r';
 let SW_REG = null, updShown = false;
 async function checkUpdate() {
   if (updShown || !/^https?:$/.test(location.protocol) || IN_FRAME) return;
@@ -7326,11 +7326,7 @@ function interiorDoor(side, to) {
   const wood = 0x5a3a20;
   const g = grp(
     part(G.box, wood, at(-0.72, 1.3, 0.06), sz(0.14, 2.6, 0.3)), part(G.box, wood, at(0.72, 1.3, 0.06), sz(0.14, 2.6, 0.3)),
-    part(G.box, wood, at(0, 2.62, 0.06), sz(1.58, 0.14, 0.3)),
-    // un bout de la pièce d'à côté, qu'on voit quand la porte s'ouvre
-    part(G.box, 0xa47a50, at(0, 0.01, -0.9), sz(1.4, 0.02, 1.6)), part(G.box, 0xe8dcc4, at(0, 1.3, -1.7), sz(2.4, 2.6, 0.1)),
-    part(G.box, 0xe0d2b6, at(-0.7, 1.3, -0.9), sz(0.08, 2.6, 1.6)), part(G.box, 0xe0d2b6, at(0.7, 1.3, -0.9), sz(0.08, 2.6, 1.6)),
-    part(G.box, 0xd8c8a8, at(0, 2.6, -0.9), sz(1.4, 0.08, 1.6)));
+    part(G.box, wood, at(0, 2.62, 0.06), sz(1.58, 0.14, 0.3)));
   const hinge = new THREE.Group(), leaf = grp(tbv('plank', 0x8a5a30, sz(1.3, 2.5, 0.08), [0, 0, 0]), part(G.sph, 0xd9b030, along ? [0.42, -0.05, -s * 0.07] : [-s * 0.07, -0.05, 0.42], 0.07));
   leaf.position.set(along ? 0.65 : 0, 1.25, along ? 0 : 0.65); hinge.add(leaf);
   hinge.position.set(...at(-0.65, 0, 0.04)); g.add(hinge);
@@ -7338,7 +7334,7 @@ function interiorDoor(side, to) {
   g.userData = { kind: 'door', to, side };
   wallGroup.add(g);
   const st = RDOORS[side] = { hinge, k: (along ? s : -s), o: 0, t: 0, to, openT: 0 };
-  if (doorArrive === side) { st.o = st.t = 1; st.openT = 0.01; }
+  if (doorArrive === side) { st.o = st.t = 1; st.openT = 0.01; st.arrive = true; }
   hinge.rotation.y = st.k * 1.75 * st.o;
 }
 const DOOR_C = { n: [0, -4], s: [0, 4], o: [-4, 0], e: [4, 0] };
@@ -7346,6 +7342,37 @@ const doorDist = sd => Math.hypot(fps.x - DOOR_C[sd][0], fps.z - DOOR_C[sd][1]);
 function toggleDoor(sd) {
   const d = RDOORS[sd]; if (!d) return;
   d.t = d.t ? 0 : 1; d.openT = 0; sfx(d.t ? 'grince' : 'clop'); vib(15);
+  if (d.t) safe('ghost', () => showGhost(sd));
+}
+// 🏠 la vraie pièce d'à côté, avec ses murs, ses couleurs et ses meubles, posée juste derrière la porte
+const ghostLight = new THREE.PointLight(0xffe2b8, 0, 9, 1.4); room.add(ghostLight); // (toujours là : les matériaux ne sont pas recalculés)
+const GHOSTS = {};
+const GHOST_OFF = { n: [0, -8.2], s: [0, 8.2], o: [-8.2, 0], e: [8.2, 0] };
+function showGhost(side) {
+  const to = ROOMS[curRoom]?.doors[side]; if (!to || to === 'exit') return;
+  let g = GHOSTS[side];
+  if (!g) {
+    const keep = {}; for (const k in RDOORS) keep[k] = { o: RDOORS[k].o, t: RDOORS[k].t, openT: RDOORS[k].openT, arrive: RDOORS[k].arrive };
+    const others = Object.values(GHOSTS); others.forEach(x => room.remove(x)); room.remove(ghostLight);
+    const me = curRoom, ceilV = ceiling.visible, hp = housePlacing;
+    curRoom = to; housePlacing = null; doorArrive = OPP[side]; buildWalls(); rebuildRoom(); doorArrive = null; ceiling.visible = !ROOMS[to].open;
+    g = room.clone(true);
+    curRoom = me; housePlacing = hp; buildWalls(); rebuildRoom(); ceiling.visible = ceilV;
+    for (const k in keep) if (RDOORS[k]) { Object.assign(RDOORS[k], keep[k]); RDOORS[k].hinge.rotation.y = RDOORS[k].k * 1.75 * RDOORS[k].o; }
+    others.forEach(x => room.add(x)); room.add(ghostLight);
+    const drop = []; g.traverse(o => { if (o.isLight || o.type === 'GridHelper') drop.push(o); });
+    drop.forEach(o => o.parent && o.parent.remove(o));
+    g.traverse(o => { if (o.isMesh && (o.material === wallMat || o.material === floorMat)) { o.material = o.material.clone(); o.userData.ownMat = true; } });
+    g.position.set(GHOST_OFF[side][0], 0, GHOST_OFF[side][1]); g.rotation.set(0, 0, 0); g.scale.set(1, 1, 1);
+    g.userData = { ghost: side };
+    room.add(g); GHOSTS[side] = g;
+  }
+  g.visible = true;
+  ghostLight.position.set(GHOST_OFF[side][0], WH - 0.6, GHOST_OFF[side][1]); ghostLight.intensity = 6;
+}
+function dropGhosts() {
+  for (const k in GHOSTS) { const g = GHOSTS[k]; room.remove(g); g.traverse(o => { if (o.userData.ownMat) o.material.dispose(); }); delete GHOSTS[k]; }
+  ghostLight.intensity = 0;
 }
 function houseJump() { if ((fps.jy || 0) <= 0.001 && !walkCrouch()) { fps.vy = 4.2; sfx('hop'); } }
 // chaque image dans la maison : les portes bougent, le saut, l'accroupi, l'escalier, et le petit texte devant une porte
@@ -7360,8 +7387,11 @@ function houseDoorsTick(dt) {
   for (const [sd, d] of Object.entries(RDOORS)) {
     d.o += clamp(d.t - d.o, -2.2 * dt, 2.2 * dt);
     const e = d.o * d.o * (3 - 2 * d.o); d.hinge.rotation.y = d.k * 1.75 * e;
-    if (d.t) { d.openT += dt; if (d.openT > 1.5 && doorDist(sd) > 2.4 && !inWay) { d.t = 0; sfx('clop'); } }
+    // une fois passé de l'autre côté, la porte se referme toute seule
+    if (d.t) { d.openT += dt; if (d.arrive ? d.openT > 0.5 && doorDist(sd) > 1.3 && !inWay : d.openT > 2 && doorDist(sd) > 3.2) { d.t = 0; d.arrive = false; sfx('clop'); } }
+    if (!d.t && d.o < 0.02 && GHOSTS[sd] && GHOSTS[sd].visible) GHOSTS[sd].visible = false; // porte fermée : on ne voit plus la pièce d'à côté
   }
+  if (!Object.values(GHOSTS).some(g => g.visible)) ghostLight.intensity = 0;
   // la porte qu'on regarde, juste devant soi
   doorFocus = null; let hint = '';
   if (on && !modalOpen()) {
@@ -7446,6 +7476,7 @@ function doorZone(x0, z0, w, d) {
 function goRoom(id, from, walk) {
   if (!ROOMS[id] || mode !== 'house') return;
   housePlacing = null;
+  dropGhosts();
   for (const k in RDOORS) delete RDOORS[k];
   doorArrive = walk ? from : null;
   curRoom = id; if (id === 'jeux') safe('pc', pcGive); buildWalls(); rebuildRoom();
@@ -7459,6 +7490,7 @@ function goRoom(id, from, walk) {
     Object.assign(fps, { x: P[0], z: P[1], yaw: P[2], pitch: -0.08 });
     keys.clear(); joy.x = joy.y = 0;
   }
+  if (walk) safe('ghost', () => showGhost(from)); // la pièce qu'on vient de quitter reste derrière la porte, qui se referme
   updateHouseUI(); changed();
   toast(`${ROOMS[id].emoji} ${ROOMS[id].name}`);
 }
@@ -12664,6 +12696,7 @@ function openProtect() {
 function houseMesh() { const h = objOf('house'); return h ? objMeshes.get(h.id) : null; }
 function enterHouse() {
   if (!placeRoom()) return toast('🏠 Il faut d\'abord une maison sur la ferme.');
+  safe('ghost', dropGhosts);
   if (buildMode) { if (moving) cancelMove(); buildMode = false; }
   balade.resume = balade.on; stopWalk(true);
   mode = 'house'; housePlacing = null;
@@ -16837,11 +16870,12 @@ function musStart() {
   if (!SND.ctx || !SND.bus || MUS.timer) return;
   const c = SND.ctx, T = LOFI[musTrack()];
   MUS.g = c.createGain(); MUS.g.gain.value = 0.0001; MUS.g.gain.setTargetAtTime(0.9, c.currentTime, 1.2); MUS.g.connect(SND.bus.mus);
-  const lp = c.createBiquadFilter(); lp.type = 'lowpass'; lp.frequency.value = 2300; lp.Q.value = 0.5; lp.connect(MUS.g); MUS.out = lp;
+  const cmp = c.createDynamicsCompressor(); cmp.threshold.value = -20; cmp.knee.value = 12; cmp.ratio.value = 4; cmp.attack.value = 0.01; cmp.release.value = 0.25; cmp.connect(MUS.g); // jamais de saturation
+  const lp = c.createBiquadFilter(); lp.type = 'lowpass'; lp.frequency.value = 1700; lp.Q.value = 0.3; lp.connect(cmp); MUS.out = lp;
   // craquements du vinyle (et la pluie pour l'ambiance « Pluie »)
   const n = c.sampleRate * 3, b = c.createBuffer(1, n, c.sampleRate), d = b.getChannelData(0);
-  for (let i = 0; i < n; i++) d[i] = Math.random() < 0.0006 ? (Math.random() * 2 - 1) * 0.9 : (Math.random() * 2 - 1) * 0.012;
-  const cr = c.createBufferSource(); cr.buffer = b; cr.loop = true; const cg = c.createGain(); cg.gain.value = 0.35; cr.connect(cg); cg.connect(MUS.g); cr.start();
+  for (let i = 0; i < n; i++) d[i] = (Math.random() * 2 - 1) * 0.004; // un souffle très doux (plus de craquements qui grésillent)
+  const cr = c.createBufferSource(); cr.buffer = b; cr.loop = true; const cg = c.createGain(); cg.gain.value = 0.15; const cf = c.createBiquadFilter(); cf.type = 'lowpass'; cf.frequency.value = 900; cr.connect(cf); cf.connect(cg); cg.connect(MUS.g); cr.start();
   MUS.bg = [cr];
   if (T.rain) { const r = c.createBufferSource(); r.buffer = SND.noise; r.loop = true; const rf = c.createBiquadFilter(); rf.type = 'lowpass'; rf.frequency.value = 1600; const rg = c.createGain(); rg.gain.value = 0.05; r.connect(rf); rf.connect(rg); rg.connect(MUS.g); r.start(); MUS.bg.push(r); }
   MUS.next = c.currentTime + 0.15; MUS.step = 0; MUS.bar = 0;
@@ -16859,13 +16893,13 @@ function musTick() {
   const T = LOFI[musTrack()], sp = 60 / T.bpm / 4;
   while (MUS.next < c.currentTime + 0.3) {
     const i = MUS.step % 16, t0 = MUS.next + (i % 2 ? sp * 0.22 : 0), ch = T.prog[MUS.bar % T.prog.length], R = Math.random;
-    if (i === 0) ch.forEach((m, k) => { musNote(mf(m), t0 + k * 0.014, sp * 15, { type: 'triangle', vol: 0.03, attack: 0.04 }); musNote(mf(m + 12), t0 + k * 0.014, sp * 5, { vol: 0.009, attack: 0.02 }); });
-    if (i === 8 && R() < 0.55) ch.slice(1).forEach((m, k) => musNote(mf(m), t0 + k * 0.02, sp * 6, { type: 'triangle', vol: 0.017, attack: 0.03 }));
+    if (i === 0) ch.forEach((m, k) => { musNote(mf(m), t0 + k * 0.014, sp * 15, { vol: 0.026, attack: 0.06 }); musNote(mf(m + 12), t0 + k * 0.014, sp * 5, { vol: 0.006, attack: 0.04 }); });
+    if (i === 8 && R() < 0.55) ch.slice(1).forEach((m, k) => musNote(mf(m), t0 + k * 0.02, sp * 6, { vol: 0.014, attack: 0.05 }));
     if (i === 0) musNote(mf(ch[0] - 12), t0, sp * 7, { vol: 0.11, attack: 0.02 });
     if (i === 10) musNote(mf(ch[0] - 12 + (R() < 0.4 ? 7 : 0)), t0, sp * 5, { vol: 0.09, attack: 0.02 });
     if (i === 0 || i === 10 || (i === 7 && R() < 0.3)) musKick(t0);
-    if (i === 4 || i === 12) { musHit(t0, 0.2, 1700, 0.07); musNote(190, t0, 0.08, { type: 'triangle', vol: 0.03 }); }
-    if (i % 2 === 0) musHit(t0, 0.035, 7500, 0.012 + R() * 0.01, 'highpass', 0.7);
+    if (i === 4 || i === 12) { musHit(t0, 0.16, 1200, 0.035, 'lowpass', 0.5); musNote(180, t0, 0.08, { vol: 0.03 }); }
+    if (i % 2 === 0) musHit(t0, 0.03, 5200, 0.004 + R() * 0.003, 'bandpass', 1.2);
     if (i % 2 === 0 && R() < 0.17) { const pent = [0, 2, 4, 7, 9], m = ch[0] + 12 + pent[R() * 5 | 0] + (R() < 0.3 ? 12 : 0); musNote(mf(m), t0, sp * 4, { vol: 0.024, attack: 0.02 }); }
     MUS.next += sp; MUS.step++; if (i === 15) MUS.bar++;
   }
@@ -17325,7 +17359,7 @@ setInterval(tick, 1000);
 tick();
 
 // pour déboguer dans la console
-window.ferme = { MUS, SND, openVitrine, pcOpen, cubePlay, pcState, trainGo, trainArrive, openGare, openDomShop, DOMAINS, BUILD, scene, gameCabane, mgStart, MG, printStart, printTick, spawnColl, pickColl, collOnMap, trophyStart, openAch, achTick, openStand, sfxAt, snowPiles, pickSnow, critterTap, critters, startRide, endRide, throwSnow, openFriends, netAvatar, net, visit: () => VISIT, goRoom, openRooms, enterBuilding, leaveBuilding, inside, coverPen, collectGreens, roomData, openAdvent, openAdventDay, calPending, applesReady, setDate: d => { dateShift = d || null; lookN = -1; applySeasonLook(); evTick(); }, openCalendar, openEvent, spawnEv, evCollect, buyVehicle, rideMoto, frame, startDrive, stopDrive, handPick, hand, cleanSave, migrate, stashFarm, stashOf, switchFarmTo, askNewAccount, addXp, chapterDone, fps, balade, startWalk, stopWalk, walkable, room, zoneFits, edRot, edMove, edDel, startZoneMove, getMoving: () => moving, select: s => select(s),
+window.ferme = { MUS, SND, openVitrine, RDOORS, GHOSTS, toggleDoor, showGhost, pcOpen, cubePlay, pcState, trainGo, trainArrive, openGare, openDomShop, DOMAINS, BUILD, scene, gameCabane, mgStart, MG, printStart, printTick, spawnColl, pickColl, collOnMap, trophyStart, openAch, achTick, openStand, sfxAt, snowPiles, pickSnow, critterTap, critters, startRide, endRide, throwSnow, openFriends, netAvatar, net, visit: () => VISIT, goRoom, openRooms, enterBuilding, leaveBuilding, inside, coverPen, collectGreens, roomData, openAdvent, openAdventDay, calPending, applesReady, setDate: d => { dateShift = d || null; lookN = -1; applySeasonLook(); evTick(); }, openCalendar, openEvent, spawnEv, evCollect, buyVehicle, rideMoto, frame, startDrive, stopDrive, handPick, hand, cleanSave, migrate, stashFarm, stashOf, switchFarmTo, askNewAccount, addXp, chapterDone, fps, balade, startWalk, stopWalk, walkable, room, zoneFits, edRot, edMove, edDel, startZoneMove, getMoving: () => moving, select: s => select(s),
   get S() { return S; }, camFarm, isleViews, scene, vehObjs, objMeshes, animalObjs, findPath,
   enterHouse, exitHouse, PC, tripTractor, openTractorPlan, tripFeed, tripHarvester, tripWater, openAtelier, animalTap,
   toggleBuild, objMenu, startMove, startNewPlacement, moveGhostTo, commitMove, cancelMove, gather, rotateObj,
