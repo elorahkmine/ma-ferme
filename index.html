@@ -4356,7 +4356,7 @@ if ('serviceWorker' in navigator && /(\.web\.app|\.firebaseapp\.com|\.github\.io
   addEventListener('load', () => navigator.serviceWorker.register('sw.js').then(r => { SW_REG = r; }).catch(() => { /* pas grave : le jeu marche sans */ }));
 }
 // 🔄 mises à jour : l'appli installée (ou un onglet resté ouvert) vérifie s'il y a une nouvelle version du jeu
-const BUILD_ID = '2026-12-12o';
+const BUILD_ID = '2026-12-12p';
 let SW_REG = null, updShown = false;
 async function checkUpdate() {
   if (updShown || !/^https?:$/.test(location.protocol) || IN_FRAME) return;
@@ -5336,10 +5336,15 @@ const grassTufts = new THREE.InstancedMesh(new THREE.ConeGeometry(0.05, 0.32, 3)
   grassTufts.receiveShadow = true; grassTufts.raycast = () => {};
   scene.add(grassTufts);
 }
+const flowerStems = new THREE.InstancedMesh(new THREE.CylinderGeometry(0.008, 0.01, 0.24, 4).translate(0, 0.12, 0), new THREE.MeshStandardMaterial({ color: 0x3f8a2e, roughness: 1 }), MOBILE ? 260 : 520);
+const flowerHeads = new THREE.InstancedMesh(new THREE.IcosahedronGeometry(0.045, 0).scale(1, 0.6, 1).translate(0, 0.25, 0), new THREE.MeshStandardMaterial({ roughness: 0.8 }), flowerStems.count);
+const pebbles = new THREE.InstancedMesh(new THREE.DodecahedronGeometry(0.09, 0).scale(1, 0.55, 0.85), new THREE.MeshStandardMaterial({ roughness: 0.95 }), MOBILE ? 220 : 420);
+for (const m of [flowerStems, flowerHeads, pebbles]) { m.raycast = () => {}; m.receiveShadow = true; scene.add(m); }
+const FLOWER_C = [0xf4e04a, 0xffffff, 0xe85a8a, 0x9a6ae0, 0xf08a3a, 0x6ab0f0];
 let grassHole = null; // pendant la visite de la maison : pas d'herbe qui traverse le plancher
 function refreshGrass() {
   const N = grassTufts.instanceMatrix.count;
-  let n = 0;
+  let n = 0, nf = 0, np = 0;
   const paths = S.objects.filter(o => OBJ[o.type]?.flat).map(o => rectOf(o.type, o.x, o.z, o.rot)); // pas d'herbe qui traverse les chemins
   for (const g of grassSpots) {
     if (n >= N) break;
@@ -5347,9 +5352,14 @@ function refreshGrass() {
     if ([FIELD_Z, POND_Z].some(f => overlap(pt, f, 0.3))) continue;
     if (paths.some(r => overlap(pt, r, 0.05))) continue;
     if (grassHole && Math.hypot(g.x - grassHole.x, g.z - grassHole.z) < (grassHole.r || 3.8)) continue;
-    grassTufts.setMatrixAt(n, g.m); grassTufts.setColorAt(n, g.c); n++;
+    grassTufts.setMatrixAt(n, g.m); grassTufts.setColorAt(n, g.c);
+    if (n % 11 === 3 && nf < flowerStems.instanceMatrix.count) { const m = new THREE.Matrix4().makeTranslation(g.x + 0.12, 0, g.z - 0.08).multiply(new THREE.Matrix4().makeScale(1, 0.8 + (n % 5) * 0.12, 1)); flowerStems.setMatrixAt(nf, m); flowerHeads.setMatrixAt(nf, m); flowerHeads.setColorAt(nf, new THREE.Color(FLOWER_C[(n * 7) % FLOWER_C.length])); nf++; }
+    if (n % 17 === 5 && np < pebbles.instanceMatrix.count) { const m = new THREE.Matrix4().compose(new THREE.Vector3(g.x - 0.1, 0.02, g.z + 0.1), new THREE.Quaternion().setFromEuler(new THREE.Euler(0, n, 0)), new THREE.Vector3(0.6 + (n % 7) * 0.15, 0.6 + (n % 4) * 0.2, 0.6 + (n % 6) * 0.15)); pebbles.setMatrixAt(np, m); const v = 0.42 + (n % 9) * 0.04; pebbles.setColorAt(np, new THREE.Color(v, v * 0.97, v * 0.92)); np++; }
+    n++;
   }
   grassTufts.count = n;
+  flowerStems.count = flowerHeads.count = nf; pebbles.count = np;
+  for (const m of [flowerStems, flowerHeads, pebbles]) { m.instanceMatrix.needsUpdate = true; if (m.instanceColor) m.instanceColor.needsUpdate = true; }
   grassTufts.instanceMatrix.needsUpdate = true;
   if (grassTufts.instanceColor) grassTufts.instanceColor.needsUpdate = true;
 }
@@ -20260,7 +20270,7 @@ const SND = { vm: 1, animT: 4, hamT: 0, clopT: 0, ctx: null, master: null, amb: 
 const sndPref = (k, d = '1') => { try { return (localStorage.getItem('ferme' + k) ?? d) === '1'; } catch (_) { return d === '1'; } };
 const VOL_CAT = [['gen', '🔊 Général'], ['mus', '🎧 Musique'], ['veh', '🚜 Véhicules'], ['amb', '🌬️ Ambiance'], ['anim', '🐄 Animaux'], ['fx', '⛏️ Bruitages'], ['ui', '🪙 Menus et pièces']];
 const volGet = k => { try { const v = localStorage.getItem('fermeVol' + k); return v == null ? 100 : Math.max(0, Math.min(100, +v)); } catch (_) { return 100; } };
-const SFX_CAT = { coin: 'ui', lose: 'ui', click: 'ui', win: 'ui', gift: 'ui', pop: 'ui', vache: 'anim', poule: 'anim', mouton: 'anim', cochon: 'anim', chien: 'anim', chat: 'anim', golem: 'anim', villageois: 'anim', hamster: 'anim', roue: 'anim', clop: 'veh', grince: 'veh', bird: 'amb', canard: 'anim', chevre: 'anim', lapin: 'anim', abeille: 'anim', pasBois: 'fx', pasHerbe: 'fx', pasNeige: 'fx', pasPierre: 'fx', tic: 'amb', goutte: 'amb', crepite: 'amb', grillon: 'amb', feuilles: 'amb' };
+const SFX_CAT = { coin: 'ui', lose: 'ui', click: 'ui', win: 'ui', gift: 'ui', pop: 'ui', vache: 'anim', poule: 'anim', mouton: 'anim', cochon: 'anim', chien: 'anim', chat: 'anim', golem: 'anim', villageois: 'anim', hamster: 'anim', roue: 'anim', clop: 'veh', grince: 'veh', bird: 'amb', canard: 'anim', chevre: 'anim', lapin: 'anim', abeille: 'anim', pasBois: 'fx', pasHerbe: 'fx', pasNeige: 'fx', pasPierre: 'fx', tic: 'amb', goutte: 'amb', crepite: 'amb', grillon: 'amb', feuilles: 'amb', tonnerre: 'amb' };
 function volApply() { if (!SND.bus) return; const tt = SND.ctx.currentTime; SND.master.gain.setTargetAtTime(0.5 * volGet('gen') / 100, tt, 0.05); for (const k in SND.bus) SND.bus[k].gain.setTargetAtTime(volGet(k) / 100, tt, 0.05); if (SND.in) SND.in.gain.setTargetAtTime(volGet('amb') / 100, tt, 0.05); }
 const sndSet = (k, on) => { try { localStorage.setItem('ferme' + k, on ? '1' : '0'); } catch (_) {} };
 function sndInit() {
@@ -20363,6 +20373,7 @@ const SFX = {
   crepite: () => { const n = 1 + (Math.random() * 3 | 0); for (let i = 0; i < n; i++) noiseHit(0.03, { freq: 1500 + Math.random() * 3000, q: 1.5, vol: 0.05 + Math.random() * 0.05, delay: i * (0.03 + Math.random() * 0.06) }); },
   grillon: () => { const f = 4200 + Math.random() * 400; for (let i = 0; i < 3; i++) tone(f, 0.045, { type: 'square', vol: 0.006, delay: i * 0.07 }); },
   feuilles: () => noiseHit(0.9, { freq: 3800, q: 0.5, vol: 0.03 }),
+  tonnerre: () => { noiseHit(0.25, { freq: 900, q: 0.4, vol: 0.25 }); noiseHit(2.8, { freq: 140, q: 0.3, vol: 0.9, type: 'lowpass', delay: 0.05 }); noiseHit(2.2, { freq: 90, q: 0.3, vol: 0.6, type: 'lowpass', delay: 0.6 }); tone(48, 2.2, { type: 'triangle', vol: 0.18, slide: -12, delay: 0.1 }); },
   bird: () => { const b = 2200 + Math.random() * 1200; for (let i = 0; i < 3; i++) tone(b, 0.07, { vol: 0.04, slide: 600, delay: i * 0.11 }); },
 };
 // un son qui vient d'un endroit : plus il est loin, moins on l'entend
@@ -20458,7 +20469,7 @@ function sndPlus(dt, on, fx, season) {
   }
   // 🌙 la nuit, à la belle saison : les grillons ; 🍃 le vent dans les feuilles de temps en temps
   if (on && !PC.on && !MG.on && season !== 'hiver') {
-    const night = typeof sun !== 'undefined' && sun.intensity < 1.1;
+    const night = false; // (le jeu n'a pas encore de nuit)
     if (night && (SND.grT = (SND.grT ?? 2) - dt) < 0) { SND.grT = 0.6 + Math.random() * 2.5; SND.vm = inH ? 0.35 : 1; sfx('grillon'); SND.vm = 1; }
     if (!inH && (SND.lfT = (SND.lfT ?? 8) - dt) < 0) { SND.lfT = 7 + Math.random() * 12; sfx('feuilles'); }
   }
@@ -20667,12 +20678,13 @@ const FALL = {
   printemps: { color: 0xffc0dc, size: 0.26, speed: 0.9, sway: 1.2, n: 0.3 },
 };
 function updateSeasonFx(dt) {
+  safe('wx', () => weatherTick(dt));
   const F = FALL[lookSeason];
   fallPts.visible = !!F && mode === 'farm';
   if (!fallPts.visible) return;
   fallMat.color.setHex(F.color); fallMat.size = F.size;
   const cx = balade.on ? camera.position.x : camFarm.target.x, cz = balade.on ? camera.position.z : camFarm.target.z;
-  const count = Math.floor(FALL_N * F.n);
+  const count = Math.floor(FALL_N * F.n * (lookSeason === 'hiver' ? WX.snow : 1));
   fallGeo.setDrawRange(0, count);
   for (let i = 0; i < count; i++) {
     const k = i * 3, sd = fallSeed[i];
@@ -20684,6 +20696,67 @@ function updateSeasonFx(dt) {
     if (fallPos[k + 2] - cz > 30) fallPos[k + 2] -= 60; else if (fallPos[k + 2] - cz < -30) fallPos[k + 2] += 60;
   }
   fallGeo.attributes.position.needsUpdate = true;
+}
+
+// ---------- 🌦️ MÉTÉO : beau temps, nuages, pluie, orage ; en hiver neige légère ou forte (pour l'ambiance seulement : les cultures ne changent pas) ----------
+const WX_TYPES = {
+  soleil:  { e: '☀️', n: 'Beau temps', cloud: 0, rain: 0, snow: 0.15 },
+  nuages:  { e: '⛅', n: 'Nuageux', cloud: 0.45, rain: 0, snow: 0.3 },
+  pluie:   { e: '🌧️', n: 'Pluie', cloud: 0.75, rain: 0.6, snow: 0 },
+  orage:   { e: '⛈️', n: 'Orage', cloud: 1, rain: 1, snow: 0 },
+  neige:   { e: '🌨️', n: 'Neige', cloud: 0.6, rain: 0, snow: 0.6 },
+  tempete: { e: '❄️', n: 'Tempête de neige', cloud: 0.85, rain: 0, snow: 1 },
+};
+const WX = { id: null, force: null, cloud: 0, rain: 0, snow: 0.3, flash: 0, flashT: 8, boomT: -1 };
+function wxPick() { // la même météo pour tout le monde au même moment : elle change toutes les 6 minutes
+  if (WX.force) return WX.force;
+  const b = Math.floor(Date.now() / 360000), h = Math.abs(Math.sin(b * 12.9898 + 4.1) * 43758.5453) % 1;
+  if (lookSeason === 'hiver') return h < 0.4 ? 'neige' : h < 0.55 ? 'tempete' : h < 0.8 ? 'nuages' : 'soleil';
+  const wet = lookSeason === 'automne' ? 0.3 : lookSeason === 'printemps' ? 0.25 : 0.15;
+  return h < wet * 0.65 ? 'pluie' : h < wet ? 'orage' : h < wet + 0.22 ? 'nuages' : 'soleil';
+}
+const SKY0 = { top: sky.material.uniforms.top.value.clone(), mid: sky.material.uniforms.mid.value.clone(), bot: sky.material.uniforms.bottom.value.clone(), sun: sun.color.clone(), fog: scene.fog.color.clone() };
+const SKYG = { top: new THREE.Color(0x5d6670), mid: new THREE.Color(0x8a939a), bot: new THREE.Color(0xa9b0b2), sun: new THREE.Color(0xc8d0d8) };
+// 🌧️ la pluie : de fines gouttes en traits, inclinées par le vent, autour de toi
+const RAIN_N = MOBILE ? 700 : 1500;
+const rainPos = new Float32Array(RAIN_N * 6), rainGeo = new THREE.BufferGeometry();
+for (let i = 0; i < RAIN_N; i++) { const x = rand(-28, 28), y = rand(0, 20), z = rand(-28, 28); rainPos.set([x, y, z, x, y - 0.5, z], i * 6); }
+rainGeo.setAttribute('position', new THREE.BufferAttribute(rainPos, 3));
+const rainMat = new THREE.LineBasicMaterial({ color: 0xb8c8d8, transparent: true, opacity: 0, depthWrite: false });
+const rainLines = new THREE.LineSegments(rainGeo, rainMat); rainLines.frustumCulled = false; rainLines.visible = false; scene.add(rainLines);
+function weatherTick(dt) {
+  const id = wxPick();
+  if (id !== WX.id) { const first = WX.id === null; WX.id = id; if (!first) safe('wxMsg', () => toast(`${WX_TYPES[id].e} ${WX_TYPES[id].n}${id === 'pluie' ? ' : il commence à pleuvoir' : id === 'orage' ? ' : ça gronde au loin…' : ''}`)); }
+  const T = WX_TYPES[id], k = Math.min(1, dt * 0.15); // transitions douces (une vingtaine de secondes)
+  WX.cloud += (T.cloud - WX.cloud) * k; WX.rain += (T.rain - WX.rain) * k; WX.snow += (T.snow - WX.snow) * k;
+  // ciel, brume et soleil assombris par les nuages ; éclair pendant l'orage
+  const c = WX.cloud * 0.85, U = sky.material.uniforms;
+  U.top.value.copy(SKY0.top).lerp(SKYG.top, c); U.mid.value.copy(SKY0.mid).lerp(SKYG.mid, c); U.bottom.value.copy(SKY0.bot).lerp(SKYG.bot, c);
+  scene.fog.color.copy(SKY0.fog).lerp(SKYG.bot, c); scene.fog.far = 230 - 100 * WX.cloud;
+  sun.color.copy(SKY0.sun).lerp(SKYG.sun, c);
+  if (id === 'orage' && WX.rain > 0.7 && (WX.flashT -= dt) < 0) { WX.flashT = 7 + Math.random() * 14; WX.flash = 1; WX.boomT = 0.4 + Math.random() * 2.5; }
+  WX.flash = Math.max(0, WX.flash - dt * 5);
+  sun.intensity = 3.0 * (1 - 0.6 * WX.cloud) + WX.flash * (mode === 'farm' ? 6 : 2.5);
+  if (WX.flash > 0.5) { U.top.value.lerp(new THREE.Color(0xeef2ff), 0.6); U.mid.value.lerp(new THREE.Color(0xeef2ff), 0.6); }
+  if (WX.boomT > 0 && (WX.boomT -= dt) <= 0) sfx('tonnerre');
+  // les gouttes
+  const show = WX.rain > 0.02 && mode === 'farm' && !PC.on && !MG.on;
+  rainLines.visible = show; rainMat.opacity = 0.55 * Math.min(1, WX.rain * 1.4);
+  if (show) {
+    const cx = balade.on ? camera.position.x : camFarm.target.x, cz = balade.on ? camera.position.z : camFarm.target.z;
+    const n = Math.floor(RAIN_N * Math.min(1, WX.rain) * (GFX_Q === 'min' ? 0.4 : 1)), sp = 22 * dt, wx = (id === 'orage' ? 0.35 : 0.12);
+    rainGeo.setDrawRange(0, n * 2);
+    for (let i = 0; i < n; i++) { const o = i * 6; let x = rainPos[o], y = rainPos[o + 1] - sp, z = rainPos[o + 2]; x += wx * sp;
+      if (y < 0) { y = 16 + Math.random() * 6; x = cx + rand(-28, 28); z = cz + rand(-28, 28); }
+      if (x - cx > 28) x -= 56; else if (x - cx < -28) x += 56; if (z - cz > 28) z -= 56; else if (z - cz < -28) z += 56;
+      rainPos[o] = x; rainPos[o + 1] = y; rainPos[o + 2] = z; rainPos[o + 3] = x - wx * 0.5; rainPos[o + 4] = y - 0.55; rainPos[o + 5] = z; }
+    rainGeo.attributes.position.needsUpdate = true;
+  }
+  // 🔊 le bruit de la pluie (étouffé dans la maison, comme le reste du dehors)
+  if (SND.ctx && SND.bus && !SND.rainS) { const C = SND.ctx, src = C.createBufferSource(); src.buffer = SND.noise; src.loop = true; const hp = C.createBiquadFilter(); hp.type = 'highpass'; hp.frequency.value = 700; const lp = C.createBiquadFilter(); lp.type = 'lowpass'; lp.frequency.value = 5200; const g = C.createGain(); g.gain.value = 0; src.connect(hp); hp.connect(lp); lp.connect(g); g.connect(SND.bus.amb); src.start(); SND.rainS = { g }; }
+  if (SND.rainS) SND.rainS.g.gain.setTargetAtTime(sndPref('Amb') && sndPref('Son') && !document.hidden ? 0.1 * WX.rain : 0, SND.ctx.currentTime, 0.8);
+  // 🌸 fleurs et cailloux dans l'herbe (pas de fleurs sous la neige)
+  if (typeof flowerHeads !== 'undefined') { const fl = lookSeason !== 'hiver'; flowerHeads.visible = flowerStems.visible = fl; }
 }
 
 // ---------- les surprises des fêtes, posées sur la ferme ----------
@@ -20990,7 +21063,7 @@ setInterval(tick, 1000);
 tick();
 
 // pour déboguer dans la console
-window.ferme = { SND, renderer, furnModel, FURN, net, netAvatar, netDrop, seatById, faucilleModel, arrosoirModel, lvHandTools, RT, startTrip, rtOpen, rtClose, routeLeg, homeOf, rebuildObjMesh, DEER, vehObjs, spawnVehicle, startWalk, objTap, balade, hand, objMeshes, mgStop, GAMES: { gamePneu, gameHuile, gameBatterie, gameMoteur, gameCast, gameSword, gamePain, gameGateau, gameGlace, gameWork, gameMine, gameVidange, gameCans, gameTrain, gameDucks, gameGrinder, gameWheel }, MUS, SND, openVitrine, RDOORS, GHOSTS, toggleDoor, showGhost, pcOpen, cubePlay, pcState, trainGo, trainArrive, openGare, openDomShop, DOMAINS, BUILD, scene, gameCabane, mgStart, MG, printStart, printTick, spawnColl, pickColl, collOnMap, trophyStart, openAch, achTick, openStand, sfxAt, snowPiles, pickSnow, critterTap, critters, startRide, endRide, throwSnow, openFriends, netAvatar, net, visit: () => VISIT, goRoom, openRooms, enterBuilding, leaveBuilding, inside, coverPen, collectGreens, roomData, openAdvent, openAdventDay, calPending, applesReady, setDate: d => { dateShift = d || null; lookN = -1; applySeasonLook(); evTick(); }, openCalendar, openEvent, spawnEv, evCollect, buyVehicle, rideMoto, frame, startDrive, stopDrive, handPick, hand, cleanSave, migrate, stashFarm, stashOf, switchFarmTo, askNewAccount, addXp, chapterDone, fps, balade, startWalk, stopWalk, walkable, room, zoneFits, edRot, edMove, edDel, startZoneMove, getMoving: () => moving, select: s => select(s),
+window.ferme = { SND, WX, sun, renderer, furnModel, FURN, net, netAvatar, netDrop, seatById, faucilleModel, arrosoirModel, lvHandTools, RT, startTrip, rtOpen, rtClose, routeLeg, homeOf, rebuildObjMesh, DEER, vehObjs, spawnVehicle, startWalk, objTap, balade, hand, objMeshes, mgStop, GAMES: { gamePneu, gameHuile, gameBatterie, gameMoteur, gameCast, gameSword, gamePain, gameGateau, gameGlace, gameWork, gameMine, gameVidange, gameCans, gameTrain, gameDucks, gameGrinder, gameWheel }, MUS, SND, openVitrine, RDOORS, GHOSTS, toggleDoor, showGhost, pcOpen, cubePlay, pcState, trainGo, trainArrive, openGare, openDomShop, DOMAINS, BUILD, scene, gameCabane, mgStart, MG, printStart, printTick, spawnColl, pickColl, collOnMap, trophyStart, openAch, achTick, openStand, sfxAt, snowPiles, pickSnow, critterTap, critters, startRide, endRide, throwSnow, openFriends, netAvatar, net, visit: () => VISIT, goRoom, openRooms, enterBuilding, leaveBuilding, inside, coverPen, collectGreens, roomData, openAdvent, openAdventDay, calPending, applesReady, setDate: d => { dateShift = d || null; lookN = -1; applySeasonLook(); evTick(); }, openCalendar, openEvent, spawnEv, evCollect, buyVehicle, rideMoto, frame, startDrive, stopDrive, handPick, hand, cleanSave, migrate, stashFarm, stashOf, switchFarmTo, askNewAccount, addXp, chapterDone, fps, balade, startWalk, stopWalk, walkable, room, zoneFits, edRot, edMove, edDel, startZoneMove, getMoving: () => moving, select: s => select(s),
   get S() { return S; }, camFarm, isleViews, scene, vehObjs, objMeshes, animalObjs, findPath,
   enterHouse, exitHouse, PC, tripTractor, openTractorPlan, tripFeed, tripHarvester, tripWater, openAtelier, animalTap,
   toggleBuild, objMenu, startMove, startNewPlacement, moveGhostTo, commitMove, cancelMove, gather, rotateObj,
