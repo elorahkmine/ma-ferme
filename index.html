@@ -703,6 +703,11 @@
   body.mobile .pw { min-width: 0; min-height: 0; max-width: 100%; max-height: 100%; resize: none; }
   body.mobile .pwBody { -webkit-overflow-scrolling: touch; touch-action: pan-x pan-y; }
   body.mobile .pwBar { min-height: 38px; }
+  /* 💼 Entreprise sur téléphone : toute la fenêtre défile d'un bloc, et les onglets restent collés en haut, opaques et toujours touchables */
+  body.mobile .corpWin { height: auto !important; min-height: 100%; } body.mobile .corpWin #corpBody { overflow: visible; flex: none; }
+  body.mobile .corpWin #corpBody > * { flex-shrink: 0; }
+  body.mobile .corpWin .brTabs { position: sticky; top: 0; z-index: 5; background: #0b1a22 !important; margin: 0 -10px; padding: 8px 10px !important; flex-wrap: wrap; gap: 6px; box-shadow: 0 4px 10px #0007; }
+  body.mobile .corpWin .brTabs button { flex: 1 1 0; min-width: 0; min-height: 40px; padding: 6px 8px !important; font-size: 13px !important; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; touch-action: manipulation; }
   body.mobile #pcTaskbar.hide { transform: none; } /* sur téléphone, la barre des tâches reste toujours visible (pas de souris pour la faire remonter) */
   body.mobile #pcWinArea { bottom: 40px !important; }
   body.mobile .pwBar button { width: 36px; height: 30px; font-size: 15px; }
@@ -4227,7 +4232,7 @@ if ('serviceWorker' in navigator && /(\.web\.app|\.firebaseapp\.com|\.github\.io
   addEventListener('load', () => navigator.serviceWorker.register('sw.js').then(r => { SW_REG = r; }).catch(() => { /* pas grave : le jeu marche sans */ }));
 }
 // 🔄 mises à jour : l'appli installée (ou un onglet resté ouvert) vérifie s'il y a une nouvelle version du jeu
-const BUILD_ID = '2026-12-11q';
+const BUILD_ID = '2026-12-11r';
 let SW_REG = null, updShown = false;
 async function checkUpdate() {
   if (updShown || !/^https?:$/.test(location.protocol) || IN_FRAME) return;
@@ -8010,11 +8015,13 @@ function interiorDoor(side, to) {
   const nd = r => Object.keys(ROOMS[r]?.doors || {}).length, inw = nd(curRoom) !== nd(to) ? nd(curRoom) > nd(to) : curRoom < to;
   const g = grp(
     // le cadre traverse toute l'épaisseur du mur (des deux côtés), linteau juste au-dessus, seuil en bois au ras du sol qui bouche la fente entre les deux pièces
-    part(G.box, wood, at(-0.72, 1.32, -0.04), sz(0.14, 2.64, 0.5)), part(G.box, wood, at(0.72, 1.32, -0.04), sz(0.14, 2.64, 0.5)),
-    part(G.box, wood, at(0, 2.57, -0.04), sz(1.58, 0.14, 0.5)), part(G.box, 0x9a6a3a, at(0, 0.01, -0.1), sz(1.3, 0.02, 0.44)));
+    // (les montants et le linteau débordent un peu dans l'ouverture : plus aucune face collée à celle du mur = plus de lignes qui clignotent)
+    part(G.box, wood, at(-0.715, 1.32, -0.1), sz(0.17, 2.64, 0.46)), part(G.box, wood, at(0.715, 1.32, -0.1), sz(0.17, 2.64, 0.46)),
+    part(G.box, wood, at(0, 2.56, -0.1), sz(1.6, 0.16, 0.46)), part(G.box, 0x9a6a3a, at(0, 0.01, -0.1), sz(1.3, 0.02, 0.44)));
   const hinge = new THREE.Group(), leaf = grp(tbv('plank', 0x8a5a30, sz(1.29, 2.47, 0.08), [0, 0, 0]), part(G.sph, 0xd9b030, along ? [0.42, -0.05, -s * 0.07] : [-s * 0.07, -0.05, 0.42], 0.07), part(G.sph, 0xd9b030, along ? [0.42, -0.05, s * 0.07] : [s * 0.07, -0.05, 0.42], 0.07));
   leaf.position.set(along ? 0.645 : 0, 1.26, along ? 0 : 0.645); hinge.add(leaf);
-  hinge.position.set(...at(-0.65, 0, inw ? 0.12 : -0.32)); g.add(hinge); // charnière fixe, du côté où la porte s'ouvre
+  // charnière fixe au milieu de l'épaisseur du mur : fermée, la porte est exactement au même endroit vu des deux pièces (elle ne « saute » plus en passant)
+  hinge.position.set(...at(-0.63, 0, -0.1)); g.add(hinge);
   // 🪧 une plaque en bois gravée au-dessus de la porte (nom de la pièce + son logo), posée à plat sur le mur
   const sign = new THREE.Mesh(new THREE.PlaneGeometry(1.2, 0.34), new THREE.MeshStandardMaterial({ map: doorPlaqueTex(to), roughness: 0.85, transparent: true, alphaTest: 0.5 }));
   sign.position.set(...at(0, 2.86, 0.215)); sign.rotation.y = { n: 0, s: Math.PI, o: Math.PI / 2, e: -Math.PI / 2 }[side]; g.add(sign);
@@ -8367,7 +8374,7 @@ function furnModel(type) {
       [[-0.43, -0.43], [0.43, -0.43], [-0.43, 0.33], [0.43, 0.33]].forEach(([x, z]) => g.add(part(G.box, 0xd8b040, [x, 1.1, z], [0.04, 1.8, 0.04])));
       const gl = new THREE.Mesh(new THREE.BoxGeometry(0.84, 1.72, 0.74), glass); gl.position.set(0, 1.1, -0.05); g.add(gl);
       const n = allFurn().filter(f => f.type === 'vitrine').length, my = (vitrineN++) % Math.max(1, n);
-      const items = collShown().slice(my * 9, my * 9 + 9);
+      const items = (S.prints || []).slice(my * 9, my * 9 + 9); // 🏆 la vitrine ne montre que tes figurines imprimées en 3D (les trésors de la ferme restent dans ta collection, jamais en icônes dans la maison)
       [0.3, 0.88, 1.46].forEach((y, r) => {
         g.add(part(G.box, 0xeef8ff, [0, y, -0.05], [0.8, 0.02, 0.7]));
         for (let k = 0; k < 3; k++) { const it = items[r * 3 + k]; if (!it) continue; if (it.v) { const m = voxGroup(it.v, 0.034); m.position.set(-0.26 + k * 0.26, y + 0.012, -0.05); m.rotation.y = 0.5; g.add(m); continue; } const sp = makeSprite(it, 0.3); sp.position.set(-0.26 + k * 0.26, y + 0.19, -0.05); g.add(sp); }
