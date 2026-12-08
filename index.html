@@ -265,7 +265,15 @@
   #quick .rbtn { --rb: 46px !important; }
   #menuBtn .badge { top: -5px; right: -5px; left: auto; bottom: auto; }
   @media (max-height: 460px) { body.walking #quick { left: auto; right: calc(var(--sL) + var(--rb) + 22px); } }
-  #crossHelp { position: fixed; left: 50%; transform: translateX(-50%); bottom: calc(var(--sB) + var(--rb) + 30px); background: #23404acc; color: #fff; padding: 5px 12px; border-radius: 999px; font-size: 13.5px; pointer-events: none; white-space: nowrap; }
+  #keyHints, #crossHelp { display: none !important; }
+  #fHelpB { position: fixed; left: 12px; bottom: calc(var(--sB, 0px) + 96px); width: 38px; height: 38px; border-radius: 50%; border: 2px solid #ffffff80; background: #0c1218a0; backdrop-filter: blur(6px); color: #fff; font-size: 17px; padding: 0; z-index: 40; cursor: pointer; }
+  .kHelpP { position: fixed; left: 50%; top: 50%; transform: translate(-50%, -50%); width: min(92vw, 460px); max-height: 80vh; overflow: auto; background: #0c1218a8; backdrop-filter: blur(8px); -webkit-backdrop-filter: blur(8px); border: 2px solid #ffffff30; border-radius: 16px; padding: 12px 14px; z-index: 70; color: #fff; font-family: system-ui; animation: hpIn2 .18s ease-out; }
+  @keyframes hpIn2 { from { opacity: 0; transform: translate(-50%, -46%); } }
+  .kHelpP .hpHead { display: flex; justify-content: space-between; align-items: center; margin-bottom: 8px; } .kHelpP .hpHead button { border: none; background: #ffffff20; color: #fff; border-radius: 8px; padding: 3px 9px; cursor: pointer; }
+  .kHelpP .hpGrid { display: grid; grid-template-columns: 1fr auto auto; gap: 6px 10px; align-items: center; font: 600 13px system-ui; }
+  .kHelpP .hd { font: 800 10px system-ui; opacity: .55; text-transform: uppercase; } .kHelpP .hpT { font-size: 12px; opacity: .85; }
+  .kHelpP kbd { background: #fff; color: #222; border-radius: 5px; padding: 1px 6px; font: 800 11px system-ui; box-shadow: 0 2px 0 #999; white-space: nowrap; }
+  #crossHelpOld { position: fixed; left: 50%; transform: translateX(-50%); bottom: calc(var(--sB) + var(--rb) + 30px); background: #23404acc; color: #fff; padding: 5px 12px; border-radius: 999px; font-size: 13.5px; pointer-events: none; white-space: nowrap; }
   .badge { position: absolute; top: -8px; right: -6px; background: radial-gradient(circle at 35% 35%, #ff5a4a, #d4281c); color: #fff; font-style: normal; font-weight: 800; border-radius: 999px; min-width: 18px; height: 18px; padding: 0 4px; display: flex; align-items: center; justify-content: center; font-size: 11px; border: 2px solid #fff; box-shadow: 0 1px 3px #0004; animation: pop 1s infinite; }
   @keyframes pop { 50% { transform: scale(1.2); } }
 
@@ -645,7 +653,7 @@
 <div id="altPop" class="hidden"></div><div id="keyHints" class="hidden"></div>
 <div id="lockCross"><b>+</b><small>🖱️ Échap pour libérer la souris</small></div>
 <div id="walkBar"><button data-wb="main" class="on"><i>1</i>✋<small>Auto</small></button><button data-wb="hache"><i>2</i>🪓<small>Hache</small></button><button data-wb="pioche"><i>3</i>⛏️<small>Pioche</small></button><button data-wb="secateur"><i>4</i>✂️<small>Sécateur</small></button><button data-wb="seau"><i>5</i>🪣<small>Seau</small></button></div>
-<div id="walkTools"><button id="wtView">🎥 3e personne</button><button id="wtSky">🦅 Vue du ciel</button><button id="wtFair">🎪 Fête foraine</button><button id="wtInv">🫴 Inventaire (I)</button><button id="wtRaft">🛶 Radeau</button></div>
+<div id="walkTools"><button id="wtView">🎥 3e personne</button><button id="wtSky">🦅 Vue du ciel</button><button id="wtFair">🎪 Fête foraine</button><button id="wtInv">🫴 Inventaire (I)</button><button id="wtRaft">🛶 Radeau</button><button id="wtBuild">🏗️ Construire ici</button></div>
 <div id="pcOS" class="hidden"></div><div id="pcWins" class="hidden"><div id="pcWinArea"></div><div id="pcTaskbar"></div></div>
 <div id="qArrow"><svg viewBox="0 0 40 40"><path d="M14 2h12v16h9L20 38 5 18h9z" fill="#e02a2a" stroke="#fff" stroke-width="2.5" stroke-linejoin="round"/></svg></div>
 <div id="qTag"></div>
@@ -3760,7 +3768,7 @@ if ('serviceWorker' in navigator && /(\.web\.app|\.firebaseapp\.com|\.github\.io
   addEventListener('load', () => navigator.serviceWorker.register('sw.js').then(r => { SW_REG = r; }).catch(() => { /* pas grave : le jeu marche sans */ }));
 }
 // 🔄 mises à jour : l'appli installée (ou un onglet resté ouvert) vérifie s'il y a une nouvelle version du jeu
-const BUILD_ID = '2026-12-09d';
+const BUILD_ID = '2026-12-09e';
 let SW_REG = null, updShown = false;
 async function checkUpdate() {
   if (updShown || !/^https?:$/.test(location.protocol) || IN_FRAME) return;
@@ -4501,7 +4509,19 @@ waterMat.onBeforeCompile = sh => {
 };
 const water = new THREE.Mesh(waterGeo, waterMat);
 water.rotation.x = -Math.PI / 2; water.position.y = -0.45; water.receiveShadow = true;
+waterMat.transparent = true; waterMat.opacity = 0.8; waterMat.depthWrite = false;
 scene.add(water);
+// 🌊 le fond de la rivière : sable, galets et algues, qu'on devine à travers l'eau
+setTimeout(() => {
+  const bed = part(G.box, tmat('sand', 0xb8a47a, [40, 40]), [0, -3.2, 0], [260, 0.2, 260]); bed.receiveShadow = false; scene.add(bed);
+  const wet = (x, z) => mainDist(x, z) > 2.5 && ISLANDS.every(I => Math.hypot(x - I.x, z - I.z) > I.H * 1.25 + 2);
+  let n = 0;
+  for (let k = 0; k < 900 && n < 260; k++) {
+    const x = rand(-120, 120), z = rand(-120, 120); if (!wet(x, z)) continue; n++;
+    if (k % 3) scene.add(part(DODE0, [0x8a8f86, 0x6f7a70, 0x9a9384][k % 3], [x, -3.05, z], [rand(0.3, 0.9), rand(0.2, 0.5), rand(0.3, 0.8)], [0, Math.random() * 6, 0]));
+    else for (let j = 0; j < 3; j++) scene.add(part(G.cone, [0x2f6a3a, 0x3f8a4a, 0x4a7a2a][j], [x + rand(-0.4, 0.4), -2.4, z + rand(-0.4, 0.4)], [0.06, rand(1.2, 1.9), 0.06], [rand(-0.2, 0.2), 0, rand(-0.2, 0.2)]));
+  }
+}, 0);
 function updateWater() {
   TIME_U.value = t;
   foam.scale.setScalar(1 + Math.sin(t * 1.6) * 0.012);
@@ -7377,6 +7397,8 @@ function updateHouseUI() {
   $('joy').classList.toggle('hidden', !inFps || !MOBILE || pad);
   $('dpad').classList.toggle('hidden', !inFps || !MOBILE || !pad);
   $('crossHelp').classList.toggle('hidden', !inFps || MOBILE);
+  { let b = $('fHelpB'); if (!b) { b = document.createElement('button'); b.id = 'fHelpB'; b.textContent = '❔'; b.title = 'Aide : les touches'; b.onclick = e => { e.stopPropagation(); openKeyHelp(); }; b.addEventListener('pointerdown', e => e.stopPropagation()); document.body.appendChild(b); }
+    b.classList.toggle('hidden', !inFps); try { if (inFps && !localStorage.getItem('fermeWalkHelp')) { localStorage.setItem('fermeWalkHelp', '1'); setTimeout(openKeyHelp, 700); } } catch (_) {} }
   $('crossHelp').innerHTML = walking && balade.drive ? '⌨️ Z / S : avancer, reculer · Q / D : tourner · Maj : turbo · F ou Échap : descendre'
     : walking ? '⌨️ <b>Z Q S D</b> : marcher · <b>Maj</b> : courir · 🖱️ glisser : regarder · clic ou <b>E</b> : agir · <b>Échap</b> : vue du ciel'
     : '⌨️ <b>Z Q S D</b> ou flèches : marcher · 🖱️ glisser : regarder · clic : un meuble · 🚪 marche dans une porte : pièce suivante';
@@ -7658,6 +7680,7 @@ $('wtView').onclick = e => { e.stopPropagation(); setWalkView(!balade.tp); toast
 $('wtSky').onclick = e => { e.stopPropagation(); stopWalk(); };
 $('wtFair').onclick = e => { e.stopPropagation(); openFair(); };
 $('wtInv').onclick = e => { e.stopPropagation(); toggleFarmHolo(); };
+$('wtBuild').onclick = e => { e.stopPropagation(); if (document.pointerLockElement) document.exitPointerLock(); balade.fpsBuild = true; openShop('bat'); toast('🏗️ Choisis ce que tu veux construire : il apparaîtra devant toi. Regarde où le poser, clic pour poser, R pour tourner, Échap pour annuler.'); };
 $('wtRaft').onclick = e => {
   e.stopPropagation();
   if (!S.raft) {
@@ -7755,7 +7778,16 @@ function walkMove(dt) {
   if (wet2 !== !!balade.swim) { balade.swim = wet2; if (wet2) toast(S.raft && S.raftOn !== false ? '🛶 En radeau ! Glisse entre les îles' : '🏊 Tu nages ! (construis un radeau 🛶 pour aller plus vite)'); else toast('🏝️ Sur la terre ferme'); }
 }
 // 🛶 le radeau qui flotte sous tes pieds quand tu es sur l'eau
-let raftG = null;
+let raftG = null, swimArms = null;
+// 🏊 les bras qui nagent (vue à la 1re personne) et le fond de la rivière
+function updateSwimArms(dt) {
+  const on = balade.on && balade.swim && !inside.o && !balade.tp && !balade.drive && !(S.raft && S.raftOn !== false);
+  if (!swimArms) { swimArms = new THREE.Group(); for (const s of [-1, 1]) { const a = part(G.box, 0xe8b890, [s * 0.22, -0.28, -0.5], [0.055, 0.055, 0.26]); a.userData.s = s; swimArms.add(a); } camera.add(swimArms); }
+  swimArms.visible = on; if (!on) return;
+  const moveK = Math.min(1, Math.hypot(joy.x, joy.y) + (keys.size ? 1 : 0)), p = t * (moveK ? 4.2 : 1.6);
+  swimArms.children.forEach(a => { const s = a.userData.s; a.position.set(s * (0.14 + Math.max(0, Math.sin(p)) * 0.2), -0.24 + Math.cos(p) * 0.03, -0.62 + Math.cos(p) * 0.14); a.rotation.set(0.1, -s * (0.2 + Math.sin(p) * 0.45), 0); });
+  if (HAND) HAND.visible = false;
+}
 function updateRaft(dt) {
   const on = balade.on && !balade.drive && !balade.ride && !inside.o && balade.swim && S.raft && S.raftOn !== false;
   if (!on) { if (raftG) raftG.visible = false; return; }
@@ -7777,8 +7809,11 @@ function walkCamera() {
   if (balade.tp) {
     if (!meAv) { meAv = makeWorker({ shirt: 0x3a8fd0, pants: 0x3a4a6a, hat: 'cap' }); scene.add(meAv.group); }
     const fx = -Math.sin(balade.yaw), fz = -Math.cos(balade.yaw), sw = Math.sin(balade.bob) * 0.55;
-    meAv.group.visible = true; meAv.group.position.set(balade.x, balade.swim && !inside.o ? (S.raft && S.raftOn !== false ? 0.22 : -1.05) : balade.jy, balade.z); meAv.group.scale.y = 1 - balade.crk * 0.35; meAv.group.rotation.y = balade.yaw + Math.PI;
+    const swimP = balade.swim && !inside.o && !(S.raft && S.raftOn !== false);
+    meAv.group.visible = true; meAv.group.position.set(balade.x, balade.swim && !inside.o ? (swimP ? -0.75 : 0.22) : balade.jy, balade.z);
+    meAv.group.rotation.x = swimP ? -1.25 : 0; meAv.group.scale.y = 1 - balade.crk * 0.35; meAv.group.rotation.y = balade.yaw + Math.PI;
     meAv.legL.rotation.x = sw; meAv.legR.rotation.x = -sw; meAv.armL.rotation.x = -sw; meAv.armR.rotation.x = sw;
+    if (swimP) { const q = t * 4; meAv.armL.rotation.x = -2.6 + Math.sin(q) * 1.2; meAv.armR.rotation.x = -2.6 + Math.sin(q + Math.PI) * 1.2; meAv.legL.rotation.x = Math.sin(q * 2) * 0.5; meAv.legR.rotation.x = -Math.sin(q * 2) * 0.5; }
     const back = 3.4, up = clamp(2.2 - balade.pitch * 3, 0.9, 6);
     camera.position.set(balade.x - fx * back, up, balade.z - fz * back);
     camera.lookAt(balade.x + fx * 2.5, 1.2 + balade.pitch * 2, balade.z + fz * 2.5);
@@ -12974,6 +13009,23 @@ function farmAlt() {
   else if (freeLook) { lookPaused = !lookPaused; altPop(!lookPaused); }
   else { lookPaused = false; askLock(canvas); altPop(true); }
 }
+// ❔ l'aide des touches : un petit bouton, et une fenêtre claire (action · ordi · tactile), pareille partout
+function helpRows() {
+  if (balade.on && balade.drive) return ['🚗 En voiture', [['⬆️ Avancer / reculer', 'Z / S', 'Molette'], ['↔️ Tourner', 'Q / D', 'Molette'], ['🚀 Turbo', 'Maj', '—'], ['🚪 Descendre', 'F ou Échap', 'Bouton']]];
+  if (balade.on) return ['🚶 En balade', [['🚶 Marcher', kbMove(), 'Molette à gauche'], ['🏃 Courir', 'Maj', '—'], ['👀 Regarder', 'Souris', 'Glisse à droite'], ['⬆️ Sauter', 'Espace', 'Bouton'], ['🧎 S\'accroupir', 'C', '—'],
+    ['✋ Agir (couper, récolter…)', 'Clic ou E', 'Touche l\'écran'], ['🪓 Choisir un outil', '1 à 5', 'Barre d\'outils'], ['🫴 Inventaire', 'I', 'Bouton'], ['❄️ Boule de neige', 'B', 'Bouton'],
+    ['🏗️ Construire ici', 'Bouton 🏗️', 'Bouton 🏗️'], ['🔄 Tourner ce qu\'on pose', 'R', 'Bouton 🔄'], ['✅ Poser', 'Clic', 'Touche'], ['🛶 Radeau / 🏊 nager', 'Marche dans l\'eau', 'idem'], ['🖱️ Libérer la souris', 'Alt', '—'], ['🚪 Quitter', 'Échap', 'Bouton']]];
+  if (mode === 'house') return ['🏠 Dans la maison', [['🚶 Marcher', kbMove() + ' / flèches', 'Molette'], ['👀 Regarder', 'Souris', 'Glisse'], ['🛋️ Un meuble', 'Clic', 'Touche'], ['🚪 Pièce suivante', 'Marche dans la porte', 'idem']]];
+  return ['🌾 La ferme', [['👀 Tourner la vue', 'Clic droit glissé', '2 doigts'], ['🔍 Zoomer', 'Molette', 'Pincer'], ['✋ Toucher', 'Clic', 'Touche'], ['🚶 Se promener', 'Bouton 🚶', 'Bouton 🚶']]];
+}
+function openKeyHelp() {
+  document.querySelector('.kHelpP')?.remove();
+  if (document.pointerLockElement) document.exitPointerLock();
+  const [title, rows] = helpRows(), el = document.createElement('div'); el.className = 'kHelpP';
+  el.innerHTML = `<div class="hpHead"><b>❔ ${title}</b><button>✖</button></div><div class="hpGrid"><span class="hd">Action</span><span class="hd">⌨️🖱️ Ordi</span><span class="hd">📱 Tactile</span>${rows.map(([d, k, tc]) => `<span>${d}</span><span><kbd>${k}</kbd></span><span class="hpT">${tc}</span>`).join('')}</div>`;
+  el.querySelector('button').onclick = () => el.remove(); ['pointerdown', 'click', 'keydown'].forEach(ev => el.addEventListener(ev, e => e.stopPropagation()));
+  document.body.appendChild(el);
+}
 function keyHintsHtml() {
   const k = t => `<kbd>${t}</kbd>`;
   return `${k(kbMove())} marcher · ${k('Maj')} courir ·${balade.on ? ` ${k('Espace')} sauter · ${k('C')} s'accroupir ·` : ''} ${k('Clic')} ${balade.on ? 'agir' : 'toucher'} · ${k('Alt')} ${document.pointerLockElement ? 'libérer la souris' : 'regarder à la souris'}${balade.on ? ` · ${k('1-5')} outils · ${k('I')} inventaire · ${k('B')} boule de neige` : ''} · ${k('Échap')} quitter`;
@@ -12999,7 +13051,7 @@ addEventListener('keyup', e => { keys.delete(e.key.toLowerCase()); const dd = kb
 addEventListener('blur', () => keys.clear());
 function keyboardCam(dt) {
   if (mode === 'house') { if (fps.view === 'fps') fpsMove(dt); return; } // dans la maison, les touches font marcher
-  if (balade.on) { if (buildMode || moving) stopWalk(true); else { walkMove(dt); return; } } // poser un objet : retour à la vue du ciel
+  if (balade.on) { if (balade.fpsBuild) { if (moving) balade.fpsBuild = 2; else if (balade.fpsBuild === 2 || !modalOpen()) { buildMode = false; balade.fpsBuild = false; selected = null; try { showSel(); } catch (_) {} } walkMove(dt); return; } if (buildMode || moving) stopWalk(true); else { walkMove(dt); return; } } // poser un objet : retour à la vue du ciel
   const sp = 900 * dt;
   let dx = 0, dy = 0;
   if (keys.has('arrowleft') || keys.has('left')) dx += sp;
@@ -13011,6 +13063,7 @@ function keyboardCam(dt) {
 
 function tap(x, y) {
   if (balade.ride) return endRide();
+  if (balade.on && mode === 'farm' && moving && !moving.zone && !balade.drive) { commitMove(); return; } // construire en 1re personne : on pose ce qu'on regarde
   if (balade.on) hand.swing = 1;
   setRay(x, y);
   if (mode === 'house') {
@@ -16034,6 +16087,9 @@ function frame(step) {
   safe('fish', () => updateFish(dt));
   safe('pcanim', () => pcAnim(dt));
   safe('raft', () => updateRaft(dt));
+  // 🏗️ en balade, ce qu'on construit flotte devant soi et suit le regard
+  if (balade.on && mode === 'farm' && moving && !moving.zone && !balade.drive) safe('fpsBuild', () => { const r = rectOf(moving.type, 0, 0, moving.rot), d = 2.5 + Math.max(r.x2 - r.x1, r.z2 - r.z1) / 2; moveGhostTo(balade.x - Math.sin(balade.yaw) * d, balade.z - Math.cos(balade.yaw) * d); });
+  safe('swimArms', () => updateSwimArms(dt));
   fires.forEach((f, k) => { f.scale.set(0.2 + Math.sin(t * 13 + k) * 0.03, 0.4 + Math.sin(t * 9 + k) * 0.08, 0.2); });
   if (PC.on) { let r = false; safe('pc', () => { r = pcFrame(dt); }); if (r) return; }
   if (MG.on) { safe('mg', () => mgUpdate(dt)); if (MG.on) { renderer.render(MG.scene, MG.cam); return; } }
