@@ -4032,7 +4032,7 @@ if ('serviceWorker' in navigator && /(\.web\.app|\.firebaseapp\.com|\.github\.io
   addEventListener('load', () => navigator.serviceWorker.register('sw.js').then(r => { SW_REG = r; }).catch(() => { /* pas grave : le jeu marche sans */ }));
 }
 // 🔄 mises à jour : l'appli installée (ou un onglet resté ouvert) vérifie s'il y a une nouvelle version du jeu
-const BUILD_ID = '2026-12-10o';
+const BUILD_ID = '2026-12-10p';
 let SW_REG = null, updShown = false;
 async function checkUpdate() {
   if (updShown || !/^https?:$/.test(location.protocol) || IN_FRAME) return;
@@ -4537,8 +4537,8 @@ const TEX = {
   }),
   // textures en couleur (sol)
   grass: canvasTex((g, s) => {
-    g.fillStyle = '#5c7a35'; g.fillRect(0, 0, s, s);
-    const greens = ['#4f6d2c', '#6a8a3c', '#587a32', '#78924a', '#45622a', '#8a9a52'];
+    g.fillStyle = '#5fa83a'; g.fillRect(0, 0, s, s);
+    const greens = ['#4f9a30', '#6cbc42', '#58a836', '#7cc84e', '#479028', '#8ed25a'];
     speckle(g, s, 380, () => greens[(Math.random() * greens.length) | 0], 8, 26, 0.12, 0.3);
     for (let k = 0; k < 2600; k++) { g.strokeStyle = greens[(Math.random() * greens.length) | 0]; g.globalAlpha = rand(0.4, 0.9); g.lineWidth = 1.2; const x = Math.random() * s, y = Math.random() * s; g.beginPath(); g.moveTo(x, y); g.lineTo(x + rand(-2, 2), y - rand(3, 7)); g.stroke(); }
     g.globalAlpha = 1;
@@ -4813,14 +4813,14 @@ function waterify(mat, k = 1, scale = 1) {
   mat.needsUpdate = true;
   return mat;
 }
-const waterMat = new THREE.MeshStandardMaterial({ color: 0x2d6c88, roughness: 0.28, metalness: 0.15, flatShading: true });
+const waterMat = new THREE.MeshStandardMaterial({ color: 0x22a4c8, roughness: 0.22, metalness: 0.1, flatShading: true });
 waterMat.onBeforeCompile = sh => {
   sh.uniforms.uTime = TIME_U;
   sh.uniforms.uMain = { value: new THREE.Vector3(MAIN_HX, MAIN_HZ, MAIN_CR) };
   sh.uniforms.uIsles = { value: ISLANDS.map(I => new THREE.Vector3(I.x, I.z, I.H)) };
-  sh.uniforms.uDeep = { value: new THREE.Color(0x24607e) };
-  sh.uniforms.uLagoon = { value: new THREE.Color(0x2fa8a8) };
-  sh.uniforms.uShore = { value: new THREE.Color(0x7fd8c8) };
+  sh.uniforms.uDeep = { value: new THREE.Color(0x1688b8) };
+  sh.uniforms.uLagoon = { value: new THREE.Color(0x22c4d4) };
+  sh.uniforms.uShore = { value: new THREE.Color(0x9af2e4) };
   sh.vertexShader = 'uniform float uTime;\nvarying vec2 vWXZ;\n' + sh.vertexShader.replace('#include <begin_vertex>',
     `#include <begin_vertex>
     transformed.z += sin(position.x * 0.18 + uTime * 1.3) * 0.18 + cos(position.y * 0.22 + uTime * 1.1) * 0.16;
@@ -4841,7 +4841,7 @@ waterMat.onBeforeCompile = sh => {
 };
 const water = new THREE.Mesh(waterGeo, waterMat);
 water.rotation.x = -Math.PI / 2; water.position.y = -0.45; water.receiveShadow = true;
-waterMat.transparent = true; waterMat.opacity = 0.8; waterMat.depthWrite = true; water.renderOrder = -1; // l’eau écrit sa profondeur : plus d’objets mal triés ni de clignotements
+waterMat.transparent = true; waterMat.opacity = 0.74; waterMat.depthWrite = true; water.renderOrder = -1; // l’eau écrit sa profondeur : plus d’objets mal triés ni de clignotements
 scene.add(water);
 // 🌊 le fond de la rivière : sable, galets et algues, qu'on devine à travers l'eau
 setTimeout(() => {
@@ -4947,7 +4947,7 @@ grassMat.onBeforeCompile = sh => {
     mvPosition = modelViewMatrix * mvPosition;
     gl_Position = projectionMatrix * mvPosition;`);
 };
-const grassTufts = new THREE.InstancedMesh(new THREE.ConeGeometry(0.05, 0.32, 3).translate(0, 0.16, 0), grassMat, MOBILE ? 2600 : 4600);
+const grassTufts = new THREE.InstancedMesh(new THREE.ConeGeometry(0.05, 0.32, 3).translate(0, 0.16, 0), grassMat, MOBILE ? 3400 : 6400);
 {
   const N = grassTufts.count, m4 = new THREE.Matrix4(), q = new THREE.Quaternion(), e = new THREE.Euler();
   for (let k = 0; grassSpots.length < N * 1.5 && k < N * 6; k++) { // partout sur la grande île (rectangle aux coins arrondis)
@@ -4956,7 +4956,7 @@ const grassTufts = new THREE.InstancedMesh(new THREE.ConeGeometry(0.05, 0.32, 3)
     e.set(rand(-0.25, 0.25), Math.random() * 6, rand(-0.25, 0.25)); q.setFromEuler(e);
     const s = rand(0.7, 1.5);
     grassSpots.push({ x, z, m: new THREE.Matrix4().compose(new THREE.Vector3(x, 0, z), q, new THREE.Vector3(s, s * rand(0.8, 1.4), s)),
-      c: new THREE.Color().setHSL(rand(0.2, 0.28), rand(0.4, 0.58), rand(0.1, 0.2)) });
+      c: new THREE.Color().setHSL(rand(0.24, 0.3), rand(0.62, 0.78), rand(0.2, 0.32)) });
   }
   grassTufts.receiveShadow = true; grassTufts.raycast = () => {};
   scene.add(grassTufts);
@@ -17943,9 +17943,9 @@ const dateTxt = ([m, j]) => `${j} ${MONTHS[m - 1].toLowerCase()}`;
 // ---------- les couleurs de la saison : herbe, feuilles ----------
 const SEASON_LOOK = {
   printemps: { grass: 0xffffff, em: 0x000000 },
-  ete:       { grass: 0xfff1c4, em: 0x000000 },
+  ete:       { grass: 0xfffae0, em: 0x000000 },
   automne:   { grass: 0xf0d49c, em: 0x000000, leaves: 'autumn' },
-  hiver:     { grass: 0xe4edf6, em: 0x5a6068, leaves: 'snow' },
+  hiver:     { grass: 0xf0f6f8, em: 0x1e2428, leaves: 'snow' },
 };
 const SAPIN_C = new Set([0x2c4a2a, 0x31522e, 0x375a32, 0x3c6136, 0x42683a]);
 const AUTUMN_C = [0xd9702a, 0xc9452a, 0xe0a030, 0xb8602a];
