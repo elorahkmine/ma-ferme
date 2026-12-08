@@ -143,6 +143,16 @@
   .bar button { position: relative; flex: none; width: calc(var(--rb) + 12px); min-width: 0; background: none; border: none; padding: 0; font-family: inherit; font-weight: 800; font-size: 10.5px; color: var(--navy); cursor: pointer; display: flex; flex-direction: column; align-items: center; gap: 2px; text-shadow: 0 0 3px #fff, 0 0 6px #fff; }
   .bar button span { width: var(--rb); height: var(--rb); border-radius: 50%; display: flex; align-items: center; justify-content: center; font-size: calc(var(--rb) * .5); line-height: 1; text-shadow: none; background: radial-gradient(circle at 50% 30%, #ffffff, #e1f7f0 70%); border: 2px solid var(--teal); box-shadow: 0 3px 0 var(--tealD), var(--hudSh); }
   .bar button:active span { transform: translateY(2px); box-shadow: 0 1px 0 var(--tealD); }
+  /* 🟡 style « planche » : boutons ronds dorés en relief, étiquette bleue en dessous, halo quand on survole / sélectionne */
+  body #farmBar button > span, body #side .rbtn { background: radial-gradient(circle at 50% 28%, #fffbe8, #fbe3a0 62%, #e8b84a) !important; border: 3px solid #f6c445 !important; box-shadow: 0 0 0 2px #8a5a12, 0 4px 0 #8a5a12, 0 6px 12px #0006 !important; backdrop-filter: none !important; }
+  body #farmBar button { color: #fff !important; text-shadow: none !important; gap: 0 !important; }
+  #farmBar button::after { content: none; }
+  #farmBar button { font-size: 0 !important; }
+  #farmBar button > span { margin-bottom: -6px; position: relative; z-index: 1; }
+  #farmBar button .fbL, #side .rbtn.lbl::after { display: inline-block; background: linear-gradient(#3fa2e8, #1f6fb8) !important; color: #fff !important; border: 2px solid #0e3f6e !important; border-radius: 9px !important; padding: 0 6px !important; font-size: 10.5px !important; font-weight: 900 !important; text-shadow: 0 1px 0 #0d3a66 !important; z-index: 2; } #farmBar button .fbL { position: relative; }
+  #side .rbtn.lbl::after { font-size: 8.5px !important; bottom: -8px !important; }
+  body #farmBar button:hover > span, body #side .rbtn:hover, body #farmBar button.sel > span { box-shadow: 0 0 0 2px #8a5a12, 0 4px 0 #8a5a12, 0 0 16px 4px #ffd84acc !important; transform: translateY(-2px); }
+  #farmBar button.notif > span::after { content: '!'; position: absolute; top: -4px; right: -4px; width: 18px; height: 18px; border-radius: 50%; background: #e0322a; border: 2px solid #fff; color: #fff; font-size: 12px; font-weight: 900; display: flex; align-items: center; justify-content: center; }
   .bar button:disabled { opacity: .45; cursor: default; }
   .bar button:disabled span { transform: none; box-shadow: none; }
   .bar button b { font-weight: 800; }
@@ -619,6 +629,11 @@
   .fmQty { display: flex; align-items: center; gap: 6px; margin-top: 3px; } .fmQty button { width: 28px; height: 28px; border-radius: 50%; border: none; background: #ffffff25; color: inherit; font-size: 18px; font-weight: 900; cursor: pointer; } .fmQty button:disabled { opacity: .3; } .fmQty b { min-width: 20px; text-align: center; font-size: 16px; }
   .fmBar { position: relative; height: 22px; border-radius: 11px; background: #0003; overflow: hidden; margin-bottom: 8px; } .fmBar i { position: absolute; inset: 0 auto 0 0; background: linear-gradient(90deg,#3fdc6a,#a8f05a); } .fmBar span { position: relative; display: block; text-align: center; font-size: 12px; font-weight: 800; line-height: 22px; }
   .fmSk { flex: 1 1 100%; margin-top: 6px; } .fmSk summary { cursor: pointer; font-size: 13px; font-weight: 700; opacity: .85; }
+  /* 🛍️ petit sachet de graines en papier kraft, avec l'image de la plante et une étiquette de sa couleur */
+  .ico.seedBag { position: relative; background: linear-gradient(170deg, #f0d29a, #d6a964 70%, #b8864a) !important; border-radius: 6px 6px 9px 9px !important; border: 2px solid #8a5a2a !important; box-shadow: inset 0 3px 0 #fff4, 0 3px 4px #0004 !important; overflow: visible; }
+  .ico.seedBag::before { content: ''; position: absolute; left: -2px; right: -2px; top: -5px; height: 8px; background: repeating-linear-gradient(90deg, #c89a58 0 4px, #e6c080 4px 8px); border: 2px solid #8a5a2a; border-radius: 3px; }
+  .ico.seedBag::after { content: ''; position: absolute; left: 18%; right: 18%; bottom: 4px; height: 4px; border-radius: 2px; background: var(--sc); }
+  .ico.seedBag i { font-style: normal; filter: drop-shadow(0 2px 1px #0005); }
   .planGrid { display: flex; flex-wrap: wrap; gap: 5px; margin-top: 4px; } .planCell { display: inline-flex; align-items: center; gap: 3px; padding: 2px 4px; border-radius: 9px; background: #ffffff10; } .planCell.on { background: #3fdc6a30; outline: 1px solid #3fdc6a80; }
   .planCell .btn { padding: 1px 7px !important; font-size: 13px !important; min-width: 0; } .planCell b { min-width: 38px; text-align: center; font-size: 14px; }
   .pw .brTabs { flex-shrink: 0; background: none !important; padding: 6px 0 8px !important; }
@@ -743,10 +758,10 @@
 <div id="stats"><div class="hud" title="Animaux">🐔 <span id="stAnim">0</span></div><div class="hud" title="Îles">🏝️ <span id="stIsle">0</span></div><div class="hud" title="Bâtiments">🏠 <span id="stBat">0</span></div></div>
 
 <div id="farmBar" class="bar">
-  <button data-act="seeds"><span>🌱</span>Graines</button>
-  <button data-act="barn"><span><i class="uic" style="background-position:80% 100%"></i></span>Grange</button>
-  <button data-act="shop"><span><i class="uic" style="background-position:60% 100%"></i></span>Boutique</button>
-  <button data-act="market"><span>🏪</span>Marché</button>
+  <button data-act="seeds"><span>🌱</span><b class="fbL">Graines</b></button>
+  <button data-act="barn"><span><i class="uic" style="background-position:80% 100%"></i></span><b class="fbL">Grange</b></button>
+  <button data-act="shop"><span><i class="uic" style="background-position:60% 100%"></i></span><b class="fbL">Boutique</b></button>
+  <button data-act="market"><span>🏪</span><b class="fbL">Marché</b></button>
 </div>
 <!-- mode construction : on glisse les bâtiments, arbres, champ, enclos et mare ; la barre agit sur ce qui est sélectionné -->
 <div id="editBar" class="bar hidden">
@@ -2440,9 +2455,23 @@ const CROPS = {
   myrtille:   { name: 'Myrtille', emoji: '🫐', time: 210, cost: 11, value: 27, xp: 4, level: 4 },
   vanille:    { name: 'Vanille', emoji: '🌿', time: 360, cost: 22, value: 55, xp: 7, level: 5 },
   cacao:      { name: 'Cacaoyer (fèves)', emoji: '🍫', time: 420, cost: 25, value: 60, xp: 8, level: 5 },
+  // 🌱 nouvelles graines (planche « Déclinaisons de graines »)
+  patate:     { name: 'Pomme de terre', emoji: '🥔', time: 90,  cost: 5,  value: 11, xp: 2, level: 1 },
+  laitue:     { name: 'Salade', emoji: '🥬', time: 75,  cost: 4,  value: 9,  xp: 2, level: 1 },
+  oignon:     { name: 'Oignon', emoji: '🧅', time: 100, cost: 5,  value: 11, xp: 2, level: 2 },
+  ail:        { name: 'Ail', emoji: '🧄', time: 110, cost: 6,  value: 13, xp: 2, level: 2 },
+  tournesol:  { name: 'Tournesol', emoji: '🌻', time: 160, cost: 8,  value: 18, xp: 3, level: 3 },
+  raisin:     { name: 'Raisin', emoji: '🍇', time: 230, cost: 12, value: 28, xp: 4, level: 4 },
+  poire:      { name: 'Poire', emoji: '🍐', time: 250, cost: 13, value: 31, xp: 5, level: 4 },
+  peche:      { name: 'Pêche', emoji: '🍑', time: 260, cost: 13, value: 32, xp: 5, level: 5 },
+  coton:      { name: 'Coton', emoji: '☁️', time: 280, cost: 14, value: 34, xp: 5, level: 5 },
+  canne:      { name: 'Canne à sucre', emoji: '🎋', time: 300, cost: 15, value: 36, xp: 5, level: 5 },
+  lavande:    { name: 'Lavande', emoji: '💜', time: 320, cost: 17, value: 40, xp: 6, level: 6 },
+  the:        { name: 'Thé', emoji: '🍵', time: 380, cost: 20, value: 48, xp: 7, level: 6 },
+  cafe:       { name: 'Café', emoji: '☕', time: 440, cost: 26, value: 62, xp: 8, level: 6 },
 };
 // couleur de chaque graine sur le plan des semis du tracteur
-const CROP_COLORS = { ble: '#d9a92e', carotte: '#e0702a', mais: '#8fae2a', tomate: '#b8302a', fraise: '#cf4f88', citrouille: '#7a4a9a', betterave: '#8a2a5a', framboise: '#d0304a', myrtille: '#4a5ac0', vanille: '#e8d890', cacao: '#7a4a2a' };
+const CROP_COLORS = { patate: '#b8894a', laitue: '#6abf3a', oignon: '#c8884a', ail: '#e8e0d0', tournesol: '#f2c21a', raisin: '#7a3a9a', poire: '#c8d040', peche: '#f2a070', coton: '#f4f4f0', canne: '#9ac84a', lavande: '#9a7ad8', the: '#3a8a3a', cafe: '#6a3a1a', ble: '#d9a92e', carotte: '#e0702a', mais: '#8fae2a', tomate: '#b8302a', fraise: '#cf4f88', citrouille: '#7a4a9a', betterave: '#8a2a5a', framboise: '#d0304a', myrtille: '#4a5ac0', vanille: '#e8d890', cacao: '#7a4a2a' };
 const ANIMALS = {
   poule:  { name: 'Poule',  emoji: '🐔', product: 'oeuf',  time: 60,  cost: 60,  level: 2 },
   vache:  { name: 'Vache',  emoji: '🐄', product: 'lait',  time: 120, cost: 250, level: 3 },
@@ -4035,7 +4064,7 @@ if ('serviceWorker' in navigator && /(\.web\.app|\.firebaseapp\.com|\.github\.io
   addEventListener('load', () => navigator.serviceWorker.register('sw.js').then(r => { SW_REG = r; }).catch(() => { /* pas grave : le jeu marche sans */ }));
 }
 // 🔄 mises à jour : l'appli installée (ou un onglet resté ouvert) vérifie s'il y a une nouvelle version du jeu
-const BUILD_ID = '2026-12-10z';
+const BUILD_ID = '2026-12-11a';
 let SW_REG = null, updShown = false;
 async function checkUpdate() {
   if (updShown || !/^https?:$/.test(location.protocol) || IN_FRAME) return;
@@ -4754,8 +4783,36 @@ function drawCoin(g, x, y, r) {
   g.fillStyle = 'rgba(255,255,255,0.45)'; g.beginPath(); g.ellipse(x - r * 0.4, y - r * 0.45, r * 0.22, r * 0.11, -0.7, 0, Math.PI * 2); g.fill();
   g.restore();
 }
+// 💬 bulles dorées au-dessus des animaux/bâtiments : « 🍽️|b » normale, |u urgente (!), |d terminée (✔), |g récompense (lumière), |l verrouillée
+function bubbleTex(e, st) {
+  const c = document.createElement('canvas'); c.width = c.height = 128;
+  const g = c.getContext('2d'), cx = 64, cy = 54, R = 44, lock = st === 'l';
+  if (st === 'g') { // rayons de lumière derrière la récompense
+    const gl = g.createRadialGradient(cx, cy, R * 0.6, cx, cy, 63); gl.addColorStop(0, 'rgba(255,230,120,0.9)'); gl.addColorStop(1, 'rgba(255,200,60,0)');
+    g.fillStyle = gl; g.beginPath(); g.arc(cx, cy, 63, 0, Math.PI * 2); g.fill();
+  }
+  // ombre douce + pointe vers l'animal
+  g.fillStyle = 'rgba(60,30,0,0.25)'; g.beginPath(); g.arc(cx + 2, cy + 4, R + 4, 0, Math.PI * 2); g.fill();
+  const rim = g.createLinearGradient(0, cy - R, 0, 126);
+  if (lock) { rim.addColorStop(0, '#c9ccd2'); rim.addColorStop(1, '#6f747c'); } else { rim.addColorStop(0, '#ffe27a'); rim.addColorStop(0.55, '#f0b42c'); rim.addColorStop(1, '#b87412'); }
+  g.fillStyle = rim; g.beginPath(); g.arc(cx, cy, R + 5, 0.2 * Math.PI + 0.5, 0.8 * Math.PI - 0.5, true); g.lineTo(cx - 12, cy + R - 2); g.lineTo(cx, 124); g.lineTo(cx + 12, cy + R - 2); g.closePath(); g.fill();
+  const inn = g.createRadialGradient(cx - 12, cy - 16, 6, cx, cy, R);
+  if (lock) { inn.addColorStop(0, '#f2f3f5'); inn.addColorStop(1, '#a9adb4'); } else { inn.addColorStop(0, '#fffbea'); inn.addColorStop(0.7, '#fbe6a8'); inn.addColorStop(1, '#efc96a'); }
+  g.fillStyle = inn; g.beginPath(); g.arc(cx, cy, R - 1, 0, Math.PI * 2); g.fill();
+  g.font = '50px "Segoe UI Emoji","Apple Color Emoji","Noto Color Emoji",sans-serif'; g.textAlign = 'center'; g.textBaseline = 'middle';
+  if (lock) g.filter = 'grayscale(1) opacity(.55)';
+  if (e === COIN) drawCoin(g, cx, cy, 26); else g.fillText(lock ? '🔒' : e, cx, cy + 4);
+  g.filter = 'none';
+  g.fillStyle = 'rgba(255,255,255,0.55)'; g.beginPath(); g.ellipse(cx - 20, cy - 24, 14, 6, -0.6, 0, Math.PI * 2); g.fill();
+  const badge = (col, txt) => { g.fillStyle = '#fff'; g.beginPath(); g.arc(104, 20, 19, 0, Math.PI * 2); g.fill(); g.fillStyle = col; g.beginPath(); g.arc(104, 20, 15, 0, Math.PI * 2); g.fill();
+    g.fillStyle = '#fff'; g.font = 'bold 24px sans-serif'; g.fillText(txt, 104, 22); };
+  if (st === 'u') badge('#e0322a', '!'); if (st === 'd') badge('#2fae4a', '✔');
+  return c;
+}
 function emojiTex(e) {
   if (texCache[e]) return texCache[e];
+  const bi = e.lastIndexOf('|');
+  if (bi > 0) { const t = new THREE.CanvasTexture(bubbleTex(e.slice(0, bi), e.slice(bi + 1))); t.colorSpace = THREE.SRGBColorSpace; return (texCache[e] = t); }
   const c = document.createElement('canvas'); c.width = c.height = 128;
   const g = c.getContext('2d');
   // médaillon en parchemin cerclé de bois et d'or
@@ -6809,6 +6866,41 @@ function cropModel(id) {
       case 'cacao':
         u.add(part(G.cyl, 0x6a4a2a, [0, 0.4, 0], [0.06, 0.8, 0.06]), part(G.sph, 0x3f7a3a, [0, 0.85, 0], [0.32, 0.25, 0.32]));
         for (const [a, y] of [[0, 0.45], [2.1, 0.6], [4.2, 0.35]]) u.add(part(G.sph, 0xc07a2a, [Math.cos(a) * 0.08, y, Math.sin(a) * 0.08], [0.06, 0.1, 0.06]));
+        break;
+      case 'patate': case 'oignon': case 'ail': { // un tubercule qui dépasse de la terre + fanes
+        const tc = { patate: 0xb8894a, oignon: 0xc8884a, ail: 0xf0ead8 }[id];
+        u.add(part(G.sph, tc, [0, 0.08, 0], [0.16, 0.13, 0.16]));
+        if (id === 'patate') u.add(part(G.sph, 0x4a9a3a, [0, 0.3, 0], [0.26, 0.18, 0.26]), part(G.sph, 0xf0f0ff, [0.1, 0.42, 0.05], 0.04));
+        else for (const rz of [-0.25, 0, 0.25]) u.add(part(G.cyl, id === 'ail' ? 0x8ab86a : 0x4a9a3a, [Math.sin(rz) * 0.1, 0.38, 0], [0.025, 0.5, 0.025], [0, 0, rz]));
+        break;
+      }
+      case 'laitue':
+        u.add(part(G.sph, 0x8fd04a, [0, 0.16, 0], [0.24, 0.18, 0.24]));
+        for (let k = 0; k < 5; k++) { const a = k * 1.26; u.add(part(G.sph, 0x5aa83a, [Math.cos(a) * 0.18, 0.12, Math.sin(a) * 0.18], [0.14, 0.1, 0.14])); }
+        break;
+      case 'tournesol':
+        u.add(part(G.cyl, 0x5a9a3a, [0, 0.6, 0], [0.04, 1.2, 0.04]), part(G.box, 0x5aa83a, [0.14, 0.55, 0], [0.24, 0.02, 0.12], [0, 0, 0.4]));
+        u.add(part(G.cyl, 0xf2c21a, [0, 1.22, 0.04], [0.24, 0.04, 0.24], [Math.PI / 2 - 0.3, 0, 0]), part(G.cyl, 0x5a3a1a, [0, 1.23, 0.07], [0.12, 0.05, 0.12], [Math.PI / 2 - 0.3, 0, 0]));
+        break;
+      case 'raisin':
+        u.add(part(G.cyl, 0x7a5a3a, [0, 0.4, 0], [0.04, 0.8, 0.04]), part(G.box, 0x4a8a3a, [0, 0.82, 0], [0.5, 0.06, 0.3]));
+        for (let k = 0; k < 6; k++) u.add(part(G.sph, 0x7a3a9a, [0.15 + (k % 2) * 0.07 - 0.04, 0.68 - Math.floor(k / 2) * 0.08, 0], 0.05));
+        break;
+      case 'poire': case 'peche': case 'the': case 'cafe': { // petit arbuste fruitier
+        const fc = { poire: 0xc8d040, peche: 0xf2a070, the: 0x7ac85a, cafe: 0xc02a2a }[id];
+        u.add(part(G.cyl, 0x6a4a2a, [0, 0.25, 0], [0.05, 0.5, 0.05]), part(G.sph, id === 'the' ? 0x2f7a3a : 0x3f8a3a, [0, 0.62, 0], [0.34, 0.3, 0.34]));
+        for (let k = 0; k < 4; k++) { const a = k * 1.6 + 0.4; u.add(part(G.sph, fc, [Math.cos(a) * 0.28, 0.55 + (k % 2) * 0.12, Math.sin(a) * 0.28], id === 'cafe' || id === 'the' ? 0.045 : 0.08)); }
+        break;
+      }
+      case 'coton':
+        u.add(part(G.cyl, 0x6a5a3a, [0, 0.3, 0], [0.03, 0.6, 0.03]));
+        for (const [a, y] of [[0, 0.62], [2.1, 0.5], [4.2, 0.42]]) u.add(part(G.sph, 0xf8f8f4, [Math.cos(a) * 0.14, y, Math.sin(a) * 0.14], 0.1));
+        break;
+      case 'canne':
+        for (const [ox, oz] of [[0, 0], [0.12, 0.08], [-0.1, 0.1]]) u.add(part(G.cyl, 0x9ac84a, [ox, 0.6, oz], [0.04, 1.2, 0.04]), part(G.box, 0x6ab03a, [ox + 0.1, 1.1, oz], [0.3, 0.02, 0.06], [0, 0, 0.6]));
+        break;
+      case 'lavande':
+        for (const rz of [-0.3, -0.1, 0.1, 0.3]) u.add(part(G.cyl, 0x6a9a6a, [Math.sin(rz) * 0.3, 0.25, 0], [0.02, 0.5, 0.02], [0, 0, rz]), part(G.sph, 0x9a7ad8, [Math.sin(rz) * 0.55, 0.52, 0], [0.04, 0.12, 0.04], [0, 0, rz]));
         break;
       case 'citrouille':
         u.add(part(G.sph, 0xf28c28, [0, 0.3, 0], [0.42, 0.32, 0.42]), part(G.cyl, 0x6b4b1f, [0, 0.66, 0], [0.04, 0.15, 0.04]), part(G.sph, 0x47a447, [0.32, 0.06, 0.2], [0.22, 0.05, 0.15]));
@@ -9797,7 +9889,7 @@ function toolRows() {
 function openSeeds(plotIndex) {
   const h = seasonLine() + Object.entries(CROPS).map(([id, c]) => {
       const locked = S.level < c.level;
-      return `<div class="row ${locked ? 'locked' : ''}"><div class="ico">${c.emoji}</div>
+      return `<div class="row ${locked ? 'locked' : ''}"><div class="ico seedBag" style="--sc:${CROP_COLORS[id] || '#c8a060'}"><i>${c.emoji}</i></div>
         <div class="info"><div class="name">${c.name}</div><div class="sub">⏱ ${fmt(Math.round(c.time * cropMul(id)))} · coûte ${c.cost} 🪙 · vaut ${c.value} 🪙</div></div>
         ${locked ? `<button class="btn" disabled>Niv ${c.level}</button>` : `<button class="btn" data-seed="${id}" ${S.coins < c.cost ? 'disabled' : ''}>Choisir</button>`}</div>`;
     }).join('');
@@ -15142,9 +15234,9 @@ function updateAnimals(dt) {
     }
     const ready = a.readyAt && now() >= a.readyAt, hungry = !a.readyAt && S.trough <= 0;
     o.marker.visible = ready || hungry;
-    if (ready) setSprite(o.marker, PRODUCTS[ANIMALS[a.type].product].emoji);
-    else if (hungry) setSprite(o.marker, '🍽️');
-    if (o.marker.visible) o.marker.position.y = o.markerY + Math.sin(t * 3 + k) * 0.12;
+    if (ready) setSprite(o.marker, PRODUCTS[ANIMALS[a.type].product].emoji + '|g');
+    else if (hungry) setSprite(o.marker, '🍽️|u');
+    if (o.marker.visible) { o.marker.position.y = o.markerY + Math.sin(t * 3 + k) * 0.12; o.marker.scale.setScalar(hungry ? 0.95 + Math.abs(Math.sin(t * 5 + k)) * 0.18 : 0.95); }
   });
   // les animaux s'écartent doucement les uns des autres, et restent dans l'enclos
   const n = animalObjs.length, push = Math.min(1, dt * 5);
@@ -15211,7 +15303,7 @@ function smokePuffs(r, on) {
 }
 function bobMarker(r, show, emoji, k) {
   if (!r.marker) return;
-  if (emoji) setSprite(r.marker, emoji);
+  if (emoji) setSprite(r.marker, emoji + '|b');
   r.marker.visible = show;
   r.marker.position.y = r.markerY + (show ? Math.sin(t * 3 + k) * 0.15 : 0);
 }
