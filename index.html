@@ -2710,12 +2710,12 @@ const EV_LUCK = 0.9;    // …avec 9 chances sur 10
 const EV_MAX = 6;
 const MONTHS = ['Janvier', 'Février', 'Mars', 'Avril', 'Mai', 'Juin', 'Juillet', 'Août', 'Septembre', 'Octobre', 'Novembre', 'Décembre'];
 
-const VEH_MAX = 3;
+const VEH_MAX = 5;
 const vehLvl = id => S.vehicles[id].lvl || 1;
 const vehSpeed = id => VEHICLES[id].speed * (1 + 0.3 * (vehLvl(id) - 1));
-const vehWaterLoad = () => [25, 40, 60][vehLvl('citerne') - 1];
-const vehFeedLoad = () => [20, 30, 40][vehLvl('pickup') - 1];
-const VEH_UPG = { 2: { coins: 120, lingotFer: 3, charbon: 4 }, 3: { coins: 300, lingotFer: 6, lingotOr: 2 } };
+const vehWaterLoad = () => [25, 40, 60, 80, 100][vehLvl('citerne') - 1];
+const vehFeedLoad = () => [20, 30, 40, 50, 60][vehLvl('pickup') - 1];
+const VEH_UPG = { 2: { coins: 120, lingotFer: 3, charbon: 4 }, 3: { coins: 300, lingotFer: 6, lingotOr: 2 }, 4: { coins: 700, lingotFer: 10, lingotOr: 4 }, 5: { coins: 1500, lingotOr: 6, lingotPlatine: 4 } };
 
 // Outils : améliorés avec les matériaux de la mine et de la forge
 const TOOLS = {
@@ -2734,7 +2734,7 @@ const toolUpg = (id, l) => l >= toolMax(id) ? null : l + 1 > 3 ? PIOCHE_UPG[l + 
 const toolNeed = (id, l) => id === 'pioche' ? PIOCHE_MET[l + 1] || 0 : 0;
 const toolLvl = id => S.tools[id] || 1;
 const VEH_ORDER = ['tracteur', 'citerne', 'pickup', 'moissonneuse', 'charrette', 'moto'];
-const cartCap = () => [6, 10, 15][vehLvl('charrette') - 1]; // parcelles récoltées par voyage
+const cartCap = () => [6, 10, 15, 20, 25][vehLvl('charrette') - 1]; // parcelles récoltées par voyage
 const FAULTS = {
   pneu:     { name: 'Pneu crevé',         emoji: '⚙️', cost: 15 },
   huile:    { name: 'Huile à changer',    emoji: '🛢️', cost: 8 },
@@ -4034,7 +4034,7 @@ if ('serviceWorker' in navigator && /(\.web\.app|\.firebaseapp\.com|\.github\.io
   addEventListener('load', () => navigator.serviceWorker.register('sw.js').then(r => { SW_REG = r; }).catch(() => { /* pas grave : le jeu marche sans */ }));
 }
 // 🔄 mises à jour : l'appli installée (ou un onglet resté ouvert) vérifie s'il y a une nouvelle version du jeu
-const BUILD_ID = '2026-12-10s';
+const BUILD_ID = '2026-12-10t';
 let SW_REG = null, updShown = false;
 async function checkUpdate() {
   if (updShown || !/^https?:$/.test(location.protocol) || IN_FRAME) return;
@@ -7162,10 +7162,10 @@ function vehicleModel(id) {
   const g = new THREE.Group(), wheels = [];
   let cargo = null, reel = null, ox = null, my = 2.6, rider = null;
   const addW = (...a) => { const w = wheel(...a); wheels.push(w); g.add(w); };
-  const L = S.vehicles && S.vehicles[id] ? vehLvl(id) : 1;
+  const LC = S.vehicles && S.vehicles[id] ? vehLvl(id) : 1, L = Math.min(3, LC); // niv 4-5 : même forme que le 3, couleur or puis émeraude
   if (id === 'tracteur') {
     // 🚜 niv 1 rouge sans cabine · niv 2 vert avec toit · niv 3 bleu, cabine vitrée et gyrophare
-    const C = [0, 0xc8382a, 0x3f8a3a, 0x2f62b0][L], hub = L === 1 ? 0xd8d8d8 : 0xf2c232, roofC = 0xeee6d0;
+    const C = [0, 0xc8382a, 0x3f8a3a, 0x2f62b0, 0xe0a820, 0x2fae6a][LC], hub = L === 1 ? 0xd8d8d8 : 0xf2c232, roofC = 0xeee6d0;
     g.add(part(G.box, C, [0, 0.85, 0.35], [0.85, 0.55, 2.0]), part(G.box, C, [0, 1.2, 0.85], [0.78, 0.35, 0.9]),
           part(G.box, 0x2a2a2a, [0, 0.95, 1.32], [0.6, 0.38, 0.06]), part(G.box, 0x444444, [0, 0.7, -0.55], [0.9, 0.25, 0.9]),
           part(G.cyl, 0x555555, [0.28, 1.65, 1.0], [0.05, 0.8, 0.05]), part(G.cyl, 0x777777, [0.28, 2.06, 1.0], [0.07, 0.06, 0.07]),
@@ -7182,7 +7182,7 @@ function vehicleModel(id) {
     addW(0.55, 0.38, 0.95, 0.38, 0.25, hub); addW(-0.55, 0.38, 0.95, 0.38, 0.25, hub);
     my = 2.9;
   } else if (id === 'citerne') {
-    const cabC = [0, 0xc8382a, 0x3f8a3a, 0x2f62b0][L]; // 🚛 rouge, vert puis bleu (comme le tracteur)
+    const cabC = [0, 0xc8382a, 0x3f8a3a, 0x2f62b0, 0xe0a820, 0x2fae6a][LC]; // 🚛 rouge, vert puis bleu (comme le tracteur)
     g.add(part(G.box, 0x333333, [0, 0.6, 0], [1.3, 0.3, 3.4]), part(G.box, cabC, [0, 1.25, 1.15], [1.35, 1.1, 1.0]), part(G.box, glowMat(0xfff2b0), [0.45, 0.95, 1.66], [0.22, 0.14, 0.03]), part(G.box, glowMat(0xfff2b0), [-0.45, 0.95, 1.66], [0.22, 0.14, 0.03]),
           part(G.box, 0x9ad7ff, [0, 1.5, 1.66], [1.1, 0.45, 0.03]),
           part(G.cyl, 0xcfd8dc, [0, 1.4, -0.55], [0.65, 2.1, 0.65], [Math.PI / 2, 0, 0]),
@@ -7193,7 +7193,7 @@ function vehicleModel(id) {
     my = 2.8;
   } else if (id === 'pickup') {
     // 🛻 niv 1 pick-up rouge · niv 2 voiture fermière (cabine crème, ridelles en bois) · niv 3 camionnette bleue bâchée
-    const body = [0, 0xc8382a, 0x4a8a3a, 0x2f62b0][L], cab = L === 2 ? 0xeee4cc : body;
+    const body = [0, 0xc8382a, 0x4a8a3a, 0x2f62b0, 0xe0a820, 0x2fae6a][LC], cab = L === 2 ? 0xeee4cc : body;
     g.add(part(G.box, 0x333333, [0, 0.55, 0], [1.2, 0.25, 3]), part(G.box, cab, [0, 1.3, 0.3], [1.25, 0.8, 1.05]),
           part(G.box, body, [0, 0.95, 1.2], [1.25, 0.45, 0.9]), part(G.box, 0x9ad7ff, [0, 1.38, 0.84], [1.05, 0.42, 0.03]),
           part(G.box, 0x9ad7ff, [0.63, 1.38, 0.3], [0.03, 0.4, 0.8]), part(G.box, 0x9ad7ff, [-0.63, 1.38, 0.3], [0.03, 0.4, 0.8]),
@@ -7222,7 +7222,7 @@ function vehicleModel(id) {
     addW(0.76, 0.6, -0.5, 0.6, 0.12, 0x8a6440, 0x5a4028); addW(-0.76, 0.6, -0.5, 0.6, 0.12, 0x8a6440, 0x5a4028);
     my = 2.5;
   } else if (id === 'moto') {
-    const R = [0, 0xd9302a, 0x3f8a3a, 0x2f62b0][L], K = 0x222222, C = 0xc8ccd0;
+    const R = [0, 0xd9302a, 0x2f62b0, 0xeeeae0, 0xe0b020, 0x3fae4a][LC], K = 0x222222, C = 0xc8ccd0;
     g.add(part(G.box, R, [0, 0.78, 0.15], [0.32, 0.26, 0.6]), part(G.box, K, [0, 0.84, -0.36], [0.3, 0.1, 0.55]),
       part(G.box, C, [0, 0.5, -0.05], [0.26, 0.26, 0.5]), part(G.cyl, C, [0.17, 0.42, -0.5], [0.05, 0.62, 0.05], [Math.PI / 2 - 0.2, 0, 0]),
       part(G.box, R, [0, 0.74, -0.74], [0.24, 0.1, 0.32]), part(G.box, R, [0, 0.74, 0.8], [0.2, 0.06, 0.3]),
@@ -7235,7 +7235,7 @@ function vehicleModel(id) {
     rider.group.visible = false; g.add(rider.group);
     my = 2.0;
   } else {
-    const mC = [0, 0xc8382a, 0x3f8a3a, 0x2f62b0][L], mC2 = [0, 0x9a2a20, 0x2f6a2a, 0x22488a][L]; // 🌾 rouge, verte puis bleue
+    const mC = [0, 0xc8382a, 0x3f8a3a, 0x2f62b0, 0xe0a820, 0x2fae6a][LC], mC2 = [0, 0x9a2a20, 0x2f6a2a, 0x22488a, 0xa87810, 0x1f7a48][LC]; // 🌾 rouge, verte puis bleue
     if (L === 3) g.add(part(G.cyl, glowMat(0xff9a1a), [0, 3.05, 0.4], [0.1, 0.16, 0.1]));
     g.add(part(G.box, glowMat(0xfff2b0), [0.5, 2.0, 0.86], [0.2, 0.12, 0.03]), part(G.box, glowMat(0xfff2b0), [-0.5, 2.0, 0.86], [0.2, 0.12, 0.03]));
     g.add(part(G.box, mC, [0, 1.4, -0.3], [1.6, 1.4, 2.4]), part(G.box, 0x9ad7ff, [0, 2.45, 0.4], [1.1, 0.8, 0.9]),
@@ -7305,7 +7305,7 @@ function endTrip(id) {
   const [hx, hz] = homeOf(id); o.group.position.set(hx, 0, hz);
   if (o.cargo) o.cargo.visible = false; // la récolte (ou les pommes) est rangée
   // la charrette n'a pas de moteur : elle ne tombe pas en panne
-  if (!VEHICLES[id].noFaults) v.cond = Math.max(0, Math.round(v.cond - rand(8, 15) * (1 - 0.25 * (vehLvl(id) - 1)))); // un véhicule amélioré s'use moins
+  if (!VEHICLES[id].noFaults) v.cond = Math.max(0, Math.round(v.cond - rand(8, 15) * (1 - 0.18 * (vehLvl(id) - 1)))); // un véhicule amélioré s'use moins
   const chance = (0.12 + (100 - v.cond) / 180) * (1 - 0.12 * (lvlOf(objOf('garage') || {}) - 1));
   const freeF = Object.keys(FAULTS).filter(f => !v.faults.includes(f));
   if (!VEHICLES[id].noFaults && freeF.length && (Math.random() < chance || v.cond === 0)) {
@@ -10025,7 +10025,7 @@ function openOrders() {
 // ---------- Garage ----------
 function openGarage() {
   const vehEffect = (id, l) => `Vitesse ×${(1 + 0.3 * (l - 1)).toFixed(1)}` +
-    (id === 'citerne' ? ` · ${[25, 40, 60][l - 1]} 💧 par voyage` : id === 'pickup' ? ` · ${[20, 30, 40][l - 1]} 🥣 par voyage` : id === 'charrette' ? ` · ${[6, 10, 15][l - 1]} parcelles par voyage` : '') +
+    (id === 'citerne' ? ` · ${[25, 40, 60, 80, 100][l - 1]} 💧 par voyage` : id === 'pickup' ? ` · ${[20, 30, 40, 50, 60][l - 1]} 🥣 par voyage` : id === 'charrette' ? ` · ${[6, 10, 15, 20, 25][l - 1]} parcelles par voyage` : '') +
     (l > 1 && !VEHICLES[id].noFaults ? ' · s\'use moins' : '');
   const h = '<p style="font-size:14px">La charrette à bœuf 🐂 est là dès le début ; les autres véhicules se gagnent en terminant des <b>quêtes</b> 📜. Envoie-en plusieurs en même temps, répare-les, et améliore-les avec le métal de la forge 🔩.</p>' + [...VEH_ORDER].sort((a, b) => S.vehicles[b].owned - S.vehicles[a].owned).map(id => {
     const d = VEHICLES[id], v = S.vehicles[id], o = vehObjs[id];
