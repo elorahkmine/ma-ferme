@@ -4356,7 +4356,7 @@ if ('serviceWorker' in navigator && /(\.web\.app|\.firebaseapp\.com|\.github\.io
   addEventListener('load', () => navigator.serviceWorker.register('sw.js').then(r => { SW_REG = r; }).catch(() => { /* pas grave : le jeu marche sans */ }));
 }
 // 🔄 mises à jour : l'appli installée (ou un onglet resté ouvert) vérifie s'il y a une nouvelle version du jeu
-const BUILD_ID = '2026-12-12n';
+const BUILD_ID = '2026-12-12o';
 let SW_REG = null, updShown = false;
 async function checkUpdate() {
   if (updShown || !/^https?:$/.test(location.protocol) || IN_FRAME) return;
@@ -20260,15 +20260,17 @@ const SND = { vm: 1, animT: 4, hamT: 0, clopT: 0, ctx: null, master: null, amb: 
 const sndPref = (k, d = '1') => { try { return (localStorage.getItem('ferme' + k) ?? d) === '1'; } catch (_) { return d === '1'; } };
 const VOL_CAT = [['gen', '🔊 Général'], ['mus', '🎧 Musique'], ['veh', '🚜 Véhicules'], ['amb', '🌬️ Ambiance'], ['anim', '🐄 Animaux'], ['fx', '⛏️ Bruitages'], ['ui', '🪙 Menus et pièces']];
 const volGet = k => { try { const v = localStorage.getItem('fermeVol' + k); return v == null ? 100 : Math.max(0, Math.min(100, +v)); } catch (_) { return 100; } };
-const SFX_CAT = { coin: 'ui', lose: 'ui', click: 'ui', win: 'ui', gift: 'ui', pop: 'ui', vache: 'anim', poule: 'anim', mouton: 'anim', cochon: 'anim', chien: 'anim', chat: 'anim', golem: 'anim', villageois: 'anim', hamster: 'anim', roue: 'anim', clop: 'veh', grince: 'veh', bird: 'amb', canard: 'anim', chevre: 'anim', lapin: 'anim', abeille: 'anim' };
-function volApply() { if (!SND.bus) return; const tt = SND.ctx.currentTime; SND.master.gain.setTargetAtTime(0.5 * volGet('gen') / 100, tt, 0.05); for (const k in SND.bus) SND.bus[k].gain.setTargetAtTime(volGet(k) / 100, tt, 0.05); }
+const SFX_CAT = { coin: 'ui', lose: 'ui', click: 'ui', win: 'ui', gift: 'ui', pop: 'ui', vache: 'anim', poule: 'anim', mouton: 'anim', cochon: 'anim', chien: 'anim', chat: 'anim', golem: 'anim', villageois: 'anim', hamster: 'anim', roue: 'anim', clop: 'veh', grince: 'veh', bird: 'amb', canard: 'anim', chevre: 'anim', lapin: 'anim', abeille: 'anim', pasBois: 'fx', pasHerbe: 'fx', pasNeige: 'fx', pasPierre: 'fx', tic: 'amb', goutte: 'amb', crepite: 'amb', grillon: 'amb', feuilles: 'amb' };
+function volApply() { if (!SND.bus) return; const tt = SND.ctx.currentTime; SND.master.gain.setTargetAtTime(0.5 * volGet('gen') / 100, tt, 0.05); for (const k in SND.bus) SND.bus[k].gain.setTargetAtTime(volGet(k) / 100, tt, 0.05); if (SND.in) SND.in.gain.setTargetAtTime(volGet('amb') / 100, tt, 0.05); }
 const sndSet = (k, on) => { try { localStorage.setItem('ferme' + k, on ? '1' : '0'); } catch (_) {} };
 function sndInit() {
   if (SND.ctx) { if (SND.ctx.state === 'suspended') SND.ctx.resume(); return; }
   const AC = window.AudioContext || window.webkitAudioContext; if (!AC) return;
   try {
     SND.ctx = new AC(); SND.master = SND.ctx.createGain(); SND.master.gain.value = 0.5; SND.master.connect(SND.ctx.destination);
-    SND.bus = {}; for (const [k] of VOL_CAT) if (k !== 'gen') { const g = SND.ctx.createGain(); g.connect(SND.master); SND.bus[k] = g; }
+    SND.bus = {}; SND.muff = {}; for (const [k] of VOL_CAT) if (k !== 'gen') { const g = SND.ctx.createGain(); SND.bus[k] = g;
+      if (k === 'amb' || k === 'anim') { const f = SND.ctx.createBiquadFilter(); f.type = 'lowpass'; f.frequency.value = 18000; f.Q.value = 0.5; g.connect(f); f.connect(SND.master); SND.muff[k] = f; } else g.connect(SND.master); }
+    SND.in = SND.ctx.createGain(); SND.in.gain.value = 1; SND.in.connect(SND.master); // les sons de la maison (pas étouffés)
     SND.out = SND.bus.fx; volApply();
     // un bruit blanc qui sert au vent, à la pluie et aux chocs
     const n = SND.ctx.sampleRate * 2, b = SND.ctx.createBuffer(1, n, SND.ctx.sampleRate), d = b.getChannelData(0);
@@ -20280,6 +20282,10 @@ function sndInit() {
     const g = SND.ctx.createGain(); g.gain.value = 0;
     src.connect(f); f.connect(g); g.connect(SND.bus.amb); src.start();
     SND.amb = { f, g };
+    // ambiance de pièce : un souffle très grave et doux, et un ronron (frigo, console…) selon la pièce
+    { const C = SND.ctx, rs = C.createBufferSource(); rs.buffer = b; rs.loop = true; const rf = C.createBiquadFilter(); rf.type = 'lowpass'; rf.frequency.value = 160; const rg = C.createGain(); rg.gain.value = 0; rs.connect(rf); rf.connect(rg); rg.connect(SND.in); rs.start();
+      const ho = C.createOscillator(); ho.frequency.value = 100; const hg = C.createGain(); hg.gain.value = 0; ho.connect(hg); hg.connect(SND.in); ho.start();
+      SND.room = { g: rg, ho, hg }; }
     const C = SND.ctx, eo = C.createOscillator(), eo2 = C.createOscillator(), eo3 = C.createOscillator(), ws = C.createWaveShaper(), ef = C.createBiquadFilter(), am = C.createGain(), lfo = C.createOscillator(), lfoD = C.createGain(), eg = C.createGain();
     eo.type = 'sawtooth'; eo2.type = 'square'; eo3.type = 'sawtooth'; eo.frequency.value = 40; eo2.frequency.value = 20; eo3.frequency.value = 80.6;
     const cu = new Float32Array(1024); for (let i = 0; i < 1024; i++) { const x = i / 512 - 1; cu[i] = Math.tanh(x * 3.2); } ws.curve = cu;
@@ -20348,11 +20354,20 @@ const SFX = {
   hamster: () => { tone(2400, 0.06, { vol: 0.05, slide: 700 }); tone(2900, 0.05, { vol: 0.04, slide: 500, delay: 0.08 }); },
   clop: () => { noiseHit(0.05, { freq: 900, q: 3, vol: 0.18 }); tone(260, 0.05, { type: 'triangle', vol: 0.06 }); },
   grince: () => tone(420 + Math.random() * 120, 0.35, { type: 'sawtooth', vol: 0.025, slide: 90, attack: 0.1 }),
+  pasBois: () => { const p = 0.9 + Math.random() * 0.2; noiseHit(0.07, { freq: 320 * p, q: 1.4, vol: 0.16 }); tone(95 * p, 0.06, { type: 'triangle', vol: 0.05 }); if (Math.random() < 0.12) tone(600 + Math.random() * 300, 0.12, { type: 'sawtooth', vol: 0.006, slide: 60 }); },
+  pasHerbe: () => { noiseHit(0.09, { freq: 2600 + Math.random() * 900, q: 0.6, vol: 0.05 }); noiseHit(0.05, { freq: 900, q: 1, vol: 0.03, delay: 0.02 }); },
+  pasNeige: () => { for (let i = 0; i < 3; i++) noiseHit(0.05, { freq: 1500 + Math.random() * 1200, q: 2.5, vol: 0.06, delay: i * 0.025 }); },
+  pasPierre: () => { noiseHit(0.05, { freq: 1900 + Math.random() * 600, q: 1.8, vol: 0.09 }); tone(160, 0.04, { type: 'triangle', vol: 0.03 }); },
+  tic: () => { noiseHit(0.025, { freq: SND.tac ? 2300 : 3100, q: 6, vol: 0.06 }); SND.tac = !SND.tac; },
+  goutte: () => { const f = 900 + Math.random() * 500; tone(f, 0.09, { vol: 0.05, slide: 700 }); },
+  crepite: () => { const n = 1 + (Math.random() * 3 | 0); for (let i = 0; i < n; i++) noiseHit(0.03, { freq: 1500 + Math.random() * 3000, q: 1.5, vol: 0.05 + Math.random() * 0.05, delay: i * (0.03 + Math.random() * 0.06) }); },
+  grillon: () => { const f = 4200 + Math.random() * 400; for (let i = 0; i < 3; i++) tone(f, 0.045, { type: 'square', vol: 0.006, delay: i * 0.07 }); },
+  feuilles: () => noiseHit(0.9, { freq: 3800, q: 0.5, vol: 0.03 }),
   bird: () => { const b = 2200 + Math.random() * 1200; for (let i = 0; i < 3; i++) tone(b, 0.07, { vol: 0.04, slide: 600, delay: i * 0.11 }); },
 };
 // un son qui vient d'un endroit : plus il est loin, moins on l'entend
 function sfxAt(name, pos, range = 30, from = camera.position) { const d = Math.hypot(pos.x - from.x, pos.z - from.z); if (d < range) { SND.vm = (1 - d / range) ** 1.5; sfx(name); SND.vm = 1; } }
-function sfx(name, vol) { if (!SND.ctx || !sndPref('Son') || !SFX[name]) return; SND.out = SND.bus ? SND.bus[SFX_CAT[name] || 'fx'] : null; try { SFX[name](); } catch (_) {} SND.out = SND.bus && SND.bus.fx; void vol; }
+function sfx(name, vol) { if (window.__sfxLog) window.__sfxLog.push(name); if (!SND.ctx || !sndPref('Son') || !SFX[name]) return; SND.out = SND.bus ? SND.bus[SFX_CAT[name] || 'fx'] : null; try { SFX[name](); } catch (_) {} SND.out = SND.bus && SND.bus.fx; void vol; }
 function vib(p) { if (sndPref('Vib') && navigator.vibrate) try { navigator.vibrate(p); } catch (_) {} }
 // le son suit tes pièces : ding quand tu gagnes, petit son triste quand tu dépenses
 function updateSound(dt) {
@@ -20363,7 +20378,7 @@ function updateSound(dt) {
   // l'ambiance : le vent (plus fort en hiver et en automne), les oiseaux les beaux jours
   const on = sndPref('Amb') && sndPref('Son') && !document.hidden;
   const season = typeof lookSeason === 'string' ? lookSeason : '';
-  const wind = !on ? 0 : PC.on ? 0.01 : MG.on ? 0.015 : season === 'hiver' ? 0.07 : season === 'automne' ? 0.055 : 0.035;
+  const wind = !on ? 0 : PC.on ? 0.01 : MG.on ? 0.015 : (season === 'hiver' ? 0.07 : season === 'automne' ? 0.055 : 0.035) * (mode === 'house' ? 0.5 : 1);
   const g = SND.amb.g.gain, tt = SND.ctx.currentTime;
   g.setTargetAtTime(wind * (0.75 + 0.25 * Math.sin(t * 0.37) + 0.15 * Math.sin(t * 1.3)), tt, 0.5);
   SND.amb.f.frequency.setTargetAtTime(season === 'hiver' ? 700 + Math.sin(t * 0.5) * 250 : 380 + Math.sin(t * 0.4) * 120, tt, 0.5);
@@ -20402,9 +20417,51 @@ function updateSound(dt) {
     const from = balade.on ? { x: balade.x, z: balade.z } : camera.position;
     for (const o of S.objects) if (o.type === 'ruche' && Math.hypot(o.x - from.x, o.z - from.z) < 16) { sfxAt('abeille', { x: o.x, z: o.z }, 16, from); break; }
   }
+  safe('sndPlus', () => sndPlus(dt, on, fx, season));
   // 🎧 la musique lo-fi
   const musOn = SND.ctx && sndPref('Mus') && sndPref('Son') && !document.hidden;
   if (musOn && !MUS.timer) musStart(); else if (!musOn && MUS.timer) musStop();
+}
+// 🔊 sons en plus : dehors / dedans, pas selon le sol, la vie de chaque pièce, les grillons la nuit
+function sndPlus(dt, on, fx, season) {
+  const tt = SND.ctx.currentTime, inH = mode === 'house';
+  // 🏠 dedans : le vent, les animaux et les moteurs passent « à travers les murs » (étouffés, plus doux) ; transition douce
+  for (const k in SND.muff) SND.muff[k].frequency.setTargetAtTime(inH ? 620 : 18000, tt, 0.35);
+  // la musique, plus calme à l'intérieur
+  if (MUS.g) MUS.g.gain.setTargetAtTime(inH ? 0.6 : 0.9, tt, 1.2);
+  // ambiance de la pièce + ronron d'appareil
+  const P = inH && roomData() ? roomData().placed : [], has = re => P.some(f => re.test(f.type));
+  const R = SND.room; if (R) {
+    R.g.gain.setTargetAtTime(on && inH ? 0.05 : 0, tt, 0.6);
+    const fr = has(/^frigo/), elu = has(/^eluplay/) && eluOn(), pc = has(/^pcGamer$/);
+    R.ho.frequency.setTargetAtTime(elu || pc ? 150 : 100, tt, 0.5);
+    R.hg.gain.setTargetAtTime(on && inH && (fr || elu || pc) ? 0.006 : 0, tt, 0.6);
+  }
+  if (fx && inH) {
+    if (has(/^horloge$/) && (SND.ticT = (SND.ticT ?? 1) - dt) < 0) { SND.ticT = 1; sfx('tic'); }
+    if (has(/lavabo|baignoire|douche|evier/) && (SND.gtT = (SND.gtT ?? 5) - dt) < 0) { SND.gtT = 4 + Math.random() * 9; sfx('goutte'); }
+    if (has(/^cheminee$/) && (SND.crT = (SND.crT ?? 0.5) - dt) < 0) { SND.crT = 0.15 + Math.random() * 0.7; sfx('crepite'); }
+  }
+  // 👣 les pas : parquet dans la maison, herbe / neige / pierre (près des bâtiments) dehors
+  if (fx) {
+    let x, z, walking = false;
+    if (inH && fps.view === 'fps' && !fps.sit) { x = fps.x; z = fps.z; walking = true; }
+    else if (!inH && typeof balade !== 'undefined' && balade.on && !balade.drive && !balade.ride && (balade.jy || 0) < 0.05) { x = balade.x; z = balade.z; walking = true; }
+    if (walking) {
+      const lp = SND.lp || (SND.lp = { x, z }), d = Math.hypot(x - lp.x, z - lp.z); SND.lp = { x, z };
+      if (d > 0.002 && d < 1) { SND.stepD = (SND.stepD || 0) + d * (inH ? 1 / RS : 1);
+        if (SND.stepD > (inH ? 2.4 : 1.9)) { SND.stepD = 0;
+          if (inH) sfx('pasBois');
+          else if (season === 'hiver') sfx('pasNeige');
+          else sfx(S.objects.some(o => OBJ[o.type] && !OBJ[o.type].floor && Math.hypot(o.x - x, o.z - z) < 3.5) ? 'pasPierre' : 'pasHerbe'); } }
+    } else SND.lp = null;
+  }
+  // 🌙 la nuit, à la belle saison : les grillons ; 🍃 le vent dans les feuilles de temps en temps
+  if (on && !PC.on && !MG.on && season !== 'hiver') {
+    const night = typeof sun !== 'undefined' && sun.intensity < 1.1;
+    if (night && (SND.grT = (SND.grT ?? 2) - dt) < 0) { SND.grT = 0.6 + Math.random() * 2.5; SND.vm = inH ? 0.35 : 1; sfx('grillon'); SND.vm = 1; }
+    if (!inH && (SND.lfT = (SND.lfT ?? 8) - dt) < 0) { SND.lfT = 7 + Math.random() * 12; sfx('feuilles'); }
+  }
 }
 // 🎧 MUSIQUE LO-FI : jouée en direct (accords jazzy au piano électrique doux, basse ronde, batterie feutrée, craquements de vinyle)
 const LOFI = {
@@ -20933,7 +20990,7 @@ setInterval(tick, 1000);
 tick();
 
 // pour déboguer dans la console
-window.ferme = { renderer, furnModel, FURN, net, netAvatar, netDrop, seatById, faucilleModel, arrosoirModel, lvHandTools, RT, startTrip, rtOpen, rtClose, routeLeg, homeOf, rebuildObjMesh, DEER, vehObjs, spawnVehicle, startWalk, objTap, balade, hand, objMeshes, mgStop, GAMES: { gamePneu, gameHuile, gameBatterie, gameMoteur, gameCast, gameSword, gamePain, gameGateau, gameGlace, gameWork, gameMine, gameVidange, gameCans, gameTrain, gameDucks, gameGrinder, gameWheel }, MUS, SND, openVitrine, RDOORS, GHOSTS, toggleDoor, showGhost, pcOpen, cubePlay, pcState, trainGo, trainArrive, openGare, openDomShop, DOMAINS, BUILD, scene, gameCabane, mgStart, MG, printStart, printTick, spawnColl, pickColl, collOnMap, trophyStart, openAch, achTick, openStand, sfxAt, snowPiles, pickSnow, critterTap, critters, startRide, endRide, throwSnow, openFriends, netAvatar, net, visit: () => VISIT, goRoom, openRooms, enterBuilding, leaveBuilding, inside, coverPen, collectGreens, roomData, openAdvent, openAdventDay, calPending, applesReady, setDate: d => { dateShift = d || null; lookN = -1; applySeasonLook(); evTick(); }, openCalendar, openEvent, spawnEv, evCollect, buyVehicle, rideMoto, frame, startDrive, stopDrive, handPick, hand, cleanSave, migrate, stashFarm, stashOf, switchFarmTo, askNewAccount, addXp, chapterDone, fps, balade, startWalk, stopWalk, walkable, room, zoneFits, edRot, edMove, edDel, startZoneMove, getMoving: () => moving, select: s => select(s),
+window.ferme = { SND, renderer, furnModel, FURN, net, netAvatar, netDrop, seatById, faucilleModel, arrosoirModel, lvHandTools, RT, startTrip, rtOpen, rtClose, routeLeg, homeOf, rebuildObjMesh, DEER, vehObjs, spawnVehicle, startWalk, objTap, balade, hand, objMeshes, mgStop, GAMES: { gamePneu, gameHuile, gameBatterie, gameMoteur, gameCast, gameSword, gamePain, gameGateau, gameGlace, gameWork, gameMine, gameVidange, gameCans, gameTrain, gameDucks, gameGrinder, gameWheel }, MUS, SND, openVitrine, RDOORS, GHOSTS, toggleDoor, showGhost, pcOpen, cubePlay, pcState, trainGo, trainArrive, openGare, openDomShop, DOMAINS, BUILD, scene, gameCabane, mgStart, MG, printStart, printTick, spawnColl, pickColl, collOnMap, trophyStart, openAch, achTick, openStand, sfxAt, snowPiles, pickSnow, critterTap, critters, startRide, endRide, throwSnow, openFriends, netAvatar, net, visit: () => VISIT, goRoom, openRooms, enterBuilding, leaveBuilding, inside, coverPen, collectGreens, roomData, openAdvent, openAdventDay, calPending, applesReady, setDate: d => { dateShift = d || null; lookN = -1; applySeasonLook(); evTick(); }, openCalendar, openEvent, spawnEv, evCollect, buyVehicle, rideMoto, frame, startDrive, stopDrive, handPick, hand, cleanSave, migrate, stashFarm, stashOf, switchFarmTo, askNewAccount, addXp, chapterDone, fps, balade, startWalk, stopWalk, walkable, room, zoneFits, edRot, edMove, edDel, startZoneMove, getMoving: () => moving, select: s => select(s),
   get S() { return S; }, camFarm, isleViews, scene, vehObjs, objMeshes, animalObjs, findPath,
   enterHouse, exitHouse, PC, tripTractor, openTractorPlan, tripFeed, tripHarvester, tripWater, openAtelier, animalTap,
   toggleBuild, objMenu, startMove, startNewPlacement, moveGhostTo, commitMove, cancelMove, gather, rotateObj,
