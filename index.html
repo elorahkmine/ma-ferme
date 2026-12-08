@@ -668,6 +668,7 @@
   .pw .btn { background: #ffffff1a !important; border: 1px solid #bfeaff44 !important; color: #d4f3ff !important; box-shadow: none !important; text-shadow: none !important; border-radius: 10px !important; }
   .pw .btn:hover:not(:disabled) { background: #74d2ff33 !important; } .pw .btn.blue { background: #2f7cf6bb !important; color: #fff !important; } .pw .btn:disabled { opacity: .45; }
   .corpWin { display: flex; flex-direction: column; height: 100%; } .corpWin #corpBody { flex: 1; min-height: 0; display: flex; flex-direction: column; overflow: auto; }
+  .pwBody:has(> .corpWin) { overflow: hidden; } .corpWin > .brTabs { flex-shrink: 0; }
   .mapBar { display: flex; gap: 6px; flex-wrap: wrap; align-items: center; margin: 4px 0 8px; }
   .mapBar .chip { border: 1px solid #bfeaff44; background: #ffffff14; color: #a6e3ff; border-radius: 20px; padding: 6px 12px; font: 700 13px system-ui; cursor: pointer; }
   .mapBar .chip:hover { background: #74d2ff2a; } .mapBar .chip.on { background: color-mix(in srgb, var(--rc) 35%, transparent); border-color: var(--rc); color: #fff; box-shadow: 0 0 10px color-mix(in srgb, var(--rc) 50%, transparent); }
@@ -703,10 +704,14 @@
   body.mobile .pw { min-width: 0; min-height: 0; max-width: 100%; max-height: 100%; resize: none; }
   body.mobile .pwBody { -webkit-overflow-scrolling: touch; touch-action: pan-x pan-y; }
   body.mobile .pwBar { min-height: 38px; }
-  /* 💼 Entreprise sur téléphone : toute la fenêtre défile d'un bloc, et les onglets restent collés en haut, opaques et toujours touchables */
-  body.mobile .corpWin { height: auto !important; min-height: 100%; } body.mobile .corpWin #corpBody { overflow: visible; flex: none; }
+  /* 💼 Entreprise sur téléphone : l'en-tête et les onglets sont FIXES (ils ne défilent pas), seule la liste en dessous défile.
+     (avant : onglets « collants » (sticky) dans une fenêtre floutée qui défile → sur iPhone, Safari visait l'ancienne place des onglets
+      et le doigt touchait en fait la carte d'employé cachée dessous : les onglets et la page semblaient bloqués) */
+  body.mobile .pwBody:has(> .corpWin) { overflow: hidden; }
+  body.mobile .corpWin { height: 100% !important; min-height: 0; } body.mobile .corpWin #corpBody { flex: 1; min-height: 0; overflow-y: auto; -webkit-overflow-scrolling: touch; touch-action: pan-y; }
   body.mobile .corpWin #corpBody > * { flex-shrink: 0; }
-  body.mobile .corpWin .brTabs { position: sticky; top: 0; z-index: 5; background: #0b1a22 !important; margin: 0 -10px; padding: 8px 10px !important; flex-wrap: wrap; gap: 6px; box-shadow: 0 4px 10px #0007; }
+  body.mobile .corpWin > div:first-child { margin-bottom: 2px !important; } body.mobile .corpWin #corpName { padding: 3px 8px !important; font-size: 15px !important; }
+  body.mobile .corpWin .brTabs { flex-shrink: 0; position: relative; z-index: 5; background: #0b1a22 !important; margin: 0 -10px; padding: 6px 10px !important; flex-wrap: wrap; gap: 6px; box-shadow: 0 4px 10px #0007; }
   body.mobile .corpWin .brTabs button { flex: 1 1 0; min-width: 0; min-height: 40px; padding: 6px 8px !important; font-size: 13px !important; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; touch-action: manipulation; }
   body.mobile #pcTaskbar.hide { transform: none; } /* sur téléphone, la barre des tâches reste toujours visible (pas de souris pour la faire remonter) */
   body.mobile #pcWinArea { bottom: 40px !important; }
@@ -4232,7 +4237,7 @@ if ('serviceWorker' in navigator && /(\.web\.app|\.firebaseapp\.com|\.github\.io
   addEventListener('load', () => navigator.serviceWorker.register('sw.js').then(r => { SW_REG = r; }).catch(() => { /* pas grave : le jeu marche sans */ }));
 }
 // 🔄 mises à jour : l'appli installée (ou un onglet resté ouvert) vérifie s'il y a une nouvelle version du jeu
-const BUILD_ID = '2026-12-11t';
+const BUILD_ID = '2026-12-11u';
 let SW_REG = null, updShown = false;
 async function checkUpdate() {
   if (updShown || !/^https?:$/.test(location.protocol) || IN_FRAME) return;
@@ -11997,6 +12002,9 @@ const PC_APPS = {
   crypto:['🔶', 'ÉloMine (crypto)', () => cryptoStart()],
   astral:['🌌', 'Coffre astral', () => astralStart()],
 };
+// le « clic » que le téléphone fabrique après un toucher déjà traité est ignoré (sinon il tomberait sur ce qu'il y a dessous, ex. une icône derrière la croix)
+const PW_TAP = { t: -1e9, x: 0, y: 0 };
+document.addEventListener('click', e => { if (e.isTrusted && performance.now() - PW_TAP.t < 700 && Math.hypot(e.clientX - PW_TAP.x, e.clientY - PW_TAP.y) < 40) { e.stopPropagation(); e.preventDefault(); } }, true);
 function pcFloat(id, title, body, w = 560, h = 420) {
   $('pcWins').classList.remove('hidden');
   let W = PC.w[id];
@@ -12011,6 +12019,16 @@ function pcFloat(id, title, body, w = 560, h = 420) {
     W = PC.w[id] = { el, app: null };
     el.addEventListener('pointerdown', () => pwFocus(id), true);
     el.addEventListener('keydown', e => e.stopPropagation());
+    // 👆 au doigt, un bouton de fenêtre réagit dès qu'on lève le doigt dessus (sans attendre le « clic » que le téléphone fabrique ensuite,
+    // et qu'iOS oublie parfois d'envoyer) ; le clic en double qui suivrait est ignoré. Vaut pour TOUTES les fenêtres du PC.
+    let tapB = null, tx = 0, ty = 0;
+    el.addEventListener('pointerdown', e => { tapB = e.pointerType === 'mouse' ? null : e.target.closest('button'); tx = e.clientX; ty = e.clientY; }, true);
+    el.addEventListener('pointerup', e => {
+      const b = tapB; tapB = null; if (!b || e.pointerType === 'mouse' || b.disabled || !el.contains(b)) return;
+      if (Math.hypot(e.clientX - tx, e.clientY - ty) > 12 || e.target.closest('button') !== b) return;
+      PW_TAP.t = performance.now(); PW_TAP.x = e.clientX; PW_TAP.y = e.clientY; b.click();
+    }, true);
+    el.addEventListener('pointercancel', () => { tapB = null; }, true);
     el.querySelector('[data-w=min]').onclick = () => { el.classList.add('min'); if (PC.focus === id) PC.focus = null; pwTask(); };
     el.querySelector('[data-w=max]').onclick = () => el.classList.toggle('max');
     el.querySelector('[data-w=x]').onclick = () => pwClose(id);
@@ -15220,7 +15238,7 @@ function corpStart(tab = 'emp') {
     else if (d.wclr) { if (corpStart.sel) delete C.routes[corpStart.sel]; changed(); }
     else if (d.wundo) { const L = corpStart.sel && C.routes[corpStart.sel]; if (L && L.length) { L.pop(); changed(); } }
     else empAct(d);
-    corpStart(tab); };
+    const sc = el.querySelector('#corpBody').scrollTop; corpStart(tab); const nb = PC.w.corp && PC.w.corp.el.querySelector('#corpBody'); if (nb) nb.scrollTop = sc; }; // (on reste au même endroit de la liste)
   if (tab === 'map') corpMapStart(C);
 }
 // 🗺️ la carte des chemins : la vraie forme de l'île, nette à toutes les tailles (redessinée à la taille de la fenêtre)
