@@ -423,6 +423,9 @@
   .rbtn.lbl::after { background: #10232acc !important; color: #fff !important; border: 1px solid #ffffff40 !important; text-shadow: none !important; }
   .hud { background: #10232a8c !important; border: 1px solid #ffffff38 !important; color: #fff !important; backdrop-filter: blur(12px) saturate(1.3) !important; }
   .hud * { color: inherit; }
+  .corpTree { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+  .corpNode { background: #ffffff14; border: 1px solid #ffffff30; border-radius: 14px; padding: 10px; display: flex; flex-direction: column; gap: 4px; color: #fff; }
+  .corpNode.on { border-color: #ffe36f; box-shadow: 0 0 12px #ffe36f44; } .corpNode small { opacity: .8; } .corpNode span { color: #ffe36f; letter-spacing: 2px; }
   .brTick { background: #0006; color: #ffe36f; border-radius: 8px; padding: 5px 9px; font: 700 12px system-ui; margin: 4px 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
   .brTick::before { content: '🔴 '; animation: blinkLive 1s infinite; } @keyframes blinkLive { 50% { opacity: .2; } }
   .liveT { font-variant-numeric: tabular-nums; }
@@ -3901,7 +3904,7 @@ if ('serviceWorker' in navigator && /(\.web\.app|\.firebaseapp\.com|\.github\.io
   addEventListener('load', () => navigator.serviceWorker.register('sw.js').then(r => { SW_REG = r; }).catch(() => { /* pas grave : le jeu marche sans */ }));
 }
 // 🔄 mises à jour : l'appli installée (ou un onglet resté ouvert) vérifie s'il y a une nouvelle version du jeu
-const BUILD_ID = '2026-12-09n';
+const BUILD_ID = '2026-12-09o';
 let SW_REG = null, updShown = false;
 async function checkUpdate() {
   if (updShown || !/^https?:$/.test(location.protocol) || IN_FRAME) return;
@@ -7951,7 +7954,7 @@ function driveMove(dt) {
   const hits = (x, z) => { const sy = Math.sin(balade.yaw), cy = Math.cos(balade.yaw); let n = 0;
     for (const [a, b] of [[0, 0], [-1.5, 0], [1.4, 0], [-1.4, 0.7], [-1.4, -0.7], [1.3, 0.7], [1.3, -0.7]]) { const px = x - sy * a + cy * b, pz = z - cy * a - sy * b; if (ob.solid.some(r => inRect(r, px, pz, 0.15))) n++; }
     return n; };
-  const h0 = hits(balade.x, balade.z), okV = (x, z) => { const h = hits(x, z); return h === 0 || h < h0; };
+  const h0 = hits(balade.x, balade.z), okV = (x, z) => { if (onWaterSpot(x, z) && !onWaterSpot(balade.x, balade.z)) return false; const h = hits(x, z); return h === 0 || h < h0; }; // 🚗 pas dans l'eau (mais oui sur les pontons cloués)
   if (walkFree(balade.x, balade.z, nx, balade.z, { solid: [], ring: ob.ring }) && okV(nx, balade.z)) { balade.x = nx; moved = true; }
   if (walkFree(balade.x, balade.z, balade.x, nz, { solid: [], ring: ob.ring }) && okV(balade.x, nz)) { balade.z = nz; moved = true; }
   if (!moved && Math.abs(balade.v) > 3) { sfx('clang'); vib(40); }
@@ -8117,7 +8120,7 @@ let raftG = null, swimArms = null;
 function updateSwimArms(dt) {
   const on = balade.on && balade.swim && !inside.o && !balade.tp && !balade.drive && !(S.raft && S.raftOn !== false);
   if (!swimArms) { swimArms = new THREE.Group(); for (const s of [-1, 1]) { const a = part(G.box, 0xe8b890, [s * 0.22, -0.28, -0.5], [0.055, 0.055, 0.26]); a.userData.s = s; swimArms.add(a); } camera.add(swimArms); }
-  swimArms.visible = on; if (!on) return;
+  swimArms.visible = !!on; if (!on) return;
   const moveK = Math.min(1, Math.hypot(joy.x, joy.y) + (keys.size ? 1 : 0)), p = t * (moveK ? 4.2 : 1.6);
   swimArms.children.forEach(a => { const s = a.userData.s; a.position.set(s * (0.14 + Math.max(0, Math.sin(p)) * 0.2), -0.24 + Math.cos(p) * 0.03, -0.62 + Math.cos(p) * 0.14); a.rotation.set(0.1, -s * (0.2 + Math.sin(p) * 0.45), 0); });
   if (HAND) HAND.visible = false;
@@ -10636,6 +10639,7 @@ const PC_APPS = {
   trophy:['🏆', 'Trophées', () => trophyStart()],
   print: ['🖨️', 'Fermo3D', () => printStart()],
   cube:  ['🧊', 'EloCraft', () => cubeStart()],
+  corp:  ['💼', 'Entreprise', () => corpStart()],
 };
 function pcFloat(id, title, body, w = 560, h = 420) {
   $('pcWins').classList.remove('hidden');
@@ -10803,6 +10807,7 @@ function pcDesktop() {
   $('pcOS').innerHTML = `<div class="pcTop"><b>🖥️ FermOS 11 Ultra</b><span>RTX 9090 Ti SUPER · 4096 Go de RAM · 🌡️ 12 °C</span><button id="pcOff">⏻ Éteindre</button></div>
     <div class="pcIcons">
       <button data-pc="cube"><i>🧊</i>EloCraft<small>Survie ou créatif</small></button>
+      <button data-pc="corp"><i>💼</i>Entreprise<small>Employés, chemins</small></button>
       <button data-pc="web"><i>🌐</i>Navigateur<small>Recherche, guide, infos</small></button>
       <button data-pc="bourse"><i>📈</i>Bourse<small>Acheter, vendre</small></button>
       <button data-pc="immo"><i>🏢</i>ImmoFerme<small>Tes commerces</small></button>
@@ -13026,7 +13031,7 @@ function commitMove() {
   if (d.flat) refreshGrass();
   if (m.isNew && m.type === 'enclos') toast('🐑 Enclos posé ! Touche-le pour y mettre des animaux.');
   // chemins et barrières : on enchaîne, la pièce suivante est déjà prête (le dernier sens est gardé)
-  if (m.isNew && d.chain) {
+  if (m.isNew && d.chain && !(balade.on && m.type === 'ponton')) { // en balade, un ponton posé reste là : on peut tout de suite le clouer
     if (canAfford(d)) { startNewPlacement(m.type, { x: m.x, z: m.z, rot: m.rot }); return; }
     toast(`Plus assez de pièces pour : ${d.emoji} ${d.name}`);
   }
@@ -13255,29 +13260,41 @@ const WORKERS = {
   soigneur: { n: 'Soigneuse des animaux', e: '👩‍🌾', cost: 600, pay: 3, lvl: 2, d: 'Ramasse les œufs, le lait, la laine et les truffes dès qu’ils sont prêts.', look: { shirt: 0x5a8a4a, pants: 0x3a4a6a, hat: 'scarf' } },
   livreur:  { n: 'Livreur d’aliment', e: '🧑‍🔧', cost: 900, pay: 4, lvl: 2, d: 'Remplit la mangeoire avec ton aliment 🥣, et en rachète au marché s’il en manque.', look: { shirt: 0xd8783a, pants: 0x3a3a3a, hat: 'cap' } },
   fermier:  { n: 'Fermier des champs', e: '🧑‍🌾', cost: 1500, pay: 6, lvl: 3, d: 'Récolte, arrose et ressème tout le champ avec la graine que tu choisis.', look: { shirt: 0x3a6ec9, pants: 0x4a3b2a, hat: 'cap', tool: 'hammer' } },
+  vendeur:  { n: 'Vendeur', e: '🧑‍💼', cost: 2000, pay: 8, lvl: 4, d: 'Vend tes produits finis à la Bourse à ta place (il en garde toujours 3 de chaque).', look: { shirt: 0x2a2a3a, pants: 0x2a2a3a, apron: 0xd04040, hat: null } },
 };
 const wkMesh = {};
 function workerTick() {
   if (VISIT || !S.workers) return;
   for (const [id, w] of Object.entries(S.workers)) {
     const D = WORKERS[id]; if (!D) continue;
-    if (now() - (w.paid || 0) >= 60000) { w.paid = now(); if (S.coins >= D.pay) { S.coins -= D.pay; w.strike = false; } else if (!w.strike) { w.strike = true; toast(`${D.e} ${D.n} fait grève : tu n’as plus de quoi payer son salaire !`); } }
-    if (w.strike || w.pause || S.playTime % 4) continue;
+    const n = w.n || 1, pay = Math.round(D.pay * n * (1 - 0.08 * perk('formation')));
+    if (now() - (w.paid || 0) >= 60000) { w.paid = now(); if (S.coins >= pay) { S.coins -= pay; w.strike = false; } else if (!w.strike) { w.strike = true; toast(`${D.e} ${D.n} fait grève : tu n’as plus de quoi payer son salaire !`); } }
+    const every = Math.max(1, 4 - perk('logistique') - (id === 'soigneur' && wkSk(id, 'vite') >= 3 ? 1 : 0));
+    if (w.strike || w.pause || S.playTime % every) continue;
     let did = null;
+    for (let rep = 0; rep < n; rep++) {
     if (id === 'soigneur') { const k = S.animals.findIndex(a => a.readyAt && now() >= a.readyAt);
-      if (k >= 0) { const a = S.animals[k], def = ANIMALS[a.type], pr = PRODUCTS[def.product]; S.inv[def.product] = (S.inv[def.product] || 0) + 1; a.readyAt = null; addXp(pr.xp); questEvent('collect', def.product); animalsEat(); did = animalObjs[k]?.group.position; if (did && mode === 'farm') floatText(did, `👩‍🌾 +1 ${pr.emoji}`); } }
-    if (id === 'livreur' && S.trough < TROUGH_MAX - 5) {
-      if (!(S.inv.aliment > 0) && S.coins >= 40) { S.coins -= 40; S.inv.aliment = (S.inv.aliment || 0) + 20; }
+      if (k >= 0) { const a = S.animals[k], def = ANIMALS[a.type], pr = PRODUCTS[def.product], q = 1 + (Math.random() < 0.1 * wkSk(id, 'soin') ? 1 : 0); S.inv[def.product] = (S.inv[def.product] || 0) + q; a.readyAt = null; addXp(pr.xp); questEvent('collect', def.product); animalsEat(); did = animalObjs[k]?.group.position; if (did && mode === 'farm') floatText(did, `👩‍🌾 +${q} ${pr.emoji}`); } }
+    if (id === 'vendeur') { // 🧑‍💼 il vend les produits finis quand le prix est bon (meilleur flair = il attend mieux)
+      const ids = Object.keys(S.inv).filter(k => S.inv[k] > 3 && PRODUCTS[k] && PRODUCTS[k].value >= 30 && !['aliment', 'bois'].includes(k));
+      const want = 0.92 + 0.04 * wkSk(id, 'bourse');
+      const k = ids.find(k => { try { return bourseP(k) >= item(k).value * want; } catch (_) { return false; } });
+      if (k) { const p = Math.round(bourseP(k) * (1 + 0.06 * wkSk(id, 'nego') + 0.04 * perk('marketing'))); S.inv[k]--; S.coins += p; bPush(k, -0.004); stat('sold'); did = { x: wkMesh.vendeur?.group.position.x ?? 0, z: wkMesh.vendeur?.group.position.z ?? 0 }; if (mode === 'farm' && wkMesh.vendeur) floatText(wkMesh.vendeur.group.position, `🧑‍💼 ${item(k).emoji} +${p} 🪙`); }
+    }
+    if (id === 'livreur' && S.trough < TROUGH_MAX - 5 - wkSk(id, 'charge') * 4) {
+      const pr = Math.round(40 * (1 - 0.12 * wkSk(id, 'eco')));
+      if (!(S.inv.aliment > 0) && S.coins >= pr) { S.coins -= pr; S.inv.aliment = (S.inv.aliment || 0) + 20; }
       const n = Math.min(S.inv.aliment || 0, TROUGH_MAX - S.trough); if (n > 0) { S.inv.aliment -= n; S.trough += n; animalsEat(); did = { x: TROUGH_STOP[0], z: TROUGH_STOP[1] }; if (mode === 'farm') floatText(new THREE.Vector3(TROUGH_STOP[0], 0, TROUGH_STOP[1]), `🧑‍🔧 +${n} 🥣`); }
     }
     if (id === 'fermier') {
       const seed = CROPS[w.seed] && S.level >= CROPS[w.seed].level ? w.seed : 'ble';
       for (let i = 0; i < S.plots.length && !did; i++) { const p = S.plots[i], st = plotStatus(p);
-        if (st === 'ready') { harvest(i); did = plotGroups[i].position; }
+        if (st === 'ready') { const c = p.crop; harvest(i); if (Math.random() < 0.12 * wkSk(id, 'rend') + 0.08 * perk('agronomie')) { S.inv[c] = (S.inv[c] || 0) + 1; } did = plotGroups[i].position; }
         else if (st === 'dry' && S.water > 0) { waterPlot(i, true); did = plotGroups[i].position; }
-        else if (st === 'empty' && S.coins >= CROPS[seed].cost + 20) { S.coins -= CROPS[seed].cost; Object.assign(p, { crop: seed, plantedAt: 0, watered: false }); did = plotGroups[i].position; } }
+        else if (st === 'empty' && S.coins >= CROPS[seed].cost + 20) { if (Math.random() >= 0.15 * wkSk(id, 'precis')) S.coins -= CROPS[seed].cost; Object.assign(p, { crop: seed, plantedAt: 0, watered: false }); did = plotGroups[i].position; } }
     }
-    if (did) { w.tx = did.x; w.tz = did.z; changed(); }
+    }
+    if (did) { w.tx = did.x; w.tz = did.z; w.busyT = now(); changed(); }
   }
 }
 function workersAnim(dt) {
@@ -13286,28 +13303,82 @@ function workersAnim(dt) {
     if (!show) { if (wkMesh[id]) wkMesh[id].group.visible = false; continue; }
     if (!wkMesh[id]) { wkMesh[id] = makeWorker(WORKERS[id].look); const z = id === 'fermier' ? FIELD_Z : PEN_Z; wkMesh[id].group.position.set((z.x1 + z.x2) / 2, 0, (z.z1 + z.z2) / 2); const tag = makeSprite(WORKERS[id].e, 0.6); tag.position.y = 2.4; wkMesh[id].group.add(tag); scene.add(wkMesh[id].group); }
     const M = wkMesh[id], g = M.group; g.visible = true;
+    const rt = S.corp && S.corp.routes && S.corp.routes[id];
+    if (rt && rt.length && now() - (w.busyT || 0) > 5000) { M.ri = (M.ri || 0) % rt.length; const [rx, rz] = rt[M.ri]; if (Math.hypot(rx - g.position.x, rz - g.position.z) < 1) M.ri = (M.ri + 1) % rt.length; w.tx = rt[M.ri][0]; w.tz = rt[M.ri][1]; } // 🗺️ il suit le chemin que tu lui as tracé
     const tx = w.tx ?? g.position.x, tz = w.tz ?? g.position.z, dx = tx - g.position.x, dz = tz - g.position.z, d = Math.hypot(dx, dz);
-    if (d > 0.9 && !w.strike) { const s = Math.min(d - 0.8, dt * 3.2); g.position.x += dx / d * s; g.position.z += dz / d * s; g.rotation.y = Math.atan2(dx, dz); M.ph = (M.ph || 0) + dt * 9; }
+    if (d > (rt && rt.length ? 0.3 : 0.9) && !w.strike) { const s = Math.min(d - 0.8, dt * 3.2); g.position.x += dx / d * s; g.position.z += dz / d * s; g.rotation.y = Math.atan2(dx, dz); M.ph = (M.ph || 0) + dt * 9; }
     else M.ph = (M.ph || 0) * 0.9;
     const sw = Math.sin(M.ph) * 0.6; M.legL.rotation.x = sw; M.legR.rotation.x = -sw; M.armL.rotation.x = -sw; M.armR.rotation.x = d <= 0.9 ? Math.sin(t * 8) * 0.7 : sw;
   }
 }
-function openWorkers() {
+// 💼 l'entreprise : employés (combien de chacun), leurs compétences, l'arbre de l'entreprise, et les chemins qu'on leur dessine
+const WK_SK = {
+  soigneur: [['vite', '⚡ Rapidité', 'agit plus souvent'], ['soin', '💗 Soins', 'chance d’un produit en plus']],
+  livreur: [['eco', '💰 Négociation', 'aliment acheté moins cher'], ['charge', '📦 Gros chargements', 'remplit plus tôt']],
+  fermier: [['precis', '🎯 Précision', 'plante sans gâcher de graines'], ['rend', '🌾 Rendement', 'récolte en plus']],
+  vendeur: [['nego', '🤝 Négociation', 'vend plus cher'], ['bourse', '📈 Flair boursier', 'attend les meilleurs prix']],
+};
+const CORP_PERKS = [['formation', '🎓 Formation', '−8 % sur les salaires par niveau'], ['marketing', '📣 Marketing', '+4 % sur les ventes du vendeur'], ['logistique', '🚚 Logistique', 'tous les employés travaillent plus vite'], ['agronomie', '🧪 Agronomie', 'le fermier récolte encore plus']];
+const corp = () => { if (!S.corp || typeof S.corp !== 'object') S.corp = { name: 'Fermo & Cie', perks: {}, routes: {} }; if (!S.corp.perks) S.corp.perks = {}; if (!S.corp.routes) S.corp.routes = {}; return S.corp; };
+const perk = k => corp().perks[k] || 0;
+const wkSk = (id, k) => (S.workers && S.workers[id] && S.workers[id].sk && S.workers[id].sk[k]) || 0;
+const skCost = (id, l) => Math.round(WORKERS[id].cost * 0.6 * (l + 1) * (l + 1));
+function empHTML() {
   if (!S.workers) S.workers = {};
   const seeds = Object.entries(CROPS).filter(([, c]) => S.level >= c.level);
-  const h = '<p style="font-size:13px">Embauche des ouvriers : ils travaillent à ta place, même pendant que tu fais autre chose. Ils touchent un salaire chaque minute 🪙.</p>' + Object.entries(WORKERS).map(([id, D]) => {
-    const w = S.workers[id];
-    return `<div class="row"><div class="ico">${D.e}</div><div class="info"><div class="name">${D.n}</div><div class="sub">${D.d}<br>${w ? (w.strike ? '⚠️ En grève (plus de pièces)' : w.pause ? '⏸️ En pause' : '✅ Au travail') + ` · salaire ${D.pay} 🪙/min` : `Embauche ${D.cost} 🪙 · salaire ${D.pay} 🪙/min · niveau ${D.lvl}`}</div>
-      ${w && id === 'fermier' ? `<div class="sub">Graine : ${seeds.map(([s, c]) => `<button class="btn ${(w.seed || 'ble') === s ? 'blue' : 'grey'}" style="padding:2px 6px;font-size:16px" data-seed="${s}">${c.emoji}</button>`).join(' ')}</div>` : ''}</div>
-      ${w ? `<button class="btn grey" data-pause="${id}">${w.pause ? '▶️' : '⏸️'}</button><button class="btn grey" data-fire="${id}">🚪</button>` : `<button class="btn blue" data-hire="${id}" ${S.level < D.lvl || S.coins < D.cost ? 'disabled' : ''}>Embaucher</button>`}</div>`;
+  return Object.entries(WORKERS).map(([id, D]) => {
+    const w = S.workers[id], n = w ? w.n || 1 : 0, pay = Math.round(D.pay * n * (1 - 0.08 * perk('formation')));
+    return `<div class="row" style="flex-wrap:wrap"><div class="ico">${D.e}</div><div class="info"><div class="name">${D.n}${n ? ` × ${n}` : ''}</div><div class="sub">${D.d}<br>${w ? (w.strike ? '⚠️ En grève (plus de pièces)' : w.pause ? '⏸️ En pause' : '✅ Au travail') + ` · salaires ${pay} 🪙/min` : `Embauche ${D.cost} 🪙 · salaire ${D.pay} 🪙/min · niveau ${D.lvl}`}</div>
+      ${w && id === 'fermier' ? `<div class="sub">Graine : ${seeds.map(([s, c]) => `<button class="btn ${(w.seed || 'ble') === s ? 'blue' : 'grey'}" style="padding:2px 6px;font-size:16px" data-seed="${s}">${c.emoji}</button>`).join(' ')}</div>` : ''}
+      ${w ? `<div class="sub" style="display:flex;gap:6px;flex-wrap:wrap;margin-top:4px">${WK_SK[id].map(([k, l, t]) => { const lv = wkSk(id, k), c = skCost(id, lv); return `<button class="btn ${lv >= 5 ? 'grey' : 'blue'}" style="padding:3px 8px;font-size:12px" data-sk="${id}|${k}" ${lv >= 5 || S.coins < c ? 'disabled' : ''} title="${t}">${l} ${'★'.repeat(lv)}${'☆'.repeat(5 - lv)}${lv < 5 ? ` · ${c} 🪙` : ''}</button>`; }).join('')}</div>` : ''}</div>
+      ${w ? `<button class="btn blue" data-more="${id}" ${n >= 5 || S.coins < D.cost ? 'disabled' : ''} title="Embaucher un de plus (${D.cost} 🪙)">➕</button><button class="btn grey" data-less="${id}" title="En renvoyer un">➖</button><button class="btn grey" data-pause="${id}">${w.pause ? '▶️' : '⏸️'}</button>` : `<button class="btn blue" data-hire="${id}" ${S.level < D.lvl || S.coins < D.cost ? 'disabled' : ''}>Embaucher</button>`}</div>`;
   }).join('');
-  openModal('👷 Les ouvriers de la ferme', h, d => {
-    if (d.hire) { const D = WORKERS[d.hire]; if (S.coins < D.cost) return toast('Pas assez de pièces 🪙'); S.coins -= D.cost; S.workers[d.hire] = { paid: now(), seed: 'ble' }; questEvent('hire'); sfx('coin'); toast(`${D.e} ${D.n} est embauché(e) ! Regarde-le travailler.`); }
-    if (d.fire) { delete S.workers[d.fire]; toast('🚪 Ouvrier remercié.'); }
-    if (d.pause) S.workers[d.pause].pause = !S.workers[d.pause].pause;
-    if (d.seed) S.workers.fermier.seed = d.seed;
-    changed(); const sc = $('mBody').scrollTop; openWorkers(); $('mBody').scrollTop = sc;
-  });
+}
+function empAct(d) {
+  if (!S.workers) S.workers = {};
+  if (d.hire) { const D = WORKERS[d.hire]; if (S.coins < D.cost) return toast('Pas assez de pièces 🪙'); S.coins -= D.cost; S.workers[d.hire] = { paid: now(), seed: 'ble', n: 1, sk: {} }; questEvent('hire'); sfx('coin'); toast(`${D.e} ${D.n} est embauché(e) ! Regarde-le travailler.`); }
+  if (d.more) { const D = WORKERS[d.more], w = S.workers[d.more]; if (S.coins < D.cost || (w.n || 1) >= 5) return; S.coins -= D.cost; w.n = (w.n || 1) + 1; sfx('coin'); }
+  if (d.less) { const w = S.workers[d.less]; if ((w.n || 1) <= 1) { delete S.workers[d.less]; toast('🚪 Ouvrier remercié.'); } else w.n--; }
+  if (d.pause) S.workers[d.pause].pause = !S.workers[d.pause].pause;
+  if (d.seed) S.workers.fermier.seed = d.seed;
+  if (d.sk) { const [id, k] = d.sk.split('|'), w = S.workers[id], lv = wkSk(id, k), c = skCost(id, lv); if (!w || lv >= 5 || S.coins < c) return; S.coins -= c; if (!w.sk) w.sk = {}; w.sk[k] = lv + 1; sfx('gift'); toast(`⬆️ ${WORKERS[id].e} ${WK_SK[id].find(s => s[0] === k)[1]} niveau ${lv + 1} !`); }
+  changed();
+}
+function openWorkers() {
+  openModal('👷 Les ouvriers de la ferme', '<p style="font-size:13px">Embauche des ouvriers (jusqu’à 5 de chaque) : ils travaillent à ta place et touchent un salaire chaque minute 🪙. Améliore leurs compétences ⭐. Sur le PC, l’appli 💼 Entreprise te laisse aussi dessiner leurs chemins.</p>' + empHTML(),
+    d => { empAct(d); const sc = $('mBody').scrollTop; openWorkers(); $('mBody').scrollTop = sc; });
+}
+function corpStart(tab = 'emp') {
+  const C = corp();
+  const tabs = `<div class="brTabs"><button data-ct="emp" ${tab === 'emp' ? 'class="on"' : ''}>👷 Employés</button><button data-ct="tree" ${tab === 'tree' ? 'class="on"' : ''}>🌳 Compétences</button><button data-ct="map" ${tab === 'map' ? 'class="on"' : ''}>🗺️ Chemins</button></div>`;
+  let body = '';
+  if (tab === 'emp') body = empHTML();
+  if (tab === 'tree') body = '<p class="brSmall">L’arbre de ton entreprise : chaque branche aide tous tes employés.</p><div class="corpTree">' + CORP_PERKS.map(([k, l, t], i) => { const lv = perk(k), c = 2000 * (lv + 1) * (lv + 1);
+    return `<div class="corpNode ${lv ? 'on' : ''}"><b>${l}</b><small>${t}</small><span>${'★'.repeat(lv)}${'☆'.repeat(3 - lv)}</span><button class="btn blue" data-perk="${k}" ${lv >= 3 || S.coins < c ? 'disabled' : ''}>${lv >= 3 ? 'MAX' : c.toLocaleString('fr-FR') + ' 🪙'}</button></div>`; }).join('') + '</div>';
+  if (tab === 'map') body = `<p class="brSmall">Choisis un employé, puis clique sur la carte pour tracer son chemin : quand il n’a rien à faire, il le suit en boucle.</p><div class="sub" style="display:flex;gap:6px;flex-wrap:wrap">${Object.keys(S.workers || {}).map(id => `<button class="btn ${corpStart.sel === id ? 'blue' : 'grey'}" data-wsel="${id}">${WORKERS[id].e} ${WORKERS[id].n}</button>`).join('') || '<i>Embauche d’abord un employé.</i>'}<button class="btn grey" data-wclr="1">🧽 Effacer son chemin</button></div><canvas id="corpMap" width="420" height="300" style="width:100%;background:#2a4a2a;border-radius:12px;margin-top:6px;cursor:crosshair"></canvas>`;
+  pcFloat('corp', '💼 Entreprise', `<div class="br" style="padding:10px;color:#fff"><div style="display:flex;gap:8px;align-items:center;margin-bottom:6px"><span style="font-size:26px">💼</span><input id="corpName" value="${(C.name || '').replace(/"/g, '&quot;')}" maxlength="28" style="flex:1;font:800 17px system-ui;background:#ffffff1c;color:#fff;border:1px solid #ffffff40;border-radius:10px;padding:6px 10px" title="Le nom de ton entreprise"></div>
+    <p class="brSmall">${Object.values(S.workers || {}).reduce((a, w) => a + (w.n || 1), 0)} employé(s) · 🪙 ${Math.floor(S.coins).toLocaleString('fr-FR')}</p>${tabs}<div id="corpBody">${body}</div></div>`, 600, 520);
+  const el = PC.w.corp.el;
+  const nm = $('corpName'); nm.onkeydown = e => e.stopPropagation(); nm.onchange = () => { C.name = nm.value.trim().slice(0, 28) || 'Fermo & Cie'; changed(); toast(`💼 Ton entreprise s’appelle « ${C.name} » !`); };
+  el.querySelectorAll('[data-ct]').forEach(b => b.onclick = () => corpStart(b.dataset.ct));
+  el.querySelector('#corpBody').onclick = e => { const b = e.target.closest('button'); if (!b) return; const d = b.dataset;
+    if (d.perk) { const lv = perk(d.perk), c = 2000 * (lv + 1) * (lv + 1); if (S.coins < c || lv >= 3) return; S.coins -= c; C.perks[d.perk] = lv + 1; sfx('gift'); changed(); }
+    else if (d.wsel) corpStart.sel = d.wsel;
+    else if (d.wclr) { if (corpStart.sel) delete C.routes[corpStart.sel]; changed(); }
+    else empAct(d);
+    corpStart(tab); };
+  if (tab === 'map') {
+    const cv = $('corpMap'), x = cv.getContext('2d'), R = 50, sx = v => (v + R) / (2 * R) * cv.width, sz = v => (v + R * 0.71) / (2 * R * 0.71) * cv.height, wx = px => px / cv.width * 2 * R - R, wz = py => py / cv.height * 2 * R * 0.71 - R * 0.71;
+    const draw = () => { x.clearRect(0, 0, cv.width, cv.height); x.fillStyle = '#3a6a3a'; x.beginPath(); x.ellipse(sx(0), sz(0), sx(38) - sx(0), sz(26) - sz(0), 0, 0, 7); x.fill();
+      for (const [Z, c, t] of [[FIELD_Z, '#8a6a3a', '🌾 Champ'], [PEN_Z, '#c8b07a', '🐄 Enclos']]) { x.fillStyle = c; x.fillRect(sx(Z.x1), sz(Z.z1), sx(Z.x2) - sx(Z.x1), sz(Z.z2) - sz(Z.z1)); x.fillStyle = '#fff'; x.font = '700 11px system-ui'; x.fillText(t, sx(Z.x1) + 3, sz(Z.z1) + 13); }
+      x.fillStyle = '#ffffffaa'; S.objects.forEach(o => { if (Math.abs(o.x) < R && Math.abs(o.z) < R * 0.71) x.fillRect(sx(o.x) - 2, sz(o.z) - 2, 4, 4); });
+      Object.entries(C.routes).forEach(([id, pts]) => { if (!pts.length) return; x.strokeStyle = id === corpStart.sel ? '#ffe36f' : '#7ad0ff'; x.lineWidth = 3; x.setLineDash([6, 4]); x.beginPath(); pts.forEach(([px, pz], k) => k ? x.lineTo(sx(px), sz(pz)) : x.moveTo(sx(px), sz(pz))); x.closePath(); x.stroke(); x.setLineDash([]);
+        pts.forEach(([px, pz]) => { x.fillStyle = x.strokeStyle; x.beginPath(); x.arc(sx(px), sz(pz), 4, 0, 7); x.fill(); }); x.font = '16px system-ui'; x.fillText(WORKERS[id].e, sx(pts[0][0]) - 8, sz(pts[0][1]) - 8); });
+      const M = corpStart.sel && wkMesh[corpStart.sel]; if (M) { x.font = '18px system-ui'; x.fillText(WORKERS[corpStart.sel].e, sx(M.group.position.x) - 9, sz(M.group.position.z) + 6); } };
+    draw(); clearInterval(corpStart.iv); corpStart.iv = setInterval(() => { if (!cv.isConnected) return clearInterval(corpStart.iv); draw(); }, 500);
+    cv.onclick = e => { if (!corpStart.sel) return toast('Choisis d’abord un employé.'); const r = cv.getBoundingClientRect(), px = wx((e.clientX - r.left) / r.width * cv.width), pz = wz((e.clientY - r.top) / r.height * cv.height);
+      (C.routes[corpStart.sel] = C.routes[corpStart.sel] || []).push([+px.toFixed(1), +pz.toFixed(1)]); if (C.routes[corpStart.sel].length > 16) C.routes[corpStart.sel].shift(); changed(); draw(); };
+  }
 }
 function sprinklerTick() {
   S.plots.forEach((p, i) => {
