@@ -4032,7 +4032,7 @@ if ('serviceWorker' in navigator && /(\.web\.app|\.firebaseapp\.com|\.github\.io
   addEventListener('load', () => navigator.serviceWorker.register('sw.js').then(r => { SW_REG = r; }).catch(() => { /* pas grave : le jeu marche sans */ }));
 }
 // 🔄 mises à jour : l'appli installée (ou un onglet resté ouvert) vérifie s'il y a une nouvelle version du jeu
-const BUILD_ID = '2026-12-10p';
+const BUILD_ID = '2026-12-10q';
 let SW_REG = null, updShown = false;
 async function checkUpdate() {
   if (updShown || !/^https?:$/.test(location.protocol) || IN_FRAME) return;
@@ -17942,10 +17942,10 @@ const dateTxt = ([m, j]) => `${j} ${MONTHS[m - 1].toLowerCase()}`;
 
 // ---------- les couleurs de la saison : herbe, feuilles ----------
 const SEASON_LOOK = {
-  printemps: { grass: 0xffffff, em: 0x000000 },
+  printemps: { grass: 0xffffff, em: 0x000000, leaves: 'blossom' },
   ete:       { grass: 0xfffae0, em: 0x000000 },
-  automne:   { grass: 0xf0d49c, em: 0x000000, leaves: 'autumn' },
-  hiver:     { grass: 0xf0f6f8, em: 0x1e2428, leaves: 'snow' },
+  automne:   { grass: 0xf2c878, em: 0x1a0c00, leaves: 'autumn' },
+  hiver:     { grass: 0xffffff, em: 0xa8b4bc, leaves: 'snow' },
 };
 const SAPIN_C = new Set([0x2c4a2a, 0x31522e, 0x375a32, 0x3c6136, 0x42683a]);
 const AUTUMN_C = [0xd9702a, 0xc9452a, 0xe0a030, 0xb8602a];
@@ -17961,8 +17961,9 @@ function applySeasonLook() {
     const m = matCache[k];
     if (m.userData.c0 === undefined) m.userData.c0 = m.color.getHex();
     const c0 = m.userData.c0, c = new THREE.Color(c0);
-    if (L.leaves === 'autumn' && !SAPIN_C.has(c0)) c.lerp(new THREE.Color(AUTUMN_C[i % 4]), 0.7);
-    else if (L.leaves === 'snow') c.lerp(new THREE.Color(0xf2f6fa), SAPIN_C.has(c0) ? 0.35 : 0.55);
+    if (L.leaves === 'autumn' && !SAPIN_C.has(c0)) c.lerp(new THREE.Color(AUTUMN_C[i % 4]), 0.88);
+    else if (L.leaves === 'blossom' && !SAPIN_C.has(c0) && i % 3 === 0) c.lerp(new THREE.Color(0xf6b8cc), 0.8);
+    else if (L.leaves === 'snow') c.lerp(new THREE.Color(0xf2f6fa), SAPIN_C.has(c0) ? 0.45 : 0.75);
     m.color.copy(c);
   });
 }
