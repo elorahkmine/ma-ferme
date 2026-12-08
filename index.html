@@ -171,6 +171,10 @@
   /* 🕹️ joystick plus petit, posé à droite de la colonne d'outils pour ne rien chevaucher */
   #joy { width: 96px !important; height: 96px !important; left: calc(max(14px, env(safe-area-inset-left)) + 50px) !important; bottom: calc(max(10px, env(safe-area-inset-bottom)) + 8px) !important; }
   #joy i { width: 40px !important; height: 40px !important; margin: -20px 0 0 -20px !important; }
+  /* ✚ la croix directionnelle aussi : plus petite et à droite de la colonne de gauche (iPhone compris) */
+  #dpad { width: 114px !important; height: 114px !important; left: calc(max(14px, env(safe-area-inset-left)) + 50px) !important; bottom: calc(max(10px, env(safe-area-inset-bottom)) + 8px) !important; }
+  #dpad button { width: 40px !important; height: 40px !important; font-size: 17px !important; border-radius: 10px !important; }
+  #dpad [data-dp="0,-1"], #dpad [data-dp="0,1"] { left: 37px !important; } #dpad [data-dp="-1,0"], #dpad [data-dp="1,0"] { top: 37px !important; }
   #aim { position: fixed; left: 50%; top: 50%; width: 22px; height: 22px; margin: -11px 0 0 -11px; pointer-events: none; z-index: 5; transition: transform .12s; }
   #aim::before, #aim::after { content: ''; position: absolute; background: #fff; box-shadow: 0 0 0 1.5px #000a; border-radius: 1px; }
   #aim::before { left: 10px; top: 0; width: 2.5px; height: 22px; } #aim::after { top: 10px; left: 0; height: 2.5px; width: 22px; }
@@ -4185,7 +4189,7 @@ if ('serviceWorker' in navigator && /(\.web\.app|\.firebaseapp\.com|\.github\.io
   addEventListener('load', () => navigator.serviceWorker.register('sw.js').then(r => { SW_REG = r; }).catch(() => { /* pas grave : le jeu marche sans */ }));
 }
 // 🔄 mises à jour : l'appli installée (ou un onglet resté ouvert) vérifie s'il y a une nouvelle version du jeu
-const BUILD_ID = '2026-12-11j';
+const BUILD_ID = '2026-12-11k';
 let SW_REG = null, updShown = false;
 async function checkUpdate() {
   if (updShown || !/^https?:$/.test(location.protocol) || IN_FRAME) return;
@@ -4921,9 +4925,9 @@ function bubbleTex(e, st) {
   if (lock) { inn.addColorStop(0, '#f2f3f5'); inn.addColorStop(1, '#a9adb4'); } else { inn.addColorStop(0, '#fffbea'); inn.addColorStop(0.7, '#fbe6a8'); inn.addColorStop(1, '#efc96a'); }
   g.fillStyle = inn; g.beginPath(); g.arc(cx, cy, R - 1, 0, Math.PI * 2); g.fill();
   g.font = '50px "Segoe UI Emoji","Apple Color Emoji","Noto Color Emoji",sans-serif'; g.textAlign = 'center'; g.textBaseline = 'middle';
-  if (lock) g.filter = 'grayscale(1) opacity(.55)';
+  if (lock) g.globalAlpha = 0.55; // (pas de ctx.filter : mal géré sur certains iPhone)
   if (e === COIN) drawCoin(g, cx, cy, 26); else g.fillText(lock ? '🔒' : e, cx, cy + 4);
-  g.filter = 'none';
+  g.globalAlpha = 1;
   g.fillStyle = 'rgba(255,255,255,0.55)'; g.beginPath(); g.ellipse(cx - 20, cy - 24, 14, 6, -0.6, 0, Math.PI * 2); g.fill();
   const badge = (col, txt) => { g.fillStyle = '#fff'; g.beginPath(); g.arc(104, 20, 19, 0, Math.PI * 2); g.fill(); g.fillStyle = col; g.beginPath(); g.arc(104, 20, 15, 0, Math.PI * 2); g.fill();
     g.fillStyle = '#fff'; g.font = 'bold 24px sans-serif'; g.fillText(txt, 104, 22); };
@@ -4950,7 +4954,7 @@ function emojiTex(e) {
   return (texCache[e] = t);
 }
 function makeSprite(e, s = 1.2) {
-  const sp = new THREE.Sprite(new THREE.SpriteMaterial({ map: emojiTex(e), toneMapped: false }));
+  const sp = new THREE.Sprite(new THREE.SpriteMaterial({ map: emojiTex(e), toneMapped: false, fog: false }));
   sp.scale.set(s, s, 1);
   sp.userData.emoji = e;
   return sp;
