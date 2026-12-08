@@ -453,7 +453,7 @@
   .pcTask { padding: 6px 12px; font-size: 11px; background: #000a; text-align: center; }
   .pcBody { flex: 1; display: flex; align-items: center; justify-content: center; overflow: auto; }
   .bench { text-align: center; }
-  #bFps { font-size: 64px; font-weight: 900; }
+  #bFps { font-size: 26px; font-weight: 900; } .bHead { display: flex; justify-content: space-between; align-items: center; margin-bottom: 6px; } #bC { width: 100%; border-radius: 10px; background: #000; display: block; }
   .bBar { width: 260px; height: 14px; border-radius: 7px; background: #ffffff30; margin: 10px auto; overflow: hidden; }
   .bBar i { display: block; height: 100%; background: linear-gradient(90deg, #ff4fd8, #7dff5a); width: 0; }
   .snake { display: flex; flex-direction: column; align-items: center; gap: 8px; }
@@ -610,6 +610,14 @@
   .p3Lib { margin-top: 6px; font-size: 12px; } .p3Lib > div { display: flex; flex-wrap: wrap; gap: 4px; margin-top: 4px; max-height: 330px; overflow-y: auto; }
   .p3Lib button { display: flex; flex-direction: column; align-items: center; width: 62px; padding: 2px; border-radius: 8px; background: #ffffff14; border: 1px solid #ffffff22; color: inherit; cursor: pointer; font-size: 10px; }
   .p3Lib button:hover { background: #ffffff30; transform: translateY(-1px); } .p3Lib img { width: 52px; height: 52px; }
+  .fmBox { flex: 1 1 100%; margin-top: 8px; padding: 10px; border-radius: 14px; background: #ffffff0d; border: 1px solid #ffffff1a; } .fmQ { font-weight: 800; font-size: 15px; margin-bottom: 6px; }
+  .fmTabs { display: flex; gap: 6px; flex-wrap: wrap; margin: 6px 0; } .fmTabs button { flex: 1; padding: 8px; border-radius: 10px; border: 2px solid #ffffff22; background: #ffffff10; color: inherit; font-weight: 700; cursor: pointer; } .fmTabs button.on { background: #3fdc6a33; border-color: #3fdc6a; } .fmTabs button:disabled { opacity: .4; }
+  .fmHelp { font-size: 12.5px; opacity: .85; margin: 4px 0 8px; } .fmGrid { display: grid; grid-template-columns: repeat(auto-fill, minmax(92px, 1fr)); gap: 6px; }
+  .fmCard { display: flex; flex-direction: column; align-items: center; gap: 2px; padding: 8px 4px; border-radius: 12px; background: #ffffff10; border: 2px solid transparent; color: inherit; cursor: pointer; font: inherit; } .fmCard.on { border-color: #3fdc6a; background: #3fdc6a22; }
+  .fmE { font-size: 28px; line-height: 1; } .fmN { font-size: 12px; font-weight: 700; } .fmOk { font-size: 11px; color: #3fdc6a; font-weight: 800; }
+  .fmQty { display: flex; align-items: center; gap: 6px; margin-top: 3px; } .fmQty button { width: 28px; height: 28px; border-radius: 50%; border: none; background: #ffffff25; color: inherit; font-size: 18px; font-weight: 900; cursor: pointer; } .fmQty button:disabled { opacity: .3; } .fmQty b { min-width: 20px; text-align: center; font-size: 16px; }
+  .fmBar { position: relative; height: 22px; border-radius: 11px; background: #0003; overflow: hidden; margin-bottom: 8px; } .fmBar i { position: absolute; inset: 0 auto 0 0; background: linear-gradient(90deg,#3fdc6a,#a8f05a); } .fmBar span { position: relative; display: block; text-align: center; font-size: 12px; font-weight: 800; line-height: 22px; }
+  .fmSk { flex: 1 1 100%; margin-top: 6px; } .fmSk summary { cursor: pointer; font-size: 13px; font-weight: 700; opacity: .85; }
   .planGrid { display: flex; flex-wrap: wrap; gap: 5px; margin-top: 4px; } .planCell { display: inline-flex; align-items: center; gap: 3px; padding: 2px 4px; border-radius: 9px; background: #ffffff10; } .planCell.on { background: #3fdc6a30; outline: 1px solid #3fdc6a80; }
   .planCell .btn { padding: 1px 7px !important; font-size: 13px !important; min-width: 0; } .planCell b { min-width: 38px; text-align: center; font-size: 14px; }
   .pw .brTabs { flex-shrink: 0; background: none !important; padding: 6px 0 8px !important; }
@@ -4018,7 +4026,7 @@ if ('serviceWorker' in navigator && /(\.web\.app|\.firebaseapp\.com|\.github\.io
   addEventListener('load', () => navigator.serviceWorker.register('sw.js').then(r => { SW_REG = r; }).catch(() => { /* pas grave : le jeu marche sans */ }));
 }
 // 🔄 mises à jour : l'appli installée (ou un onglet resté ouvert) vérifie s'il y a une nouvelle version du jeu
-const BUILD_ID = '2026-12-10a';
+const BUILD_ID = '2026-12-10b';
 let SW_REG = null, updShown = false;
 async function checkUpdate() {
   if (updShown || !/^https?:$/.test(location.protocol) || IN_FRAME) return;
@@ -11418,20 +11426,78 @@ addEventListener('keydown', e => {
 addEventListener('keyup', e => { if (PC.on) { pcKeys.delete(e.key.toLowerCase()); const dd = kbDir(e); if (dd) pcKeys.delete(dd); e.stopImmediatePropagation(); if (e.key === 'Alt') e.preventDefault(); } }, true);
 addEventListener('blur', () => pcKeys.clear());
 
-// ----- Benchmark RTX (totalement sérieux) -----
+// ----- Benchmark RTX : de vraies scènes 3D qui se construisent sous tes yeux -----
 function benchStart() {
-  pcFloat('bench', '🚀 Benchmark RTX', `<div class="bench" style="margin:auto"><div id="bFps">0</div><div>FPS</div><div class="bBar"><i id="bBar"></i></div><p id="bTxt">Préchauffage des 47 ventilateurs…</p></div>`);
-  let p = 0;
-  const lines = ['Préchauffage des 47 ventilateurs…', 'Activation du ray tracing sur les poules…', 'Calcul de chaque brin d\'herbe en 8K…', 'Overclocking du tracteur…', 'La carte graphique demande une augmentation…'];
-  PC.w.bench.app = {
+  pcFloat('bench', '🚀 Benchmark RTX', `<div class="bench"><div class="bHead"><b id="bScene">Préparation…</b><span><b id="bFps">0</b> FPS</span></div>
+    <canvas id="bC" width="640" height="340"></canvas><div class="bBar"><i id="bBar"></i></div><p id="bTxt">Préchauffage des 47 ventilateurs…</p><button id="bGo" class="btn blue hidden">🔁 Relancer</button></div>`, 680, 520); const W = PC.w.bench;
+  const cv = $('bC'), ren = new THREE.WebGLRenderer({ canvas: cv, antialias: true }); ren.setPixelRatio(1); ren.setSize(640, 340, false);
+  ren.shadowMap.enabled = true; ren.toneMapping = THREE.ACESFilmicToneMapping;
+  const cam = new THREE.PerspectiveCamera(45, 640 / 340, 0.1, 200);
+  let sc, stage = -1, st = 0, tot = 0, frames = 0, fpsT = 0, score = 0, done = false, obj = {};
+  const light = s => { s.add(new THREE.HemisphereLight(0xcfe8ff, 0x302838, 1.1)); const d = new THREE.DirectionalLight(0xffffff, 2); d.position.set(5, 9, 4); d.castShadow = true; d.shadow.mapSize.set(1024, 1024); s.add(d); };
+  const SCENES = [
+    { n: '🧊 Test 1/4 · Modélisation voxel en direct', txt: 'Impression des animaux cube par cube…', d: 9, init(s) {
+      s.background = new THREE.Color(0x141a2a); light(s);
+      const fl = new THREE.Mesh(new THREE.CylinderGeometry(7, 7, 0.2, 48), new THREE.MeshStandardMaterial({ color: 0x232c40, metalness: 0.4, roughness: 0.4 })); fl.position.y = -0.1; fl.receiveShadow = true; s.add(fl);
+      obj.ids = ['renard', 'chat', 'vache', 'pingouin', 'poule']; obj.g = [];
+    }, step(s, k, t) {
+      obj.ids.forEach((id, i) => { const L = Math.floor(Math.max(0, Math.min(1, k * 1.6 - i * 0.15)) * 8.99) + 1, key = id + L;
+        if (obj.g[i] && obj.g[i].userData.k === key) return; if (obj.g[i]) s.remove(obj.g[i]);
+        const g = voxGroup(P3_TPL(id).join(''), 0.32, L); g.userData.k = key; const a = i / 5 * Math.PI * 2; g.position.set(Math.cos(a) * 4, 0, Math.sin(a) * 4); g.rotation.y = -a + Math.PI; g.traverse(o => { o.castShadow = true; }); s.add(g); obj.g[i] = g; });
+      cam.position.set(Math.sin(t * 0.3) * 10, 6, Math.cos(t * 0.3) * 10); cam.lookAt(0, 1, 0);
+    } },
+    { n: '🕸️ Test 2/4 · Maillage et sculpture', txt: 'Calcul de 2 millions de triangles (environ)…', d: 7, init(s) {
+      s.background = new THREE.Color(0x0a0f1a); light(s);
+      const geo = new THREE.TorusKnotGeometry(1.6, 0.5, 220, 32);
+      obj.wire = new THREE.Mesh(geo, new THREE.MeshBasicMaterial({ color: 0x3affd0, wireframe: true, transparent: true })); s.add(obj.wire);
+      obj.solid = new THREE.Mesh(geo, new THREE.MeshStandardMaterial({ color: 0xff5ab0, metalness: 0.8, roughness: 0.15, transparent: true, opacity: 0 })); s.add(obj.solid);
+    }, step(s, k, t) {
+      obj.wire.material.opacity = 1 - Math.max(0, k * 1.6 - 0.5); obj.solid.material.opacity = Math.min(1, Math.max(0, k * 1.6 - 0.4));
+      obj.solid.material.color.setHSL((t * 0.15) % 1, 0.8, 0.55);
+      for (const m of [obj.wire, obj.solid]) { m.rotation.set(t * 0.5, t * 0.7, 0); m.scale.setScalar(0.4 + Math.min(1, k * 2) * 0.6); }
+      cam.position.set(0, 0, 7); cam.lookAt(0, 0, 0);
+    } },
+    { n: '🌋 Test 3/4 · Tempête de particules', txt: 'Ray tracing sur chaque poule de la galaxie…', d: 7, init(s) {
+      s.background = new THREE.Color(0x05050c); light(s);
+      const N = 4000; obj.inst = new THREE.InstancedMesh(new THREE.BoxGeometry(0.12, 0.12, 0.12), new THREE.MeshBasicMaterial(), N); obj.N = N; obj.p = [];
+      const c = new THREE.Color(); for (let i = 0; i < N; i++) { obj.p.push([Math.random() * 6.28, Math.random() * 6 + 0.5, (Math.random() - 0.5) * 6, Math.random() * 2 + 0.5]); obj.inst.setColorAt(i, c.setHSL(i / N, 0.9, 0.55)); }
+      s.add(obj.inst); obj.m = new THREE.Matrix4();
+    }, step(s, k, t) {
+      const n = Math.floor(obj.N * Math.min(1, k * 1.5)); obj.inst.count = n;
+      for (let i = 0; i < n; i++) { const [a, r, y, sp] = obj.p[i], A = a + t * sp * 0.6; obj.m.makeRotationY(A * 3); obj.m.setPosition(Math.cos(A) * r, y + Math.sin(t * 2 + i) * 0.2, Math.sin(A) * r); obj.inst.setMatrixAt(i, obj.m); }
+      obj.inst.instanceMatrix.needsUpdate = true; cam.position.set(Math.sin(t * 0.2) * 12, 5, Math.cos(t * 0.2) * 12); cam.lookAt(0, 0, 0);
+    } },
+    { n: '🏝️ Test 4/4 · Monde EloCraft en 8K', txt: 'Génération du terrain bloc par bloc…', d: 9, init(s) {
+      s.background = new THREE.Color(0x8ac8ff); s.fog = new THREE.Fog(0x8ac8ff, 18, 40); light(s);
+      const N = 24, cols = [0x5fbf4a, 0x8a5a30, 0x8d8d92, 0xf0f4f8]; obj.blocks = [];
+      const geo = new THREE.BoxGeometry(1, 1, 1), mats = cols.map(c => new THREE.MeshLambertMaterial({ color: c }));
+      for (let x = 0; x < N; x++) for (let z = 0; z < N; z++) { const h = Math.max(1, Math.round(2 + Math.sin(x * 0.4) * 1.6 + Math.cos(z * 0.35) * 1.8 + Math.sin((x + z) * 0.2) * 1.2));
+        for (let y = 0; y < h; y++) { const m = new THREE.Mesh(geo, mats[y === h - 1 ? (h > 5 ? 3 : h > 4 ? 2 : 0) : y > h - 3 ? 1 : 2]); m.position.set(x - N / 2, y, z - N / 2); m.castShadow = m.receiveShadow = true; m.visible = false; m.userData.o = Math.hypot(x - N / 2, z - N / 2) + y * 0.3; s.add(m); obj.blocks.push(m); } }
+      obj.blocks.sort((a, b) => a.userData.o - b.userData.o);
+    }, step(s, k, t) {
+      const n = Math.floor(obj.blocks.length * Math.min(1, k * 1.4)); for (let i = 0; i < n; i++) { const b = obj.blocks[i]; if (!b.visible) { b.visible = true; b.scale.setScalar(0.01); } if (b.scale.x < 1) b.scale.setScalar(Math.min(1, b.scale.x + 0.08)); }
+      cam.position.set(Math.sin(t * 0.25) * 22, 13, Math.cos(t * 0.25) * 22); cam.lookAt(0, 2, 0);
+    } },
+  ];
+  const next = () => {
+    stage++; st = 0; obj = {};
+    if (sc) sc.traverse(o => { if (o.geometry && o.geometry !== voxGeo) o.geometry.dispose(); });
+    if (stage >= SCENES.length) { done = true; $('bScene').textContent = '🏆 Résultat'; $('bTxt').innerHTML = `✅ Score : <b>${Math.round(score).toLocaleString('fr-FR')}</b> points · ton PC est ${8470 + Math.round(S.coins % 1000)} % plus puissant que celui de la NASA.`; $('bGo').classList.remove('hidden'); return; }
+    sc = new THREE.Scene(); SCENES[stage].init(sc); $('bScene').textContent = SCENES[stage].n; $('bTxt').textContent = SCENES[stage].txt;
+  };
+  $('bGo').onclick = () => { stage = -1; score = 0; tot = 0; done = false; $('bGo').classList.add('hidden'); next(); };
+  next();
+  W.app = {
     update(dt) {
-      p = Math.min(1, p + dt / 6);
-      const el = $('bFps'); if (!el) return;
-      el.textContent = Math.round(p * p * 999999).toLocaleString('fr-FR');
-      el.style.color = `hsl(${(t * 200) % 360},100%,60%)`;
-      $('bBar').style.width = p * 100 + '%';
-      $('bTxt').textContent = p < 1 ? lines[Math.min(lines.length - 1, Math.floor(p * lines.length))] : `✅ Résultat : ton PC est ${8470 + Math.round(S.coins % 1000)} % plus puissant que celui de la NASA.`;
-    }
+      if (!$('bC')) return;
+      fpsT += dt; frames++;
+      if (!done) { st += dt; tot += dt; const S0 = SCENES[stage], k = Math.min(1, st / S0.d); S0.step(sc, k, tot); score += dt * (900 + 60 / Math.max(dt, 0.004)) * 13;
+        const all = SCENES.reduce((a, q) => a + q.d, 0), pre = SCENES.slice(0, stage).reduce((a, q) => a + q.d, 0); $('bBar').style.width = (pre + st) / all * 100 + '%';
+        if (st >= S0.d) next(); }
+      if (fpsT > 0.4) { const real = frames / fpsT; frames = 0; fpsT = 0; const el = $('bFps'); el.textContent = Math.round(real * (done ? 9999 : 1 + Math.min(tot, 30) * 300)).toLocaleString('fr-FR'); el.style.color = `hsl(${(tot * 80) % 360},100%,60%)`; }
+      if (sc) { if (done) { tot += dt; cam.position.set(Math.sin(tot * 0.25) * 22, 13, Math.cos(tot * 0.25) * 22); cam.lookAt(0, 2, 0); } ren.render(sc, cam); }
+    },
+    stop() { ren.dispose(); },
   };
 }
 
@@ -14084,10 +14150,17 @@ function empHTML() {
   return Object.entries(WORKERS).map(([id, D]) => {
     const w = S.workers[id], n = w ? w.n || 1 : 0, pay = Math.round(D.pay * n * (1 - 0.08 * perk('formation')));
     return `<div class="row" style="flex-wrap:wrap"><div class="ico">${D.e}</div><div class="info"><div class="name">${D.n}${n ? ` × ${n}` : ''}</div><div class="sub">${D.d}<br>${w ? (w.strike ? '⚠️ En grève (plus de pièces)' : w.pause ? '⏸️ En pause' : '✅ Au travail') + ` · salaires ${pay} 🪙/min` : `Embauche ${D.cost} 🪙 · salaire ${D.pay} 🪙/min · niveau ${D.lvl}`}</div>
-      ${w && id === 'fermier' ? (() => { const P = w.plan || {}, tot = Object.values(P).reduce((a, q) => a + (q || 0), 0);
-        return `<div class="sub" style="flex:1 1 100%"><b>📋 Plan du champ</b> (${tot}/${S.plots.filter(p => p.unlocked).length} parcelles) : choisis combien de parcelles de chaque graine il plante. Le reste, il n’y touche pas.${tot ? '' : ` Tout à 0 = la même graine partout : ${CROPS[w.seed || 'ble'].emoji}`}</div>
-        <div class="sub planGrid" style="flex:1 1 100%">${seeds.map(([s, c]) => `<span class="planCell ${P[s] ? 'on' : ''}"><button class="btn grey" data-pq="${s}|-1" ${P[s] ? '' : 'disabled'}>−</button><b title="${c.name || s}">${c.emoji} ${P[s] || 0}</b><button class="btn grey" data-pq="${s}|1" ${tot >= S.plots.filter(p => p.unlocked).length ? 'disabled' : ''}>+</button><button class="btn ${!tot && (w.seed || 'ble') === s ? 'blue' : 'grey'}" data-seed="${s}" title="Mode simple : cette graine partout">⭐</button></span>`).join('')}</div>`; })() : ''}
-      ${w ? `<div class="sub" style="display:flex;gap:6px;flex-wrap:wrap;margin-top:4px">${WK_SK[id].map(([k, l, t]) => { const lv = wkSk(id, k), c = skCost(id, lv); return `<button class="btn ${lv >= 5 ? 'grey' : 'blue'}" style="padding:3px 8px;font-size:12px" data-sk="${id}|${k}" ${lv >= 5 || S.coins < c ? 'disabled' : ''} title="${t}">${l} ${'★'.repeat(lv)}${'☆'.repeat(5 - lv)}${lv < 5 ? ` · ${c} 🪙` : ''}</button>`; }).join('')}</div>` : ''}</div>
+      ${w && id === 'fermier' ? (() => { const P = w.plan || {}, tot = Object.values(P).reduce((a, q) => a + (q || 0), 0), max = S.plots.filter(p => p.unlocked).length, multi = w.multi || tot > 0, cur = w.seed || 'ble';
+        // 🌾 simple et direct : 1) une seule graine partout, ou 2) mon plan (combien de parcelles de chaque)
+        return `<div class="fmBox"><div class="fmQ">🌾 Que doit-il planter ?</div>
+        <div class="fmTabs"><button class="${multi ? '' : 'on'}" data-fmode="one">1️⃣ Une seule graine partout</button><button class="${multi ? 'on' : ''}" data-fmode="multi">🧩 Plusieurs graines</button></div>
+        ${multi ? `<div class="fmHelp">Touche <b>+</b> pour lui donner des parcelles de cette graine. Les parcelles en trop, il n’y touche pas.</div>
+          <div class="fmBar"><i style="width:${max ? tot / max * 100 : 0}%"></i><span>${tot} / ${max} parcelles</span></div>
+          <div class="fmGrid">${seeds.map(([s, c]) => `<div class="fmCard ${P[s] ? 'on' : ''}"><div class="fmE">${c.emoji}</div><div class="fmN">${c.name || s}</div><div class="fmQty"><button data-pq="${s}|-1" ${P[s] ? '' : 'disabled'}>−</button><b>${P[s] || 0}</b><button data-pq="${s}|1" ${tot >= max ? 'disabled' : ''}>+</button></div></div>`).join('')}</div>
+          <div class="fmTabs"><button data-fmfill="1">⚖️ Partager le champ à égalité</button><button data-fmclear="1" ${tot ? '' : 'disabled'}>🗑️ Tout remettre à 0</button></div>`
+        : `<div class="fmHelp">Touche une graine : il plantera <b>la même partout</b>. En ce moment : <b>${CROPS[cur].emoji} ${CROPS[cur].name || cur}</b></div>
+          <div class="fmGrid">${seeds.map(([s, c]) => `<button class="fmCard ${cur === s ? 'on' : ''}" data-seed="${s}"><div class="fmE">${c.emoji}</div><div class="fmN">${c.name || s}</div>${cur === s ? '<div class="fmOk">✔ choisie</div>' : ''}</button>`).join('')}</div>`}</div>`; })() : ''}
+      ${w ? `<details class="fmSk"><summary>⭐ Améliorer ses compétences</summary><div class="sub" style="display:flex;gap:6px;flex-wrap:wrap;margin-top:4px">${WK_SK[id].map(([k, l, t]) => { const lv = wkSk(id, k), c = skCost(id, lv); return `<button class="btn ${lv >= 5 ? 'grey' : 'blue'}" style="padding:3px 8px;font-size:12px" data-sk="${id}|${k}" ${lv >= 5 || S.coins < c ? 'disabled' : ''} title="${t}">${l} ${'★'.repeat(lv)}${'☆'.repeat(5 - lv)}${lv < 5 ? ` · ${c} 🪙` : ''}</button>`; }).join('')}</div></details>` : ''}</div>
       ${w ? `<button class="btn blue" data-more="${id}" ${n >= 5 || S.coins < D.cost ? 'disabled' : ''} title="Embaucher un de plus (${D.cost} 🪙)">➕</button><button class="btn grey" data-less="${id}" title="En renvoyer un">➖</button><button class="btn grey" data-pause="${id}">${w.pause ? '▶️' : '⏸️'}</button>` : `<button class="btn blue" data-hire="${id}" ${S.level < D.lvl || S.coins < D.cost ? 'disabled' : ''}>Embaucher</button>`}</div>`;
   }).join('');
 }
@@ -14097,7 +14170,10 @@ function empAct(d) {
   if (d.more) { const D = WORKERS[d.more], w = S.workers[d.more]; if (S.coins < D.cost || (w.n || 1) >= 5) return; S.coins -= D.cost; w.n = (w.n || 1) + 1; sfx('coin'); }
   if (d.less) { const w = S.workers[d.less]; if ((w.n || 1) <= 1) { delete S.workers[d.less]; toast('🚪 Ouvrier remercié.'); } else w.n--; }
   if (d.pause) S.workers[d.pause].pause = !S.workers[d.pause].pause;
-  if (d.seed) { S.workers.fermier.seed = d.seed; S.workers.fermier.plan = {}; }
+  if (d.seed) { S.workers.fermier.seed = d.seed; S.workers.fermier.plan = {}; S.workers.fermier.multi = false; toast(CROPS[d.seed].emoji + ' Il plantera ça partout !'); }
+  if (d.fmode) { const w = S.workers.fermier; w.multi = d.fmode === 'multi'; if (!w.multi) w.plan = {}; }
+  if (d.fmclear) S.workers.fermier.plan = {};
+  if (d.fmfill) { const w = S.workers.fermier, sd = Object.keys(CROPS).filter(s => S.level >= CROPS[s].level), max = S.plots.filter(p => p.unlocked).length; w.plan = {}; sd.forEach((s, i) => { const q = Math.floor(max / sd.length) + (i < max % sd.length ? 1 : 0); if (q) w.plan[s] = q; }); }
   if (d.pq) { const [s, k] = d.pq.split('|'), w = S.workers.fermier, P = w.plan || (w.plan = {}), tot = Object.values(P).reduce((a, q) => a + (q || 0), 0);
     if (+k > 0 && tot >= S.plots.filter(p => p.unlocked).length) return toast('Ton champ est plein : enlève une parcelle d’une autre graine.');
     P[s] = Math.max(0, (P[s] || 0) + +k); if (!P[s]) delete P[s]; }
