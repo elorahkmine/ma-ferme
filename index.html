@@ -4089,7 +4089,7 @@ if ('serviceWorker' in navigator && /(\.web\.app|\.firebaseapp\.com|\.github\.io
   addEventListener('load', () => navigator.serviceWorker.register('sw.js').then(r => { SW_REG = r; }).catch(() => { /* pas grave : le jeu marche sans */ }));
 }
 // 🔄 mises à jour : l'appli installée (ou un onglet resté ouvert) vérifie s'il y a une nouvelle version du jeu
-const BUILD_ID = '2026-12-11d';
+const BUILD_ID = '2026-12-11e';
 let SW_REG = null, updShown = false;
 async function checkUpdate() {
   if (updShown || !/^https?:$/.test(location.protocol) || IN_FRAME) return;
@@ -4386,7 +4386,7 @@ renderer.setPixelRatio(Math.min(devicePixelRatio, MOBILE ? 1.75 : 2));
 renderer.shadowMap.enabled = true;
 renderer.shadowMap.type = THREE.PCFSoftShadowMap;
 renderer.toneMapping = THREE.ACESFilmicToneMapping; // couleurs plus naturelles
-renderer.toneMappingExposure = 1.0;
+renderer.toneMappingExposure = 0.86; // 🎨 un peu plus sombre : couleurs plus riches, moins délavées
 document.body.prepend(renderer.domElement);
 const canvas = renderer.domElement;
 { const v = document.createElement('div'); v.id = 'vignette'; canvas.after(v); }
@@ -4421,7 +4421,7 @@ scene.add(sky);
   scene.environment = pm.fromScene(envScene, 0.02).texture;
   pm.dispose(); envSky.geometry.dispose(); envGround.geometry.dispose();
 }
-scene.add(new THREE.HemisphereLight(0xfff0d6, 0x5a7a2e, 0.75));
+scene.add(new THREE.HemisphereLight(0xfff0d6, 0x4a5a2e, 0.58)); // moins de lumière d'ambiance = ombres plus marquées, plus de profondeur
 const sun = new THREE.DirectionalLight(0xffd294, 3.0); // soleil doré de fin d'après-midi, ombres plus longues
 sun.position.set(22, 24, 14);
 sun.castShadow = true;
@@ -6981,7 +6981,7 @@ function buildPlot(i, st) {
     }
   } else if (st === 'ready') {
     u.visual.add(cropModel(p.crop));
-    setSprite(u.marker, CROPS[p.crop].emoji); u.marker.visible = true; u.marker.scale.set(1.1, 1.1, 1);
+    setSprite(u.marker, CROPS[p.crop].emoji + '|g'); u.marker.visible = true; u.marker.scale.set(1.25, 1.25, 1); // 🌾 bulle dorée lumineuse : « prêt à récolter ! »
   } else if (st === 'sprinkler') {
     u.visual.add(part(G.cyl, 0x9e9e9e, [0, 0, 0], [0.35, 0.12, 0.35]), part(G.cyl, 0x78909c, [0, 0.5, 0], [0.06, 1, 0.06]));
     const head = grp(part(G.cyl, 0x2f8fd6, [0, 0, 0], [0.16, 0.14, 0.16]), part(G.box, 0x2f8fd6, [0, 0, 0], [0.7, 0.06, 0.08]));
@@ -10610,7 +10610,7 @@ function spawnColl(force, cx = 0, cz = 0, R = 24) {
   for (let k = 0; k < 30; k++) {
     const a = Math.random() * 6.28, r = Math.min(5, R / 2) + Math.random() * R, x = cx + Math.cos(a) * r, z = cz + Math.sin(a) * r;
     if (!walkable(x, z)) continue;
-    const g = new THREE.Group(), sp = makeSprite(c.e, 0.7); g.add(sp);
+    const g = new THREE.Group(), sp = makeSprite(c.e + '|g', 1.0); g.add(sp);
     const glow = new THREE.Mesh(new THREE.RingGeometry(0.3, 0.42, 24), new THREE.MeshBasicMaterial({ color: [0, 0xffffff, 0x6ad0ff, 0xc070ff, 0xffd040][c.r], transparent: true, opacity: 0.7, side: THREE.DoubleSide }));
     glow.rotation.x = -Math.PI / 2; glow.position.y = -0.5; g.add(glow);
     g.position.set(x, 0.55, z); scene.add(clickable(g, 'coll', { c: c.id, born: Date.now() })); g.children.forEach(m => m.userData = g.userData); collOnMap.push(g);
@@ -13669,33 +13669,57 @@ function buildTunnel(f) {
   toast('🏕️ Serre-tunnel construite ! Ce champ ne craint plus l\'hiver et pousse 10 % plus vite toute l\'année.');
 }
 // des tas de neige un peu partout sur la ferme et les îles, seulement en hiver
-const snowLumpGeo = new THREE.SphereGeometry(1, 9, 6);
-let snowLumps = null, snowLumpKey = '';
+const snowLumpGeo = new THREE.SphereGeometry(1, 16, 7);
+let snowLumps = null, snowLumpKey = '', snowSteps = null;
 function buildSnowLumps() {
   const key = Object.keys(S.islands || {}).filter(k => S.islands[k]).sort().join(',');
   if (snowLumps && key === snowLumpKey) return;
   snowLumpKey = key;
   if (snowLumps) { scene.remove(snowLumps); snowLumps.dispose(); }
   const pts = [], inField = (x, z) => FIELDS.some(F => x > F.x - 1.5 && x < F.x + GRID * SP + 0.5 && z > F.z - 1.5 && z < F.z + GRID * SP + 0.5);
-  for (let k = 0; k < 4000 && pts.length < 520; k++) {
-    const x = CAM_BOX.x1 - 4 + Math.random() * (CAM_BOX.x2 - CAM_BOX.x1 + 8), z = CAM_BOX.z1 - 4 + Math.random() * (CAM_BOX.z2 - CAM_BOX.z1 + 8);
-    let ok = false; try { ok = walkable(x, z) && !inField(x, z); } catch (_) {}
-    if (ok) pts.push([x, z]);
+  // ❄️ neige épaisse en grandes plaques irrégulières (des grappes de tas qui se chevauchent) : l'herbe ressort entre les plaques
+  const MAXL = MOBILE ? 1100 : 1700;
+  for (let k = 0; k < 9000 && pts.length < MAXL; k++) {
+    const cx = CAM_BOX.x1 - 4 + Math.random() * (CAM_BOX.x2 - CAM_BOX.x1 + 8), cz = CAM_BOX.z1 - 4 + Math.random() * (CAM_BOX.z2 - CAM_BOX.z1 + 8);
+    const n = 1 + Math.floor(Math.random() * 9), rr = 0.8 + Math.random() * 2.6;
+    for (let j = 0; j < n && pts.length < MAXL; j++) {
+      const a = Math.random() * 6.28, d = Math.sqrt(Math.random()) * rr, x = cx + Math.cos(a) * d, z = cz + Math.sin(a) * d;
+      let ok = false; try { ok = walkable(x, z) && !inField(x, z); } catch (_) {}
+      if (ok) pts.push([x, z]);
+    }
   }
   snowLumps = new THREE.InstancedMesh(snowLumpGeo, new THREE.MeshStandardMaterial({ color: 0xf6faff, roughness: 0.9 }), pts.length);
   const M = new THREE.Matrix4(), q = new THREE.Quaternion(), sc = new THREE.Vector3(), ps = new THREE.Vector3();
   pts.forEach(([x, z], i) => {
-    const s = 0.35 + Math.random() * 0.9;
-    q.setFromEuler(new THREE.Euler(0, Math.random() * 6, 0)); sc.set(s, s * 0.22, s * (0.6 + Math.random() * 0.6)); ps.set(x, 0.02, z);
+    const big = Math.random() < 0.12, s = big ? 0.5 + Math.random() * 0.5 : 0.6 + Math.random() * 1.1; // quelques petits amas plus hauts
+    q.setFromEuler(new THREE.Euler(0, Math.random() * 6, 0)); sc.set(s, s * (big ? 0.55 : 0.2), s * (0.6 + Math.random() * 0.6)); ps.set(x, 0.02, z);
     M.compose(ps, q, sc); snowLumps.setMatrixAt(i, M);
   });
   snowLumps.receiveShadow = true; snowLumps.raycast = () => {}; snowLumps.visible = false;
   scene.add(snowLumps);
+  // 👣 traces de pas dans la neige (petits creux bleutés en zigzag)
+  if (snowSteps) { scene.remove(snowSteps); snowSteps.dispose(); }
+  const st = [];
+  for (let tr = 0; tr < 9; tr++) {
+    let x = rand(-20, 20), z = rand(-16, 18), a = rand(0, 6.28);
+    for (let k = 0; k < 26; k++) { a += rand(-0.25, 0.25); x += Math.cos(a) * 0.45; z += Math.sin(a) * 0.45; let ok = false; try { ok = walkable(x, z) && !inField(x, z); } catch (_) {} if (ok) st.push([x + Math.cos(a + 1.57) * (k % 2 ? 0.13 : -0.13), z + Math.sin(a + 1.57) * (k % 2 ? 0.13 : -0.13), a]); }
+  }
+  // chaque pas = une bande de neige tassée + l'empreinte bleutée posée dessus
+  snowSteps = new THREE.InstancedMesh(snowLumpGeo, new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 1 }), Math.max(2, st.length * 2));
+  const cW = new THREE.Color(0xf4f8fc), cB = new THREE.Color(0xa8bcd4);
+  st.forEach(([x, z, a], i) => {
+    q.setFromEuler(new THREE.Euler(0, -a, 0));
+    sc.set(0.5, 0.2, 0.42); ps.set(x, 0.0, z); M.compose(ps, q, sc); snowSteps.setMatrixAt(2 * i, M); snowSteps.setColorAt(2 * i, cW);
+    sc.set(0.13, 0.02, 0.07); ps.set(x, 0.19, z); M.compose(ps, q, sc); snowSteps.setMatrixAt(2 * i + 1, M); snowSteps.setColorAt(2 * i + 1, cB);
+  });
+  snowSteps.receiveShadow = true;
+  snowSteps.raycast = () => {}; snowSteps.visible = false; scene.add(snowSteps);
 }
 function seasonDress(force) {
   const w = (() => { try { return season() === 'hiver'; } catch (_) { return false; } })();
   if (w) buildSnowLumps();
   if (snowLumps) snowLumps.visible = w;
+  if (snowSteps) snowSteps.visible = w;
   tunnelSnow.forEach(m => { m.visible = w; });
   SNOWCAPS.forEach(m => { m.visible = w; });
 }
@@ -18171,7 +18195,7 @@ function applySeasonLook() {
     const c0 = m.userData.c0, c = new THREE.Color(c0);
     if (L.leaves === 'autumn' && !SAPIN_C.has(c0)) c.lerp(new THREE.Color(AUTUMN_C[i % 4]), 0.88);
     else if (L.leaves === 'blossom' && !SAPIN_C.has(c0) && i % 3 === 0) c.lerp(new THREE.Color(0xf6b8cc), 0.8);
-    else if (L.leaves === 'snow') c.lerp(new THREE.Color(0xf2f6fa), SAPIN_C.has(c0) ? 0.35 : 0.55);
+    else if (L.leaves === 'snow') c.lerp(new THREE.Color(0xf2f6fa), SAPIN_C.has(c0) ? 0.5 : 0.72);
     m.color.copy(c);
   });
 }
@@ -18220,7 +18244,7 @@ function updateSeasonFx(dt) {
 const evMeshes = new Map();
 function evMesh(e) {
   const E = EVENTS[e.ev], m = EV_SPAWN[E.spawn]();
-  const tag = makeSprite(item(E.cur).emoji, 0.9); tag.position.y = E.spawn === 'coeur' ? 3.0 : 2.5; m.add(tag);
+  const tag = makeSprite(item(E.cur).emoji + '|g', 1.1); tag.position.y = E.spawn === 'coeur' ? 3.0 : 2.5; m.add(tag);
   m.position.set(e.x, 0, e.z); m.rotation.y = e.ry || 0;
   m.userData.tag = tag; m.userData.ph = e.u;
   scene.add(clickable(m, 'evItem', { u: e.u }));
