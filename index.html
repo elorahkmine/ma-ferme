@@ -3771,7 +3771,7 @@ if ('serviceWorker' in navigator && /(\.web\.app|\.firebaseapp\.com|\.github\.io
   addEventListener('load', () => navigator.serviceWorker.register('sw.js').then(r => { SW_REG = r; }).catch(() => { /* pas grave : le jeu marche sans */ }));
 }
 // 🔄 mises à jour : l'appli installée (ou un onglet resté ouvert) vérifie s'il y a une nouvelle version du jeu
-const BUILD_ID = '2026-12-09g';
+const BUILD_ID = '2026-12-09h';
 let SW_REG = null, updShown = false;
 async function checkUpdate() {
   if (updShown || !/^https?:$/.test(location.protocol) || IN_FRAME) return;
@@ -5268,9 +5268,10 @@ const BUILD = {
   cheminPaves() { return pathTile('pave', 0xffffff); },
   cheminBrique() { return pathTile('brick', 0xffffff); },
   // 🪵 sur l'eau : un ponton de planches sur pilotis, et une cabane perchée
-  ponton() {
-    const g = new THREE.Group();
-    for (let k = 0; k < 5; k++) g.add(tb('plank', [0xb08a5a, 0xa07a4a, 0xb8925e][k % 3], [2, 0.08, 0.36], [0, 0.3, -0.8 + k * 0.4]));
+  ponton(o) {
+    const g = new THREE.Group(), loose = o && o.nails != null;
+    for (let k = 0; k < 5; k++) { const p = tb('plank', [0xb08a5a, 0xa07a4a, 0xb8925e][k % 3], [2, 0.08, 0.36], [loose ? (k % 2 ? 0.08 : -0.06) : 0, 0.3 + (loose ? k % 2 * 0.03 : 0), -0.8 + k * 0.4]); if (loose) p.rotation.y = (k % 2 ? 0.05 : -0.04); g.add(p); }
+    if (loose) [-0.6, 0.6].forEach((x, i) => { const up = i >= o.nails; g.add(part(G.cyl, 0x9aa0a8, [x, up ? 0.44 : 0.35, 0], [0.05, up ? 0.22 : 0.02, 0.05])); g.add(part(G.cyl, 0x7a8088, [x, up ? 0.56 : 0.36, 0], [0.09, 0.03, 0.09])); });
     for (const [x, z] of [[-0.85, -0.85], [0.85, -0.85], [-0.85, 0.85], [0.85, 0.85]]) g.add(part(G.cyl, 0x6a4628, [x, -1.1, z], [0.1, 2.8, 0.1]));
     for (const z of [-0.9, 0.9]) g.add(tb('plank', 0x6e4a2a, [2, 0.06, 0.12], [0, 0.22, z]));
     return g;
@@ -7471,7 +7472,7 @@ function walkObstacles() {
 const inRect = (r, x, z, m) => x > r.x1 - m && x < r.x2 + m && z > r.z1 - m && z < r.z2 + m;
 // 🏊 on peut sortir de l'île et nager dans la rivière (ou y glisser en radeau)
 const walkWater = (x, z) => !balade.dom && Math.abs(x) < 125 && Math.abs(z) < 125;
-const onWaterSpot = (x, z) => !walkable(x, z) && !S.objects.some(o => OBJ[o.type]?.water && inRect(rectOf(o.type, o.x, o.z, o.rot), x, z, 0.1)) && !ISLANDS.some(I => { const b = bridgeRect(I); return x > b.x1 && x < b.x2 && z > b.z1 && z < b.z2; });
+const onWaterSpot = (x, z) => !walkable(x, z) && !S.objects.some(o => OBJ[o.type]?.water && o.nails == null && inRect(rectOf(o.type, o.x, o.z, o.rot), x, z, 0.1)) && !ISLANDS.some(I => { const b = bridgeRect(I); return x > b.x1 && x < b.x2 && z > b.z1 && z < b.z2; });
 function walkFree(px, pz, x, z, ob) {
   if (!walkable(x, z) && !walkWater(x, z)) return false;
   for (const r of ob.solid) if (inRect(r, x, z, WALK_R) && !inRect(r, px, pz, WALK_R)) return false;
@@ -12385,6 +12386,13 @@ function objTap(o) {
     case 'hamster': return openHamster(o);
     case 'gare': return openGare();
     case 'cabane': return o.built ? toast('🛖 Ta cabane en rondins, construite de tes mains ! 💪') : mgStart(gameCabane(o));
+    case 'ponton': {
+      if (o.nails == null) return toast('🪵 Ponton bien cloué : tu peux marcher dessus !');
+      o.nails++; sfx('clang'); vib(25); hand.swing = 1;
+      const g0 = objMeshes.get(o.id); if (g0) safe('nailfx', () => fxBurst(g0.position.x, 0.4, g0.position.z, { n: 6, color: 0xd8d0c0, size: 0.06, up: 1.2, spread: 0.8, life: 0.5, grav: 5 }));
+      if (o.nails >= 2) { delete o.nails; addXp(1); toast('🔨 Ponton cloué ! Tu peux marcher dessus.'); } else toast('🔨 Toc ! Encore 1 clou.');
+      safe('pnt', () => rebuildObjMesh(o)); changed(); return;
+    }
     case 'pilotis': return o.built ? toast('🛖 Ta cabane sur pilotis, construite de tes mains ! 🌊') : mgStart(gameCabane(o));
     case 'enclos': return openPens(o.id);
   }
@@ -12574,6 +12582,7 @@ function commitMove() {
     payCost(objCost(d));
     const o = { id: S.nextId++, type: m.type, x: m.x, z: m.z, rot: m.rot };
     if (m.type === 'pommier') o.readyAt = now() + APPLE_TIME * 1000;
+    if (m.type === 'ponton') { o.nails = 0; if (!S.pontonTip) { S.pontonTip = 1; setTimeout(() => toast('🔨 Les planches ne tiennent pas encore : touche chaque ponton pour taper ses 2 clous !'), 1200); } }
     if (m.type === 'ruche') o.readyAt = now() + honeyTime(1) * 1000;
     if (m.type === 'serreJardin') o.readyAt = now() + greenTime(1) * 1000;
     if (m.type === 'hamster') { S.hamster.last = now(); S.hamster.cash = 0; }
