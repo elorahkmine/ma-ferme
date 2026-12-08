@@ -28,6 +28,8 @@
   * { margin: 0; padding: 0; box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
   html, body { width: 100%; height: 100%; overflow: hidden; background: #c9d6da; font-family: 'Alegreya', 'Palatino Linotype', 'Book Antiqua', Georgia, serif; color: var(--ink); user-select: none; -webkit-user-select: none; }
   canvas { display: block; touch-action: none; cursor: grab; }
+  body > canvas[data-engine] { position: fixed; inset: 0; width: 100vw !important; height: 100vh !important; height: 100dvh !important; }
+  html, body { background: #1a2a33 !important; } /* si jamais un bout d'écran n'est pas couvert : sombre, pas blanc */
   canvas.dragging { cursor: grabbing; }
   .hidden { display: none !important; }
 
@@ -4189,7 +4191,7 @@ if ('serviceWorker' in navigator && /(\.web\.app|\.firebaseapp\.com|\.github\.io
   addEventListener('load', () => navigator.serviceWorker.register('sw.js').then(r => { SW_REG = r; }).catch(() => { /* pas grave : le jeu marche sans */ }));
 }
 // 🔄 mises à jour : l'appli installée (ou un onglet resté ouvert) vérifie s'il y a une nouvelle version du jeu
-const BUILD_ID = '2026-12-11k';
+const BUILD_ID = '2026-12-11l';
 let SW_REG = null, updShown = false;
 async function checkUpdate() {
   if (updShown || !/^https?:$/.test(location.protocol) || IN_FRAME) return;
@@ -4909,6 +4911,16 @@ function drawCoin(g, x, y, r) {
   g.restore();
 }
 // 💬 bulles dorées au-dessus des animaux/bâtiments : « 🍽️|b » normale, |u urgente (!), |d terminée (✔), |g récompense (lumière), |l verrouillée
+// dessine un émoji ; si la police ne donne rien (certains iPhone), on réessaie avec d'autres polices
+const EMO_FONTS = ['"Apple Color Emoji","Segoe UI Emoji","Noto Color Emoji",sans-serif', 'system-ui', 'sans-serif'];
+function drawEmoji(g, e, x, y, px) {
+  const tc = document.createElement('canvas'); tc.width = tc.height = px * 2; const tg = tc.getContext('2d', { willReadFrequently: true });
+  for (const f of EMO_FONTS) {
+    tg.clearRect(0, 0, tc.width, tc.height); tg.font = `${px}px ${f}`; tg.textAlign = 'center'; tg.textBaseline = 'middle'; tg.fillText(e, px, px);
+    let ok = false; try { const d = tg.getImageData(0, 0, tc.width, tc.height).data; for (let i = 3; i < d.length; i += 16) if (d[i] > 40) { ok = true; break; } } catch (_) { ok = true; }
+    if (ok) { g.drawImage(tc, x - px, y - px); return; }
+  }
+}
 function bubbleTex(e, st) {
   const c = document.createElement('canvas'); c.width = c.height = 128;
   const g = c.getContext('2d'), cx = 64, cy = 54, R = 44, lock = st === 'l';
@@ -4924,9 +4936,9 @@ function bubbleTex(e, st) {
   const inn = g.createRadialGradient(cx - 12, cy - 16, 6, cx, cy, R);
   if (lock) { inn.addColorStop(0, '#f2f3f5'); inn.addColorStop(1, '#a9adb4'); } else { inn.addColorStop(0, '#fffbea'); inn.addColorStop(0.7, '#fbe6a8'); inn.addColorStop(1, '#efc96a'); }
   g.fillStyle = inn; g.beginPath(); g.arc(cx, cy, R - 1, 0, Math.PI * 2); g.fill();
-  g.font = '50px "Segoe UI Emoji","Apple Color Emoji","Noto Color Emoji",sans-serif'; g.textAlign = 'center'; g.textBaseline = 'middle';
+  g.textAlign = 'center'; g.textBaseline = 'middle';
   if (lock) g.globalAlpha = 0.55; // (pas de ctx.filter : mal géré sur certains iPhone)
-  if (e === COIN) drawCoin(g, cx, cy, 26); else g.fillText(lock ? '🔒' : e, cx, cy + 4);
+  if (e === COIN) drawCoin(g, cx, cy, 26); else drawEmoji(g, lock ? '🔒' : e, cx, cy + 4, 50);
   g.globalAlpha = 1;
   g.fillStyle = 'rgba(255,255,255,0.55)'; g.beginPath(); g.ellipse(cx - 20, cy - 24, 14, 6, -0.6, 0, Math.PI * 2); g.fill();
   const badge = (col, txt) => { g.fillStyle = '#fff'; g.beginPath(); g.arc(104, 20, 19, 0, Math.PI * 2); g.fill(); g.fillStyle = col; g.beginPath(); g.arc(104, 20, 15, 0, Math.PI * 2); g.fill();
@@ -4937,7 +4949,7 @@ function bubbleTex(e, st) {
 function emojiTex(e) {
   if (texCache[e]) return texCache[e];
   const bi = e.lastIndexOf('|');
-  if (bi > 0) { const t = new THREE.CanvasTexture(bubbleTex(e.slice(0, bi), e.slice(bi + 1))); t.colorSpace = THREE.SRGBColorSpace; return (texCache[e] = t); }
+  if (bi > 0) { const t = new THREE.CanvasTexture(bubbleTex(e.slice(0, bi), e.slice(bi + 1))); t.colorSpace = THREE.SRGBColorSpace; t.generateMipmaps = false; t.minFilter = THREE.LinearFilter; return (texCache[e] = t); }
   const c = document.createElement('canvas'); c.width = c.height = 128;
   const g = c.getContext('2d');
   // médaillon en parchemin cerclé de bois et d'or
@@ -4947,10 +4959,9 @@ function emojiTex(e) {
   g.strokeStyle = '#c9a24a'; g.lineWidth = 2.5; g.beginPath(); g.arc(64, 64, 52, 0, Math.PI * 2); g.stroke();
   if (e === COIN) drawCoin(g, 64, 64, 36); // la pièce d'or dessinée (l'émoji est gris sur iPhone)
   else {
-    g.font = '72px "Segoe UI Emoji","Apple Color Emoji","Noto Color Emoji",sans-serif';
-    g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText(e, 64, 70);
+    g.textAlign = 'center'; g.textBaseline = 'middle'; drawEmoji(g, e, 64, 70, 72);
   }
-  const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace;
+  const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; t.generateMipmaps = false; t.minFilter = THREE.LinearFilter;
   return (texCache[e] = t);
 }
 function makeSprite(e, s = 1.2) {
@@ -15207,13 +15218,21 @@ function pondTap(p) {
   changed();
 }
 
+// 📱 iPhone : la vraie taille de l'écran (innerHeight peut rester « en retard » après une rotation ou un menu du système → bande blanche)
+const scrW = () => Math.round(window.visualViewport ? visualViewport.width * visualViewport.scale : innerWidth) || innerWidth;
+const scrH = () => Math.round(Math.max(innerHeight, document.documentElement.clientHeight, window.visualViewport ? visualViewport.height * visualViewport.scale : 0)) || innerHeight;
 function resize() {
-  camera.aspect = innerWidth / innerHeight;
+  const w = scrW(), h = scrH();
+  camera.aspect = w / h;
   camera.fov = mode === 'house' || balade.on ? (camera.aspect < 1 ? 75 : 68) : camera.aspect < 1 ? 55 : 42;
   camera.updateProjectionMatrix();
-  renderer.setSize(innerWidth, innerHeight);
+  renderer.setSize(w, h, false); // la taille affichée vient du CSS (plein écran fixe)
+  resize.k = w + 'x' + h;
 }
 addEventListener('resize', resize);
+addEventListener('orientationchange', () => { resize(); setTimeout(resize, 300); setTimeout(resize, 900); });
+if (window.visualViewport) visualViewport.addEventListener('resize', resize);
+setInterval(() => { if (resize.k !== scrW() + 'x' + scrH()) resize(); }, 1000); // filet de sécurité
 resize();
 if (camera.aspect < 1) { camFarm.dist = 46; camHouse.dist = 14; }
 
