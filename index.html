@@ -531,6 +531,17 @@
   @keyframes guideP { 50% { box-shadow: 0 0 0 5px #ffd23f, 0 0 24px 10px rgba(255, 200, 40, .9); filter: brightness(1.18); } }
   #toast { position: fixed; left: 50%; bottom: calc(var(--sB) + var(--rb) + 40px); transform: translateX(-50%) translateY(20px); background: rgba(35, 64, 74, .92); color: #fff; border: 2px solid var(--teal); padding: 9px 18px; border-radius: 22px; font-weight: 700; font-size: 15.5px; box-shadow: 0 6px 14px #0005; opacity: 0; transition: all .25s; pointer-events: none; text-align: center; max-width: 90vw; z-index: 20; }
   #toast.show { opacity: 1; transform: translateX(-50%) translateY(0); }
+  /* 📱 petit écran (téléphone en paysage) : une interface plus petite et plus épurée */
+  @media (max-height: 500px) {
+    #toast { top: calc(var(--sT) + 50px); bottom: auto; font-size: 12.5px; padding: 5px 12px; border-width: 1px; border-radius: 14px; max-width: 60vw; }
+    #walkTools { gap: 6px; left: calc(var(--sL) + 6px); }
+    #walkTools button { width: 34px; height: 34px; padding: 0 0 0 7px; overflow: hidden; white-space: nowrap; border-radius: 50%; border: 1px solid #ffffff55; background: #0c1218a0; color: #fff; font-size: 16px; box-shadow: none; backdrop-filter: blur(6px); }
+    #walkBar { bottom: calc(var(--sB) + 64px); gap: 3px; padding: 3px; }
+    #walkBar button { width: 38px; height: 38px; font-size: 17px; border-width: 1px; } #walkBar small { display: none; }
+    #snowBtn { font-size: 12px; padding: 5px 10px; border-width: 1px; }
+    #fHelpB { left: auto !important; right: calc(var(--sR, 0px) + 62px); top: calc(var(--sT) + 50px); bottom: auto !important; width: 30px !important; height: 30px !important; font-size: 14px !important; }
+    body.walking #quick:not(.open), body.walking #farmBar { zoom: .68; }
+  }
 
   .float { position: fixed; transform: translate(-50%, -50%); font-weight: 900; font-size: 19px; color: #fbf1d8; text-shadow: 0 2px 0 #3a2410, 0 0 6px #3a2410; pointer-events: none; animation: rise 1.4s cubic-bezier(.2, .7, .3, 1) forwards; white-space: nowrap; z-index: 3; }
   @keyframes rise { 0% { transform: translate(-50%, -30%) scale(.5); opacity: 0; } 14% { transform: translate(-50%, -60%) scale(1.18); opacity: 1; } 26% { transform: translate(-50%, -70%) scale(1); } 70% { opacity: 1; } 100% { transform: translate(-50%, -190%) scale(.95); opacity: 0; } }
@@ -2572,9 +2583,14 @@ const FURN = {
   pcGamer:  { name: 'PC Gamer RTX',  emoji: '🖥️', price: 2500, size: [2, 1] },
   imprimante3d: { name: 'Imprimante 3D', emoji: '🖨️', price: 350, size: [1, 1] },
   console:  { name: 'Console + télé', emoji: '🎮', price: 400, size: [1, 1] },
+  machineCafe: { name: 'Machine à café', emoji: '☕', price: 180, size: [1, 1] },
+  bar:      { name: 'Bar à cocktails', emoji: '🍸', price: 650, size: [2, 1] },
+  tabouret: { name: 'Tabouret de bar', emoji: '🪑', price: 35, size: [1, 1] },
+  caveVin:  { name: 'Cave à vin', emoji: '🍷', price: 320, size: [1, 1] },
+  transat:  { name: 'Transat', emoji: '🏖️', price: 70, size: [1, 2] },
 };
 // les rayons de la boutique de meubles
-const FURN_CAT = { chambre: ['🛏️ Chambre', ['lit', 'litEnfant', 'armoire', 'bureau', 'chaise', 'lampe', 'coffreJouets', 'tapis', 'plante']], jeux: ['🎮 Salle de jeu', ['console', 'pcGamer', 'imprimante3d', 'vitrine', 'babyfoot', 'tele', 'canape']], cuisine: ['🍳 Cuisine & salle de bain', ['cuisiniere', 'evier', 'frigo', 'table', 'baignoire', 'lavabo', 'toilettes']], salon: ['🛋️ Salon & déco', null] };
+const FURN_CAT = { chambre: ['🛏️ Chambre', ['lit', 'litEnfant', 'armoire', 'bureau', 'chaise', 'lampe', 'coffreJouets', 'tapis', 'plante']], jeux: ['🎮 Salle de jeu', ['console', 'pcGamer', 'imprimante3d', 'vitrine', 'babyfoot', 'tele', 'canape']], cuisine: ['🍳 Cuisine & salle de bain', ['cuisiniere', 'evier', 'frigo', 'table', 'baignoire', 'lavabo', 'toilettes']], bar: ['🍸 Bar & café', ['machineCafe', 'bar', 'tabouret', 'caveVin', 'transat']], salon: ['🛋️ Salon & déco', null] };
 const furnCatOf = id => Object.keys(FURN_CAT).find(c => FURN_CAT[c][1] && FURN_CAT[c][1].includes(id)) || 'salon';
 const WALL_COLORS = ['#f3e5c8', '#ffd6d6', '#d6ecff', '#d9f2d0', '#efe0ff', '#fff3b0', '#e0e0e0', '#c9a27e'];
 const FLOOR_COLORS = ['#b07a4a', '#8a5a2b', '#d8b78a', '#7d7d7d', '#e8e2d6', '#5c3b25'];
@@ -3771,7 +3787,7 @@ if ('serviceWorker' in navigator && /(\.web\.app|\.firebaseapp\.com|\.github\.io
   addEventListener('load', () => navigator.serviceWorker.register('sw.js').then(r => { SW_REG = r; }).catch(() => { /* pas grave : le jeu marche sans */ }));
 }
 // 🔄 mises à jour : l'appli installée (ou un onglet resté ouvert) vérifie s'il y a une nouvelle version du jeu
-const BUILD_ID = '2026-12-09h';
+const BUILD_ID = '2026-12-09i';
 let SW_REG = null, updShown = false;
 async function checkUpdate() {
   if (updShown || !/^https?:$/.test(location.protocol) || IN_FRAME) return;
@@ -7032,12 +7048,16 @@ const ROOMS = {
     furn: [['cuisiniere', 1, 0, 0], ['evier', 2, 0, 0], ['frigo', 6, 0, 0], ['table', 3, 3, 0], ['chaise', 3, 2, 0], ['chaise', 3, 4, 2], ['chaise', 4, 3, 1], ['plante', 7, 7, 0]] },
   chambre: { name: 'Chambre', emoji: '🛏️', doors: { e: 'salon', n: 'enfant' }, wall: '#d6ecff', floor: '#d8b78a',
     furn: [['lit', 1, 0, 0], ['lampe', 0, 0, 0], ['armoire', 5, 0, 0], ['tapis', 1, 3, 0], ['fauteuil', 6, 6, 0], ['plante', 0, 7, 0]] },
-  jeux:    { name: 'Salle de jeux', emoji: '🎲', doors: { o: 'salon' }, wall: '#d9f2d0', floor: '#b07a4a',
+  jeux:    { name: 'Salle de jeux', emoji: '🎲', doors: { o: 'salon', n: 'etage' }, wall: '#d9f2d0', floor: '#b07a4a',
     furn: [['tele', 3, 0, 0], ['tapis', 3, 1, 0], ['canape', 3, 3, 2], ['babyfoot', 5, 6, 0], ['coffreJouets', 7, 0, 0], ['biblio', 0, 0, 0], ['pcGamer', 5, 0, 0]] },
   bain:    { name: 'Salle de bain', emoji: '🛁', doors: { e: 'cuisine' }, wall: '#e0e0e0', floor: '#e8e2d6',
     furn: [['baignoire', 0, 0, 0], ['lavabo', 3, 0, 0], ['toilettes', 5, 0, 0], ['tapis', 2, 3, 0], ['plante', 0, 7, 0]] },
   enfant:  { name: 'Chambre d\'enfant', emoji: '🧸', doors: { s: 'chambre' }, wall: '#ffd6d6', floor: '#d8b78a',
     furn: [['litEnfant', 0, 0, 0], ['coffreJouets', 2, 0, 0], ['bureau', 6, 0, 0], ['chaise', 6, 1, 2], ['tapis', 3, 3, 0], ['lampe', 7, 7, 0], ['plante', 0, 7, 0]] },
+  etage:   { name: '1er étage : le salon-bar', emoji: '🪜', doors: { s: 'jeux', n: 'balcon' }, wall: '#efe0ff', floor: '#5c3b25', up: true,
+    furn: [['bar', 0, 2, 1], ['tabouret', 1, 2, 0], ['tabouret', 1, 3, 0], ['machineCafe', 7, 0, 0], ['canape', 5, 6, 2], ['tapis', 5, 4, 0], ['plante', 0, 0, 0]] },
+  balcon:  { name: 'Le balcon', emoji: '🌅', doors: { s: 'etage' }, wall: '#c9a27e', floor: '#8a5a2b', up: true, open: true,
+    furn: [['transat', 1, 1, 0], ['transat', 6, 1, 0], ['plante', 0, 0, 0], ['plante', 7, 0, 0], ['table', 4, 2, 0]] },
 };
 const OPP = { n: 's', s: 'n', e: 'o', o: 'e' };
 let curRoom = 'salon';
@@ -7075,6 +7095,11 @@ function buildWalls() {
     const to = D[side];
     if (to === 'exit') wallWithHoles(side, [{ c: 0, w: 1.5, y0: 0, y1: 2.6, door: true }, small(-2.7), small(2.7)]);
     else if (to) { wallWithHoles(side, []); interiorDoor(side, to); }
+    else if (ROOMS[curRoom].open) { // 🌅 le balcon : une rambarde en bois à la place du mur, on voit toute la ferme
+      const along = side === 'n' || side === 's', p = side === 'n' || side === 'o' ? -4.05 : 4.05;
+      wallGroup.add(part(G.box, 0x5a3a20, along ? [0, 1.05, p] : [p, 1.05, 0], along ? [8.4, 0.1, 0.14] : [0.14, 0.1, 8.4]));
+      for (let k = -4; k <= 4; k += 0.5) wallGroup.add(part(G.box, 0x7a5232, along ? [k, 0.5, p] : [p, 0.5, k], [0.06, 1, 0.06]));
+    }
     else wallWithHoles(side, side === 'n' || side === 's' ? [big(-2), big(2)] : [{ c: 0, w: 1.7, y0: 1.1, y1: 2.5 }]);
   }
   // cadres en bois, croisillons, appuis ; la porte d'entrée reste grande ouverte
@@ -7111,6 +7136,7 @@ function goRoom(id, from) {
   if (!ROOMS[id] || mode !== 'house') return;
   housePlacing = null;
   curRoom = id; if (id === 'jeux') safe('pc', pcGive); buildWalls(); rebuildRoom();
+  ceiling.visible = fps.view === 'fps' && !ROOMS[id].open; room.position.y = ROOMS[id].up ? 3.6 : 0.5;
   const P = { s: [0, 3.0, 0], n: [0, -3.0, Math.PI], e: [3.0, 0, Math.PI / 2], o: [-3.0, 0, -Math.PI / 2] }[from] || [0, 0.5, 0];
   Object.assign(fps, { x: P[0], z: P[1], yaw: P[2], pitch: -0.08 });
   keys.clear(); joy.x = joy.y = 0;
@@ -7123,7 +7149,7 @@ function openRooms() {
     return `<div class="row ${here ? 'guideMe' : ''}"><div class="ico">${R.emoji}</div><div class="info"><div class="name">${R.name}</div><div class="sub">${here ? 'Tu es ici' : `${n} meuble(s)`}</div></div>
       <button class="btn ${here ? 'grey' : 'blue'}" data-go="${id}" ${here ? 'disabled' : ''}>🚪 Y aller</button></div>`;
   }).join('');
-  openModal('🚪 Les pièces de la maison', `<p style="font-size:13px">Ta maison a 6 pièces ! Passe de l'une à l'autre par les portes (marche dedans ou touche-les), ou choisis ici.</p>` + h,
+  openModal('🚪 Les pièces de la maison', `<p style="font-size:13px">Ta maison a 8 pièces, avec un étage et un balcon ! Passe de l'une à l'autre par les portes (marche dedans ou touche-les), ou choisis ici.</p>` + h,
     d => { if (d.go) { closeModal(); goRoom(d.go); } });
 }
 // plafond à poutres apparentes (caché en vue de dessus) et plinthes
@@ -7140,7 +7166,7 @@ let fires = [];
 function placeRoom() {
   const h = objOf('house');
   if (!h) return false;
-  room.position.set(h.x, 0.5, h.z); room.rotation.y = h.rot * Math.PI / 2;
+  room.position.set(h.x, ROOMS[curRoom]?.up ? 3.6 : 0.5, h.z); room.rotation.y = h.rot * Math.PI / 2;
   room.updateMatrixWorld(true);
   return true;
 }
@@ -7298,6 +7324,28 @@ function furnModel(type) {
       g.add(part(G.sph, 0xa0703c, [-0.2, 0.6, -0.6], 0.12), part(G.sph, 0xa0703c, [-0.2, 0.75, -0.6], 0.08));
       break;
     case 'pcGamer': pcModel(g); break;
+    case 'machineCafe':
+      g.add(part(G.box, 0x6b4a2a, [0, 0.4, 0], [0.8, 0.8, 0.6]), part(G.box, 0x2a2a2e, [0, 1.05, -0.05], [0.42, 0.5, 0.36]), part(G.box, 0xc0c6cc, [0, 1.12, 0.14], [0.3, 0.06, 0.1]),
+            part(G.cyl, 0xffffff, [0, 0.88, 0.1], [0.06, 0.08, 0.06]), part(G.sph, 0xe53935, [0.14, 1.22, 0.14], 0.025), part(G.cyl, 0x3a2414, [-0.25, 0.86, 0.15], [0.05, 0.1, 0.05]));
+      break;
+    case 'bar':
+      g.add(part(G.box, 0x4a2c18, [0, 0.55, 0.15], [1.9, 1.1, 0.4]), part(G.box, 0x2a1a10, [0, 1.13, 0.2], [2, 0.06, 0.55]), part(G.box, 0xc0a060, [0, 0.12, 0.38], [1.9, 0.04, 0.04]),
+            part(G.box, 0x6b4a2a, [0, 1.5, -0.4], [1.9, 0.05, 0.22]), part(G.box, 0x6b4a2a, [0, 1.9, -0.4], [1.9, 0.05, 0.22]));
+      [0x2e7d32, 0x8d1c1c, 0xd8b030, 0x5a8acb, 0xe8e0d0, 0x6a3a1a, 0x2e7d32, 0xa05020].forEach((c, k) => g.add(part(G.cyl, c, [-0.85 + (k % 4) * 0.55 + (k > 3 ? 0.2 : 0), k > 3 ? 2.05 : 1.65, -0.4], [0.05, 0.24, 0.05])));
+      for (const x of [-0.5, 0.4]) g.add(part(G.cyl, 0xd8f0ff, [x, 1.22, 0.25], [0.04, 0.12, 0.04]));
+      break;
+    case 'tabouret':
+      g.add(part(G.cyl, 0xc0c6cc, [0, 0.4, 0], [0.04, 0.8, 0.04]), part(G.cyl, 0x8d1c1c, [0, 0.82, 0], [0.22, 0.07, 0.22]), part(G.cyl, 0xc0c6cc, [0, 0.02, 0], [0.2, 0.03, 0.2]));
+      break;
+    case 'caveVin':
+      g.add(part(G.box, 0x3a2414, [0, 0.8, 0], [0.8, 1.6, 0.5]), part(G.box, 0x9ad0f0, [0, 0.8, 0.26], [0.66, 1.4, 0.02]));
+      for (let r = 0; r < 4; r++) for (let c = 0; c < 3; c++) g.add(part(G.cyl, 0x5a1020, [-0.2 + c * 0.2, 0.3 + r * 0.35, 0.05], [0.05, 0.3, 0.05], [Math.PI / 2, 0, 0]));
+      break;
+    case 'transat':
+      g.add(part(G.box, 0xf0f0f0, [0, 0.3, 0.2], [0.7, 0.06, 1.2]), part(G.box, 0x3a8fd0, [0, 0.34, 0.2], [0.66, 0.04, 1.1]));
+      { const b = part(G.box, 0x3a8fd0, [0, 0.6, -0.55], [0.66, 0.06, 0.7]); b.rotation.x = 0.9; g.add(b); }
+      for (const x of [-0.3, 0.3]) for (const z of [-0.3, 0.7]) g.add(part(G.box, 0xf0f0f0, [x, 0.14, z], [0.05, 0.28, 0.05]));
+      break;
     case 'babyfoot':
       g.add(part(G.box, 0x3fae2a, [0, 0.8, 0], [1.6, 0.06, 0.8]), part(G.box, wood, [0, 0.86, 0.42], [1.7, 0.16, 0.06]),
             part(G.box, wood, [0, 0.86, -0.42], [1.7, 0.16, 0.06]), part(G.box, wood, [0.82, 0.86, 0], [0.06, 0.16, 0.9]), part(G.box, wood, [-0.82, 0.86, 0], [0.06, 0.16, 0.9]),
@@ -13122,6 +13170,11 @@ function tap(x, y) {
       if (ty === 'imprimante3d' && S.printReady) { if (!S.prints) S.prints = []; S.prints.push({ n: S.printReady.n, e: '🖨️', v: S.printReady.v }); if (S.prints.length > 40) S.prints.shift(); toast(`🖨️ Tu récupères « ${S.printReady.n} » : elle est dans ta vitrine 🏆 !`); S.printReady = null; sfx('coin'); rebuildRoom(); changed(); return; }
       if (ty === 'imprimante3d' && S.printJob) return toast('🖨️ Impression en cours… reviens quand elle brille ✨');
       if (ty === 'babyfoot') return babyfootStart(o.userData.idx);
+      if (ty === 'machineCafe') { sfx('pop'); S.house.cafe = (S.house.cafe || 0) + 1; return toast(['☕ Un bon expresso bien serré !', '☕ Un cappuccino mousseux, miam !', '☕ Un café au lait tout chaud.', '🍫 Un chocolat chaud pour changer !'][S.house.cafe % 4]); }
+      if (ty === 'bar') return openModal('🍸 Le bar', '<p style="font-size:14px">Qu’est-ce que je te sers ?</p>' + [['🍹', 'Mojito', 8], ['🍺', 'Bière de la ferme', 5], ['🍷', 'Verre de vin rouge', 7], ['🥂', 'Champagne', 15], ['🍸', 'Cocktail maison', 10], ['🥤', 'Jus de pomme (sans alcool)', 2]].map(([e, n, p]) => `<div class="row"><div class="ico">${e}</div><div class="info"><div class="name">${n}</div><div class="sub">${p} 🪙</div></div><button class="btn blue" data-drink="${e}|${n}|${p}">Servir</button></div>`).join(''),
+        d => { if (!d.drink) return; const [e, n, p] = d.drink.split('|'); if (S.coins < +p) return toast('Pas assez de pièces 🪙'); S.coins -= +p; changed(); closeModal(); sfx('coin'); toast(`${e} ${n}… à ta santé ! 🥳`); });
+      if (ty === 'caveVin') return toast('🍷 Ta collection de grands crus. Sers-toi au bar !');
+      if (ty === 'transat') return toast('🏖️ Ahh… un petit moment de détente au soleil.');
       if (ty === 'console') return consoleMenu(o.userData.idx);
       return furnMenu(o.userData.idx);
     }
