@@ -634,6 +634,20 @@
   .ico.seedBag::before { content: ''; position: absolute; left: -2px; right: -2px; top: -5px; height: 8px; background: repeating-linear-gradient(90deg, #c89a58 0 4px, #e6c080 4px 8px); border: 2px solid #8a5a2a; border-radius: 3px; }
   .ico.seedBag::after { content: ''; position: absolute; left: 18%; right: 18%; bottom: 4px; height: 4px; border-radius: 2px; background: var(--sc); }
   .ico.seedBag i { font-style: normal; filter: drop-shadow(0 2px 1px #0005); }
+  #notifs { position: fixed; top: calc(var(--ribB, 60px) + 70px); left: 50%; transform: translateX(-50%); display: flex; flex-direction: column; gap: 6px; z-index: 6; width: min(78vw, 300px); pointer-events: none; }
+  .ntf { pointer-events: auto; cursor: pointer; display: flex; align-items: center; gap: 8px; padding: 5px 26px 5px 6px; border-radius: 16px; border: 2px solid #ffffffaa; box-shadow: 0 3px 0 #0004, 0 6px 14px #0005; color: #fff; position: relative; animation: ntfIn .35s cubic-bezier(.2,1.4,.4,1); }
+  .ntf.out { opacity: 0; transform: translateY(-8px); transition: .3s; }
+  .ntf .ni { flex: none; width: 34px; height: 34px; border-radius: 50%; background: radial-gradient(circle at 50% 30%, #fffbe8, #fbe3a0 62%, #e8b84a); border: 2px solid #8a5a12; display: flex; align-items: center; justify-content: center; font-size: 18px; }
+  .ntf small { display: block; font-size: 9px; font-weight: 900; letter-spacing: .06em; opacity: .9; } .ntf b { font-size: 12px; text-shadow: 0 1px 0 #0005; }
+  .ntf .nx { position: absolute; right: 8px; top: 50%; transform: translateY(-50%); font-style: normal; font-size: 11px; opacity: .8; }
+  @keyframes ntfIn { from { opacity: 0; transform: translateY(-14px) scale(.9); } }
+  #questTrack.qDone { background: linear-gradient(90deg, #2f8fd6, #1f5fa8) !important; color: #fff !important; border: 2px solid #ffffffaa !important; }
+  #questTrack.qDone small { color: #d8f0ff !important; } #questTrack.qDone .qi::after { content: '✔'; position: absolute; }
+  /* 🎁 grand cadeau doré qui pulse quand une récompense attend */
+  #giftBtn { position: fixed; left: calc(var(--sL) + 4px); bottom: calc(var(--sB) + 92px); width: 66px; height: 66px; border-radius: 50%; border: 4px solid #f6c445; background: radial-gradient(circle at 50% 30%, #fffbe8, #fbe3a0 62%, #e8b84a); box-shadow: 0 0 0 2px #8a5a12, 0 5px 0 #8a5a12, 0 0 22px 6px #ffd84a99; font-size: 36px; cursor: pointer; z-index: 4; animation: giftP 1.4s ease-in-out infinite; padding: 0; }
+  #giftBtn span { display: block; filter: drop-shadow(0 3px 2px #0005); }
+  #giftBtn::before { content: ''; position: absolute; inset: -16px; border-radius: 50%; background: repeating-conic-gradient(#ffe68a66 0 10deg, transparent 10deg 30deg); z-index: -1; animation: giftR 6s linear infinite; }
+  @keyframes giftP { 50% { transform: scale(1.1); } } @keyframes giftR { to { transform: rotate(360deg); } }
   .planGrid { display: flex; flex-wrap: wrap; gap: 5px; margin-top: 4px; } .planCell { display: inline-flex; align-items: center; gap: 3px; padding: 2px 4px; border-radius: 9px; background: #ffffff10; } .planCell.on { background: #3fdc6a30; outline: 1px solid #3fdc6a80; }
   .planCell .btn { padding: 1px 7px !important; font-size: 13px !important; min-width: 0; } .planCell b { min-width: 38px; text-align: center; font-size: 14px; }
   .pw .brTabs { flex-shrink: 0; background: none !important; padding: 6px 0 8px !important; }
@@ -754,6 +768,8 @@
   <button id="qWork" class="rbtn lbl" data-act="workers" data-l="Ouvriers" title="Embaucher des ouvriers"><span>👷</span></button><button id="qSettings" class="rbtn lbl" data-act="settings" data-l="Paramètres" title="Plein écran, sauvegarde, Google, langue"><span>⚙️</span></button>
 </div>
 <!-- en bas à gauche : le jour qui passe ; en bas à droite : tes animaux, îles et bâtiments -->
+<div id="notifs"></div>
+<button id="giftBtn" class="hidden" title="Récompense disponible !"><span>🎁</span></button>
 <div id="dayW"><div id="dial"><i id="dayHand"></i></div><div id="dayTxt" class="hud">Jour 1</div></div>
 <div id="stats"><div class="hud" title="Animaux">🐔 <span id="stAnim">0</span></div><div class="hud" title="Îles">🏝️ <span id="stIsle">0</span></div><div class="hud" title="Bâtiments">🏠 <span id="stBat">0</span></div></div>
 
@@ -4064,7 +4080,7 @@ if ('serviceWorker' in navigator && /(\.web\.app|\.firebaseapp\.com|\.github\.io
   addEventListener('load', () => navigator.serviceWorker.register('sw.js').then(r => { SW_REG = r; }).catch(() => { /* pas grave : le jeu marche sans */ }));
 }
 // 🔄 mises à jour : l'appli installée (ou un onglet resté ouvert) vérifie s'il y a une nouvelle version du jeu
-const BUILD_ID = '2026-12-11b';
+const BUILD_ID = '2026-12-11c';
 let SW_REG = null, updShown = false;
 async function checkUpdate() {
   if (updShown || !/^https?:$/.test(location.protocol) || IN_FRAME) return;
@@ -9656,6 +9672,8 @@ function updateHUD() {
   const a = S.q.active[0], nDone = S.q.active.filter(x => x.p >= QBYID[x.id].n).length, anyDone = nDone > 0;
   $('questBadge').classList.toggle('hidden', !anyDone);
   $('questCount').classList.toggle('hidden', !anyDone); hudSet('questCount', nDone);
+  $('questTrack').classList.toggle('qDone', anyDone); $('giftBtn').classList.toggle('hidden', !anyDone || mode !== 'farm' || buildMode);
+  $('farmBar').querySelector('[data-act=barn]')?.classList.toggle('notif', S.plots.some(p => p.crop && plotStatus(p) === 'ready'));
   setCoinText($('questText'), !a ? 'Toutes les quêtes sont finies ! 🏆'
     : anyDone ? 'Quête terminée ! Touche pour ta récompense'
     : `${QBYID[a.id].ch === S.level ? '⭐ ' : ''}${QBYID[a.id].d} (${a.p}/${QBYID[a.id].n})`);
@@ -9693,6 +9711,40 @@ function liveToast(pre, end) {
   clearInterval(liveToastIv); upd(); t.classList.add('show'); liveToastIv = setInterval(upd, 250);
   clearTimeout(toastTimer); toastTimer = setTimeout(() => { t.classList.remove('show'); clearInterval(liveToastIv); }, 6000);
 }
+// 🔔 notifications en bandeaux colorés (une couleur par catégorie) : on touche pour agir, elles partent toutes seules
+const NTF = { done: ['#2fae4a', '#1f7a34', '📋', 'QUÊTE TERMINÉE'], quest: ['#f0a020', '#b86a10', '📋', 'NOUVELLE QUÊTE'], gift: ['#9a4ae0', '#6a2aa8', '🎁', 'RÉCOMPENSE'],
+  harvest: ['#6cbf2a', '#3f8a1a', '🌾', 'RÉCOLTE PRÊTE'], food: ['#e0503a', '#a82a1a', '🍽️', 'LES ANIMAUX ONT FAIM'], order: ['#2a9ae0', '#1a6aa8', '📦', 'COMMANDE À LIVRER'], upg: ['#e0b020', '#a87a10', '⬆️', 'AMÉLIORATION'] };
+function notify(cat, text, act) {
+  const box = $('notifs'); if (!box || mode !== 'farm') return;
+  box.querySelector(`[data-c="${cat}"]`)?.remove();
+  const [c1, c2, ic, ttl] = NTF[cat], d = document.createElement('div');
+  d.className = 'ntf'; d.dataset.c = cat; d.style.background = `linear-gradient(90deg, ${c1}, ${c2})`;
+  d.innerHTML = `<span class="ni">${ic}</span><div><small>${ttl}</small><b></b></div><i class="nx">✕</i>`; setCoinText(d.querySelector('b'), text);
+  const bye = () => { d.classList.add('out'); setTimeout(() => d.remove(), 300); };
+  d.onclick = e => { bye(); if (!e.target.classList.contains('nx') && act) safe('ntf', act); };
+  box.prepend(d); while (box.children.length > 3) box.lastChild.remove();
+  sfx?.('click'); setTimeout(bye, 7000);
+}
+const NTF_LAST = {};
+setInterval(() => safe('notifs', () => {
+  if (mode !== 'farm' || !S || !S.plots) return;
+  const v = {
+    done: S.q.active.filter(x => QBYID[x.id] && x.p >= QBYID[x.id].n).length,
+    quest: S.q.active[0]?.id || '',
+    harvest: S.plots.filter(p => p.crop && plotStatus(p) === 'ready').length,
+    food: S.animals.length && S.trough <= 0 ? 1 : 0,
+    order: S.orders.filter(canDeliver).length,
+  };
+  const first = !('done' in NTF_LAST);
+  if (!first) {
+    if (v.done > NTF_LAST.done) notify('done', 'Touche pour ta récompense 🎁', () => ACTIONS.quests());
+    if (v.quest && v.quest !== NTF_LAST.quest && QBYID[v.quest]) notify('quest', QBYID[v.quest].d, () => ACTIONS.quests());
+    if (v.harvest && !NTF_LAST.harvest) notify('harvest', `${v.harvest} parcelle${v.harvest > 1 ? 's' : ''} à récolter`);
+    if (v.food && !NTF_LAST.food) notify('food', 'La mangeoire est vide : remplis-la !');
+    if (v.order > NTF_LAST.order) notify('order', 'Tu as de quoi livrer une commande', () => ACTIONS.orders());
+  }
+  Object.assign(NTF_LAST, v);
+}), 2000);
 function toast(text) {
   clearInterval(liveToastIv);
   const t = $('toast'); setCoinText(t, text); t.classList.add('show');
@@ -9811,6 +9863,7 @@ const ACTIONS = {
   J.addEventListener('pointermove', e => { if (e.pointerId === joy.id) setJ(e); });
   J.addEventListener('pointerup', stop); J.addEventListener('pointercancel', stop);
 }
+$('giftBtn').onclick = () => { sfx?.('click'); safe('menu', ACTIONS.quests); };
 document.querySelectorAll('.bar button, #side button[data-act], #quick button[data-act]').forEach(b => b.onclick = () => safe('menu', ACTIONS[b.dataset.act]));
 // la boule de neige part dès qu'on appuie (même en marchant avec l'autre doigt sur le joystick)
 $('mvJump').addEventListener('pointerdown', e => { e.preventDefault(); e.stopPropagation(); if (mode === 'house') houseJump(); else walkJump(); });
