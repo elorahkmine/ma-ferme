@@ -4032,7 +4032,7 @@ if ('serviceWorker' in navigator && /(\.web\.app|\.firebaseapp\.com|\.github\.io
   addEventListener('load', () => navigator.serviceWorker.register('sw.js').then(r => { SW_REG = r; }).catch(() => { /* pas grave : le jeu marche sans */ }));
 }
 // 🔄 mises à jour : l'appli installée (ou un onglet resté ouvert) vérifie s'il y a une nouvelle version du jeu
-const BUILD_ID = '2026-12-10n';
+const BUILD_ID = '2026-12-10o';
 let SW_REG = null, updShown = false;
 async function checkUpdate() {
   if (updShown || !/^https?:$/.test(location.protocol) || IN_FRAME) return;
@@ -5091,7 +5091,19 @@ placeZoneDecor();
 // MODÈLES DES OBJETS DÉPLAÇABLES
 // =================================================================
 // Personnage d'atelier (cuisinier, mineur, forgeron…) : bras et jambes articulés pour les animations
-function makeWorker({ shirt = 0xffffff, pants = 0x333333, apron = null, hat = 'chef', tool = null, skin = 0xf1c27d } = {}) {
+// 👕 les tenues du joueur (vue à la 3ᵉ personne), comme les « skins » des images de référence
+const OUTFITS = {
+  fermier: { n: 'Fermier', e: '👨‍🌾', shirt: 0xd84a3a, pants: 0x2a5aa8, bib: 0x2a5aa8, hat: 'straw' },
+  fermiere: { n: 'Fermière', e: '👩‍🌾', shirt: 0xf2e6c8, pants: 0x2a5aa8, bib: 0x2a5aa8, hat: 'straw', scarf: 0xe85a6a },
+  hiver: { n: 'Hiver', e: '🧣', shirt: 0x2a4a7a, pants: 0x3a3a4a, hat: 'beanie', hatC: 0xd8343a, scarf: 0xd8343a },
+  pluie: { n: 'Pluie', e: '🌧️', shirt: 0xf2c430, pants: 0x3a4a6a, hat: 'hood', hatC: 0xf2c430 },
+  chef: { n: 'Chef', e: '👨‍🍳', shirt: 0xffffff, pants: 0x333333, apron: 0xeeeeee, hat: 'chef' },
+  explorateur: { n: 'Explorateur', e: '🧭', shirt: 0x6a7a3a, pants: 0x6a5030, hat: 'aviator', scarf: 0xd8a040 },
+  jardinier: { n: 'Jardinier', e: '🌱', shirt: 0x4a8a3a, pants: 0x3a5a2a, apron: 0x6a9a4a, hat: 'capC', hatC: 0x3a8a3a },
+  noel: { n: 'Noël', e: '🎅', shirt: 0xd8282a, pants: 0xd8282a, hat: 'santa', scarf: 0xffffff },
+  renne: { n: 'Renne', e: '🦌', shirt: 0x8a5a3a, pants: 0x6a4228, hat: 'antlers', hatC: 0x8a5a3a, scarf: 0xd8343a },
+};
+function makeWorker({ shirt = 0xffffff, pants = 0x333333, apron = null, hat = 'chef', tool = null, skin = 0xf1c27d, bib = null, scarf = null, hatC = null } = {}) {
   const leg = x => { const l = grp(part(G.box, pants, [0, -0.35, 0], [0.15, 0.7, 0.18])); l.position.set(x, 0.7, 0); return l; };
   const arm = x => { const a = grp(part(G.box, shirt, [0, -0.28, 0], [0.13, 0.55, 0.13]), part(G.sph, skin, [0, -0.58, 0], 0.08)); a.position.set(x, 1.28, 0); return a; };
   const legL = leg(-0.12), legR = leg(0.12), armL = arm(-0.36), armR = arm(0.36);
@@ -5100,6 +5112,15 @@ function makeWorker({ shirt = 0xffffff, pants = 0x333333, apron = null, hat = 'c
     part(G.sph, skin, [0, 1.55, 0], 0.24), part(G.sph, 0x222222, [0.08, 1.58, 0.21], 0.03), part(G.sph, 0x222222, [-0.08, 1.58, 0.21], 0.03),
     part(G.box, 0x5a3a1f, [0, 1.47, 0.22], [0.18, 0.04, 0.03]));
   if (apron) g.add(part(G.box, apron, [0, 0.85, 0.18], [0.45, 0.6, 0.03]));
+  if (bib) g.add(part(G.box, bib, [0, 0.95, 0.18], [0.36, 0.4, 0.03]), ...[-0.15, 0.15].map(x => part(G.box, bib, [x, 1.2, 0.18], [0.06, 0.4, 0.03])), ...[-0.12, 0.12].map(x => part(G.sph, 0xf2c430, [x, 1.1, 0.2], 0.025)));
+  if (scarf) g.add(part(new THREE.TorusGeometry(0.2, 0.06, 6, 14), scarf, [0, 1.34, 0], 1, [Math.PI / 2, 0, 0]));
+  if (hat === 'straw') g.add(part(G.cyl, 0xe8c870, [0, 1.74, 0], [0.48, 0.03, 0.48]), part(G.cyl, 0xe8c870, [0, 1.84, 0], [0.22, 0.2, 0.22]), part(G.cyl, 0xc8402a, [0, 1.77, 0], [0.225, 0.04, 0.225]));
+  else if (hat === 'beanie') g.add(part(G.sph, hatC, [0, 1.68, -0.02], [0.27, 0.2, 0.27]), part(G.cyl, 0xf4f4f4, [0, 1.6, 0], [0.27, 0.06, 0.27]), part(G.sph, 0xf4f4f4, [0, 1.92, 0], 0.08));
+  else if (hat === 'hood') g.add(part(G.sph, hatC, [0, 1.62, -0.05], [0.3, 0.3, 0.3]));
+  else if (hat === 'aviator') g.add(part(G.sph, 0x7a5030, [0, 1.66, -0.02], [0.27, 0.21, 0.27]), part(G.box, 0x3a3a3a, [0, 1.72, 0.2], [0.36, 0.05, 0.04]), ...[-0.09, 0.09].map(x => part(G.cyl, 0x8ac8e0, [x, 1.72, 0.23], [0.06, 0.03, 0.06], [Math.PI / 2, 0, 0])));
+  else if (hat === 'santa') g.add(part(G.cone, 0xd8282a, [0, 1.92, -0.05], [0.24, 0.42, 0.24], [-0.3, 0, 0]), part(G.cyl, 0xffffff, [0, 1.72, 0], [0.26, 0.07, 0.26]), part(G.sph, 0xffffff, [0, 2.08, -0.18], 0.07), part(G.sph, 0xffffff, [0, 1.42, 0.16], [0.18, 0.12, 0.1]));
+  else if (hat === 'antlers') { g.add(part(G.sph, hatC, [0, 1.62, -0.05], [0.3, 0.3, 0.3])); for (const q of [-1, 1]) g.add(part(G.cyl, 0xd8c8a0, [q * 0.15, 1.95, 0], [0.025, 0.3, 0.025], [0, 0, -0.4 * q]), part(G.cyl, 0xd8c8a0, [q * 0.24, 2.05, 0.04], [0.02, 0.15, 0.02], [0.5, 0, -1 * q]), part(G.sph, hatC, [q * 0.27, 1.75, 0], [0.1, 0.05, 0.06])); }
+  if (hat === 'capC') g.add(part(G.sph, hatC, [0, 1.7, 0], [0.25, 0.14, 0.25]), part(G.box, hatC, [0, 1.66, 0.2], [0.3, 0.03, 0.2]));
   if (hat === 'chef') g.add(part(G.cyl, 0xffffff, [0, 1.85, 0], [0.2, 0.22, 0.2]), part(G.sph, 0xffffff, [0, 2.05, 0], [0.28, 0.18, 0.28]));
   // mineur : capuche de cuir avec une petite bougie
   else if (hat === 'helmet') g.add(part(G.sph, 0x4a3320, [0, 1.66, -0.02], [0.28, 0.22, 0.28]), part(G.cyl, 0xe8dcc0, [0, 1.86, 0.18], [0.035, 0.12, 0.035]), part(G.cone, glowMat(0xffc45a), [0, 1.97, 0.18], [0.03, 0.08, 0.03]));
@@ -8650,7 +8671,8 @@ function walkCamera() {
   if (balade.drive) return driveCamera();
   if (balade.ride) return rideCamera();
   if (balade.tp) {
-    if (!meAv) { meAv = makeWorker({ shirt: 0x3a8fd0, pants: 0x3a4a6a, hat: 'cap' }); scene.add(meAv.group); }
+    if (meAv && meAv.oid !== S.outfit) { scene.remove(meAv.group); meAv = null; }
+    if (!meAv) { meAv = makeWorker(OUTFITS[S.outfit] || { shirt: 0x3a8fd0, pants: 0x3a4a6a, hat: 'cap' }); meAv.oid = S.outfit; scene.add(meAv.group); }
     const fx = -Math.sin(balade.yaw), fz = -Math.cos(balade.yaw), sw = Math.sin(balade.bob) * 0.55;
     const swimP = balade.swim && !inside.o && !(S.raft && S.raftOn !== false);
     meAv.group.visible = true; meAv.group.position.set(balade.x, balade.swim && !inside.o ? (swimP ? -0.75 : 0.22) : balade.jy, balade.z);
@@ -13882,6 +13904,7 @@ function objMenu(o) {
   if (garageBusy) h += '<p style="font-size:13px">Attends que tous les véhicules soient rentrés pour bouger le garage.</p>';
   if (!d.breakable) h += '<p style="font-size:13px">Ce bâtiment est indispensable : tu peux le déplacer mais pas le démolir.</p>';
   if (jobs) h += '<p style="font-size:13px">Production en cours : attends qu\'elle finisse pour démolir.</p>';
+  if (o.type === 'house') h += `<p style="font-size:13px">👕 Ta tenue (on la voit en balade, vue de dos) :</p><div class="btnrow">${Object.entries(OUTFITS).map(([k, f]) => `<button class="btn ${S.outfit === k ? 'blue' : 'grey'}" data-outfit="${k}">${f.e} ${f.n}</button>`).join('')}</div>`;
   if (o.type === 'pommier') h += `<p style="font-size:13px">🌳 Quel fruit pousse sur cet arbre ?</p><div class="btnrow">${Object.entries(TREE_FRUIT).map(([k, f]) => `<button class="btn ${(o.fruit || 'pomme') === k ? 'blue' : 'grey'}" data-fruit="${k}">${f.e} ${f.n2}</button>`).join('')}</div>`;
   openModal(`${d.emoji} ${d.name}`, h, b => {
     if (b.a === 'move') { closeModal(); startMove(o); }
@@ -13889,6 +13912,7 @@ function objMenu(o) {
     else if (b.a === 'cut') { closeModal(); gather(o); }
     else if (b.a === 'demo') confirmDemolish(o);
     else if (b.a === 'upg') { closeModal(); upgradeObj(o); }
+    else if (b.outfit) { S.outfit = b.outfit; save(); closeModal(); toast(`${OUTFITS[b.outfit].e} Nouvelle tenue : ${OUTFITS[b.outfit].n} !`); }
     else if (b.fruit) { o.fruit = b.fruit === 'pomme' ? undefined : b.fruit; rebuildObjMesh(o); save(); closeModal(); toast(`${TREE_FRUIT[b.fruit].e} Ton arbre devient un ${TREE_FRUIT[b.fruit].n2.toLowerCase()} !`); }
   });
 }
