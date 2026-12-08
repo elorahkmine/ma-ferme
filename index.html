@@ -4009,7 +4009,7 @@ if ('serviceWorker' in navigator && /(\.web\.app|\.firebaseapp\.com|\.github\.io
   addEventListener('load', () => navigator.serviceWorker.register('sw.js').then(r => { SW_REG = r; }).catch(() => { /* pas grave : le jeu marche sans */ }));
 }
 // 🔄 mises à jour : l'appli installée (ou un onglet resté ouvert) vérifie s'il y a une nouvelle version du jeu
-const BUILD_ID = '2026-12-09v';
+const BUILD_ID = '2026-12-09w';
 let SW_REG = null, updShown = false;
 async function checkUpdate() {
   if (updShown || !/^https?:$/.test(location.protocol) || IN_FRAME) return;
@@ -16011,8 +16011,8 @@ function gameGateau() {
       mgAct(F.turn, 'gateau'); mgHit(F.turn, 0.45, 'gateau', 0, 0.15, 0);
       // poche à douille et panier de fraises
       F.bag = new THREE.Group(); F.bag.position.set(-0.9, 1.0, -1.35); MG.scene.add(F.bag);
-      const cone = mC(0.1, 0.02, 0.3, 0xffffff, 0, 0.15, 0, { roughness: 0.6 }, F.bag); cone.rotation.z = 0.3;
-      mgAct(F.bag, 'creme'); mgHit(F.bag, 0.25, 'creme', 0, 0.15, 0);
+      const cone = mC(0.1, 0.02, 0.3, 0xffffff, 0, 0.02, 0, { roughness: 0.6 }, F.bag); cone.rotation.z = 1.45; // couchée sur le plan de travail (elle flottait en l'air)
+      mgAct(F.bag, 'creme'); mgHit(F.bag, 0.25, 'creme', 0, 0.02, 0);
       mC(0.22, 0.17, 0.14, 0xa0703a, 0.95, 0.98, -1.4);
       for (let k = 0; k < 9; k++) { const s = mS(0.05, 0xe02a3a, 0.95 + Math.cos(k) * 0.12, 1.08, -1.4 + Math.sin(k) * 0.1); s.scale.set(1, 1.2, 1); }
       // les petits ronds de crème où poser les fraises

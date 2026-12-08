@@ -29,3 +29,4 @@
 20. Guide des mini-jeux : étapes à venir trop grisées, et texte illisible dans la fenêtre du début.
 21. Mini-jeux : les messages cachaient la consigne du haut.
 22. Animal d'un type inconnu dans une vieille sauvegarde : plantait au chargement.
+23. Gâteau : la poche à douille flottait en l'air au-dessus du plan de travail.
