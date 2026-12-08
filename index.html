@@ -257,8 +257,8 @@
   #moveBtns { position: fixed; right: calc(var(--sR, 0px) + 14px); bottom: calc(var(--sB) + var(--rb) + 92px); z-index: 6; display: none; flex-direction: column; gap: 8px; }
   body.walking.mobile:not(.driving) #moveBtns, body.inHouseFps.mobile #moveBtns { display: flex; }
   /* sur téléphone, en marchant : sauter / accroupi et la boule de neige passent à gauche de la colonne Quêtes/Commandes… */
-  body.walking.mobile #moveBtns { right: calc(var(--sR, 0px) + var(--rb) + 22px); bottom: calc(var(--sB) + 70px); }
-  body.walking.mobile #moveBtns button { width: 44px !important; height: 44px !important; }
+  body.walking.mobile #moveBtns, body.inHouseFps.mobile #moveBtns { right: calc(var(--sR, 0px) + var(--rb) + 22px); bottom: calc(var(--sB) + 70px); }
+  body.walking.mobile #moveBtns button, body.inHouseFps.mobile #moveBtns button { width: 44px !important; height: 44px !important; }
   body.walking.mobile #snowBtn { right: calc(var(--sR, 0px) + var(--rb) + 22px); bottom: calc(var(--sB) + 14px); }
   #doorHint { position: fixed; left: 50%; top: 62%; transform: translateX(-50%); z-index: 30; padding: 7px 14px; border-radius: 14px; background: #0b1a2270; border: 1px solid #bfeaff55; backdrop-filter: blur(8px); -webkit-backdrop-filter: blur(8px); color: #74d2ff; font: 700 14px system-ui; text-shadow: 0 0 3px #04121a, 0 1px 2px #04121a; cursor: pointer; white-space: nowrap; animation: dhIn .2s ease-out; }
   #doorHint kbd { background: #fff; color: #222; border-radius: 5px; padding: 0 6px; text-shadow: none; box-shadow: 0 2px 0 #999; }
@@ -4185,7 +4185,7 @@ if ('serviceWorker' in navigator && /(\.web\.app|\.firebaseapp\.com|\.github\.io
   addEventListener('load', () => navigator.serviceWorker.register('sw.js').then(r => { SW_REG = r; }).catch(() => { /* pas grave : le jeu marche sans */ }));
 }
 // 🔄 mises à jour : l'appli installée (ou un onglet resté ouvert) vérifie s'il y a une nouvelle version du jeu
-const BUILD_ID = '2026-12-11i';
+const BUILD_ID = '2026-12-11j';
 let SW_REG = null, updShown = false;
 async function checkUpdate() {
   if (updShown || !/^https?:$/.test(location.protocol) || IN_FRAME) return;
