@@ -4334,7 +4334,7 @@ if ('serviceWorker' in navigator && /(\.web\.app|\.firebaseapp\.com|\.github\.io
   addEventListener('load', () => navigator.serviceWorker.register('sw.js').then(r => { SW_REG = r; }).catch(() => { /* pas grave : le jeu marche sans */ }));
 }
 // 🔄 mises à jour : l'appli installée (ou un onglet resté ouvert) vérifie s'il y a une nouvelle version du jeu
-const BUILD_ID = '2026-12-12g';
+const BUILD_ID = '2026-12-12h';
 let SW_REG = null, updShown = false;
 async function checkUpdate() {
   if (updShown || !/^https?:$/.test(location.protocol) || IN_FRAME) return;
@@ -8286,23 +8286,24 @@ function wallWithHoles(side, holes) {
 // doors : côté du mur ('n' fond, 's' devant, 'o' gauche, 'e' droite) → pièce derrière la porte ('exit' : la porte d'entrée)
 // furn : meubles offerts à la première visite [type, x, z, rot] (cases de 0 à 7 ; on garde libres les cases devant les portes)
 const ROOMS = {
-  salon:   { name: 'Salon', emoji: '🛋️', doors: { s: 'exit', n: 'cuisine', o: 'chambre', e: 'jeux' } },
-  cuisine: { name: 'Cuisine', emoji: '🍳', doors: { s: 'salon', o: 'bain' }, wall: '#fff3b0', floor: '#f6f4ef',
+  salon:   { name: 'Salon', emoji: '🛋️', doors: { s: 'exit', n: 'cuisine', o: 'chambre', e: 'enfant' } },
+  cuisine: { name: 'Cuisine', emoji: '🍳', doors: { s: 'salon', o: 'bain', e: 'escalier' }, wall: '#fff3b0', floor: '#f6f4ef',
     furn: [['cuisiniere', 1, 0, 0], ['evier', 2, 0, 0], ['frigo', 6, 0, 0], ['table', 3, 3, 0], ['chaise', 3, 2, 0], ['chaise', 3, 4, 2], ['chaise', 4, 3, 1], ['plante', 7, 7, 0]] },
-  chambre: { name: 'Chambre', emoji: '🛏️', doors: { e: 'salon', n: 'enfant' }, wall: '#d6ecff', floor: '#d8b78a',
+  chambre: { name: 'Chambre', emoji: '🛏️', doors: { e: 'salon' }, wall: '#d6ecff', floor: '#d8b78a',
     furn: [['lit', 1, 0, 0], ['lampe', 0, 0, 0], ['armoire', 5, 0, 0], ['tapis', 1, 3, 0], ['fauteuil', 6, 6, 0], ['plante', 0, 7, 0]] },
-  jeux:    { name: 'Salle de jeux', emoji: '🎲', doors: { o: 'salon', e: 'etage' }, wall: '#d9f2d0', floor: '#b07a4a',
+  jeux:    { name: 'Salle de jeux', emoji: '🎲', doors: { o: 'etage', s: 'haut4' }, wall: '#d9f2d0', floor: '#b07a4a', up: true,
     furn: [['tele', 3, 0, 0], ['tapis', 3, 1, 0], ['canape', 3, 3, 2], ['babyfoot', 5, 6, 0], ['coffreJouets', 7, 0, 0], ['biblio', 0, 0, 0], ['pcGamer', 5, 0, 0]] },
   bain:    { name: 'Salle de bain', emoji: '🛁', doors: { e: 'cuisine' }, wall: '#e0e0e0', floor: '#e8e2d6',
     furn: [['baignoire', 0, 0, 0], ['lavabo', 3, 0, 0], ['toilettes', 5, 0, 0], ['tapis', 2, 3, 0], ['plante', 0, 7, 0]] },
-  enfant:  { name: 'Chambre d\'enfant', emoji: '🧸', doors: { s: 'chambre' }, wall: '#ffd6d6', floor: '#d8b78a',
+  enfant:  { name: 'Chambre d\'enfant', emoji: '🧸', doors: { o: 'salon' }, wall: '#ffd6d6', floor: '#d8b78a',
     furn: [['litEnfant', 0, 0, 0], ['coffreJouets', 2, 0, 0], ['bureau', 6, 0, 0], ['chaise', 6, 1, 2], ['tapis', 3, 3, 0], ['lampe', 7, 7, 0], ['plante', 0, 7, 0]] },
-  etage:   { name: '1er étage : le salon-bar', emoji: '🪜', doors: { o: 'jeux', n: 'balcon', s: 'haut1', e: 'haut2' }, wall: '#efe0ff', floor: '#5c3b25', up: true,
+  etage:   { name: '1er étage : le salon-bar', emoji: '🪜', doors: { o: 'haut3', n: 'balcon', s: 'haut2', e: 'jeux' }, wall: '#efe0ff', floor: '#5c3b25', up: true,
     furn: [['bar', 0, 0, 1], ['tabouret', 1, 0, 0], ['tabouret', 1, 1, 0], ['machineCafe', 7, 0, 0], ['canape', 5, 6, 2], ['tapis', 5, 4, 0], ['plante', 0, 7, 0]] },
-  haut1:   { name: 'Pièce vide (étage)', emoji: '📦', doors: { n: 'etage', o: 'haut3' }, wall: '#f3e5c8', floor: '#d8b78a', up: true, furn: [] },
-  haut2:   { name: 'Grande pièce vide (étage)', emoji: '📦', doors: { o: 'etage', s: 'haut4' }, wall: '#f3e5c8', floor: '#d8b78a', up: true, furn: [] },
-  haut3:   { name: 'Pièce du fond (étage)', emoji: '📦', doors: { e: 'haut1' }, wall: '#d6ecff', floor: '#b07a4a', up: true, furn: [] },
-  haut4:   { name: 'Pièce d’angle (étage)', emoji: '📦', doors: { n: 'haut2' }, wall: '#ffd6d6', floor: '#b07a4a', up: true, furn: [] },
+  haut1:   { name: 'Pièce vide (étage)', emoji: '📦', doors: { n: 'haut3', e: 'haut2' }, wall: '#f3e5c8', floor: '#d8b78a', up: true, furn: [] },
+  haut2:   { name: 'Grande pièce vide (étage)', emoji: '📦', doors: { n: 'etage', o: 'haut1', e: 'haut4' }, wall: '#f3e5c8', floor: '#d8b78a', up: true, furn: [] },
+  haut3:   { name: 'Pièce du fond (étage)', emoji: '📦', doors: { e: 'etage', s: 'haut1' }, wall: '#d6ecff', floor: '#b07a4a', up: true, furn: [] },
+  haut4:   { name: 'Pièce d’angle (étage)', emoji: '📦', doors: { o: 'haut2', n: 'jeux' }, wall: '#ffd6d6', floor: '#b07a4a', up: true, furn: [] },
+  escalier: { name: 'Escalier', emoji: '🪜', doors: { o: 'cuisine' }, wall: '#efe6d6', floor: '#b07a4a', furn: [] },
   balcon:  { name: 'Le balcon', emoji: '🌅', doors: { s: 'etage' }, wall: '#c9a27e', floor: '#8a5a2b', up: true, open: true,
     furn: [['transat', 1, 1, 0], ['transat', 6, 1, 0], ['plante', 0, 0, 0], ['plante', 7, 0, 0], ['table', 4, 2, 0]] },
 };
@@ -8334,6 +8335,23 @@ function houseRooms() {
     if (H.rooms.cuisine) H.rooms.cuisine.floor = '#f6f4ef';
     for (const list of [H.placed, ...Object.values(H.rooms).map(r => r && r.placed || [])])
       for (const f of list) if (['ventilo', 'miroir', 'porteManteau'].includes(f.type) && f.z >= 6 && !f.rot) f.rot = 2;
+  }
+  if (!H.fix5) {
+    H.fix5 = 1; const me = curRoom, moved = {}; let shifted = 0;
+    for (const [id, R] of Object.entries(H.rooms)) {
+      if (!ROOMS[id] || !R || !Array.isArray(R.placed)) continue; curRoom = id;
+      for (let i = R.placed.length - 1; i >= 0; i--) {
+        const f = R.placed[i]; if (!FURN[f.type]) continue; const [w, d] = fsize(f.type, f.rot);
+        if (!stairCells(id, f.x, f.z, w, d) && (FURN[f.type].floor || !doorZone(f.x, f.z, w, d))) continue;
+        // d'abord : la place libre la plus proche dans la même pièce ; sinon, dans la réserve
+        let best = null; for (let x = 0; x < 8; x++) for (let z = 0; z < 8; z++) { const dd = Math.hypot(x - f.x, z - f.z); if ((!best || dd < best[2]) && fits(f.type, x, z, f.rot, i)) best = [x, z, dd]; }
+        if (best) { f.x = best[0]; f.z = best[1]; shifted++; }
+        else { R.placed.splice(i, 1); H.storage[f.type] = (H.storage[f.type] || 0) + 1; moved[f.type] = (moved[f.type] || 0) + 1; }
+      }
+    }
+    curRoom = me;
+    const n = Object.values(moved).reduce((a, b) => a + b, 0);
+    if (n || shifted) setTimeout(() => safe('fix5', () => toast(`🏠 Nouvelle maison avec un vrai escalier ! ${shifted ? `${shifted} meuble${shifted > 1 ? 's ont' : ' a'} été décalé${shifted > 1 ? 's' : ''} pour libérer une porte ou l’escalier.` : ''}${n ? ` ${n} meuble${n > 1 ? 's' : ''} sans place libre ${n > 1 ? 'sont rangés' : 'est rangé'} dans ta réserve : ${Object.entries(moved).map(([k, v]) => FURN[k].emoji + (v > 1 ? '×' + v : '')).join(' ')}` : ''}`)), 3000);
   }
   return H.rooms;
 }
@@ -8408,6 +8426,58 @@ function doorLeafPush(x, z) {
   return [x, z];
 }
 const DOOR_C = { n: [0, -4], s: [0, 4], o: [-4, 0], e: [4, 0] };
+// 🪜 LE VRAI ESCALIER : dans la pièce Escalier (rez-de-chaussée, au nord-est), il monte le long du mur est, du sud vers le nord,
+// et débouche dans la Salle de jeux juste au-dessus (même endroit dans les deux pièces), par une trémie entourée d'une rambarde.
+const ST = { x1: 1.4, zt: -1.0, zb: 3.9, rise: 3.1, n: 14 }, STAIR_G = { up: 'jeux', down: 'escalier' }, GHOST_Y = { up: 3.1, down: -3.1 };
+const stairCells = (id, x0, z0, w, d) => (id === 'escalier' || id === 'jeux') && x0 + w > 5 && z0 + d > 2; // cases réservées (marches + palier)
+const inSt = (x, z) => x > ST.x1 && z > ST.zt && z < ST.zb;
+const stepH = z => Math.min(ST.n, Math.max(1, Math.floor((ST.zb - z) / (ST.zb - ST.zt) * ST.n) + 1)) * ST.rise / ST.n;
+function stairGo(id, x, z, sy) { const yaw = fps.yaw, pitch = fps.pitch; goRoom(id, 'stair', { x, z }); Object.assign(fps, { x, z, yaw, pitch, sy }); }
+// on bouge de (fps.x, fps.z) vers (x, z) : renvoie la position permise, ou null si l'on a changé d'étage
+function stairStep(x, z) {
+  const m = P_R * 0.7, a = curRoom === 'escalier' && inSt(fps.x, fps.z);
+  const slide = bad => !bad(fps.x, z) ? [fps.x, z] : !bad(x, fps.z) ? [x, fps.z] : [fps.x, fps.z];
+  if (curRoom === 'escalier') {
+    if (a && z <= ST.zt) { stairGo('jeux', x, ST.zt - m - 0.06, 0); return null; } // en haut des marches : on arrive à l'étage
+    if (a) return [stepH(z) > 0.7 ? Math.max(x, ST.x1 + 0.03) : x, z]; // sur les marches : la rambarde retient (sauf tout en bas)
+    const high = (x, z) => x > ST.x1 - m && z > ST.zt - m && z < ST.zb && stepH(Math.max(z, ST.zt + 0.01)) > 0.7; // le côté de l'escalier = un mur
+    if (high(x, z)) return slide(high);
+    return [x, z];
+  }
+  if (curRoom === 'jeux') {
+    const hole = (x, z) => x > ST.x1 - m && z > ST.zt - m && z < 4.5;
+    if (!hole(x, z)) return [x, z];
+    if (fps.z <= ST.zt - m && x > ST.x1 + 0.05) { stairGo('escalier', x, ST.zt + 0.06, ST.rise); return null; } // on descend par le haut des marches
+    return slide(hole); // la rambarde
+  }
+  return [x, z];
+}
+function stairModel() {
+  const g = new THREE.Group(), L = ST.zb - ST.zt, d = L / ST.n, r = ST.rise / ST.n, X2 = 3.92, W = X2 - ST.x1, cx = (ST.x1 + X2) / 2;
+  g.userData.stairDup = true;
+  for (let i = 1; i <= ST.n; i++) {
+    const z2 = ST.zb - (i - 1) * d, zc = z2 - d / 2, h = i * r;
+    g.add(part(G.box, 0xefe4cf, [cx, (h - 0.05) / 2, zc], [W - 0.02, h - 0.05, d])); // la maçonnerie (contremarche)
+    g.add(tb('plank', 0x8a5a30, [W, 0.05, d + 0.04], [cx, h - 0.025, zc - 0.02])); // la marche en bois, qui déborde un peu
+  }
+  const xr = ST.x1 + 0.07, len = Math.hypot(L, ST.rise);
+  for (let i = 1; i <= ST.n; i += 2) { const z = ST.zb - (i - 0.5) * d; g.add(part(G.box, 0x5a3a20, [xr, i * r + 0.47, z], [0.05, 0.95, 0.05])); }
+  const rail = part(G.box, 0x6b4423, [xr, ST.rise / 2 + 0.95 + r / 2, (ST.zb + ST.zt) / 2], [0.08, 0.07, len]); rail.rotation.x = Math.atan2(ST.rise, L); g.add(rail);
+  g.add(part(G.box, 0x5a3a20, [xr, 0.55, ST.zb - 0.1], [0.1, 1.1, 0.1])); // le poteau de départ
+  return g;
+}
+function stairExtras() { // ajouté à la pièce (avec les meubles) : l'escalier, et à l'étage la rambarde autour de la trémie
+  if (curRoom === 'escalier') furnGroup.add(stairModel());
+  if (curRoom === 'jeux') {
+    const s = stairModel(); s.position.y = -ST.rise; furnGroup.add(s);
+    const rg = new THREE.Group(), xr = ST.x1 - 0.05;
+    for (let z = ST.zt + 0.15; z < 3.95; z += 0.45) rg.add(part(G.box, 0x5a3a20, [xr, 0.47, z], [0.05, 0.94, 0.05]));
+    rg.add(part(G.box, 0x6b4423, [xr, 0.97, (ST.zt + 3.95) / 2], [0.1, 0.07, 3.95 - ST.zt]), part(G.box, 0x5a3a20, [xr, 0.55, ST.zt + 0.02], [0.1, 1.1, 0.1]));
+    rg.add(part(G.box, 0x8a5a30, [(ST.x1 + 4) / 2, -0.1, ST.zt - 0.02], [4 - ST.x1, 0.2, 0.06])); // le nez de la trémie
+    furnGroup.add(rg);
+  }
+}
+function stairGhost() { if (fps.view === 'fps' && (curRoom === 'escalier' || curRoom === 'jeux')) safe('ghostSt', () => showGhost(curRoom === 'escalier' ? 'up' : 'down')); }
 const doorDist = sd => Math.hypot(fps.x - DOOR_C[sd][0], fps.z - DOOR_C[sd][1]);
 function toggleDoor(sd) {
   const d = RDOORS[sd]; if (!d) return;
@@ -8421,7 +8491,7 @@ const GHOSTS = {};
 const GHOST_OFF = { n: [0, -8.2], s: [0, 8.2], o: [-8.2, 0], e: [8.2, 0] };
 function showGhost(side) {
   if (fps.view === 'plan') return; // (vue du ciel : toutes les pièces sont déjà là, une copie par-dessus ferait réapparaître toit et murs hauts)
-  const to = ROOMS[curRoom]?.doors[side]; if (!to || to === 'exit') return;
+  const to = STAIR_G[side] || ROOMS[curRoom]?.doors[side]; if (!to || to === 'exit') return;
   let g = GHOSTS[side];
   if (!g) {
     const keep = {}; for (const k in RDOORS) keep[k] = { o: RDOORS[k].o, t: RDOORS[k].t, openT: RDOORS[k].openT, arrive: RDOORS[k].arrive };
@@ -8437,12 +8507,16 @@ function showGhost(side) {
     others.forEach(x => room.add(x)); room.add(ghostLight);
     const drop = []; g.traverse(o => { if (o.isLight || o.type === 'GridHelper') drop.push(o); });
     drop.forEach(o => o.parent && o.parent.remove(o));
-    g.position.set(GHOST_OFF[side][0], 0, GHOST_OFF[side][1]); g.rotation.set(0, 0, 0); g.scale.set(1, 1, 1);
+    if (GHOST_Y[side]) { // 🪜 la pièce du dessus (ou du dessous), vue par la trémie : sans doublon d'escalier, sans plafond ni plancher qui la boucheraient
+      const d2 = []; g.traverse(o => { if (o.userData.stairDup || (side === 'down' && o.userData.isCeil) || (side === 'up' && o.userData.isFloor)) d2.push(o); }); d2.forEach(o => o.parent && o.parent.remove(o));
+      const wg = g.children[room.children.indexOf(wallGroup)]; if (wg) { wg.scale.y = ST.rise / WH; if (side === 'up') wg.position.y = WH - ST.rise; }
+    }
+    g.position.set(GHOST_OFF[side] ? GHOST_OFF[side][0] : 0, GHOST_Y[side] || 0, GHOST_OFF[side] ? GHOST_OFF[side][1] : 0); g.rotation.set(0, 0, 0); g.scale.set(1, 1, 1);
     g.userData = { ghost: side };
     room.add(g); GHOSTS[side] = g;
   }
   g.visible = true;
-  ghostLight.position.set(GHOST_OFF[side][0], WH - 0.6, GHOST_OFF[side][1]); ghostLight.intensity = 6;
+  ghostLight.position.set(GHOST_OFF[side] ? GHOST_OFF[side][0] : 0, WH - 0.6 + (GHOST_Y[side] || 0), GHOST_OFF[side] ? GHOST_OFF[side][1] : 0); ghostLight.intensity = 6;
 }
 function dropGhosts() {
   for (const k in GHOSTS) { const g = GHOSTS[k]; room.remove(g); g.traverse(o => { if (o.userData.ownMat) o.material.dispose(); }); delete GHOSTS[k]; }
@@ -8455,6 +8529,7 @@ function houseDoorsTick(dt) {
   const on = mode === 'house' && fps.view === 'fps';
   document.body.classList.toggle('inHouseFps', on);
   if (fps.ry != null) room.position.y += (fps.ry - room.position.y) * Math.min(1, dt * 4);
+  { const tg = curRoom === 'escalier' && inSt(fps.x, fps.z) ? stepH(fps.z) : 0; fps.sy = (fps.sy || 0) + (tg - (fps.sy || 0)) * Math.min(1, dt * 12); } // 🪜 on monte marche par marche
   if (fps.vy || fps.jy > 0) { fps.vy = (fps.vy || 0) - 12 * dt; fps.jy = Math.max(0, (fps.jy || 0) + fps.vy * dt); if (!fps.jy) fps.vy = 0; }
   fps.crk = (fps.crk || 0) + ((walkCrouch() ? 1 : 0) - (fps.crk || 0)) * Math.min(1, dt * 10);
   document.body.classList.toggle('crouch', on && walkCrouch());
@@ -8583,11 +8658,11 @@ function goRoom(id, from, walk) {
   housePlacing = null;
   dropGhosts();
   for (const k in RDOORS) delete RDOORS[k];
-  doorArrive = walk ? from : null;
+  doorArrive = walk && from !== 'stair' ? from : null; fps.sy = 0;
   curRoom = id; if (id === 'jeux') safe('pc', pcGive); buildWalls(); rebuildRoom();
   doorArrive = null;
-  ceiling.visible = fps.view === 'fps' && !ROOMS[id].open; fps.ry = ROOMS[id].up ? 3.6 : 0.5; if (!walk) room.position.y = fps.ry;
-  if (walk) { // on passe la porte en marchant : on arrive dans l'embrasure d'en face, la porte ouverte derrière soi
+  ceiling.visible = fps.view === 'fps' && !ROOMS[id].open; fps.ry = ROOMS[id].up ? 3.6 : 0.5; if (!walk || from === 'stair') room.position.y = fps.ry;
+  if (walk && from === 'stair') { /* (stairGo place le joueur) */ } else if (walk) { // on passe la porte en marchant : on arrive dans l'embrasure d'en face, la porte ouverte derrière soi
     // exactement le même endroit, vu depuis la pièce d'arrivée (les pièces sont à 8,2 l'une de l'autre) : plus de saut en avant ni sur le côté
     const C = 8.2, cl = v => clamp(v, -0.35, 0.35);
     Object.assign(fps, from === 'n' ? { x: cl(walk.x), z: walk.z - C } : from === 's' ? { x: cl(walk.x), z: walk.z + C } : from === 'o' ? { x: walk.x - C, z: cl(walk.z) } : { x: walk.x + C, z: cl(walk.z) });
@@ -8596,7 +8671,8 @@ function goRoom(id, from, walk) {
     Object.assign(fps, { x: P[0], z: P[1], yaw: P[2], pitch: -0.08 });
     keys.clear(); joy.x = joy.y = 0;
   }
-  if (walk) safe('ghost', () => showGhost(from)); // la pièce qu'on vient de quitter reste derrière la porte, qui se referme
+  stairGhost();
+  if (walk && from !== 'stair') safe('ghost', () => showGhost(from)); // la pièce qu'on vient de quitter reste derrière la porte, qui se referme
   updateHouseUI(); changed();
   if (fps.view === 'plan') safe('plan', planBuild);
   toast(`${ROOMS[id].emoji} ${ROOMS[id].name}`);
@@ -8612,7 +8688,19 @@ function openRooms() {
 }
 // plafond à poutres apparentes (caché en vue de dessus) et plinthes
 const ceiling = grp(tb('plank', 0x8a6a48, [8.4, 0.16, 8.4], [0, WH + 0.08, 0]), ...[-2.6, 0, 2.6].map(z => tb('plank', 0x4a3220, [8.4, 0.3, 0.3], [0, WH - 0.15, z])));
-room.add(ceiling);
+room.add(ceiling); ceiling.userData.isCeil = true;
+ceiling.children.forEach(c => c.userData.full = true);
+ceiling.add(grp(tb('plank', 0x8a6a48, [ST.x1 + 4.2, 0.16, 8.4], [(ST.x1 - 4.2) / 2, WH + 0.08, 0]), tb('plank', 0x8a6a48, [4.2 - ST.x1, 0.16, ST.zt + 4.2], [(ST.x1 + 4.2) / 2, WH + 0.08, (ST.zt - 4.2) / 2]),
+  tb('plank', 0x4a3220, [8.4, 0.3, 0.3], [0, WH - 0.15, -2.6]), ...[0, 2.6].map(z => tb('plank', 0x4a3220, [ST.x1 + 4.2, 0.3, 0.3], [(ST.x1 - 4.2) / 2, WH - 0.15, z])),
+  tb('plank', 0x4a3220, [0.3, 0.3, 4.2 - ST.zt], [ST.x1 - 0.15, WH - 0.15, (ST.zt + 4.2) / 2]), tb('plank', 0x4a3220, [4.2 - ST.x1, 0.3, 0.3], [(ST.x1 + 4.2) / 2, WH - 0.15, ST.zt - 0.15])));
+ceiling.children[ceiling.children.length - 1].userData.hole = true;
+const floorHole = grp(part(G.box, floorMat, [(ST.x1 - 4) / 2, -0.1, 0], [ST.x1 + 4, 0.2, 8]), part(G.box, floorMat, [(ST.x1 + 4) / 2, -0.1, (ST.zt - 4) / 2], [4 - ST.x1, 0.2, ST.zt + 4]));
+floorHole.userData.isFloorHole = true; floorHole.visible = false; room.add(floorHole); floorMesh.userData.isFloor = true;
+function stairHoles() { // (appelé à chaque reconstruction de pièce : les copies de la vue du ciel et des pièces voisines gardent le bon état)
+  for (const c of ceiling.children) c.visible = !c.userData.hole && curRoom !== 'escalier'; // (dans l'Escalier, c'est le plancher troué de l'étage, juste au-dessus, qui fait le plafond)
+  const up = curRoom === 'jeux'; floorHole.visible = up; floorMesh.visible = !up;
+  const k = room.children.indexOf(floorMesh) + 1; if (room.children[k] && !room.children[k].userData.isFloorHole) { room.children[k].visible = !up; room.children[k].userData.isFloor = true; } // (le soubassement de pierre)
+}
 room.add(part(G.box, 0xf3ead8, [0, 0.075, -3.98], [8, 0.15, 0.05]), part(G.box, 0xf3ead8, [-3.98, 0.075, 0], [0.05, 0.15, 8]), part(G.box, 0xf3ead8, [3.98, 0.075, 0], [0.05, 0.15, 8])); // plinthes (position puis taille : elles étaient inversées et dessinaient des traits dans la pièce voisine)
 const roomLight = new THREE.PointLight(0xffe2b8, 6, 9, 1.4); roomLight.position.set(0, WH - 0.6, 0); room.add(roomLight);
 const grid = new THREE.GridHelper(8, 8, 0xffffff, 0xffffff);
@@ -9274,6 +9362,7 @@ const fsize = (type, rot) => { const [w, d] = FURN[type].size; return rot % 2 ? 
 function fits(type, x0, z0, rot, ignore = -1) {
   const [w, d] = fsize(type, rot);
   if (x0 < 0 || z0 < 0 || x0 + w > 8 || z0 + d > 8) return false;
+  if (stairCells(curRoom, x0, z0, w, d)) return false; // (l'escalier et son palier restent libres)
   if (FURN[type].floor) return true;
   if (doorZone(x0, z0, w, d)) return false; // devant les portes (et le battant de la porte d'entrée) : on garde le passage
   return roomData().placed.every((f, k) => {
@@ -9354,6 +9443,7 @@ function rebuildRoom() {
     g.userData = { kind: 'furn', idx };
     furnGroup.add(g);
   });
+  safe('stair', () => { stairHoles(); stairExtras(); });
   floorMat.color.set(R.floor || FLOOR_COLORS[0]); wallMat.color.set(R.wall || WALL_COLORS[0]);
   grid.visible = !!housePlacing;
 }
@@ -9432,6 +9522,7 @@ function fpsMove(dt) {
   }
   // le battant ouvert (ou qui bouge) repousse le joueur, puis les murs ont toujours le dernier mot
   [x, z] = doorLeafPush(x, z); [x, z] = wallClamp(x, z, wasInDoor);
+  const sq = stairStep(x, z); if (!sq) return; [x, z] = sq;
   fps.x = x; fps.z = z;
   if (EXIT && z > 4.25) return exitHouse(); // on sort par la porte
   // on a passé le seuil d'une porte ouverte : on continue dans la pièce d'à côté, sans téléportation
@@ -9439,7 +9530,7 @@ function fpsMove(dt) {
   if (go) goRoom(DR[go], OPP[go], { x, z });
 }
 function fpsCamera() {
-  const p = room.localToWorld(new THREE.Vector3(fps.x, fps.view === 'fps' ? EYE + (fps.jy || 0) - (fps.crk || 0) * 0.75 : 0, fps.z));
+  const p = room.localToWorld(new THREE.Vector3(fps.x, fps.view === 'fps' ? EYE + (fps.jy || 0) + (fps.sy || 0) - (fps.crk || 0) * 0.75 : 0, fps.z));
   if (fps.view === 'fps') {
     camera.position.copy(p);
     camera.rotation.set(fps.pitch, fps.yaw + room.rotation.y, 0, 'YXZ');
@@ -9456,7 +9547,7 @@ function toggleHouseView() {
   ceiling.visible = fps.view === 'fps';
   camHouse.target.copy(room.position);
   updateHouseUI();
-  if (fps.view === 'plan') safe('plan', planBuild); else { planClear(); buildWalls(); rebuildRoom(); ceiling.visible = !ROOMS[curRoom].open; safe('hideOut', () => hideOutsideInRoom(true)); }
+  if (fps.view === 'plan') safe('plan', planBuild); else { planClear(); buildWalls(); rebuildRoom(); ceiling.visible = !ROOMS[curRoom].open; safe('hideOut', () => hideOutsideInRoom(true)); stairGhost(); }
   toast(fps.view === 'fps' ? '👀 Vue dans la maison' : '🗺️ Vue du ciel : touche une flèche bleue ou le nom d’une pièce pour y aller');
 }
 
