@@ -2692,7 +2692,7 @@ const FLOOR_COLORS = ['#b07a4a', '#8a5a2b', '#d8b78a', '#7d7d7d', '#e8e2d6', '#5
 // Objets posés sur la ferme : on peut les déplacer, les tourner, et (souvent) les casser.
 // mat = matériaux demandés en plus des pièces ; gather = ce qu'on récolte en le cassant ; lvlMax = améliorations
 const OBJ = {
-  house:       { name: 'Maison',          emoji: '🏠', size: [6.4, 5.4], unique: true, breakable: true, price: 300, mat: { bois: 10 }, level: 1, shop: 'bat', desc: 'Ta maison, à décorer à l\'intérieur.' },
+  house:       { name: 'Maison',          emoji: '🏠', size: [8, 6.8], unique: true, breakable: true, price: 300, mat: { bois: 10 }, level: 1, shop: 'bat', desc: 'Ta maison, à décorer à l\'intérieur.' },
   barn:        { name: 'Grange',          emoji: '🏚️', size: [5.4, 6.4], unique: true, breakable: true, price: 200, mat: { bois: 8 },  level: 1, shop: 'bat', lvlMax: 3, desc: 'Le pick-up y charge l\'aliment. Son broyeur fait l\'aliment des animaux.' },
   stand:       { name: 'Stand de vente',  emoji: '🪧', size: [2.8, 1.6], unique: true, breakable: true, price: 80,  mat: { bois: 2 },  level: 1, shop: 'bat', lvlMax: 3, desc: 'Des clients achètent tes produits.' },
   mine:        { name: 'Mine',            emoji: '⛏️', size: [6, 5.2],   unique: true, breakable: true, price: 150, mat: { bois: 5 },  level: 2, shop: 'bat', lvlMax: 3, desc: 'Le mineur extrait pierre, charbon, fer et or : de quoi améliorer outils et véhicules.' },
@@ -2955,7 +2955,7 @@ const OLD_GRID = 8; // sauvegardes d'avant les champs 9×9
 const SPR_SPOT = k => k % 3 === 1; // rangs / colonnes où un arroseur tombe pile
 // La grande île : un rectangle aux coins arrondis (demi-largeur en x, demi-profondeur en z, rayon des coins ; bord de l'herbe)
 // (il contient l'ancienne île ronde de rayon 30 : rien de ce qui était posé ne tombe à l'eau)
-const MAIN_HX = 36, MAIN_HZ = 30, MAIN_CR = 7;
+const MAIN_HX = 40, MAIN_HZ = 34, MAIN_CR = 7; // agrandie le 09/12/2026 (avant : 36 × 30)
 // distance au bord de l'herbe de la grande île (négative à l'intérieur)
 function mainDist(x, z) {
   const qx = Math.abs(x) - (MAIN_HX - MAIN_CR), qz = Math.abs(z) - (MAIN_HZ - MAIN_CR);
@@ -3071,7 +3071,7 @@ function applyLayoutData(lay) {
 // une zone est-elle bien placée ? (sur l'île, sans toucher un objet, une autre zone ou l'arrivée d'un pont)
 function zoneFits(k, dx, dz, objects) {
   const r = shiftRect(ZONES[k].base, dx, dz);
-  if (!rectOnMain(r)) return false; // le champ, l'enclos et la mare restent sur la grande île
+  if (!rectOnLand(r)) return false; // le champ, l'enclos et la mare : sur la grande île ou sur une île achetée
   if (FIXED_ZONES.some(z => z !== ZONES[k].rect && overlap(r, z, 0.4))) return false;
   if (!objects.every(o => !OBJ[o.type] || !overlap(r, rectOf(o.type, o.x, o.z, o.rot), 0.1))) return false;
   if (k === 'field') return true; // les véhicules roulent sur le champ
@@ -3081,7 +3081,7 @@ function zoneFits(k, dx, dz, objects) {
   const stops = stopsOf(k === 'pond' ? r : POND_Z, k === 'pen' ? r : PEN_Z);
   const s = stops[k === 'pond' ? 0 : 1], other = stops[k === 'pond' ? 1 : 0];
   if (overlap(r, ptRect(other, STOP_R))) return false; // ne pas recouvrir l'arrêt de l'autre zone
-  if (!onMain(s[0], s[1], 1.5)) return false;
+  if (!rectOnLand(ptRect(s, 1.5))) return false;
   const sr = ptRect(s, STOP_R);
   if ([PEN_Z, POND_Z].some(z => z !== ZONES[k].rect && overlap(sr, z))) return false;
   return objects.every(o => !OBJ[o.type] || !overlap(sr, rectOf(o.type, o.x, o.z, o.rot)));
@@ -3194,6 +3194,29 @@ function clearFixedZones(list) {
     if (spot) [o.x, o.z] = spot;
   }
 }
+// 🏝️ mise à jour de l'île agrandie (et de la maison à étage, plus grande) : sur la grande île, ce qui se chevauche s'écarte.
+// Les plus gros (maison, grange…) restent en place, les plus petits qui les touchent cherchent la place libre la plus proche ;
+// les bâtiments gardent un petit passage entre eux.
+function spreadMain(list) {
+  const area = o => { const [w, d] = OBJ[o.type].size; return w * d; };
+  const big = o => !OBJ[o.type].flat && !OBJ[o.type].fence && area(o) >= 12;
+  const roomy = (o, x, z, among) => !big(o) || among.every(e => e === o || e.id === o.id || !OBJ[e.type] || !big(e) || !overlap(rectOf(o.type, x, z, o.rot), rectOf(e.type, e.x, e.z, e.rot), 0.8));
+  const mainObjs = list.filter(o => OBJ[o.type] && !OBJ[o.type].water && rectOnMain(rectOf(o.type, o.x, o.z, o.rot), -0.7));
+  const kept = list.filter(o => !mainObjs.includes(o)), order = mainObjs.sort((a, b) => area(b) - area(a));
+  let moved = 0;
+  for (const o of order) {
+    if (canPlaceIn(kept, o.type, o.x, o.z, o.rot, o.id) && roomy(o, o.x, o.z, kept)) { kept.push(o); continue; }
+    if (OBJ[o.type].natural || ((o.type === 'arbre' || o.type === 'sapin') && !o.bought)) { list.splice(list.indexOf(o), 1); continue; }
+    let spot = null;
+    for (let rad = 0.5; rad <= 24 && !spot; rad += 0.5) for (let a = 0; a < 32 && !spot; a++) {
+      const x = Math.round((o.x + Math.cos(a / 32 * Math.PI * 2) * rad) * 2) / 2, z = Math.round((o.z + Math.sin(a / 32 * Math.PI * 2) * rad) * 2) / 2;
+      if (canPlaceIn(list, o.type, x, z, o.rot, o.id) && canPlaceIn(kept, o.type, x, z, o.rot, o.id) && roomy(o, x, z, list)) spot = [x, z];
+    }
+    if (spot) { [o.x, o.z] = spot; moved++; }
+    kept.push(o);
+  }
+  return moved;
+}
 // Pose n éléments de végétation sauvage à des endroits libres (renvoie les objets ajoutés)
 const addVegetation = (list, n, firstId, types = VEG_TYPES) => addVegetationIn(list, n, firstId, types, 'main');
 // … dans une région : 'main' (la grande île) ou l'id d'une mini-île achetée (hors de son champ et des têtes de pont)
@@ -3244,7 +3267,7 @@ function defaultState() {
     house: { wall: WALL_COLORS[0], floor: FLOOR_COLORS[0], placed: [], storage: { chaise: 1 } },
     q: { active: [], done: [] },
     tplan: {}, // plan des semis du tracteur : { numéro de parcelle: graine }
-    objects, nextId: Math.max(...objects.map(o => o.id)) + 1, vegInit: true,
+    objects, nextId: Math.max(...objects.map(o => o.id)) + 1, vegInit: true, mapV: 2,
     prod: Object.fromEntries(PROD_TYPES.map(k => [k, { jobs: [] }])),
     layout: {}, // décalage du champ, de l'enclos et de la mare : { pen: { dx, dz }, … }
     playTime: 0, // secondes de jeu (pour le cadran « Jour N »)
@@ -3294,6 +3317,7 @@ function migrate(s) {
   const d = defaultState();
   const hadTools = !!s.tools, hadVeg = !!s.vegInit;
   const grid0 = s.grid; // taille des champs de cette sauvegarde (absente : avant les champs 9×9)
+  const mapV0 = s.mapV || 1; // 2 = la grande île agrandie et la maison à étage
   for (const k of Object.keys(d)) if (s[k] === undefined) s[k] = d[k];
   for (const k of Object.keys(d.prod)) if (!s.prod[k]) s.prod[k] = { jobs: [] };
   if (!s.tplan || typeof s.tplan !== 'object') s.tplan = {};
@@ -3361,6 +3385,7 @@ function migrate(s) {
   // le champ a grandi et les ponts ont besoin de place : on pousse ce qui gêne
   clearFixedZones(s.objects);
   migPaths(s);
+  if (mapV0 < 2) { const n = spreadMain(s.objects); s.mapV = 2; if (n) s.spreadNote = n; }
   // une île achetée avant cette version reçoit sa végétation (arbres, rochers…), comme une île achetée maintenant
   for (const I of ISLANDS) {
     if (!OWNED.has(I.id) || s.isleVeg[I.id]) continue;
@@ -3904,7 +3929,7 @@ if ('serviceWorker' in navigator && /(\.web\.app|\.firebaseapp\.com|\.github\.io
   addEventListener('load', () => navigator.serviceWorker.register('sw.js').then(r => { SW_REG = r; }).catch(() => { /* pas grave : le jeu marche sans */ }));
 }
 // 🔄 mises à jour : l'appli installée (ou un onglet resté ouvert) vérifie s'il y a une nouvelle version du jeu
-const BUILD_ID = '2026-12-09o';
+const BUILD_ID = '2026-12-09p';
 let SW_REG = null, updShown = false;
 async function checkUpdate() {
   if (updShown || !/^https?:$/.test(location.protocol) || IN_FRAME) return;
@@ -5065,21 +5090,33 @@ const BUILD = {
     return g;
   },
   // chaumière à colombages sur soubassement de pierre
+  // la maison à étage : rez-de-chaussée, étage avec balcon, grand toit de chaume
   house() {
-    const W = 6, D = 5, y0 = 0.5, H = 3.0, plaster = 0xeadfc6;
+    const W = 7.6, D = 6.4, y0 = 0.5, H = 5.0, plaster = 0xeadfc6, F2 = y0 + 2.6, fz = D / 2;
     const g = grp(
       tb('stone', 0xa49b8a, [W + 0.2, y0, D + 0.2], [0, y0 / 2, 0]),
       tb('plaster', plaster, [W, H, D], [0, y0 + H / 2, 0]),
-      doorMesh(0, 0, D / 2 + 0.06, 1.1, 2.05), tb('stone', 0x8f877a, [1.5, 0.15, 0.6], [0, 0.075, D / 2 + 0.35]),
-      windowMesh(-1.9, 1.5, D / 2 + 0.05, 0.9, 0.8), windowMesh(1.9, 1.5, D / 2 + 0.05, 0.9, 0.8),
-      windowMesh(-1.5, 2.95, D / 2 + 0.05, 0.6, 0.5), windowMesh(1.5, 2.95, D / 2 + 0.05, 0.6, 0.5),
-      windowMesh(W / 2 + 0.05, 1.5, 0, 0.8, 0.8, Math.PI / 2), windowMesh(-W / 2 - 0.05, 1.5, 0, 0.8, 0.8, -Math.PI / 2),
-      tb('stone', 0x968e80, [0.75, 4.2, 0.75], [1.7, 4.4, -1.0]), tb('stone', 0x7d766a, [0.92, 0.18, 0.92], [1.7, 6.55, -1.0]),
-      barrel(2.45, 2.75), barrel(-2.6, 2.62, 0.85));
+      doorMesh(0, 0, fz + 0.06, 1.2, 2.1), tb('stone', 0x8f877a, [1.7, 0.15, 0.7], [0, 0.075, fz + 0.4]),
+      windowMesh(-2.4, 1.5, fz + 0.05, 1.0, 0.9), windowMesh(2.4, 1.5, fz + 0.05, 1.0, 0.9),
+      windowMesh(-2.6, F2 + 1.0, fz + 0.05, 0.8, 0.8), windowMesh(2.6, F2 + 1.0, fz + 0.05, 0.8, 0.8),
+      doorMesh(0, F2, fz + 0.06, 1.0, 1.85, 0, 0x6a4a2a),
+      windowMesh(W / 2 + 0.05, 1.5, -1.2, 0.8, 0.8, Math.PI / 2), windowMesh(W / 2 + 0.05, 1.5, 1.2, 0.8, 0.8, Math.PI / 2),
+      windowMesh(-W / 2 - 0.05, 1.5, 0, 0.9, 0.8, -Math.PI / 2),
+      windowMesh(W / 2 + 0.05, F2 + 1.0, 0, 0.8, 0.8, Math.PI / 2), windowMesh(-W / 2 - 0.05, F2 + 1.0, 0, 0.8, 0.8, -Math.PI / 2),
+      // le balcon de l'étage
+      tb('plank', 0x8a6a4a, [3.4, 0.16, 1.2], [0, F2 - 0.08, fz + 0.6]),
+      tb('plank', 0x6e4a2a, [3.4, 0.09, 0.09], [0, F2 + 0.85, fz + 1.15]),
+      tb('plank', 0x6e4a2a, [0.09, 0.09, 1.2], [-1.66, F2 + 0.85, fz + 0.6]), tb('plank', 0x6e4a2a, [0.09, 0.09, 1.2], [1.66, F2 + 0.85, fz + 0.6]),
+      ...[-1.6, -1.2, -0.8, -0.4, 0, 0.4, 0.8, 1.2, 1.6].map(x => tb('plank', 0x7a5232, [0.06, 0.85, 0.06], [x, F2 + 0.42, fz + 1.15])),
+      ...[-1.6, 1.6].map(x => tb('plank', 0x5a3a20, [0.12, F2, 0.12], [x, F2 / 2, fz + 1.12])),
+      part(G.box, 0x4f8a3a, [-1.1, F2 + 0.95, fz + 1.2], [0.7, 0.22, 0.2]), part(G.box, 0xd85a7a, [1.1, F2 + 0.95, fz + 1.2], [0.7, 0.22, 0.2]),
+      tb('stone', 0x968e80, [0.8, 3.4, 0.8], [2.4, y0 + H + 1.4, -1.3]), tb('stone', 0x7d766a, [0.98, 0.18, 0.98], [2.4, y0 + H + 3.1, -1.3]),
+      barrel(3.2, 3.5), barrel(-3.4, 3.35, 0.85));
     timber(g, W, D, y0, H);
-    const roof = gableRoof('thatch', 0xc2a060, D, W, 2.4, y0 + H, { kind: 'plaster', color: plaster });
+    g.add(tb('plank', 0x3b2a1a, [W + 0.04, 0.14, D + 0.04], [0, F2 - 0.2, 0])); // la poutre entre les deux étages
+    const roof = gableRoof('thatch', 0xc2a060, D, W, 2.8, y0 + H, { kind: 'plaster', color: plaster });
     roof.rotation.y = Math.PI / 2; g.add(roof);
-    const s = makeSprite('🏠', 1.4); s.position.y = 7.5; g.add(s);
+    const s = makeSprite('🏠', 1.5); s.position.y = 9.9; g.add(s);
     return g;
   },
   // grange en bois sur pierre, grand toit de chaume, porte charretière
@@ -9033,6 +9070,7 @@ let toastTimer;
 // ⏱️ les minuteurs qui défilent en direct (0:30, 0:29, 0:28…) dans les fenêtres et les messages
 const liveT = end => `<b class="liveT" data-end="${end}">${fmt((end - now()) / 1000)}</b>`;
 setInterval(() => document.querySelectorAll('.liveT').forEach(e => { const s = (+e.dataset.end - now()) / 1000; e.textContent = s > 0 ? fmt(s) : '✅ prêt !'; }), 250);
+setInterval(() => { if (typeof S === 'object' && S && S.spreadNote && !VISIT) { const n = S.spreadNote; delete S.spreadNote; toast(`🏝️ Mise à jour : ton île est plus grande et ta maison a un étage ! ${n} objet${n > 1 ? 's ont' : ' a'} été un peu écarté${n > 1 ? 's' : ''} pour que rien ne se chevauche.`); changed(); } }, 3000);
 let liveToastIv = 0;
 function liveToast(pre, end) {
   const t = $('toast'), upd = () => { const s = (end - now()) / 1000; setCoinText(t, s > 0 ? `${pre} prêt dans ⏱️ ${fmt(s)}` : `${pre} : prêt ! ✅`); };
