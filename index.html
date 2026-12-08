@@ -143,16 +143,7 @@
   .bar button { position: relative; flex: none; width: calc(var(--rb) + 12px); min-width: 0; background: none; border: none; padding: 0; font-family: inherit; font-weight: 800; font-size: 10.5px; color: var(--navy); cursor: pointer; display: flex; flex-direction: column; align-items: center; gap: 2px; text-shadow: 0 0 3px #fff, 0 0 6px #fff; }
   .bar button span { width: var(--rb); height: var(--rb); border-radius: 50%; display: flex; align-items: center; justify-content: center; font-size: calc(var(--rb) * .5); line-height: 1; text-shadow: none; background: radial-gradient(circle at 50% 30%, #ffffff, #e1f7f0 70%); border: 2px solid var(--teal); box-shadow: 0 3px 0 var(--tealD), var(--hudSh); }
   .bar button:active span { transform: translateY(2px); box-shadow: 0 1px 0 var(--tealD); }
-  /* 🟡 style « planche » : boutons ronds dorés en relief, étiquette bleue en dessous, halo quand on survole / sélectionne */
-  body #farmBar button > span, body #side .rbtn { background: radial-gradient(circle at 50% 28%, #fffbe8, #fbe3a0 62%, #e8b84a) !important; border: 3px solid #f6c445 !important; box-shadow: 0 0 0 2px #8a5a12, 0 4px 0 #8a5a12, 0 6px 12px #0006 !important; backdrop-filter: none !important; }
-  body #farmBar button { color: #fff !important; text-shadow: none !important; gap: 0 !important; }
-  #farmBar button::after { content: none; }
-  #farmBar button { font-size: 0 !important; }
-  #farmBar button > span { margin-bottom: -6px; position: relative; z-index: 1; }
-  #farmBar button .fbL, #side .rbtn.lbl::after { display: inline-block; background: linear-gradient(#3fa2e8, #1f6fb8) !important; color: #fff !important; border: 2px solid #0e3f6e !important; border-radius: 9px !important; padding: 0 6px !important; font-size: 10.5px !important; font-weight: 900 !important; text-shadow: 0 1px 0 #0d3a66 !important; z-index: 2; } #farmBar button .fbL { position: relative; }
-  #side .rbtn.lbl::after { font-size: 8.5px !important; bottom: -8px !important; }
-  body #farmBar button:hover > span, body #side .rbtn:hover, body #farmBar button.sel > span { box-shadow: 0 0 0 2px #8a5a12, 0 4px 0 #8a5a12, 0 0 16px 4px #ffd84acc !important; transform: translateY(-2px); }
-  #farmBar button.notif > span::after { content: '!'; position: absolute; top: -4px; right: -4px; width: 18px; height: 18px; border-radius: 50%; background: #e0322a; border: 2px solid #fff; color: #fff; font-size: 12px; font-weight: 900; display: flex; align-items: center; justify-content: center; }
+  #farmBar button.notif > span { position: relative; } #farmBar button.notif > span::after { content: '!'; position: absolute; top: -4px; right: -4px; width: 18px; height: 18px; border-radius: 50%; background: #e0322a; border: 2px solid #fff; color: #fff; font-size: 12px; font-weight: 900; display: flex; align-items: center; justify-content: center; }
   .bar button:disabled { opacity: .45; cursor: default; }
   .bar button:disabled span { transform: none; box-shadow: none; }
   .bar button b { font-weight: 800; }
@@ -4114,7 +4105,7 @@ if ('serviceWorker' in navigator && /(\.web\.app|\.firebaseapp\.com|\.github\.io
   addEventListener('load', () => navigator.serviceWorker.register('sw.js').then(r => { SW_REG = r; }).catch(() => { /* pas grave : le jeu marche sans */ }));
 }
 // 🔄 mises à jour : l'appli installée (ou un onglet resté ouvert) vérifie s'il y a une nouvelle version du jeu
-const BUILD_ID = '2026-12-11g';
+const BUILD_ID = '2026-12-11h';
 let SW_REG = null, updShown = false;
 async function checkUpdate() {
   if (updShown || !/^https?:$/.test(location.protocol) || IN_FRAME) return;
