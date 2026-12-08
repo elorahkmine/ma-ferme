@@ -814,6 +814,27 @@
     #farmBar button { min-width: 51px; font-size: 9px; }
     #farmBar button > span { width: 40px; height: 40px; border-radius: 13px; }
   }
+  /* ▾ ressources repliables : seules les principales restent visibles */
+  #ribbonWrap { flex-direction: column; align-items: center; }
+  #resTog { flex-shrink: 0; width: 24px; height: 24px; border-radius: 50%; border: 1px solid rgba(255, 232, 171, .7); background: rgba(255, 255, 255, .12); color: #fff3c4; font-size: 13px; line-height: 1; cursor: pointer; padding: 0; transition: transform .25s; }
+  #resTog.hidden { display: none; }
+  #ribbonWrap.resOpen #resTog { transform: rotate(180deg); background: rgba(255, 224, 137, .3); }
+  #ribbonWrap > #resMore { pointer-events: auto; display: flex !important; flex-wrap: wrap; justify-content: center; gap: 4px 9px !important; max-width: min(92vw, 520px); margin-top: 4px; padding: 0 10px; max-height: 0; opacity: 0; overflow: hidden; border-radius: 14px; font-weight: 800; font-size: 12px; color: var(--hud-copy); background: var(--hud-night); border: 1px solid transparent; transition: max-height .25s ease, opacity .2s, padding .25s; visibility: hidden; }
+  #ribbonWrap.resOpen > #resMore:not(.hidden) { max-height: 120px; opacity: 1; padding: 4px 10px; border-color: var(--hud-edge); visibility: visible; }
+  #ribbonWrap > #resMore .ri { display: flex; align-items: center; gap: 3px; }
+  /* 📱 téléphone : ATH compact (barre du haut et menu du bas plus petits) */
+  body.mobile #ribbon { min-height: 32px; padding: 2px 8px; gap: 7px; font-size: 12px; box-shadow: 0 3px 8px rgba(15, 35, 36, .35); }
+  body.mobile #ribbon .ri { min-height: 22px; gap: 3px; }
+  body.mobile #ribbon .ri.sep { padding-left: 6px; }
+  body.mobile #ribbon #coinRi { padding: 1px 7px; }
+  body.mobile #ribbon .uic { transform: scale(.85); }
+  body.mobile .xpbar { height: 7px; }
+  body.mobile #resTog { width: 26px; height: 26px; }
+  body.mobile .bar#farmBar { gap: 2px; padding: 3px 5px 2px; border-radius: 14px; box-shadow: 0 3px 8px rgba(15, 35, 36, .35); bottom: calc(var(--sB) + 2px); }
+  body.mobile #farmBar button { min-width: 46px; font-size: 8.5px; gap: 1px; }
+  body.mobile #questTrack { padding: 4px 9px 4px 6px; font-size: 11px; border-radius: 11px; max-width: 34vw; } body.mobile #questTrack .qi { transform: scale(.8); }
+  body.mobile #farmBar button > span { width: 31px; height: 31px; border-radius: 10px; border-width: 1.5px; font-size: 16px; box-shadow: 0 2px 0 #193b3c; }
+  body.mobile #farmBar button > span .uic { transform: scale(.8); }
 </style>
 </head>
 <body>
@@ -828,8 +849,8 @@
   <div class="ri">🥣<span id="feed"></span></div>
   <div class="ri"><i class="uic" style="background-position:40% 0"></i><span id="wood"></span></div>
   <div class="ri"><i class="uic" style="background-position:60% 0"></i><span id="stone"></span></div>
-  <span id="resMore" class="ri hidden"></span>
-</div></div>
+  <button id="resTog" class="hidden" title="Voir mes autres ressources" aria-expanded="false">▾</button>
+</div><span id="resMore" class="ri hidden"></span></div>
 <div id="corner"><button id="menuBtn" class="rbtn" title="Menu : raccourcis, amis, paramètres">☰<i></i><b id="menuLang" data-notr>FR</b><span id="menuN" class="badge hidden">!</span></button><button id="fullBtn" class="rbtn old" title="Plein écran">⛶</button><button id="syncBtn" class="rbtn old hidden" title="Sauvegarde en ligne">☁️<i></i></button><button id="acctBtn" class="rbtn old hidden" title="Mon compte Google">👤</button><button id="langBtn" class="rbtn old" title="Langue">🌐<b id="langTag" data-notr>FR</b></button></div>
 
 <script>addEventListener('beforeinstallprompt', e => { e.preventDefault(); window.__fermeInstall = e; });</script>
@@ -4194,7 +4215,7 @@ if ('serviceWorker' in navigator && /(\.web\.app|\.firebaseapp\.com|\.github\.io
   addEventListener('load', () => navigator.serviceWorker.register('sw.js').then(r => { SW_REG = r; }).catch(() => { /* pas grave : le jeu marche sans */ }));
 }
 // 🔄 mises à jour : l'appli installée (ou un onglet resté ouvert) vérifie s'il y a une nouvelle version du jeu
-const BUILD_ID = '2026-12-11m';
+const BUILD_ID = '2026-12-11n';
 let SW_REG = null, updShown = false;
 async function checkUpdate() {
   if (updShown || !/^https?:$/.test(location.protocol) || IN_FRAME) return;
@@ -9751,7 +9772,7 @@ function updateHUD() {
     ribbonKey = key;
     // uniquement des émojis et des nombres du jeu
     $('resMore').innerHTML = extra.map(k => `<span class="ri" title="${PRODUCTS[k].name}">${PRODUCTS[k].emoji}<span>${S.inv[k] | 0}</span></span>`).join('');
-    $('resMore').classList.toggle('hidden', !extra.length);
+    $('resMore').classList.toggle('hidden', !extra.length); $('resTog').classList.toggle('hidden', !extra.length);
   }
   // cadran du jour
   const pt = S.playTime || 0;
@@ -9933,6 +9954,8 @@ const DRAG_WIN = [['#modal .head', '#modal .card'], ['#mgIntro h3', '#mgIntro .c
   const end = e => { if (D && e.pointerId === D.id) { D.W.classList.remove('dragging'); D = null; e.stopPropagation(); } };
   document.addEventListener('pointerup', end, true); document.addEventListener('pointercancel', end, true);
 })();
+// ▾ la flèche du ruban : montre / cache les autres ressources (cachées tant qu'on n'y touche pas)
+$('resTog').onclick = e => { e.stopPropagation(); const o = $('ribbonWrap').classList.toggle('resOpen'); $('resTog').setAttribute('aria-expanded', o); sfx('click'); };
 function closeModal() { $('modal').querySelector('.card').style.translate = ''; $('modal').classList.add('hidden'); modalClick = null; modalKind = null; $('mBody').innerHTML = ''; }
 const modalOpen = () => !$('modal').classList.contains('hidden');
 $('mClose').onclick = closeModal;
