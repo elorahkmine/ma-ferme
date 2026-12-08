@@ -2345,12 +2345,23 @@ const ANIMALS = {
   vache:  { name: 'Vache',  emoji: '🐄', product: 'lait',  time: 120, cost: 250, level: 3 },
   mouton: { name: 'Mouton', emoji: '🐑', product: 'laine', time: 180, cost: 400, level: 5 },
   cochon: { name: 'Cochon', emoji: '🐷', product: 'truffe', time: 150, cost: 320, level: 4 },
+  canard: { name: 'Canard', emoji: '🦆', product: 'oeufCane', time: 90, cost: 120, level: 3 },
+  lapin:  { name: 'Lapin angora', emoji: '🐇', product: 'angora', time: 100, cost: 150, level: 3 },
+  chevre: { name: 'Chèvre', emoji: '🐐', product: 'laitChevre', time: 140, cost: 300, level: 4 },
 };
 const PRODUCTS = {
   oeuf:       { name: 'Œuf',              emoji: '🥚', value: 10,  xp: 2 },
   lait:       { name: 'Lait',             emoji: '🥛', value: 25,  xp: 4 },
   laine:      { name: 'Laine',            emoji: '🧶', value: 40,  xp: 6 },
   truffe:     { name: 'Truffe',           emoji: '🟤', value: 34,  xp: 5 },
+  oeufCane:   { name: 'Œuf de cane',      emoji: '🥚', value: 16,  xp: 3 },
+  angora:     { name: 'Poils angora',     emoji: '☁️', value: 30,  xp: 4 },
+  laitChevre: { name: 'Lait de chèvre',   emoji: '🍼', value: 32,  xp: 5 },
+  fromageChevre: { name: 'Fromage de chèvre', emoji: '🧀', value: 150, xp: 10 },
+  bonnet:     { name: 'Bonnet angora',    emoji: '🧢', value: 200, xp: 12 },
+  madeleine:  { name: 'Madeleines',       emoji: '🐚', value: 240, xp: 12 },
+  clafoutis:  { name: 'Clafoutis aux framboises', emoji: '🥧', value: 380, xp: 16 },
+  tarteChevre: { name: 'Tarte chèvre-miel', emoji: '🥧', value: 420, xp: 17 },
   aliment:    { name: 'Aliment',          emoji: '🥣', value: 1,   xp: 0 },
   bois:       { name: 'Bois',             emoji: '🪵', value: 5,   xp: 1 },
   pomme:      { name: 'Pomme',            emoji: '🍎', value: 12,  xp: 2 },
@@ -2472,6 +2483,9 @@ const RECIPES = {
     { id: 'muffin',    in: { farine: 2, oeuf: 1, lait: 1, sucre: 1, myrtille: 4 }, time: 180, level: 4 },
     { id: 'cheesecake', in: { fromage: 2, sucre: 1, oeuf: 2, framboise: 4, farine: 1 }, time: 300, level: 5, need: ['laiterie'] },
     { id: 'cremeBrulee', in: { creme: 2, oeuf: 2, sucre: 1, vanille: 1 }, time: 200, level: 5, need: ['laiterie'] },
+    { id: 'madeleine', in: { oeufCane: 2, farine: 1, beurre: 1, sucre: 1 }, time: 150, level: 4, need: ['laiterie'] },
+    { id: 'clafoutis', in: { oeufCane: 3, framboise: 3, lait: 1, sucre: 1, farine: 1 }, time: 220, level: 4 },
+    { id: 'tarteChevre', in: { farine: 2, beurre: 1, fromageChevre: 1, miel: 1 }, time: 200, level: 5, need: ['laiterie', 'ruche'] },
     { id: 'painEpice', in: { farine: 1, miel: 1 },                      time: 90,  level: 5, need: ['ruche'] },
     // le cuisinier fait aussi des plats avec les produits de la ferme et de la forêt
     { id: 'jusPomme',  in: { pomme: 4 },                                time: 60,  level: 3 },
@@ -2505,6 +2519,7 @@ const RECIPES = {
     { id: 'creme',   in: { lait: 2 },            time: 60,  level: 3 },
     { id: 'beurre',  in: { creme: 2 },           time: 90,  level: 3 },
     { id: 'fromage', in: { lait: 3 },            time: 150, level: 3 },
+    { id: 'fromageChevre', in: { laitChevre: 3 }, time: 160, level: 4 },
     { id: 'yaourt',  in: { lait: 2, fraise: 2 }, time: 120, level: 4 },
     { id: 'glace',   in: { creme: 1, lait: 1, fraise: 2 }, time: 150, level: 4 },
     { id: 'milkshake', in: { lait: 2, glace: 1 },  time: 120, level: 6, blvl: 4 },
@@ -2513,6 +2528,7 @@ const RECIPES = {
   filature: [
     { id: 'fil',  in: { laine: 2 }, time: 90,  level: 5 },
     { id: 'pull', in: { fil: 3 },   time: 180, level: 5 },
+    { id: 'bonnet', in: { angora: 4 }, time: 120, level: 5 },
     { id: 'echarpe', in: { fil: 2 }, time: 120, level: 5 },
     { id: 'couverture', in: { fil: 6 }, time: 300, level: 6, blvl: 4 },
   ],
@@ -2911,6 +2927,13 @@ const QUESTS = [
   { id: 'q_vanille',   t: 'Gousses parfumées', d: 'Récolte 6 vanilles 🌿', ev: 'harvest', item: 'vanille', n: 6, r: [200, 40] },
   { id: 'q_brulee',    t: 'Crème brûlée',      d: 'Fais 2 crèmes brûlées 🍮', ev: 'craft', item: 'cremeBrulee', n: 2, r: [400, 80], after: 'q_vanille' },
   { id: 'q_cookie',    t: 'La boîte à cookies', d: 'Fais 3 fournées de cookies 🍪', ev: 'craft', item: 'cookie', n: 3, r: [500, 90], after: 'q_choco' },
+  { id: 'q_canard',    t: 'Coin-coin',         d: 'Achète un canard 🦆 (Boutique → Animaux, niveau 3)', ev: 'buyAnimal', item: 'canard', n: 1, r: [80, 20] },
+  { id: 'q_lapin',     t: 'Tout doux',         d: 'Achète un lapin angora 🐇', ev: 'buyAnimal', item: 'lapin', n: 1, r: [90, 20] },
+  { id: 'q_chevre',    t: 'Biquette',          d: 'Achète une chèvre 🐐 (niveau 4)', ev: 'buyAnimal', item: 'chevre', n: 1, r: [150, 30] },
+  { id: 'q_lChevre',   t: 'Lait de chèvre',    d: 'Ramasse 5 laits de chèvre 🍼', ev: 'collect', item: 'laitChevre', n: 5, r: [150, 35], after: 'q_chevre' },
+  { id: 'q_frChevre',  t: 'Crottin maison',    d: 'Fais 2 fromages de chèvre 🧀 à la laiterie', ev: 'craft', item: 'fromageChevre', n: 2, r: [250, 50], after: 'q_lChevre' },
+  { id: 'q_madel',     t: 'Madeleines',        d: 'Fais des madeleines 🐚 avec des œufs de cane', ev: 'craft', item: 'madeleine', n: 1, r: [250, 50], after: 'q_canard' },
+  { id: 'q_bonnet',    t: 'Bien au chaud',     d: 'Tricote un bonnet angora 🧢 à la filature', ev: 'craft', item: 'bonnet', n: 1, r: [250, 50], after: 'q_lapin' },
   { id: 'q_ouvrier',   t: 'Patron',            d: 'Embauche un ouvrier 👷 (Menu ☰ → Ouvriers)', ev: 'hire', n: 1, r: [200, 40] },
 ];
 const vehQuest = id => QUESTS.find(q => q.veh === id);
@@ -3878,7 +3901,7 @@ if ('serviceWorker' in navigator && /(\.web\.app|\.firebaseapp\.com|\.github\.io
   addEventListener('load', () => navigator.serviceWorker.register('sw.js').then(r => { SW_REG = r; }).catch(() => { /* pas grave : le jeu marche sans */ }));
 }
 // 🔄 mises à jour : l'appli installée (ou un onglet resté ouvert) vérifie s'il y a une nouvelle version du jeu
-const BUILD_ID = '2026-12-09l';
+const BUILD_ID = '2026-12-09m';
 let SW_REG = null, updShown = false;
 async function checkUpdate() {
   if (updShown || !/^https?:$/.test(location.protocol) || IN_FRAME) return;
@@ -6613,6 +6636,40 @@ function animalModel(type, variant = 0) {
     tail.add(part(new THREE.TorusGeometry(0.06, 0.018, 6, 10, 5), dk, [0, 0.04, -0.03], 1, [0, P2, 0]));
     for (const [x, z] of [[0.17, 0.26], [-0.17, 0.26], [0.17, -0.26], [-0.17, -0.26]]) g.add(animalLeg(legs, x, 0.38, z, pk, 0.06, 0x9a5a64));
     addBlob(g, 0.48, 0.7);
+  } else if (type === 'canard') {
+    const W = variant ? 0x8a6a4a : 0xfbfaf6, beak = 0xf29a24, gr = 0x2f7a4a;
+    b.add(part(G.sph, W, [0, 0.36, -0.02], [0.26, 0.22, 0.36]), part(G.sph, W, [0, 0.42, -0.3], [0.12, 0.1, 0.12]));
+    for (const s of [-1, 1]) b.add(part(G.sph, variant ? 0x6a4a2a : 0xe8e4da, [s * 0.22, 0.4, -0.02], [0.06, 0.13, 0.26]));
+    head.position.set(0, 0.62, 0.26);
+    head.add(part(G.sph, variant ? gr : W, [0, 0.06, 0], [0.15, 0.15, 0.16]), part(G.box, beak, [0, 0.03, 0.19], [0.13, 0.04, 0.16]));
+    for (const s of [-1, 1]) head.add(part(G.sph, 0x111111, [s * 0.1, 0.1, 0.08], 0.022));
+    b.add(part(G.cyl, W, [0, 0.5, 0.2], [0.07, 0.2, 0.07], [-0.3, 0, 0]));
+    tail.position.set(0, 0.45, -0.36);
+    tail.add(part(G.cone, W, [0, 0.03, -0.05], [0.08, 0.14, 0.05], [-1.9, 0, 0]));
+    for (const s of [-1, 1]) { const l = animalLeg(legs, s * 0.1, 0.2, 0, beak, 0.022); l.add(part(G.box, beak, [0, -0.19, 0.06], [0.13, 0.02, 0.15])); g.add(l); }
+    addBlob(g, 0.3, 0.4);
+  } else if (type === 'lapin') {
+    const fur = variant ? 0xc8a07a : 0xf4f0ea, pink = 0xf2a7b5;
+    b.add(part(G.sph, fur, [0, 0.3, -0.05], [0.24, 0.24, 0.32]), part(WOOL_GEO, woolMat, [0, 0.42, -0.08], 0.2));
+    head.position.set(0, 0.45, 0.24);
+    head.add(part(G.sph, fur, [0, 0.05, 0.02], [0.16, 0.15, 0.16]), part(G.sph, pink, [0, 0.02, 0.17], 0.025));
+    for (const s of [-1, 1]) head.add(part(G.sph, 0x111111, [s * 0.09, 0.08, 0.12], 0.022), part(G.sph, fur, [s * 0.06, 0.32, -0.02], [0.05, 0.2, 0.035], [0, 0, s * 0.15]), part(G.sph, pink, [s * 0.06, 0.32, 0.0], [0.03, 0.15, 0.01], [0, 0, s * 0.15]));
+    tail.position.set(0, 0.32, -0.36);
+    tail.add(part(G.sph, 0xffffff, [0, 0, -0.02], 0.07));
+    for (const [x, z] of [[0.12, 0.14], [-0.12, 0.14], [0.13, -0.18], [-0.13, -0.18]]) g.add(animalLeg(legs, x, 0.14, z, fur, 0.045, fur));
+    addBlob(g, 0.25, 0.35);
+  } else if (type === 'chevre') {
+    const fur = variant ? 0x8a6a4a : 0xe8e2d4, dk = 0x4a3a2a, horn = 0x9a8a70;
+    b.add(part(capGeo(0.27, 0.5), fur, [0, 0.72, 0], [1, 1, 1], [P2, 0, 0]));
+    head.position.set(0, 0.92, 0.38);
+    head.add(part(capGeo(0.13, 0.2), fur, [0, 0.0, 0.16], 1, [P2 + 0.6, 0, 0]), part(G.cone, fur, [0, -0.2, 0.24], [0.05, 0.14, 0.05], [Math.PI, 0, 0]),
+      part(G.sph, dk, [0, -0.02, 0.34], 0.03));
+    for (const s of [-1, 1]) head.add(part(G.sph, 0x111111, [s * 0.09, 0.07, 0.22], 0.025), part(G.cone, horn, [s * 0.06, 0.24, 0.05], [0.035, 0.22, 0.035], [-0.6, 0, -0.2 * s]),
+      part(G.sph, fur, [s * 0.17, 0.05, 0.1], [0.1, 0.035, 0.05], [0, 0, -0.5 * s]));
+    tail.position.set(0, 0.88, -0.48);
+    tail.add(part(G.cone, fur, [0, 0.05, -0.02], [0.04, 0.12, 0.04], [-0.6, 0, 0]));
+    for (const [x, z] of [[0.15, 0.3], [-0.15, 0.3], [0.15, -0.3], [-0.15, -0.3]]) g.add(animalLeg(legs, x, 0.5, z, fur, 0.045, dk));
+    addBlob(g, 0.42, 0.65);
   } else {
     const face = 0x2f2a28;
     b.add(part(G.sph, woolMat, [0, 0.82, 0], [0.46, 0.4, 0.58]));
@@ -6629,7 +6686,7 @@ function animalModel(type, variant = 0) {
     addBlob(g, 0.5, 0.7);
   }
   const marker = makeSprite(PRODUCTS[ANIMALS[type].product].emoji, 0.9);
-  marker.position.y = type === 'poule' ? 1.4 : type === 'vache' ? 2.3 : type === 'cochon' ? 1.5 : 1.8;
+  marker.position.y = type === 'poule' || type === 'canard' ? 1.4 : type === 'lapin' ? 1.2 : type === 'vache' ? 2.3 : type === 'cochon' || type === 'chevre' ? 1.6 : 1.8;
   marker.visible = false;
   g.add(marker);
   return { group: g, body: b, head, legs, tail, wings, marker, markerY: marker.position.y, type,
@@ -6642,6 +6699,9 @@ const ANIM_RIG = {
   vache:  { speed: 0.75, stride: 5.5, swing: 0.45, r: 0.8 },
   mouton: { speed: 0.85, stride: 7.5, swing: 0.5,  r: 0.52 },
   cochon: { speed: 0.8,  stride: 8,   swing: 0.5,  r: 0.55 },
+  canard: { speed: 1.0,  stride: 12,  swing: 0.7,  r: 0.32 },
+  lapin:  { speed: 1.4,  stride: 14,  swing: 0.6,  r: 0.3 },
+  chevre: { speed: 0.95, stride: 8,   swing: 0.5,  r: 0.45 },
 };
 // que faire en attendant : brouter, regarder autour, picorer, battre des ailes, se reposer
 function pickIdle(o) {
