@@ -4227,7 +4227,7 @@ if ('serviceWorker' in navigator && /(\.web\.app|\.firebaseapp\.com|\.github\.io
   addEventListener('load', () => navigator.serviceWorker.register('sw.js').then(r => { SW_REG = r; }).catch(() => { /* pas grave : le jeu marche sans */ }));
 }
 // 🔄 mises à jour : l'appli installée (ou un onglet resté ouvert) vérifie s'il y a une nouvelle version du jeu
-const BUILD_ID = '2026-12-11p';
+const BUILD_ID = '2026-12-11q';
 let SW_REG = null, updShown = false;
 async function checkUpdate() {
   if (updShown || !/^https?:$/.test(location.protocol) || IN_FRAME) return;
@@ -4957,6 +4957,18 @@ function drawEmoji(g, e, x, y, px) {
     if (ok) { g.drawImage(tc, x - px, y - px); return; }
   }
 }
+// 🔨 le marteau du chantier, dessiné (l'émoji s'affiche mal sur certains iPhone)
+function drawHammer(g, cx, cy, s) {
+  g.save(); g.translate(cx, cy); g.rotate(-0.7); g.lineJoin = 'round';
+  g.fillStyle = '#a8692e'; g.strokeStyle = '#5a3412'; g.lineWidth = s * 0.06;
+  g.beginPath(); g.roundRect(-s * 0.09, -s * 0.2, s * 0.18, s * 0.72, s * 0.06); g.fill(); g.stroke(); // le manche en bois
+  g.fillStyle = '#c98a48'; g.fillRect(-s * 0.04, -s * 0.12, s * 0.05, s * 0.58);
+  const hd = g.createLinearGradient(0, -s * 0.5, 0, -s * 0.18); hd.addColorStop(0, '#dfe3e8'); hd.addColorStop(1, '#7c838c');
+  g.fillStyle = hd; g.strokeStyle = '#3a3f46';
+  g.beginPath(); g.roundRect(-s * 0.42, -s * 0.46, s * 0.84, s * 0.28, s * 0.07); g.fill(); g.stroke(); // la tête en métal
+  g.fillStyle = '#ffffffaa'; g.fillRect(-s * 0.34, -s * 0.42, s * 0.5, s * 0.05);
+  g.restore();
+}
 function bubbleTex(e, st) {
   const c = document.createElement('canvas'); c.width = c.height = 128;
   const g = c.getContext('2d'), cx = 64, cy = 54, R = 44, lock = st === 'l';
@@ -4974,7 +4986,7 @@ function bubbleTex(e, st) {
   g.fillStyle = inn; g.beginPath(); g.arc(cx, cy, R - 1, 0, Math.PI * 2); g.fill();
   g.textAlign = 'center'; g.textBaseline = 'middle';
   if (lock) g.globalAlpha = 0.55; // (pas de ctx.filter : mal géré sur certains iPhone)
-  if (e === COIN) drawCoin(g, cx, cy, 26); else drawEmoji(g, lock ? '🔒' : e, cx, cy + 4, 50);
+  if (e === COIN) drawCoin(g, cx, cy, 26); else if (e === '🔨' && !lock) drawHammer(g, cx, cy + 6, 62); else drawEmoji(g, lock ? '🔒' : e, cx, cy + 4, 50);
   g.globalAlpha = 1;
   g.fillStyle = 'rgba(255,255,255,0.55)'; g.beginPath(); g.ellipse(cx - 20, cy - 24, 14, 6, -0.6, 0, Math.PI * 2); g.fill();
   const badge = (col, txt) => { g.fillStyle = '#fff'; g.beginPath(); g.arc(104, 20, 19, 0, Math.PI * 2); g.fill(); g.fillStyle = col; g.beginPath(); g.arc(104, 20, 15, 0, Math.PI * 2); g.fill();
@@ -5507,7 +5519,7 @@ const BUILD = {
     if (!o.built) {
       for (let k = 0; k < 6; k++) log(-1.0 + (k % 3) * 0.3, 0.35 + Math.floor(k / 3) * 0.27, 2.0, 2.6, false);
       g.add(tb('plank', 0xc8a070, [0.9, 0.08, 0.5], [1.2, 0.3, 1.9]));
-      const sign = makeSprite('🔨', 0.9); sign.position.set(0, 1.6, 0); g.add(sign);
+      const sign = makeSprite('🔨|b', 1.25); sign.position.set(0, 1.9, 0); g.add(sign); // 🔨 chantier à terminer (bulle dorée avec un vrai marteau dessiné)
       return g;
     }
     g.add(tb('plank', 0xb88a52, [2.9, 0.06, 2.9], [0, 0.23, 0]));
@@ -5922,7 +5934,7 @@ const BUILD = {
     const g = new THREE.Group();
     for (const x of [-1.4, 0, 1.4]) for (const z of [-1.4, 0, 1.4]) g.add(part(G.cyl, 0x6a4628, [x, -0.9, z], [0.13, 3, 0.13]));
     g.add(tb('plank', 0xb08a5a, [3.4, 0.14, 3.4], [0, 0.55, 0]));
-    if (o && !o.built) { for (let k = 0; k < 5; k++) g.add(part(G.cyl, 0x8a5a30, [-0.8 + k * 0.3, 0.75, 1.1], [0.12, 2.2, 0.12], [0, 0, Math.PI / 2])); g.add(tb('plank', 0xc8a070, [1, 0.3, 0.6], [0.8, 0.8, -0.8])); const sign = makeSprite('🔨', 0.9); sign.position.set(0, 2, 0); g.add(sign); return g; }
+    if (o && !o.built) { for (let k = 0; k < 5; k++) g.add(part(G.cyl, 0x8a5a30, [-0.8 + k * 0.3, 0.75, 1.1], [0.12, 2.2, 0.12], [0, 0, Math.PI / 2])); g.add(tb('plank', 0xc8a070, [1, 0.3, 0.6], [0.8, 0.8, -0.8])); const sign = makeSprite('🔨|b', 1.25); sign.position.set(0, 2.3, 0); g.add(sign); return g; }
     g.add(tb('plank', 0xc8a070, [2.4, 1.5, 2.2], [0, 1.37, -0.2]));
     g.add(tb('plank', 0x5a3a20, [0.6, 1.0, 0.06], [0, 1.12, 0.92]));
     for (const s of [-1, 1]) { const rf = tb('plank', 0x8a4a2a, [2.9, 0.1, 1.5], [0, 2.4, -0.2 + s * 0.6]); rf.rotation.x = s * 0.6; g.add(rf); }
