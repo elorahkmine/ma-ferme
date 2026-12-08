@@ -4356,7 +4356,7 @@ if ('serviceWorker' in navigator && /(\.web\.app|\.firebaseapp\.com|\.github\.io
   addEventListener('load', () => navigator.serviceWorker.register('sw.js').then(r => { SW_REG = r; }).catch(() => { /* pas grave : le jeu marche sans */ }));
 }
 // 🔄 mises à jour : l'appli installée (ou un onglet resté ouvert) vérifie s'il y a une nouvelle version du jeu
-const BUILD_ID = '2026-12-12l';
+const BUILD_ID = '2026-12-12m';
 let SW_REG = null, updShown = false;
 async function checkUpdate() {
   if (updShown || !/^https?:$/.test(location.protocol) || IN_FRAME) return;
@@ -8436,23 +8436,36 @@ const RDOORS = {}; let doorArrive = null, doorFocus = null, ghostSkip = null, si
 // 🛋️ S'ASSEOIR : sur un canapé ou un fauteuil, face à son devant (la télé en face) ; on se lève avec E, en touchant l'indication, ou en marchant
 const FRONT = [[0, 1], [-1, 0], [0, -1], [1, 0]];
 function furnBox(f) { const [w, d] = fsize(f.type, f.rot), fr = FRONT[(f.rot || 0) % 4]; return { cx: -4 + f.x + w / 2, cz: -4 + f.z + d / 2, w, d, fr, half: fr[0] ? w / 2 : d / 2, lat: fr[0] ? d / 2 : w / 2 }; }
+function seatAt(b, u, id) { const lx = -b.fr[1], lz = b.fr[0];
+  return { id, x: b.cx + lx * u + b.fr[0] * 0.08, z: b.cz + lz * u + b.fr[1] * 0.08, yaw: Math.atan2(-b.fr[0], -b.fr[1]), ox: b.cx + lx * u + b.fr[0] * (b.half + 0.5), oz: b.cz + lz * u + b.fr[1] * (b.half + 0.5) }; }
+// une place est prise si un autre joueur, vu il y a moins de 45 s, y est assis
+const seatTaken = id => typeof net !== 'undefined' && [...net.others.values()].some(a => a.st === id && Date.now() - a.t < 45000);
+// retrouver une place à partir de son nom « pièce:meuble:place » (pour poser l'ami exactement dessus)
+function seatById(id) {
+  const [r, i, k] = String(id).split(':'); if (r !== curRoom) return null; const f = roomData()?.placed[+i]; if (!f || (f.type !== 'canape' && f.type !== 'fauteuil')) return null;
+  const b = furnBox(f), half = Math.max(0, b.lat - 0.45), us = f.type === 'canape' && half > 0.3 ? [-Math.min(0.5, half), Math.min(0.5, half)] : [0];
+  return us[+k] === undefined ? null : seatAt(b, us[+k], id);
+}
 function sofaNear() {
   if (!roomData()) return null;
   const fx = -Math.sin(fps.yaw), fz = -Math.cos(fps.yaw); let best = null;
-  for (const f of roomData().placed) {
-    if (f.type !== 'canape' && f.type !== 'fauteuil') continue;
+  roomData().placed.forEach((f, i) => {
+    if (f.type !== 'canape' && f.type !== 'fauteuil') return;
     const b = furnBox(f), px = b.cx + b.fr[0] * b.half, pz = b.cz + b.fr[1] * b.half; // le devant de l'assise
-    const dd = Math.hypot(fps.x - px, fps.z - pz); if (dd > 1.3) continue;
-    const vx = b.cx - fps.x, vz = b.cz - fps.z; if ((vx * fx + vz * fz) / Math.max(0.01, Math.hypot(vx, vz)) < 0.2) continue;
-    if (!best || dd < best.dd) {
-      const lx = -b.fr[1], lz = b.fr[0], u = clamp((fps.x - b.cx) * lx + (fps.z - b.cz) * lz, -Math.max(0, b.lat - 0.45), Math.max(0, b.lat - 0.45)); // la place la plus proche sur le canapé
-      best = { dd, x: b.cx + lx * u + b.fr[0] * 0.08, z: b.cz + lz * u + b.fr[1] * 0.08, yaw: Math.atan2(-b.fr[0], -b.fr[1]), ox: b.cx + lx * u + b.fr[0] * (b.half + 0.5), oz: b.cz + lz * u + b.fr[1] * (b.half + 0.5) };
-    }
-  }
+    const dd = Math.hypot(fps.x - px, fps.z - pz); if (dd > 1.3) return;
+    const vx = b.cx - fps.x, vz = b.cz - fps.z; if ((vx * fx + vz * fz) / Math.max(0.01, Math.hypot(vx, vz)) < 0.2) return;
+    if (best && dd >= best.dd) return;
+    const lx = -b.fr[1], lz = b.fr[0], my = (fps.x - b.cx) * lx + (fps.z - b.cz) * lz, half = Math.max(0, b.lat - 0.45);
+    // 🛋️ les places : 2 sur le canapé (gauche / droite), 1 sur le fauteuil ; on prend la plus proche qui est libre
+    const us = f.type === 'canape' && half > 0.3 ? [-Math.min(0.5, half), Math.min(0.5, half)] : [0];
+    const free = us.map((u, k) => ({ u, k, id: curRoom + ':' + i + ':' + k })).filter(o => !seatTaken(o.id)).sort((a, c) => Math.abs(a.u - my) - Math.abs(c.u - my));
+    if (!free.length) { best = { dd, full: us.length }; return; }
+    best = seatAt(b, free[0].u, free[0].id); best.dd = dd;
+  });
   return best;
 }
-function sitDown(s) { if (!s || fps.sit) return; fps.sit = { s, k: 0, dir: 1, x0: fps.x, z0: fps.z, y0: fps.yaw }; keys.clear(); joy.x = joy.y = 0; sfx('pop'); }
-function standUp() { if (fps.sit && fps.sit.dir > 0) { fps.sit.dir = -1; fps.sit.x0 = fps.sit.s.ox; fps.sit.z0 = fps.sit.s.oz; fps.sit.y0 = fps.yaw; } }
+function sitDown(s) { if (!s || fps.sit || s.full) return; if (s.id && seatTaken(s.id)) return toast('🛋️ Cette place vient d’être prise'); net.force = true; fps.sit = { s, k: 0, dir: 1, x0: fps.x, z0: fps.z, y0: fps.yaw }; keys.clear(); joy.x = joy.y = 0; sfx('pop'); }
+function standUp() { if (fps.sit && fps.sit.dir > 0) { net.force = true; fps.sit.dir = -1; fps.sit.x0 = fps.sit.s.ox; fps.sit.z0 = fps.sit.s.oz; fps.sit.y0 = fps.yaw; } }
 function sitTick(dt) {
   const S0 = fps.sit; if (!S0) { fps.sitY = 0; return; }
   S0.k = clamp(S0.k + S0.dir * dt * 2.4, 0, 1); const e = S0.k * S0.k * (3 - 2 * S0.k);
@@ -8465,7 +8478,7 @@ function sitTick(dt) {
 function spawnFix(id, from) {
   const R = roomData(); if (!R) return;
   if (id === 'jeux' && from !== 'stair') {
-    const so = R.placed.find(f => f.type === 'canape'), tv = R.placed.find(f => f.type === 'tele' || f.type === 'console');
+    const so = R.placed.find(f => f.type === 'canape'), tv = R.placed.find(f => /^eluplay/.test(f.type)) || R.placed.find(f => f.type === 'tele' || f.type === 'console');
     if (so) { const b = furnBox(so); fps.x = b.cx + b.fr[0] * (b.half + 0.75); fps.z = b.cz + b.fr[1] * (b.half + 0.75);
       if (tv) { const t = furnBox(tv); fps.yaw = Math.atan2(-(t.cx - fps.x), -(t.cz - fps.z)); } else fps.yaw = Math.atan2(-b.fr[0], -b.fr[1]); fps.pitch = -0.05; }
   }
@@ -8679,7 +8692,7 @@ function houseDoorsTick(dt) {
   sitFocus = null; eluFocus = false;
   if (on && fps.sit) hint = eluInRoom() ? `<b data-act="up">🧍 ${MOBILE ? 'Se lever' : '<kbd>E</kbd> se lever'}</b> · <b data-act="elu">🟩 ${MOBILE ? 'Eluplay' : '<kbd>G</kbd> Eluplay'}</b>` : `🧍 ${MOBILE ? 'Touche ici' : '<kbd>E</kbd>'} pour te lever`;
   else if (on && !hint && !modalOpen() && eluNear()) { eluFocus = true; hint = `🟩 ${MOBILE ? 'Touche ici' : '<kbd>E</kbd>'} · Eluplay${eluOn() ? '' : ' (allumer)'}`; }
-  else if (on && !hint && !modalOpen()) { const so = sofaNear(); if (so) { sitFocus = so; hint = `🛋️ ${MOBILE ? 'Touche ici' : '<kbd>E</kbd>'} pour t’asseoir`; } }
+  else if (on && !hint && !modalOpen()) { const so = sofaNear(); if (so && so.full) hint = so.full > 1 ? '🛋️ Canapé complet : les 2 places sont prises' : '🛋️ Ce fauteuil est déjà pris'; else if (so) { sitFocus = so; hint = `🛋️ ${MOBILE ? 'Touche ici' : '<kbd>E</kbd>'} pour t’asseoir`; } }
   safe('sit', () => sitTick(dt));
   setDoorHint(hint);
 }
@@ -8951,7 +8964,7 @@ var FREE_OK = true; // (avant cette ligne, les réserves de formes ne sont pas p
 // 🎮 ELUPLAY : notre console (marque inventée). Écran partagé par toutes les télés Eluplay, allumé / éteint, menu animé
 const ELU_AMB = { cinema: ['🎬 Home cinéma', 0xffa040, '#4a3c36', '#5a3a22'], neon: ['💜 Gaming néon', 0xb050ff, '#2c2a48', '#3a3a4a'], cosy: ['🕯️ Cosy', 0xffc880, '#f0d9b5', '#9a6a3a'] };
 const ELU_GAMES = [['🧊', 'EloCraft', 'Survie / créatif'], ['👥', 'EloCraft à deux', 'Avec un ami'], ['🐍', 'Serpent RGB', 'Arcade']];
-function eluOn() { return !!(S.house && S.house.eluOn); }
+function eluOn() { if (VISIT) { const h = typeof net !== 'undefined' && net.others.get(VISIT.uid); return h ? !!h.eo : !!(S.house && S.house.eluOn); } return !!(S.house && S.house.eluOn); }
 function eluAmbCol() { const a = roomData() && ELU_AMB[roomData().amb]; return a ? a[1] : 0x20e0a0; }
 function eluDraw(t = 0) {
   const c = FG.eluCv || (FG.eluCv = Object.assign(document.createElement('canvas'), { width: 512, height: 288 })), x = c.getContext('2d');
@@ -11401,7 +11414,7 @@ function netAvatar(uid, d) {
     net.others.set(uid, a);
     if (Date.now() - (+d.t || 0) < 60000 && !net.seen.has(uid)) { net.seen.add(uid); toast(VISIT ? `👋 ${a.n} est là aussi !` : `👋 ${a.n} te rend visite !`); }
   }
-  Object.assign(a, { tx: +d.x || 0, tz: +d.z || 0, th: +d.h || 0, ty: +d.y || 0, t: +d.t || 0, w: !!d.w });
+  Object.assign(a, { tx: +d.x || 0, tz: +d.z || 0, th: +d.h || 0, ty: +d.y || 0, t: +d.t || 0, w: !!d.w, r: typeof d.r === 'string' ? d.r : null, hx: +d.hx || 0, hz: +d.hz || 0, hy: +d.hy || 0, hh: +d.hh || 0, st: typeof d.st === 'string' ? d.st : null, eo: !!d.eo });
   if (cleanName(d.n) && cleanName(d.n) !== a.n) { a.n = cleanName(d.n); a.group.remove(a.label); a.label = nameSprite(a.n); a.label.position.y = 2.35; a.group.add(a.label); }
   // une boule de neige lancée : on la rejoue ici
   if (Array.isArray(d.s) && d.s.length === 7 && d.s[6] !== a.s) {
@@ -11409,7 +11422,28 @@ function netAvatar(uid, d) {
     if (Date.now() - a.t < 4000) spawnBall(V3(d.s[0], d.s[1], d.s[2]), V3(d.s[3], d.s[4], d.s[5]), uid, false, a.n);
   }
 }
-function netDrop(uid) { const a = net.others.get(uid); if (a) { scene.remove(a.group); net.others.delete(uid); } }
+function netHouseTick(dt) {
+  const now = Date.now();
+  for (const [uid, a] of net.others) {
+    const here = mode === 'house' && a.r === curRoom && now - a.t < 45000;
+    if (!here) { if (a.hw) a.hw.group.visible = false; continue; }
+    if (!a.hw) { a.hw = makeWorker({ shirt: colorOf(uid), pants: 0x3a4a6a, hat: 'cap' }); const lb = nameSprite(a.n); lb.position.y = 2.45; lb.scale.set(1.1, 0.28, 1); a.hw.group.add(lb); a.hw.group.scale.setScalar(0.8); room.add(a.hw.group); a.hw.group.position.set(a.hx, 0, a.hz); }
+    const g = a.hw.group, seat = a.st && seatById(a.st); g.visible = true;
+    const tx = seat ? seat.x : a.hx, tz = seat ? seat.z : a.hz, ty = (seat ? seat.yaw : a.hy) + Math.PI, k = Math.min(1, dt * 6);
+    const dist = Math.hypot(tx - g.position.x, tz - g.position.z);
+    if (dist > 3) g.position.set(tx, g.position.y, tz); else { g.position.x += (tx - g.position.x) * k; g.position.z += (tz - g.position.z) * k; }
+    let dy = ty - g.rotation.y; dy = Math.atan2(Math.sin(dy), Math.cos(dy)); g.rotation.y += dy * k;
+    // assis : bassin sur l'assise, jambes à l'horizontale (transition douce, comme toi)
+    a.sk = clamp((a.sk || 0) + (seat ? 1 : -1) * dt * 2.4, 0, 1); const e = a.sk * a.sk * (3 - 2 * a.sk);
+    g.position.y += ((seat ? -0.13 * e : a.hh) - g.position.y) * k;
+    a.hstep = (a.hstep || 0) + (!seat && dist > 0.03 ? dt * 9 : 0);
+    const swing = seat ? 0 : Math.sin(a.hstep) * 0.5;
+    a.hw.legL.rotation.x = -Math.PI / 2 * e + swing; a.hw.legR.rotation.x = -Math.PI / 2 * e - swing;
+    // deux joueurs sur la même place au même moment : le premier arrivé (plus petit identifiant) la garde
+    if (seat && fps.sit && fps.sit.dir > 0 && fps.sit.s.id === a.st && uid < net.uid) { standUp(); toast('🛋️ ' + a.n + ' s’est assis à cette place en même temps : prends l’autre !'); }
+  }
+}
+function netDrop(uid) { const a = net.others.get(uid); if (a) { scene.remove(a.group); if (a.hw) room.remove(a.hw.group); net.others.delete(uid); } }
 function netStart() {
   const host = VISIT ? VISIT.uid : net.uid;
   if (!fb || !net.uid || !host || net.room === host) return;
@@ -11426,6 +11460,7 @@ function netStart() {
     }, () => {});
   } catch (e) { net.room = null; }
 }
+addEventListener('pagehide', () => { try { if (netReady() && net.room && net.uid) fb.fs.deleteDoc(fb.fs.doc(fb.db, 'rooms', net.room, 'p', net.uid)); } catch (e) { /* rien */ } });
 async function netLeave() {
   if (!netReady() || !net.room) return;
   try { if (net.unsub) net.unsub(); } catch (e) { /* rien */ }
@@ -11451,16 +11486,19 @@ function netTick(dt) {
     a.legL.rotation.x = Math.sin(a.step) * 0.5; a.legR.rotation.x = -Math.sin(a.step) * 0.5;
     if (a.hit > 0) { a.hit -= dt; g.scale.setScalar(1 + Math.sin(a.hit * 20) * 0.08); } else g.scale.setScalar(1);
   }
+  safe('netHouse', () => netHouseTick(dt));
   updateBalls(dt);
   updateRide(dt);
   if (!netReady() || !net.room) return;
   // on ne dit où on est que si quelqu'un peut nous voir (en visite, ou un ami est sur notre ferme)
   const anyone = [...net.others.values()].some(a => now - a.t < 120000);
   if (!VISIT && !anyone && !net.throw) return;
-  const p = presencePos(), key = [p.x, p.z, p.h, p.y].map(v => v.toFixed(1)).join();
-  if (!(net.force || (key !== net.lastKey && now - net.last > 1000) || now - net.last > 20000)) return;
+  const p = presencePos(), inH = mode === 'house', st = inH && fps.sit && fps.sit.dir > 0 && fps.sit.s.id || null;
+  const hp = inH ? { r: curRoom, hx: +fps.x.toFixed(2), hz: +fps.z.toFixed(2), hy: +fps.yaw.toFixed(2), hh: +(fps.sy || 0).toFixed(2) } : { r: null };
+  const key = [p.x, p.z, p.h, p.y].map(v => v.toFixed(1)).join() + '|' + [hp.r, hp.hx, hp.hz, st].join();
+  if (!(net.force || (key !== net.lastKey && now - net.last > (inH ? 600 : 1000)) || now - net.last > 20000)) return;
   net.force = false; net.last = now; net.lastKey = key;
-  const doc = { n: myName(), x: +p.x.toFixed(2), z: +p.z.toFixed(2), h: +p.h.toFixed(2), y: +p.y.toFixed(2), w: p.w, t: now };
+  const doc = { n: myName(), x: +p.x.toFixed(2), z: +p.z.toFixed(2), h: +p.h.toFixed(2), y: +p.y.toFixed(2), w: p.w, t: now, ...hp, st, eo: !VISIT && eluOn() ? 1 : 0 };
   if (net.throw) { doc.s = net.throw; net.throw = null; }
   fb.fs.setDoc(fb.fs.doc(fb.db, 'rooms', net.room, 'p', net.uid), doc).catch(() => {});
 }
@@ -20838,7 +20876,7 @@ setInterval(tick, 1000);
 tick();
 
 // pour déboguer dans la console
-window.ferme = { renderer, furnModel, FURN, faucilleModel, arrosoirModel, lvHandTools, RT, startTrip, rtOpen, rtClose, routeLeg, homeOf, rebuildObjMesh, DEER, vehObjs, spawnVehicle, startWalk, objTap, balade, hand, objMeshes, mgStop, GAMES: { gamePneu, gameHuile, gameBatterie, gameMoteur, gameCast, gameSword, gamePain, gameGateau, gameGlace, gameWork, gameMine, gameVidange, gameCans, gameTrain, gameDucks, gameGrinder, gameWheel }, MUS, SND, openVitrine, RDOORS, GHOSTS, toggleDoor, showGhost, pcOpen, cubePlay, pcState, trainGo, trainArrive, openGare, openDomShop, DOMAINS, BUILD, scene, gameCabane, mgStart, MG, printStart, printTick, spawnColl, pickColl, collOnMap, trophyStart, openAch, achTick, openStand, sfxAt, snowPiles, pickSnow, critterTap, critters, startRide, endRide, throwSnow, openFriends, netAvatar, net, visit: () => VISIT, goRoom, openRooms, enterBuilding, leaveBuilding, inside, coverPen, collectGreens, roomData, openAdvent, openAdventDay, calPending, applesReady, setDate: d => { dateShift = d || null; lookN = -1; applySeasonLook(); evTick(); }, openCalendar, openEvent, spawnEv, evCollect, buyVehicle, rideMoto, frame, startDrive, stopDrive, handPick, hand, cleanSave, migrate, stashFarm, stashOf, switchFarmTo, askNewAccount, addXp, chapterDone, fps, balade, startWalk, stopWalk, walkable, room, zoneFits, edRot, edMove, edDel, startZoneMove, getMoving: () => moving, select: s => select(s),
+window.ferme = { renderer, furnModel, FURN, net, netAvatar, netDrop, seatById, faucilleModel, arrosoirModel, lvHandTools, RT, startTrip, rtOpen, rtClose, routeLeg, homeOf, rebuildObjMesh, DEER, vehObjs, spawnVehicle, startWalk, objTap, balade, hand, objMeshes, mgStop, GAMES: { gamePneu, gameHuile, gameBatterie, gameMoteur, gameCast, gameSword, gamePain, gameGateau, gameGlace, gameWork, gameMine, gameVidange, gameCans, gameTrain, gameDucks, gameGrinder, gameWheel }, MUS, SND, openVitrine, RDOORS, GHOSTS, toggleDoor, showGhost, pcOpen, cubePlay, pcState, trainGo, trainArrive, openGare, openDomShop, DOMAINS, BUILD, scene, gameCabane, mgStart, MG, printStart, printTick, spawnColl, pickColl, collOnMap, trophyStart, openAch, achTick, openStand, sfxAt, snowPiles, pickSnow, critterTap, critters, startRide, endRide, throwSnow, openFriends, netAvatar, net, visit: () => VISIT, goRoom, openRooms, enterBuilding, leaveBuilding, inside, coverPen, collectGreens, roomData, openAdvent, openAdventDay, calPending, applesReady, setDate: d => { dateShift = d || null; lookN = -1; applySeasonLook(); evTick(); }, openCalendar, openEvent, spawnEv, evCollect, buyVehicle, rideMoto, frame, startDrive, stopDrive, handPick, hand, cleanSave, migrate, stashFarm, stashOf, switchFarmTo, askNewAccount, addXp, chapterDone, fps, balade, startWalk, stopWalk, walkable, room, zoneFits, edRot, edMove, edDel, startZoneMove, getMoving: () => moving, select: s => select(s),
   get S() { return S; }, camFarm, isleViews, scene, vehObjs, objMeshes, animalObjs, findPath,
   enterHouse, exitHouse, PC, tripTractor, openTractorPlan, tripFeed, tripHarvester, tripWater, openAtelier, animalTap,
   toggleBuild, objMenu, startMove, startNewPlacement, moveGhostTo, commitMove, cancelMove, gather, rotateObj,
