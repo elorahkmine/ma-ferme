@@ -3032,6 +3032,9 @@ const FURN = {
   pcGamer:  { name: 'Setup gaming',  emoji: '🖥️', price: 2500, size: [2, 1] },
   imprimante3d: { name: 'Imprimante 3D', emoji: '🖨️', price: 350, size: [1, 1] },
   console:  { name: 'Console + télé', emoji: '🎮', price: 400, size: [1, 1] },
+  eluplay:  { name: 'Eluplay compacte + télé', emoji: '🟩', price: 650, size: [3, 1] },
+  eluplayX: { name: 'Eluplay X (puissante) + télé', emoji: '🟢', price: 900, size: [3, 1] },
+  eluplayPro: { name: 'Eluplay Pro LED + télé', emoji: '💚', price: 1200, size: [3, 1] },
   machineCafe: { name: 'Machine à café', emoji: '☕', price: 180, size: [1, 1] },
   bar:      { name: 'Bar à cocktails', emoji: '🍸', price: 650, size: [2, 1] },
   tabouret: { name: 'Tabouret de bar', emoji: '🪑', price: 35, size: [1, 1] },
@@ -3081,7 +3084,7 @@ const FURN = {
   corbeilleFruits: { name: 'Corbeille de fruits', emoji: '🍎', price: 20, size: [1,1] },
 };
 // les rayons de la boutique de meubles
-const FURN_CAT = { chambre: ['🛏️ Chambre', ['lit', 'litEnfant', 'armoire', 'bureau', 'chaise', 'lampe', 'coffreJouets', 'tapis', 'plante']], jeux: ['🎮 Salle de jeu', ['console', 'pcGamer', 'imprimante3d', 'vitrine', 'babyfoot', 'tele', 'canape']], cuisine: ['🍳 Cuisine', ['cuisiniere', 'evier', 'frigo', 'table', 'planTravail', 'meubleHaut', 'placard', 'evierModerne', 'frigoAmericain', 'four', 'plaques', 'hotte', 'laveVaisselle', 'ilot', 'tableCuisine', 'etagereCuisine', 'buffet', 'petitsAppareils', 'ustensiles', 'herbes', 'corbeilleFruits']], bain: ['🛁 Salle de bain', ['jacuzzi', 'baignoire', 'lavabo', 'toilettes', 'douche', 'baignoireIlot', 'lavaboDouble', 'meubleLavabo', 'miroirSdb', 'wcModerne', 'colonneSdb', 'etagereSdb', 'porteServiettes', 'accessoiresSdb', 'tapisBain', 'planteSdb', 'appliqueSdb', 'decoSdb']], bar: ['🍸 Bar & café', ['machineCafe', 'bar', 'tabouret', 'caveVin', 'transat']], quot: ['🏡 Le quotidien', ['laveLinge', 'microOndes', 'horloge', 'poubelle', 'ventilo', 'porteManteau', 'miroir', 'panierLinge', 'aspirateur', 'etagere']], salon: ['🛋️ Salon & déco', null] };
+const FURN_CAT = { chambre: ['🛏️ Chambre', ['lit', 'litEnfant', 'armoire', 'bureau', 'chaise', 'lampe', 'coffreJouets', 'tapis', 'plante']], jeux: ['🎮 Salle de jeu', ['eluplay', 'eluplayX', 'eluplayPro', 'console', 'pcGamer', 'imprimante3d', 'vitrine', 'babyfoot', 'tele', 'canape']], cuisine: ['🍳 Cuisine', ['cuisiniere', 'evier', 'frigo', 'table', 'planTravail', 'meubleHaut', 'placard', 'evierModerne', 'frigoAmericain', 'four', 'plaques', 'hotte', 'laveVaisselle', 'ilot', 'tableCuisine', 'etagereCuisine', 'buffet', 'petitsAppareils', 'ustensiles', 'herbes', 'corbeilleFruits']], bain: ['🛁 Salle de bain', ['jacuzzi', 'baignoire', 'lavabo', 'toilettes', 'douche', 'baignoireIlot', 'lavaboDouble', 'meubleLavabo', 'miroirSdb', 'wcModerne', 'colonneSdb', 'etagereSdb', 'porteServiettes', 'accessoiresSdb', 'tapisBain', 'planteSdb', 'appliqueSdb', 'decoSdb']], bar: ['🍸 Bar & café', ['machineCafe', 'bar', 'tabouret', 'caveVin', 'transat']], quot: ['🏡 Le quotidien', ['laveLinge', 'microOndes', 'horloge', 'poubelle', 'ventilo', 'porteManteau', 'miroir', 'panierLinge', 'aspirateur', 'etagere']], salon: ['🛋️ Salon & déco', null] };
 const furnCatOf = id => Object.keys(FURN_CAT).find(c => FURN_CAT[c][1] && FURN_CAT[c][1].includes(id)) || 'salon';
 const WALL_COLORS = ['#f3e5c8', '#ffd6d6', '#d6ecff', '#d9f2d0', '#efe0ff', '#fff3b0', '#e0e0e0', '#c9a27e'];
 const FLOOR_COLORS = ['#b07a4a', '#8a5a2b', '#d8b78a', '#7d7d7d', '#e8e2d6', '#5c3b25'];
@@ -4353,7 +4356,7 @@ if ('serviceWorker' in navigator && /(\.web\.app|\.firebaseapp\.com|\.github\.io
   addEventListener('load', () => navigator.serviceWorker.register('sw.js').then(r => { SW_REG = r; }).catch(() => { /* pas grave : le jeu marche sans */ }));
 }
 // 🔄 mises à jour : l'appli installée (ou un onglet resté ouvert) vérifie s'il y a une nouvelle version du jeu
-const BUILD_ID = '2026-12-12k';
+const BUILD_ID = '2026-12-12l';
 let SW_REG = null, updShown = false;
 async function checkUpdate() {
   if (updShown || !/^https?:$/.test(location.protocol) || IN_FRAME) return;
@@ -8403,13 +8406,33 @@ function houseRooms() {
     }
     if (turned) setTimeout(() => safe('fix6', () => toast(`🔧 ${turned} meuble${turned > 1 ? 's' : ''} qui tournai${turned > 1 ? 'ent' : 't'} le dos à la pièce ${turned > 1 ? 'ont' : 'a'} été remis dos au mur.`)), 6000);
   }
+  if (!H.elu1 && H.rooms.jeux) {
+    H.elu1 = 1; const me = curRoom; curRoom = 'jeux'; let ok = false, teleStored = false;
+    const R = H.rooms.jeux, so = R.placed.find(f => f.type === 'canape');
+    if (so) {
+      const [sw, sd] = fsize('canape', so.rot), fr = FRONT[(so.rot || 0) % 4], rot = ((so.rot || 0) + 2) % 4, [w, d] = fsize('eluplay', rot);
+      const cx = so.x + sw / 2, cz = so.z + sd / 2;
+      const tryPut = () => { for (const off of [0, 1, -1, 2, -2]) {
+        const x = fr[0] ? (fr[0] > 0 ? 8 - w : 0) : Math.round(cx - w / 2) + off, z = fr[1] ? (fr[1] > 0 ? 8 - d : 0) : Math.round(cz - d / 2) + off;
+        if (x < 0 || z < 0 || x + w > 8 || z + d > 8) continue;
+        if (fits('eluplay', x, z, rot) && !stairCells('jeux', x, z, w, d) && !doorZone(x, z, w, d)) { R.placed.push({ type: 'eluplay', x, z, rot }); return true; }
+      } return false; };
+      ok = tryPut();
+      // la petite télé déjà face au canapé laisse sa place à la grande (elle est rangée, pas perdue)
+      const ti = R.placed.findIndex(f => f.type === 'tele');
+      if (!ok && ti >= 0) { const [tv] = R.placed.splice(ti, 1); ok = tryPut(); if (ok) { H.storage.tele = (H.storage.tele || 0) + 1; teleStored = true; } else R.placed.splice(ti, 0, tv); }
+    }
+    if (!ok) H.storage.eluplay = (H.storage.eluplay || 0) + 1;
+    curRoom = me;
+    setTimeout(() => safe('elu1', () => toast(ok ? '🟩 Cadeau : une console Eluplay et sa grande télé t’attendent dans la Salle de jeux, face au canapé !' + (teleStored ? ' (ta petite télé est rangée dans 🛋️ Meubles)' : '') : '🟩 Cadeau : une console Eluplay t’attend dans tes meubles rangés (🛋️ Meubles).')), 7000);
+  }
   return H.rooms;
 }
 const roomData = () => curRoom === 'salon' ? S.house : houseRooms()[curRoom];
 function allFurn() { return [...S.house.placed, ...Object.values(S.house.rooms || {}).flatMap(r => (r && r.placed) || [])]; }
 // une porte intérieure fermée : on la touche (ou on marche dedans) pour passer dans la pièce d'à côté
 // 🚪 une vraie porte intérieure : un battant sur ses gonds qui s'ouvre (on voit la pièce d'à côté), et l'on passe en marchant
-const RDOORS = {}; let doorArrive = null, doorFocus = null, ghostSkip = null, sitFocus = null;
+const RDOORS = {}; let doorArrive = null, doorFocus = null, ghostSkip = null, sitFocus = null, eluFocus = false;
 // 🛋️ S'ASSEOIR : sur un canapé ou un fauteuil, face à son devant (la télé en face) ; on se lève avec E, en touchant l'indication, ou en marchant
 const FRONT = [[0, 1], [-1, 0], [0, -1], [1, 0]];
 function furnBox(f) { const [w, d] = fsize(f.type, f.rot), fr = FRONT[(f.rot || 0) % 4]; return { cx: -4 + f.x + w / 2, cz: -4 + f.z + d / 2, w, d, fr, half: fr[0] ? w / 2 : d / 2, lat: fr[0] ? d / 2 : w / 2 }; }
@@ -8488,7 +8511,14 @@ function interiorDoor(side, to) {
     // (les montants et le linteau débordent un peu dans l'ouverture : plus aucune face collée à celle du mur = plus de lignes qui clignotent)
     part(G.box, wood, at(-0.715, 1.32, -0.1), sz(0.17, 2.64, 0.46)), part(G.box, wood, at(0.715, 1.32, -0.1), sz(0.17, 2.64, 0.46)),
     part(G.box, wood, at(0, 2.56, -0.1), sz(1.6, 0.16, 0.46)), part(G.box, 0x9a6a3a, at(0, 0.01, -0.1), sz(1.3, 0.02, 0.44)));
-  const hinge = new THREE.Group(), leaf = grp(tbv('plank', 0x8a5a30, sz(1.29, 2.47, 0.08), [0, 0, 0]), part(G.sph, 0xd9b030, along ? [0.42, -0.05, -s * 0.07] : [-s * 0.07, -0.05, 0.42], 0.07), part(G.sph, 0xd9b030, along ? [0.42, -0.05, s * 0.07] : [s * 0.07, -0.05, 0.42], 0.07));
+  const glassDoor = to === 'balcon' || curRoom === 'balcon';
+  const hinge = new THREE.Group(), leaf = glassDoor ? grp(
+    part(G.box, 0x6a4424, [0, 1.195, 0], sz(1.29, 0.08, 0.08)), part(G.box, 0x6a4424, [0, -1.195, 0], sz(1.29, 0.08, 0.08)), part(G.box, 0x6a4424, [0, -0.2, 0], sz(1.29, 0.06, 0.07)),
+    part(G.box, 0x6a4424, along ? [-0.605, 0, 0] : [0, 0, -0.605], sz(0.08, 2.47, 0.08)), part(G.box, 0x6a4424, along ? [0.605, 0, 0] : [0, 0, 0.605], sz(0.08, 2.47, 0.08)),
+    part(G.box, FG.doorGlass || (FG.doorGlass = new THREE.MeshPhysicalMaterial({ color: 0xe8f6ff, transparent: true, opacity: 0.16, roughness: 0.03, metalness: 0.1, clearcoat: 1, depthWrite: false })), [0, 0.2, 0], sz(1.13, 1.91, 0.02)),
+    part(G.box, FG.doorGlass, [0, -0.7, 0], sz(1.13, 0.9, 0.02)),
+    ...[-1, 1].map(k => part(G.box, lvMetalMat(0xc8ccd0), along ? [0.48, -0.05, k * s * 0.07] : [k * s * 0.07, -0.05, 0.48], sz(0.03, 0.34, 0.03))))
+    : grp(tbv('plank', 0x8a5a30, sz(1.29, 2.47, 0.08), [0, 0, 0]), part(G.sph, 0xd9b030, along ? [0.42, -0.05, -s * 0.07] : [-s * 0.07, -0.05, 0.42], 0.07), part(G.sph, 0xd9b030, along ? [0.42, -0.05, s * 0.07] : [s * 0.07, -0.05, 0.42], 0.07));
   leaf.position.set(along ? 0.645 : 0, 1.26, along ? 0 : 0.645); hinge.add(leaf);
   // charnière fixe au milieu de l'épaisseur du mur : fermée, la porte est exactement au même endroit vu des deux pièces (elle ne « saute » plus en passant)
   hinge.position.set(...at(-0.63, 0, -0.1)); g.add(hinge);
@@ -8646,15 +8676,16 @@ function houseDoorsTick(dt) {
       break;
     }
   }
-  sitFocus = null;
-  if (on && fps.sit) hint = `🧍 ${MOBILE ? 'Touche ici' : '<kbd>E</kbd>'} pour te lever`;
+  sitFocus = null; eluFocus = false;
+  if (on && fps.sit) hint = eluInRoom() ? `<b data-act="up">🧍 ${MOBILE ? 'Se lever' : '<kbd>E</kbd> se lever'}</b> · <b data-act="elu">🟩 ${MOBILE ? 'Eluplay' : '<kbd>G</kbd> Eluplay'}</b>` : `🧍 ${MOBILE ? 'Touche ici' : '<kbd>E</kbd>'} pour te lever`;
+  else if (on && !hint && !modalOpen() && eluNear()) { eluFocus = true; hint = `🟩 ${MOBILE ? 'Touche ici' : '<kbd>E</kbd>'} · Eluplay${eluOn() ? '' : ' (allumer)'}`; }
   else if (on && !hint && !modalOpen()) { const so = sofaNear(); if (so) { sitFocus = so; hint = `🛋️ ${MOBILE ? 'Touche ici' : '<kbd>E</kbd>'} pour t’asseoir`; } }
   safe('sit', () => sitTick(dt));
   setDoorHint(hint);
 }
 function setDoorHint(hint) {
   let el = $('doorHint');
-  if (!el) { el = document.createElement('div'); el.id = 'doorHint'; el.onclick = e => { e.stopPropagation(); if (fps.sit) standUp(); else if (doorFocus) toggleDoor(doorFocus); else if (sitFocus) sitDown(sitFocus); }; el.addEventListener('pointerdown', e => e.stopPropagation()); document.body.appendChild(el); }
+  if (!el) { el = document.createElement('div'); el.id = 'doorHint'; el.onclick = e => { e.stopPropagation(); const act = e.target.closest && e.target.closest('[data-act]')?.dataset.act; if (act === 'elu') return eluMenu(); if (fps.sit) standUp(); else if (eluFocus) eluMenu(); else if (doorFocus) toggleDoor(doorFocus); else if (sitFocus) sitDown(sitFocus); }; el.addEventListener('pointerdown', e => e.stopPropagation()); document.body.appendChild(el); }
   if (el.dataset.h !== hint) { el.dataset.h = hint; el.innerHTML = hint; }
   el.classList.toggle('hidden', !hint);
 }
@@ -8917,8 +8948,110 @@ const shinyMat = c => matCache['sh' + c] || (matCache['sh' + c] = new THREE.Mesh
 const glassMat = () => FG.glass || (FG.glass = new THREE.MeshStandardMaterial({ color: 0xcfe8f0, roughness: 0.05, metalness: 0.2, transparent: true, opacity: 0.32, depthWrite: false }));
 let furnAnims = [];
 var FREE_OK = true; // (avant cette ligne, les réserves de formes ne sont pas prêtes : on ne libère rien)
+// 🎮 ELUPLAY : notre console (marque inventée). Écran partagé par toutes les télés Eluplay, allumé / éteint, menu animé
+const ELU_AMB = { cinema: ['🎬 Home cinéma', 0xffa040, '#4a3c36', '#5a3a22'], neon: ['💜 Gaming néon', 0xb050ff, '#2c2a48', '#3a3a4a'], cosy: ['🕯️ Cosy', 0xffc880, '#f0d9b5', '#9a6a3a'] };
+const ELU_GAMES = [['🧊', 'EloCraft', 'Survie / créatif'], ['👥', 'EloCraft à deux', 'Avec un ami'], ['🐍', 'Serpent RGB', 'Arcade']];
+function eluOn() { return !!(S.house && S.house.eluOn); }
+function eluAmbCol() { const a = roomData() && ELU_AMB[roomData().amb]; return a ? a[1] : 0x20e0a0; }
+function eluDraw(t = 0) {
+  const c = FG.eluCv || (FG.eluCv = Object.assign(document.createElement('canvas'), { width: 512, height: 288 })), x = c.getContext('2d');
+  if (!eluOn()) { x.fillStyle = '#050607'; x.fillRect(0, 0, 512, 288); x.fillStyle = '#c02020'; x.beginPath(); x.arc(496, 276, 3, 0, 7); x.fill(); }
+  else {
+    const g = x.createLinearGradient(0, 0, 512, 288); g.addColorStop(0, '#04140f'); g.addColorStop(0.6, '#0a2a22'); g.addColorStop(1, '#021010'); x.fillStyle = g; x.fillRect(0, 0, 512, 288);
+    for (let k = 0; k < 5; k++) { x.strokeStyle = `rgba(40,255,170,${0.05 + 0.04 * Math.sin(t * 1.5 + k)})`; x.lineWidth = 30; x.beginPath(); x.arc(420, 300, 120 + k * 50 + (t * 20) % 50, Math.PI, Math.PI * 1.6); x.stroke(); }
+    x.fillStyle = '#28ffaa'; x.font = '900 34px system-ui, sans-serif'; x.textAlign = 'left'; x.fillText('ELUPLAY', 24, 46);
+    x.beginPath(); x.arc(206, 34, 10, 0, 7); x.strokeStyle = '#28ffaa'; x.lineWidth = 4; x.stroke(); x.fillRect(204, 20, 4, 12);
+    x.fillStyle = '#cfe'; x.font = '600 14px system-ui, sans-serif'; const h = new Date(); x.textAlign = 'right'; x.fillText(String(h.getHours()).padStart(2, '0') + ':' + String(h.getMinutes()).padStart(2, '0'), 490, 40);
+    const sel = Math.floor(t / 2.5) % ELU_GAMES.length;
+    ELU_GAMES.forEach(([e, n, d], k) => {
+      const X = 24 + k * 160, Y = 80, on = k === sel, sc = on ? 1 + 0.03 * Math.sin(t * 4) : 1;
+      x.save(); x.translate(X + 72, Y + 80); x.scale(sc, sc); x.translate(-72, -80);
+      x.fillStyle = on ? '#1c6b52' : '#123a30'; x.fillRect(0, 0, 144, 160); if (on) { x.strokeStyle = '#28ffaa'; x.lineWidth = 4; x.strokeRect(2, 2, 140, 156); }
+      x.textAlign = 'center'; x.font = '56px "Segoe UI Emoji","Apple Color Emoji","Noto Color Emoji",sans-serif'; x.fillText(e, 72, 80);
+      x.fillStyle = '#fff'; x.font = '800 17px system-ui, sans-serif'; x.fillText(n, 72, 120); x.fillStyle = '#9fd'; x.font = '12px system-ui, sans-serif'; x.fillText(d, 72, 142); x.restore();
+    });
+    x.fillStyle = '#9fd'; x.font = '13px system-ui, sans-serif'; x.textAlign = 'left'; x.fillText('🎮 2 manettes connectées', 24, 272);
+  }
+  if (FG.eluTx) FG.eluTx.needsUpdate = true;
+}
+function eluManette(g, x, z, ry, col) { // 🎮 une manette sans fil : corps, poignées, 2 joysticks, croix, 4 boutons, gâchettes, voyant
+  const m = new THREE.Group(); m.position.set(x, 0.525, z); m.rotation.y = ry; g.add(m);
+  const b = 0x1d1f22;
+  m.add(part(rbox(0.15, 0.03, 0.08, 0.014), col, [0, 0.015, 0]), part(G.sph, col, [-0.065, 0.016, 0.03], [0.04, 0.022, 0.05]), part(G.sph, col, [0.065, 0.016, 0.03], [0.04, 0.022, 0.05]));
+  for (const [sx, sz] of [[-0.035, -0.008], [0.02, 0.018]]) m.add(part(G.cyl, b, [sx, 0.034, sz], [0.012, 0.012, 0.012]), part(G.cyl, 0x34373c, [sx, 0.042, sz], [0.015, 0.004, 0.015]));
+  m.add(part(G.box, b, [-0.04, 0.032, 0.022], [0.022, 0.005, 0.007]), part(G.box, b, [-0.04, 0.032, 0.022], [0.007, 0.005, 0.022]));
+  [[0.045, -0.018, 0x40d040], [0.058, -0.006, 0xe04040], [0.032, -0.006, 0x4080ff], [0.045, 0.006, 0xf0c020]].forEach(([bx, bz, c]) => m.add(part(G.sph, c, [bx, 0.032, bz], 0.006)));
+  m.add(part(G.box, b, [-0.05, 0.022, -0.042], [0.035, 0.014, 0.012]), part(G.box, b, [0.05, 0.022, -0.042], [0.035, 0.014, 0.012]), part(G.box, FG.eluLed, [0, 0.032, -0.022], [0.012, 0.004, 0.006]));
+}
+function eluplayModel(g, type, opts) {
+  if (!FG.eluTx) { eluDraw(); FG.eluTx = new THREE.CanvasTexture(FG.eluCv); FG.eluTx.colorSpace = THREE.SRGBColorSpace; FG.eluTx.userData.keep = 1; }
+  FG.eluScr = FG.eluScr || new THREE.MeshBasicMaterial({ map: FG.eluTx, toneMapped: false });
+  FG.eluLed = FG.eluLed || new THREE.MeshBasicMaterial({ color: 0x28ffaa, toneMapped: false });
+  FG.eluBack = FG.eluBack || new THREE.MeshBasicMaterial({ color: 0x20e0a0, transparent: true, opacity: 0.35, blending: THREE.AdditiveBlending, depthWrite: false, toneMapped: false });
+  FG.eluGlass = FG.eluGlass || new THREE.MeshStandardMaterial({ color: 0xffffff, transparent: true, opacity: 0.06, roughness: 0.02, metalness: 0.9, depthWrite: false });
+  const wd = 0x6b4426, dk = 0x24201c, anth = 0x2a2d31, blk = 0x15171a;
+  // 🪵 le meuble TV : bois + façades sombres, 2 tiroirs, niche ouverte pour la console, étagère basse, pieds, LED dessous
+  g.add(part(rbox(2.7, 0.05, 0.46, 0.015), wd, [0, 0.5, -0.24]), part(G.box, wd, [-1.33, 0.29, -0.24], [0.04, 0.4, 0.44]), part(G.box, wd, [1.33, 0.29, -0.24], [0.04, 0.4, 0.44]),
+    part(G.box, wd, [0, 0.11, -0.24], [2.66, 0.04, 0.44]), part(G.box, dk, [0, 0.29, -0.46], [2.66, 0.38, 0.02]), part(G.box, wd, [-0.45, 0.29, -0.24], [0.03, 0.36, 0.42]), part(G.box, wd, [0.45, 0.29, -0.24], [0.03, 0.36, 0.42]));
+  for (const x of [-0.89, 0.89]) g.add(part(G.box, dk, [x, 0.29, -0.02], [0.84, 0.34, 0.02]), part(G.box, lvMetalMat(0x8a8f94), [x, 0.36, 0.0], [0.3, 0.018, 0.018]));
+  g.add(part(G.box, wd, [0, 0.29, -0.24], [0.86, 0.025, 0.4])); // étagère de la niche
+  for (const x of [-1.25, 1.25]) for (const z of [-0.42, -0.06]) g.add(part(G.box, blk, [x, 0.045, z], [0.05, 0.09, 0.05]));
+  g.add(part(G.box, FG.eluBack, [0, 0.085, -0.24], [2.5, 0.01, 0.38]), part(G.box, FG.eluLed, [0, 0.087, -0.02], [2.4, 0.008, 0.01])); // LED discrète sous le meuble
+  // 📺 la grande télé, fixée au mur sur un support (cadre fin, écran qui éclaire, vitre qui reflète un peu, LED derrière)
+  const tv = new THREE.Group(); g.add(tv); g.userData.tv = tv;
+  tv.add(part(G.box, blk, [0, 1.55, -0.47], [0.5, 0.3, 0.03]), part(G.box, lvMetalMat(0x3a3a3a), [0, 1.55, -0.445], [0.08, 0.08, 0.03]));
+  tv.add(part(G.box, FG.eluBack, [0, 1.55, -0.488], [2.1, 1.22, 0.004]));
+  tv.add(part(G.box, blk, [0, 1.55, -0.41], [1.98, 1.13, 0.04]), part(G.box, FG.eluScr, [0, 1.55, -0.388], [1.93, 1.08, 0.004]), part(G.box, FG.eluGlass, [0, 1.55, -0.384], [1.93, 1.08, 0.002]));
+  tv.add(part(G.box, 0x30343a, [0, 0.995, -0.39], [0.2, 0.012, 0.02]), part(G.sph, FG.eluLed, [0.78, 1.0, -0.385], 0.008));
+  // 🟩 la console, selon le modèle
+  const top = 0.525;
+  if (type === 'eluplay') { // compacte : un petit bloc anthracite légèrement anguleux
+    g.add(part(rbox(0.3, 0.06, 0.24, 0.01), anth, [0, top + 0.03, -0.24]), part(G.box, FG.eluLed, [0, top + 0.03, -0.118], [0.22, 0.006, 0.004]), part(G.cyl, FG.eluLed, [0.12, top + 0.03, -0.118], [0.012, 0.004, 0.012], [Math.PI / 2, 0, 0]));
+    for (let k = 0; k < 6; k++) g.add(part(G.box, blk, [-0.1 + k * 0.04, top + 0.061, -0.24], [0.012, 0.003, 0.18]));
+  } else if (type === 'eluplayX') { // puissante : une tour noire, grille ronde sur le dessus avec un anneau vert
+    g.add(part(rbox(0.17, 0.34, 0.17, 0.012), blk, [0, top + 0.17, -0.24]), part(G.cyl, 0x0d0f11, [0, top + 0.342, -0.24], [0.07, 0.006, 0.07]), part(G.cyl, FG.eluLed, [0, top + 0.343, -0.24], [0.072, 0.002, 0.072]));
+    for (let k = 0; k < 7; k++) g.add(part(G.box, 0x24272b, [-0.06 + k * 0.02, top + 0.2, -0.154], [0.008, 0.22, 0.004]));
+    g.add(part(G.cyl, FG.eluLed, [0.05, top + 0.31, -0.153], [0.014, 0.004, 0.014], [Math.PI / 2, 0, 0]));
+  } else { // Pro : grande console deux tons, LED tout autour, casque gaming sur son support
+    g.add(part(rbox(0.42, 0.08, 0.28, 0.012), blk, [0, top + 0.04, -0.24]), part(G.box, anth, [0.08, top + 0.083, -0.24], [0.24, 0.006, 0.26]));
+    for (const z of [-0.378, -0.102]) g.add(part(G.box, FG.eluLed, [0, top + 0.012, z], [0.4, 0.006, 0.004]));
+    for (const x of [-0.208, 0.208]) g.add(part(G.box, FG.eluLed, [x, top + 0.012, -0.24], [0.004, 0.006, 0.26]));
+    for (let k = 0; k < 8; k++) g.add(part(G.box, 0x0b0c0e, [-0.17 + k * 0.022, top + 0.082, -0.24], [0.008, 0.003, 0.2]));
+    const ring = new THREE.Mesh(new THREE.TorusGeometry(0.09, 0.012, 6, 16, Math.PI), new THREE.MeshStandardMaterial({ color: blk, roughness: 0.5 })); ring.position.set(1.05, top + 0.25, -0.3); g.add(ring);
+    g.add(part(G.cyl, blk, [1.05, top + 0.12, -0.3], [0.012, 0.24, 0.012]), part(G.cyl, blk, [1.05, top + 0.005, -0.3], [0.07, 0.01, 0.07]));
+    for (const x of [0.96, 1.14]) g.add(part(G.cyl, 0x2a2d31, [x, top + 0.25, -0.3], [0.045, 0.03, 0.045], [0, 0, Math.PI / 2]), part(G.cyl, FG.eluLed, [x + (x < 1.05 ? -0.017 : 0.017), top + 0.25, -0.3], [0.03, 0.002, 0.03], [0, 0, Math.PI / 2]));
+  }
+  // les 2 manettes posées devant la console
+  eluManette(g, -0.62, -0.14, 0.25, 0x23262a); eluManette(g, 0.6, -0.14, -0.3, 0xe8eaec);
+  g.userData.eluKind = type;
+  if (!opts.icon) {
+    const l = new THREE.PointLight(eluAmbCol(), 0, 3.2); l.position.set(0, 1.5, -0.2); g.add(l);
+    let t = 0, last = -1;
+    furnAnims.push(dt => {
+      t += dt; const on = eluOn(), col = eluAmbCol();
+      FG.eluBack.color.setHex(col); FG.eluBack.opacity = on ? 0.16 + 0.04 * Math.sin(t * 1.3) : 0.03;
+      FG.eluLed.color.setHex(on ? 0x28ffaa : 0x103020);
+      l.color.setHex(col); l.intensity = on ? 1.6 + 0.2 * Math.sin(t * 1.3) : 0;
+      if (on && t - last > 0.2) { last = t; eluDraw(t); } else if (!on && last !== -2) { last = -2; eluDraw(t); }
+    });
+  }
+}
+function eluFitTV(g, f) {
+  const tv = g.userData.tv; if (!tv) return;
+  const fr = FRONT[(f.rot || 0) % 4], side = fr[1] > 0 ? 'n' : fr[1] < 0 ? 's' : fr[0] > 0 ? 'o' : 'e';
+  const [w, d] = fsize(f.type, f.rot), touching = side === 'n' ? f.z === 0 : side === 's' ? f.z + d === 8 : side === 'o' ? f.x === 0 : f.x + w === 8;
+  if (!touching) return;
+  const to = ROOMS[curRoom].doors[side], along = side === 'n' || side === 's';
+  const holes = to === 'exit' ? [[0, 1.5], [-2.7, 1.2], [2.7, 1.2]] : to ? [[0, 1.3]] : along ? [[-2, 1.5], [2, 1.5]] : [[0, 1.7]];
+  g.updateMatrix(); const v = new THREE.Vector3(), at = lx => { v.set(lx, 1.55, -0.4).applyMatrix4(g.matrix); return along ? v.x : v.z; };
+  const ok = (dx, sc) => { const a = at(dx - 1.05 * sc), b = at(dx + 1.05 * sc), lo = Math.min(a, b), hi = Math.max(a, b);
+    return lo > -3.95 && hi < 3.95 && holes.every(([c, hw]) => hi < c - hw / 2 - 0.15 || lo > c + hw / 2 + 0.15); };
+  const dxs = []; for (let k = 0; k <= 7; k++) dxs.push(k * 0.05, -k * 0.05);
+  for (const sc of [1, 0.92, 0.84, 0.76, 0.68, 0.6]) for (const dx of dxs) if (ok(dx, sc)) { tv.position.x = dx; tv.scale.setScalar(sc); tv.position.y = 1.55 * (1 - sc); tv.position.z = -0.47 * (1 - sc); return; }
+}
 function furnModel(type, opts = {}) {
   const g = new THREE.Group(), wood = 0xa0703c;
+  if (type === 'eluplay' || type === 'eluplayX' || type === 'eluplayPro') { eluplayModel(g, type, opts); return g; }
   switch (type) {
     // ================= 🛁 SALLE DE BAIN et 🍳 CUISINE (meubles en 3D, tournés vers la pièce : le devant est vers +z) =================
     case 'jacuzzi': { // 💦 jacuzzi : coque en bois à lattes, rebord épais, eau transparente qui ondule, bulles, buses, appuie-tête, vapeur
@@ -9567,6 +9700,7 @@ function rebuildRoom() {
     const g = furnModel(f.type), [w, d] = fsize(f.type, f.rot);
     g.position.set(-4 + f.x + w / 2, 0, -4 + f.z + d / 2); // dans le repère de la pièce
     g.rotation.y = -f.rot * Math.PI / 2;
+    if (g.userData.tv) safe('eluTV', () => eluFitTV(g, f));
     g.userData = { kind: 'furn', idx };
     furnGroup.add(g);
   });
@@ -13646,6 +13780,7 @@ function pcOpen(idx) {
   pcDesktop(); pwTask();
 }
 function pcClose() {
+  PC.elu = false;
   pcStopApp();
   Object.keys(PC.w).forEach(pwClose); $('pcStart')?.remove(); $('pcWins').classList.add('hidden');
   PC.on = false;
@@ -13654,6 +13789,7 @@ function pcClose() {
   resize(); changed();
 }
 function pcDesktop() {
+  if (PC.elu) return pcClose();
   pcStopApp();
   const best = pcState().snake || 0;
   $('pcOS').className = 'desk'; $('pcOS').style.setProperty('--wall', pcWallpaper());
@@ -15905,6 +16041,39 @@ function placeFurnAt(lx, lz) {
   housePlacing = null;
   rebuildRoom(); changed();
 }
+// 🟩 ELUPLAY : allumer / éteindre, choisir un jeu (les vrais jeux du PC : EloCraft solo, EloCraft à plusieurs, Serpent RGB) et l'ambiance de la pièce
+function eluInRoom() { return !!roomData()?.placed.some(f => /^eluplay/.test(f.type)); }
+function eluNear() {
+  if (!roomData()) return false;
+  const fx = -Math.sin(fps.yaw), fz = -Math.cos(fps.yaw);
+  return roomData().placed.some(f => { if (!/^eluplay/.test(f.type)) return false; const b = furnBox(f), px = b.cx + b.fr[0] * (b.half + 0.6), pz = b.cz + b.fr[1] * (b.half + 0.6), dd = Math.hypot(fps.x - px, fps.z - pz);
+    const vx = b.cx - fps.x, vz = b.cz - fps.z; return dd < 2.4 && (vx * fx + vz * fz) / Math.max(0.01, Math.hypot(vx, vz)) > 0.3; });
+}
+function eluMenu() {
+  if (VISIT) return toast('🟩 Chez ton ami, c’est lui qui allume Eluplay 😉');
+  const on = eluOn(), rd = roomData(), amb = rd && rd.amb;
+  openModal('🟩 Eluplay', on
+    ? `<p class="sub">La console est allumée, les 2 manettes sont prêtes. Choisis un jeu :</p>
+      <div class="btnrow" style="flex-wrap:wrap"><button class="btn" data-a="cube">🧊 EloCraft</button><button class="btn" data-a="multi">👥 EloCraft à deux</button><button class="btn" data-a="snake">🐍 Serpent RGB</button></div>
+      <h3>✨ Ambiance de la pièce</h3><div class="btnrow" style="flex-wrap:wrap">${Object.entries(ELU_AMB).map(([k, a]) => `<button class="btn ${amb === k ? '' : 'grey'}" data-amb="${k}">${a[0]}</button>`).join('')}${amb ? '<button class="btn grey" data-amb="off">↩️ Couleurs d’avant</button>' : ''}</div>
+      <div class="btnrow"><button class="btn grey" data-a="off">⏻ Éteindre Eluplay</button></div>`
+    : `<p class="sub">La télé est en veille (petit voyant rouge). Allume la console pour voir le menu à l’écran.</p><div class="btnrow"><button class="btn" data-a="on">⏻ Allumer Eluplay</button></div>`,
+    d => {
+      if (d.a === 'on') { S.house.eluOn = true; changed(); sfx && safe('sfx', () => sfx('pop')); toast('🟩 Eluplay s’allume… la télé aussi !'); return eluMenu(); }
+      if (d.a === 'off') { S.house.eluOn = false; changed(); closeModal(); return toast('⏻ Eluplay éteinte. Bonne nuit la console 😴'); }
+      if (d.amb) {
+        const r = roomData(); if (!r) return;
+        if (d.amb === 'off') { if (r.ambOld) { r.wall = r.ambOld[0]; r.floor = r.ambOld[1]; } delete r.amb; delete r.ambOld; }
+        else { if (!r.amb) r.ambOld = [r.wall, r.floor]; r.amb = d.amb; r.wall = ELU_AMB[d.amb][2]; r.floor = ELU_AMB[d.amb][3]; }
+        rebuildRoom(); changed(); return eluMenu();
+      }
+      if (fps.sit) standUp();
+      closeModal(); toast('🎮 Tu prends une manette…');
+      if (d.a === 'multi') return consoleMenu(-1);
+      pcOpen(-1); PC.elu = true;
+      if (d.a === 'cube') cubeStart(); else if (d.a === 'snake') snakeStart();
+    });
+}
 // 🎮 la console : EloCraft à plusieurs avec tes amis (le PC, lui, reste pour jouer seul)
 function consoleMenu(idx) {
   const fr = soc().friends;
@@ -17025,6 +17194,7 @@ addEventListener('keydown', e => {
   if (mode === 'house' && fps.view === 'fps' && (k === 'e' || k === 'enter') && fps.sit) { e.preventDefault(); standUp(); return; }
   if (mode === 'house' && fps.view === 'fps' && (k === 'e' || k === 'enter') && doorFocus) { e.preventDefault(); toggleDoor(doorFocus); return; }
   if (mode === 'house' && fps.view === 'fps' && (k === 'e' || k === 'enter') && sitFocus) { e.preventDefault(); sitDown(sitFocus); return; }
+  if (mode === 'house' && fps.view === 'fps' && (((k === 'e' || k === 'enter') && eluFocus) || (k === 'g' && fps.sit && eluInRoom()))) { e.preventDefault(); eluMenu(); return; }
   if (balade.on && mode === 'farm' && k === 'e') { e.preventDefault(); safe('tap', () => tap(innerWidth / 2, innerHeight / 2)); return; }
   keys.add(k); const dd = kbDir(e); if (dd) keys.add(dd);
 });
@@ -17072,6 +17242,7 @@ function tap(x, y) {
       if (!o) continue;
       const ty = roomData().placed[o.userData.idx]?.type;
       if (ty === 'pcGamer') return pcOpen(o.userData.idx);
+      if (/^eluplay/.test(ty || '')) return eluMenu();
       if (ty === 'imprimante3d' && S.printReady) { if (S.heldPrint) return toast('✋ Tu as déjà une figurine en main : pose-la d’abord dans une vitrine 🏆'); S.heldPrint = { n: S.printReady.n, e: '🖨️', v: S.printReady.v }; S.printReady = null; sfx('pop'); vib(20); toast(`✋ Tu prends « ${S.heldPrint.n} » dans ta main ! Va la poser dans une vitrine 🏆 (touche la vitrine).`); rebuildRoom(); changed(); return; }
       if (ty === 'vitrine' && S.heldPrint) { if (!S.prints) S.prints = []; S.prints.push(S.heldPrint); if (S.prints.length > 40) S.prints.shift(); toast(`🏆 « ${S.heldPrint.n} » est exposée dans ta vitrine !`); S.heldPrint = null; sfx('gift'); vib([20, 30]); rebuildRoom(); changed(); return; }
       if (ty === 'vitrine' && !S.heldPrint) return openVitrine();
