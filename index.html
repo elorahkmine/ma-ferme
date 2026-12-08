@@ -4026,7 +4026,7 @@ if ('serviceWorker' in navigator && /(\.web\.app|\.firebaseapp\.com|\.github\.io
   addEventListener('load', () => navigator.serviceWorker.register('sw.js').then(r => { SW_REG = r; }).catch(() => { /* pas grave : le jeu marche sans */ }));
 }
 // 🔄 mises à jour : l'appli installée (ou un onglet resté ouvert) vérifie s'il y a une nouvelle version du jeu
-const BUILD_ID = '2026-12-10c';
+const BUILD_ID = '2026-12-10d';
 let SW_REG = null, updShown = false;
 async function checkUpdate() {
   if (updShown || !/^https?:$/.test(location.protocol) || IN_FRAME) return;
@@ -8321,6 +8321,20 @@ function driveCamera() {
   camera.position.set(balade.x + sy * back, up, balade.z + cy * back);
   camera.lookAt(balade.x - sy * 3, 1.3, balade.z - cy * 3);
   camFarm.target.set(balade.x, 0, balade.z);
+}
+// 🌳 en balade, quand la tête est dans le feuillage d'un arbre, on ne voit plus que des feuilles : on cache ce feuillage-là
+const _cnV = new THREE.Vector3(), _cnHid = new Set();
+function canopyHide() {
+  const want = new Set();
+  if (balade.on) for (const o of S.objects) {
+    if (!OBJ[o.type] || !OBJ[o.type].tree || Math.abs(o.x - camera.position.x) > 6 || Math.abs(o.z - camera.position.z) > 6) continue;
+    const g = objMeshes.get(o.id); if (!g) continue;
+    g.traverse(m => { if (!m.isMesh || !m.geometry) return; if (!m.geometry.boundingSphere) m.geometry.computeBoundingSphere();
+      const bs = m.geometry.boundingSphere; _cnV.copy(bs.center).applyMatrix4(m.matrixWorld); const sc = m.getWorldScale(new THREE.Vector3()), rad = bs.radius * Math.max(sc.x, sc.y, sc.z);
+      if (_cnV.y > 1.2 && rad > 0.5 && _cnV.distanceTo(camera.position) < rad * 1.15 + 0.6) want.add(m); });
+  }
+  for (const m of _cnHid) if (!want.has(m)) { m.visible = true; _cnHid.delete(m); }
+  for (const m of want) if (m.visible) { m.visible = false; _cnHid.add(m); }
 }
 function startWalk(at) {
   if (mode !== 'farm') return;
@@ -17693,6 +17707,7 @@ function frame(step) {
   safe('heldPrint', () => updateHeldPrint(dt));
   safe('wkAnim', () => workersAnim(dt));
   if (MG.on) { safe('mg', () => mgUpdate(dt)); if (MG.on) { renderer.render(MG.scene, MG.cam); return; } }
+  if (mode === 'farm') safe('canopy', canopyHide);
   renderer.render(scene, camera);
 }
 renderer.setAnimationLoop(() => frame());
@@ -18108,7 +18123,7 @@ setInterval(tick, 1000);
 tick();
 
 // pour déboguer dans la console
-window.ferme = { mgStop, GAMES: { gamePneu, gameHuile, gameBatterie, gameMoteur, gameCast, gameSword, gamePain, gameGateau, gameGlace, gameWork, gameMine, gameVidange, gameCans, gameTrain, gameDucks, gameGrinder, gameWheel }, MUS, SND, openVitrine, RDOORS, GHOSTS, toggleDoor, showGhost, pcOpen, cubePlay, pcState, trainGo, trainArrive, openGare, openDomShop, DOMAINS, BUILD, scene, gameCabane, mgStart, MG, printStart, printTick, spawnColl, pickColl, collOnMap, trophyStart, openAch, achTick, openStand, sfxAt, snowPiles, pickSnow, critterTap, critters, startRide, endRide, throwSnow, openFriends, netAvatar, net, visit: () => VISIT, goRoom, openRooms, enterBuilding, leaveBuilding, inside, coverPen, collectGreens, roomData, openAdvent, openAdventDay, calPending, applesReady, setDate: d => { dateShift = d || null; lookN = -1; applySeasonLook(); evTick(); }, openCalendar, openEvent, spawnEv, evCollect, buyVehicle, rideMoto, frame, startDrive, stopDrive, handPick, hand, cleanSave, migrate, stashFarm, stashOf, switchFarmTo, askNewAccount, addXp, chapterDone, fps, balade, startWalk, stopWalk, walkable, room, zoneFits, edRot, edMove, edDel, startZoneMove, getMoving: () => moving, select: s => select(s),
+window.ferme = { startWalk, objTap, balade, hand, objMeshes, mgStop, GAMES: { gamePneu, gameHuile, gameBatterie, gameMoteur, gameCast, gameSword, gamePain, gameGateau, gameGlace, gameWork, gameMine, gameVidange, gameCans, gameTrain, gameDucks, gameGrinder, gameWheel }, MUS, SND, openVitrine, RDOORS, GHOSTS, toggleDoor, showGhost, pcOpen, cubePlay, pcState, trainGo, trainArrive, openGare, openDomShop, DOMAINS, BUILD, scene, gameCabane, mgStart, MG, printStart, printTick, spawnColl, pickColl, collOnMap, trophyStart, openAch, achTick, openStand, sfxAt, snowPiles, pickSnow, critterTap, critters, startRide, endRide, throwSnow, openFriends, netAvatar, net, visit: () => VISIT, goRoom, openRooms, enterBuilding, leaveBuilding, inside, coverPen, collectGreens, roomData, openAdvent, openAdventDay, calPending, applesReady, setDate: d => { dateShift = d || null; lookN = -1; applySeasonLook(); evTick(); }, openCalendar, openEvent, spawnEv, evCollect, buyVehicle, rideMoto, frame, startDrive, stopDrive, handPick, hand, cleanSave, migrate, stashFarm, stashOf, switchFarmTo, askNewAccount, addXp, chapterDone, fps, balade, startWalk, stopWalk, walkable, room, zoneFits, edRot, edMove, edDel, startZoneMove, getMoving: () => moving, select: s => select(s),
   get S() { return S; }, camFarm, isleViews, scene, vehObjs, objMeshes, animalObjs, findPath,
   enterHouse, exitHouse, PC, tripTractor, openTractorPlan, tripFeed, tripHarvester, tripWater, openAtelier, animalTap,
   toggleBuild, objMenu, startMove, startNewPlacement, moveGhostTo, commitMove, cancelMove, gather, rotateObj,
