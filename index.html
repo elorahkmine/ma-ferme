@@ -3171,6 +3171,16 @@ const ISLANDS = [
   { id: 'aqua',    name: 'Île Aquatique',     x: -57, z: 71,  H: 13, from: 'lagon',   dir: [0, 1],  kind: 'build', price: 25000, level: 11, icon: '🌊' },
   { id: 'zoo',     name: 'Île du Zoo',        x: 0,   z: 90,  H: 14, from: 'foret',   dir: [0, 1],  kind: 'build', price: 30000, level: 12, icon: '🦒' },
 ];
+// ⛵ îles écartées (×1,25 depuis le centre) pour laisser de vrais passages en radeau ; ox/oz = ancienne place (pour déplacer ce qui y était posé)
+const ISLE_SPREAD = 1.25;
+ISLANDS.forEach(I => { I.ox = I.x; I.oz = I.z; I.x = Math.round(I.x * ISLE_SPREAD); I.z = Math.round(I.z * ISLE_SPREAD); });
+// ce qui était posé sur une île suit son île (une seule fois par sauvegarde)
+function spreadIsles(s) {
+  if (s.isleV >= 2) return;
+  const mv = p => { if (!p || !isFinite(p.x) || !isFinite(p.z)) return; const I = ISLANDS.find(I => Math.abs(p.x - I.ox) < I.H + 3 && Math.abs(p.z - I.oz) < I.H + 3); if (I) { p.x += I.x - I.ox; p.z += I.z - I.oz; } };
+  (s.objects || []).forEach(mv); if (s.ev && Array.isArray(s.ev.items)) s.ev.items.forEach(mv);
+  s.isleV = 2;
+}
 const ISLE = Object.fromEntries(ISLANDS.map(I => [I.id, I]));
 // Le pont : r = distance le long de l'axe depuis le centre de l'île de départ.
 // Il va de r0 (un peu avant le bord de départ e0) à r1 (un peu après le bord e1 de la mini-île), au milieu de la mini-île.
@@ -3474,6 +3484,7 @@ function migrate(s) {
   if (!Array.isArray(s.objects)) s.objects = [];
   // rien d'inconnu : un objet, un animal ou un meuble qui n'existe pas dans le jeu est retiré (au lieu de tout faire planter)
   s.objects = s.objects.filter(o => o && Object.hasOwn(OBJ, o.type) && isFinite(o.x) && isFinite(o.z));
+  spreadIsles(s);
   if (Array.isArray(s.animals)) s.animals = s.animals.filter(a => a && Object.hasOwn(ANIMALS, a.type));
   if (s.house && Array.isArray(s.house.placed)) s.house.placed = s.house.placed.filter(p => p && Object.hasOwn(FURN, p.type));
   if (s.house && s.house.rooms && typeof s.house.rooms === 'object') for (const k of Object.keys(s.house.rooms)) {
@@ -4103,7 +4114,7 @@ if ('serviceWorker' in navigator && /(\.web\.app|\.firebaseapp\.com|\.github\.io
   addEventListener('load', () => navigator.serviceWorker.register('sw.js').then(r => { SW_REG = r; }).catch(() => { /* pas grave : le jeu marche sans */ }));
 }
 // 🔄 mises à jour : l'appli installée (ou un onglet resté ouvert) vérifie s'il y a une nouvelle version du jeu
-const BUILD_ID = '2026-12-11f';
+const BUILD_ID = '2026-12-11g';
 let SW_REG = null, updShown = false;
 async function checkUpdate() {
   if (updShown || !/^https?:$/.test(location.protocol) || IN_FRAME) return;
@@ -4884,7 +4895,7 @@ function clickable(obj, kind, extra = {}) { obj.userData = { kind, ...extra }; f
 // Mer avec des vagues qui bougent : les vagues sont calculées par la carte graphique (rien à recalculer côté JS)
 // Près des îles, l'eau devient turquoise (lagon peu profond), puis bleu profond au large.
 const TIME_U = { value: 0 }; // horloge partagée par les shaders (vagues, vent dans l'herbe)
-const waterGeo = new THREE.PlaneGeometry(260, 260, 70, 70);
+const waterGeo = new THREE.PlaneGeometry(330, 330, 84, 84);
 const WATER_GLSL = `
   float wRip(vec2 p, float t) { return sin(p.x * 1.7 + t * 1.3) * 0.5 + sin(p.y * 2.1 - t * 1.1) * 0.5 + sin((p.x + p.y) * 3.3 + t * 2.0) * 0.25; }
   float wCaus(vec2 p, float t) { vec2 q = p; float c = 0.0; for (int i = 0; i < 4; i++) { q += vec2(sin(q.y * 1.3 + t * 0.7 + float(i)), cos(q.x * 1.1 - t * 0.6)); c += 0.4 / (1.0 + abs(sin(q.x + q.y)) * 7.0); } return c; }
