@@ -2914,6 +2914,20 @@ const OBJ = {
   sapinNoel: { name: 'Sapin de Noël', emoji: '🎄', size: [2.4, 2.4], breakable: true, price: 0, mat: { cadeau: 25 }, level: 1, shop: 'event', ev: 'noel', desc: 'Des boules qui brillent, une étoile et des cadeaux au pied.' },
   bonhommeDeco: { name: 'Bonhomme de neige', emoji: '⛄', size: [1.4, 1.4], breakable: true, price: 0, mat: { cadeau: 10 }, level: 1, shop: 'event', ev: 'noel', desc: 'Il ne fond jamais, même en été !' },
   traineau: { name: 'Traîneau', emoji: '🛷', size: [1.6, 2.6], breakable: true, price: 0, mat: { cadeau: 40 }, level: 1, shop: 'event', ev: 'noel', desc: 'Le traîneau rempli de cadeaux.' },
+  // 🛍️ nouveaux objets de fête
+  renneDeco: { name: 'Renne lumineux', emoji: '🦌', size: [1.6, 1.6], breakable: true, price: 0, mat: { cadeau: 20 }, level: 1, shop: 'event', ev: 'noel', desc: 'Un renne doré qui brille dans la nuit.' },
+  lutinStand: { name: 'Cabane du lutin', emoji: '🏠', size: [2, 2], breakable: true, price: 0, mat: { cadeau: 35 }, level: 1, shop: 'event', ev: 'noel', desc: 'Une petite cabane en pain d’épices enneigée.' },
+  pileCadeaux: { name: 'Pile de cadeaux', emoji: '🎁', size: [1.4, 1.4], breakable: true, price: 0, mat: { cadeau: 8 }, level: 1, shop: 'event', ev: 'noel', desc: 'Des paquets de toutes les couleurs.' },
+  sucreOrge: { name: 'Sucre d’orge géant', emoji: '🍭', size: [1, 1], breakable: true, price: 0, mat: { cadeau: 6 }, level: 1, shop: 'event', ev: 'noel', desc: 'Rayé rouge et blanc.' },
+  tombeDeco: { name: 'Pierre tombale rigolote', emoji: '🪦', size: [1.2, 1], breakable: true, price: 0, mat: { bonbon: 8 }, level: 1, shop: 'event', ev: 'halloween', desc: '« Ici repose… une carotte ».' },
+  chauveSouris: { name: 'Chauve-souris', emoji: '🦇', size: [1.2, 1.2], breakable: true, price: 0, mat: { bonbon: 10 }, level: 1, shop: 'event', ev: 'halloween', desc: 'Elle bat des ailes au-dessus d’un piquet.' },
+  lanterneCitr: { name: 'Lanterne citrouille', emoji: '🏮', size: [1, 1], breakable: true, price: 0, mat: { bonbon: 14 }, level: 1, shop: 'event', ev: 'halloween', desc: 'Une citrouille qui éclaire, sur son poteau.' },
+  pouleChoco: { name: 'Poule en chocolat', emoji: '🐔', size: [1.2, 1.2], breakable: true, price: 0, mat: { chocolat: 10 }, level: 1, shop: 'event', ev: 'paques', desc: 'Miam, mais on ne la mange pas !' },
+  arbreOeufs: { name: 'Arbre à œufs', emoji: '🌳', size: [2, 2], breakable: true, price: 0, mat: { chocolat: 22 }, level: 1, shop: 'event', ev: 'paques', desc: 'Des œufs colorés accrochés aux branches.' },
+  chateauSable: { name: 'Château de sable', emoji: '🏰', size: [1.8, 1.8], breakable: true, price: 0, mat: { coquillage: 18 }, level: 1, shop: 'event', ev: 'ete', desc: 'Avec un petit drapeau au sommet.' },
+  transat: { name: 'Transat', emoji: '🏖️', size: [1, 2], breakable: true, price: 0, mat: { coquillage: 8 }, level: 1, shop: 'event', ev: 'ete', desc: 'Pour faire la sieste au soleil.' },
+  banccoeur: { name: 'Banc des amoureux', emoji: '💞', size: [2, 1], breakable: true, price: 0, mat: { lettre: 10 }, level: 1, shop: 'event', ev: 'valentin', desc: 'Un banc rose avec un cœur.' },
+  boiteLettres: { name: 'Boîte aux lettres cœur', emoji: '💌', size: [1, 1], breakable: true, price: 0, mat: { lettre: 8 }, level: 1, shop: 'event', ev: 'valentin', desc: 'Pour recevoir des mots doux.' },
   nounoursHalloween: { name: 'Nounours sorcier', emoji: '🧸', size: [1.4, 1.4], breakable: true, price: 0, mat: { bonbon: 15 }, level: 1, shop: 'event', ev: 'halloween', desc: 'Un nounours avec un chapeau de sorcière.' },
   citrouilleGeante: { name: 'Citrouille géante', emoji: '🎃', size: [2.6, 2.6], breakable: true, price: 0, mat: { bonbon: 20 }, level: 1, shop: 'event', ev: 'halloween', desc: 'Une énorme citrouille-lanterne qui scintille.' },
   fantome: { name: 'Fantôme', emoji: '👻', size: [1.4, 1.4], breakable: true, price: 0, mat: { bonbon: 12 }, level: 1, shop: 'event', ev: 'halloween', desc: 'Un petit fantôme qui flotte. Bouh !' },
@@ -4089,7 +4103,7 @@ if ('serviceWorker' in navigator && /(\.web\.app|\.firebaseapp\.com|\.github\.io
   addEventListener('load', () => navigator.serviceWorker.register('sw.js').then(r => { SW_REG = r; }).catch(() => { /* pas grave : le jeu marche sans */ }));
 }
 // 🔄 mises à jour : l'appli installée (ou un onglet resté ouvert) vérifie s'il y a une nouvelle version du jeu
-const BUILD_ID = '2026-12-11e';
+const BUILD_ID = '2026-12-11f';
 let SW_REG = null, updShown = false;
 async function checkUpdate() {
   if (updShown || !/^https?:$/.test(location.protocol) || IN_FRAME) return;
@@ -6291,6 +6305,19 @@ Object.assign(BUILD, {
     for (let k = 0; k < 3; k++) g.add(part(G.sph, 0x5a3a1a, [top[0] + Math.cos(k * 2.1) * 0.16, top[1] - 0.18, Math.sin(k * 2.1) * 0.16], 0.13));
     return g;
   },
+  renneDeco() { const c = 0xe0b040; return grp(part(G.box, c, [0, 0.7, 0], [0.9, 0.4, 0.35]), ...[[-0.35, -0.12], [-0.35, 0.12], [0.35, -0.12], [0.35, 0.12]].map(([x, z]) => part(G.cyl, c, [x, 0.3, z], [0.06, 0.6, 0.06])), part(G.box, c, [0.55, 1.05, 0], [0.3, 0.28, 0.24]), part(G.sph, 0xe53935, [0.72, 1.02, 0], 0.06), part(G.cyl, 0x8a5a2a, [0.5, 1.35, 0.1], [0.03, 0.35, 0.03], [0.4, 0, 0.3]), part(G.cyl, 0x8a5a2a, [0.5, 1.35, -0.1], [0.03, 0.35, 0.03], [-0.4, 0, 0.3])); },
+  lutinStand() { return grp(part(G.box, 0xb87a3a, [0, 0.55, 0], [1.4, 1.1, 1.2]), part(G.box, 0xffffff, [0, 1.2, 0], [1.55, 0.18, 1.35]), part(G.cone, 0xa05a2a, [0, 1.55, 0], [1.1, 0.6, 1.1], [0, Math.PI / 4, 0]), part(G.box, 0xe53935, [0, 0.35, 0.61], [0.4, 0.7, 0.02]), part(G.sph, 0xffffff, [0, 1.95, 0], [0.6, 0.12, 0.6])); },
+  pileCadeaux() { return grp(part(G.box, 0xe53935, [0, 0.25, 0], [0.6, 0.5, 0.6]), part(G.box, 0x2f8fd6, [0.15, 0.68, 0.05], [0.4, 0.36, 0.4]), part(G.box, 0x3fae4a, [-0.2, 0.15, 0.4], [0.3, 0.3, 0.3]), part(G.box, 0xf6c445, [0, 0.25, 0], [0.62, 0.52, 0.1]), part(G.box, 0xf6c445, [0.15, 0.68, 0.05], [0.1, 0.38, 0.42])); },
+  sucreOrge() { return grp(part(G.cyl, 0xffffff, [0, 0.7, 0], [0.09, 1.4, 0.09]), ...[0.2, 0.5, 0.8, 1.1].map(y => part(G.cyl, 0xe53935, [0, y, 0], [0.1, 0.1, 0.1])), part(EV_ARC, 0xe53935, [0.2, 1.4, 0], 0.4)); },
+  tombeDeco() { return grp(part(G.box, 0x8a8a90, [0, 0.45, 0], [0.7, 0.9, 0.2]), part(G.cyl, 0x8a8a90, [0, 0.9, 0], [0.35, 0.2, 0.35], [Math.PI / 2, 0, 0]), part(G.cone, 0xff8c1a, [0, 0.05, 0.4], [0.08, 0.3, 0.08], [Math.PI / 2, 0, 0])); },
+  chauveSouris() { return grp(part(G.cyl, 0x5a3a1a, [0, 0.6, 0], [0.05, 1.2, 0.05]), part(G.sph, 0x2a1a3a, [0, 1.3, 0], [0.18, 0.2, 0.15]), part(G.box, 0x2a1a3a, [0.35, 1.35, 0], [0.5, 0.04, 0.3], [0, 0, 0.3]), part(G.box, 0x2a1a3a, [-0.35, 1.35, 0], [0.5, 0.04, 0.3], [0, 0, -0.3]), part(G.sph, 0xffe040, [0.07, 1.35, 0.13], 0.03), part(G.sph, 0xffe040, [-0.07, 1.35, 0.13], 0.03)); },
+  lanterneCitr() { const c = part(G.sph, 0xf28c28, [0, 1.3, 0], [0.32, 0.26, 0.32]); c.material = c.material.clone(); c.material.emissive = new THREE.Color(0xff7a10); c.material.emissiveIntensity = 0.6; return grp(part(G.cyl, 0x3a2a1a, [0, 0.6, 0], [0.06, 1.2, 0.06]), c, part(G.cyl, 0x4a7a2a, [0, 1.6, 0], [0.04, 0.1, 0.04])); },
+  pouleChoco() { const b = 0x6a3a1a; return grp(part(G.sph, b, [0, 0.4, 0], [0.4, 0.35, 0.32]), part(G.sph, b, [0.3, 0.75, 0], 0.2), part(G.cone, 0xf6c445, [0.5, 0.75, 0], [0.06, 0.15, 0.06], [0, 0, -Math.PI / 2]), part(G.sph, 0xe53935, [0.3, 0.97, 0], [0.08, 0.08, 0.04]), part(G.box, 0xf6c445, [0, 0.35, 0], [0.82, 0.06, 0.66])); },
+  arbreOeufs() { const g = grp(part(G.cyl, 0x7a5030, [0, 0.7, 0], [0.12, 1.4, 0.12]), part(G.sph, 0x7ad05a, [0, 1.7, 0], [0.9, 0.7, 0.9])); [0xff6ab0, 0x6ac8ff, 0xffe040, 0xa070ff, 0x7aff8a].forEach((c, k) => { const a = k * 1.26; g.add(part(G.sph, c, [Math.cos(a) * 0.8, 1.45 + (k % 2) * 0.25, Math.sin(a) * 0.8], [0.1, 0.14, 0.1])); }); return g; },
+  chateauSable() { const s = 0xe8c888; return grp(part(G.box, s, [0, 0.3, 0], [1.2, 0.6, 1.2]), ...[[-0.5, -0.5], [0.5, -0.5], [-0.5, 0.5], [0.5, 0.5]].map(([x, z]) => part(G.cyl, s, [x, 0.55, z], [0.22, 1.1, 0.22])), part(G.cyl, s, [0, 0.9, 0], [0.3, 0.6, 0.3]), part(G.cyl, 0x8a6a3a, [0, 1.45, 0], [0.02, 0.5, 0.02]), part(G.box, 0xe53935, [0.12, 1.6, 0], [0.22, 0.14, 0.02])); },
+  transat() { return grp(part(G.box, 0x8a5a2a, [0, 0.25, 0.2], [0.7, 0.06, 1.1]), part(G.box, 0x2f8fd6, [0, 0.3, 0.2], [0.6, 0.04, 1.0]), part(G.box, 0x2f8fd6, [0, 0.6, -0.55], [0.6, 0.7, 0.05], [-0.5, 0, 0]), part(G.box, 0xffffff, [0, 0.31, 0.2], [0.2, 0.045, 1.0])); },
+  banccoeur() { const p = 0xf07ab0; return grp(part(G.box, p, [0, 0.45, 0], [1.6, 0.08, 0.5]), part(G.box, p, [0, 0.8, -0.22], [1.6, 0.5, 0.06]), ...[-0.7, 0.7].map(x => part(G.box, 0x8a4a6a, [x, 0.22, 0], [0.08, 0.45, 0.45])), part(G.sph, 0xe53935, [0, 1.15, -0.22], [0.18, 0.15, 0.06])); },
+  boiteLettres() { return grp(part(G.cyl, 0x8a5a2a, [0, 0.45, 0], [0.06, 0.9, 0.06]), part(G.box, 0xe85a8a, [0, 1.0, 0], [0.4, 0.3, 0.55]), part(G.cyl, 0xe85a8a, [0, 1.15, 0], [0.2, 0.55, 0.2], [Math.PI / 2, 0, 0]), part(G.sph, 0xffffff, [0.21, 1.05, 0], [0.02, 0.1, 0.1])); },
   bouee() {
     const ring = grp(part(EV_RING, 0xffffff, [0, 0, 0], 1));
     for (let k = 0; k < 4; k++) ring.add(part(EV_ARC, 0xe53935, [0, 0, 0], 1, [0, 0, k * Math.PI / 2]));
@@ -13678,13 +13705,16 @@ function buildSnowLumps() {
   if (snowLumps) { scene.remove(snowLumps); snowLumps.dispose(); }
   const pts = [], inField = (x, z) => FIELDS.some(F => x > F.x - 1.5 && x < F.x + GRID * SP + 0.5 && z > F.z - 1.5 && z < F.z + GRID * SP + 0.5);
   // ❄️ neige épaisse en grandes plaques irrégulières (des grappes de tas qui se chevauchent) : l'herbe ressort entre les plaques
-  const MAXL = MOBILE ? 1100 : 1700;
+  const MAXL = MOBILE ? 1400 : 2200;
+  // jamais de neige sur l'eau : ni sur la mer (on reste bien à l'intérieur des côtes et des îles), ni sur la mare, ni sur les ponts
+  const snowOk = (x, z) => !inField(x, z) && !(x > POND_Z.x1 - 0.6 && x < POND_Z.x2 + 0.6 && z > POND_Z.z1 - 0.6 && z < POND_Z.z2 + 0.6) &&
+    (mainDist(x, z) < -1.4 || ISLANDS.some(I => S.islands[I.id] && onIsle(I, x, z, -2.6)));
   for (let k = 0; k < 9000 && pts.length < MAXL; k++) {
     const cx = CAM_BOX.x1 - 4 + Math.random() * (CAM_BOX.x2 - CAM_BOX.x1 + 8), cz = CAM_BOX.z1 - 4 + Math.random() * (CAM_BOX.z2 - CAM_BOX.z1 + 8);
     const n = 1 + Math.floor(Math.random() * 9), rr = 0.8 + Math.random() * 2.6;
     for (let j = 0; j < n && pts.length < MAXL; j++) {
       const a = Math.random() * 6.28, d = Math.sqrt(Math.random()) * rr, x = cx + Math.cos(a) * d, z = cz + Math.sin(a) * d;
-      let ok = false; try { ok = walkable(x, z) && !inField(x, z); } catch (_) {}
+      let ok = false; try { ok = snowOk(x, z); } catch (_) {}
       if (ok) pts.push([x, z]);
     }
   }
@@ -13702,7 +13732,7 @@ function buildSnowLumps() {
   const st = [];
   for (let tr = 0; tr < 9; tr++) {
     let x = rand(-20, 20), z = rand(-16, 18), a = rand(0, 6.28);
-    for (let k = 0; k < 26; k++) { a += rand(-0.25, 0.25); x += Math.cos(a) * 0.45; z += Math.sin(a) * 0.45; let ok = false; try { ok = walkable(x, z) && !inField(x, z); } catch (_) {} if (ok) st.push([x + Math.cos(a + 1.57) * (k % 2 ? 0.13 : -0.13), z + Math.sin(a + 1.57) * (k % 2 ? 0.13 : -0.13), a]); }
+    for (let k = 0; k < 26; k++) { a += rand(-0.25, 0.25); x += Math.cos(a) * 0.45; z += Math.sin(a) * 0.45; let ok = false; try { ok = snowOk(x, z); } catch (_) {} if (ok) st.push([x + Math.cos(a + 1.57) * (k % 2 ? 0.13 : -0.13), z + Math.sin(a + 1.57) * (k % 2 ? 0.13 : -0.13), a]); }
   }
   // chaque pas = une bande de neige tassée + l'empreinte bleutée posée dessus
   snowSteps = new THREE.InstancedMesh(snowLumpGeo, new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 1 }), Math.max(2, st.length * 2));
