@@ -142,6 +142,11 @@ Ce qui suit a été testé sur l'émulateur avec trois joueurs simulés (version
   - blocage vérifié par le serveur : ferme, visite, chat et messages refusés ; liste des bloqués privée (blocks/<uid>) ; débloquer possible ;
   - le joueur bloqué voit seulement « ferme privée » ; 89 tests de règles ;
   - limites : une demande reçue pendant une visite s'affiche au retour ; les anciennes amitiés à sens unique restent comme avant.
+- Espace multijoueur 🌐 (13k) :
+  - bouton 🌐 « Multi » avec pastille (demandes en attente et messages non lus) ;
+  - onglets Accueil (qui est là, amis en ligne, ou en visite : mes droits et Rentrer), Amis, Demandes (tout traiter sur place), Chat, Confidentialité ;
+  - testé : demande de véhicule acceptée depuis l'onglet, message envoyé depuis l'onglet Chat ;
+  - reste à faire : retirer le nom et l'accès en double dans l'onglet Amis.
 - Bâtiments à personnage au chargement : bug corrigé en 13c.
 
 ## 2. En cours (pas encore testé de bout en bout)
