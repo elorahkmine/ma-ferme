@@ -117,6 +117,10 @@ Ce qui suit a été testé sur l'émulateur avec trois joueurs simulés (version
   - l'ancien droit 🌾 est converti en « Récoltes : libre » ;
   - récoltes branchées : en « demander », une fenêtre Accepter / Toujours / Refuser s'ouvre chez le propriétaire, et la demande survit au rechargement de sa page ;
   - en « libre », l'action est directe ; en « interdit », le jeu refuse et le serveur aussi.
+- Animaux en visite (13f) :
+  - ramasser œufs, lait, laine, angora et truffes selon le droit 🐔 (demander, libre ou interdit) ;
+  - partage 75/25 en quarts, par ami et par produit (testé : 4 œufs, 3 pour le propriétaire et 1 pour le visiteur) ;
+  - message 🐔 vérifié par les règles (57 tests).
 - Bâtiments à personnage au chargement : bug corrigé en 13c.
 
 ## 2. En cours (pas encore testé de bout en bout)
@@ -131,7 +135,7 @@ Ce qui suit a été testé sur l'émulateur avec trois joueurs simulés (version
 - **Permissions :** le socle existe (13e). Reste à brancher les actions de visite des catégories animaux, machines, véhicules, constructions, bâtiments, meubles, pièces, boutiques et mini-jeux. Elles passeront par le même circuit (le visiteur demande, le jeu du propriétaire vérifie le niveau, puis applique ou demande confirmation), avec de nouveaux types de messages qui demanderont une mise à jour des règles. Choisir aussi les notifications de demandes.
 - **Productions :**
   - productions des machines à 25/75 et ressources consommées à 50/50 ;
-  - animaux partagés (toutes les interactions) et leurs productions à 25/75.
+  - animaux, reste à faire : remplir la mangeoire en visite avec l'aliment du visiteur, caresser le chien et le chat en visite, et brosser ou traire comme gestes séparés (ils n'existent pas encore dans le jeu, à valider avant de les créer).
 - **Fermes :**
   - ferme qui reste active quand le propriétaire part ;
   - synchronisation du monde : animaux, véhicules, machines, objets, modifications.
