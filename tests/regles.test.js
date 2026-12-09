@@ -149,6 +149,15 @@ const farm = (o) => ({ name: 'Ferme', code: 'ABCDEF', level: 3, save: '{"v":2}',
   await expect('C (bloqué) écrit dans le chat de A', put('C', 'rooms/A/chat/c1', { u: 'C', n: 'C', m: 'coucou', t: 1 }), false);
   await expect('A débloque C', put('A', 'blocks/A', { b: [] }), true);
   await expect('C (débloqué) relit la ferme de A', get('C', 'farms/A'), true);
+  console.log('\n— Mini-jeux 🎮 —');
+  await put('A', 'blocks/A', { b: [] });
+  await put('A', 'farms/A', farm({ acc: 'tous', fr: ['B'], pr: [], pa: [], pm: [] }));
+  await expect('B indique qu’il joue (présence)', put('B', 'rooms/A/p/B', { n: 'B', x: 1, z: 2, h: 0, y: 0, t: 1, mg: '🎪 Chamboule-tout' }), true);
+  await expect('Titre de jeu trop long', put('B', 'rooms/A/p/B', { n: 'B', x: 1, z: 2, h: 0, y: 0, t: 1, mg: 'x'.repeat(40) }), false);
+  await expect('B (ami) demande à jouer chez A', put('B', 'inbox/A/m/jeu_1', mail('B', 'jeu', { c: 'fete' })), true);
+  await expect('C (pas ami) demande à jouer chez A', put('C', 'inbox/A/m/jeu_2', mail('C', 'jeu', { c: 'fete' })), false);
+  await expect('A laisse jouer B (ami)', put('A', 'inbox/B/m/jok_1', mail('A', 'jok', { c: 'fete' })), true);
+  await expect('A « laisse jouer » C (pas ami)', put('A', 'inbox/C/m/jok_2', mail('A', 'jok', { c: 'fete' })), false);
   console.log('\n— Tout le reste —');
   await expect('Collection inconnue', put('A', 'triche/A', { x: 1 }), false);
   await expect('Liste de toutes les sauvegardes', get('A', 'users'), false);
