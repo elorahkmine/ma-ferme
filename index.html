@@ -11485,7 +11485,7 @@ function soc() {
   return s;
 }
 const cleanName = v => String(v || '').replace(/[<>"'&]/g, '').replace(/\s+/g, ' ').trim().slice(0, 20);
-const myName = () => soc().name || (soc().code ? 'Ferme ' + soc().code : 'Fermier');
+const myName = () => (VISIT && VISIT.me) || soc().name || (soc().code ? 'Ferme ' + soc().code : 'Fermier');
 const colorOf = uid => { let h = 0; for (const c of String(uid)) h = (h * 31 + c.charCodeAt(0)) | 0; return AV_COLORS[Math.abs(h) % AV_COLORS.length]; };
 const netReady = () => !!(fb && net.uid);
 // code ami : 6 lettres, réservé une fois pour toutes dans codes/<CODE>
@@ -11504,7 +11504,7 @@ async function publishFarm(force) {
   if (VISIT || !netReady() || !soc().code) return;
   if (!force && Date.now() - net.pubAt < 120000) return;
   net.pubAt = Date.now();
-  try { await fb.fs.setDoc(fb.fs.doc(fb.db, 'farms', net.uid), { name: myName(), code: soc().code, level: S.level | 0, save: JSON.stringify(S), at: Date.now() }); }
+  try { await fb.fs.setDoc(fb.fs.doc(fb.db, 'farms', net.uid), { name: myName(), code: soc().code, level: S.level | 0, save: JSON.stringify(S), at: Date.now(), acc: soc().acc || 'tous', fr: soc().friends.map(f => f.uid).filter(u => typeof u === 'string').slice(0, 30) }); }
   catch (e) { net.pubAt = Date.now() - 60000; }
 }
 async function addFriend(code) {
@@ -11516,7 +11516,7 @@ async function addFriend(code) {
     const c = await withTimeout(fb.fs.getDoc(fb.fs.doc(fb.db, 'codes', code)), 10000);
     if (!c || !c.exists()) return toast('🤔 Aucun joueur avec ce code. Vérifie les lettres.');
     const uid = c.data().uid;
-    const f = await withTimeout(fb.fs.getDoc(fb.fs.doc(fb.db, 'farms', uid)), 10000);
+    let f = null; try { f = await withTimeout(fb.fs.getDoc(fb.fs.doc(fb.db, 'farms', uid)), 10000); } catch (e) { /* ferme privée : pas de nom pour l'instant */ }
     const d = f && f.exists() ? f.data() : null;
     soc().friends.push({ uid, code, name: cleanName(d && d.name) || 'Ferme ' + code });
     if (soc().friends.length > 30) soc().friends.shift();
@@ -11531,13 +11531,14 @@ async function visitFriend(fr) {
     const f = await withTimeout(fb.fs.getDoc(fb.fs.doc(fb.db, 'farms', fr.uid)), 12000);
     if (!f) return toast('📶 Le serveur ne répond pas. Réessaie.');
     if (!f.exists() || typeof f.data().save !== 'string') return toast(`🔒 ${fr.name} n'a pas encore partagé sa ferme : il doit ouvrir 👥 Amis une fois.`);
+    if (fr.invited) toast(`📨 ${fr.name} t'attend !`);
     const d = f.data();
     if (!VISIT) save(); // ta ferme est bien rangée avant de partir
-    try { sessionStorage.setItem('fermeVisite', JSON.stringify({ uid: fr.uid, name: cleanName(d.name) || fr.name, save: d.save })); }
+    try { sessionStorage.setItem('fermeVisite', JSON.stringify({ uid: fr.uid, name: cleanName(d.name) || fr.name, save: d.save, me: myName() })); }
     catch (e) { return toast('Pas assez de place sur cet appareil pour la visite.'); }
     await netLeave();
     location.href = location.pathname + '?visite=1';
-  } catch (e) { toast('📶 Visite impossible : ' + errText(e)); }
+  } catch (e) { toast(/permission/i.test(String(e && (e.code || e.message))) ? `🔒 La ferme de ${fr.name} est privée (ou réservée à ses amis).` : '📶 Visite impossible : ' + errText(e)); }
 }
 async function goHome() {
   toast('🏠 Retour chez toi…');
@@ -11555,24 +11556,132 @@ function openFriends() {
   if (!s.code) { openModal('👥 Amis', '<p>⏳ Création de ton code ami…</p>'); ensureCode().then(c => { if (c) { publishFarm(true); openFriends(); } else toast('📶 Impossible de créer ton code ami. Réessaie plus tard.'); }); return; }
   publishFarm();
   const here = [...net.others.values()].filter(a => Date.now() - a.t < 120000).map(a => escTxt(a.n));
-  const rows = s.friends.map((f, i) => `<div class="row"><div class="ico">🧑‍🌾</div><div class="info"><div class="name">${escTxt(f.name)}</div><div class="sub">Code ${f.code}</div></div>
-    <div class="btns"><button class="btn" data-visit="${i}">🚜 Visiter</button><button class="btn grey" data-del="${i}">✖</button></div></div>`).join('');
+  if (!SOC.stAt || Date.now() - SOC.stAt > 30000) { SOC.stAt = Date.now(); socStatus().then(() => { if ($('frCode')) openFriends(); }); }
+  const perm = s.perm || (s.perm = {});
+  const rows = s.friends.map((f, i) => { const st = SOC.st[f.uid], on = st && Date.now() - (+st.at || 0) < 150000, where = on ? (st.h === f.uid ? 'sur sa ferme' : st.h === net.uid ? 'chez toi 🏡' : 'chez ' + escTxt(cleanName(st.hn) || 'un ami')) : 'hors ligne', r = (perm[f.uid] || []).includes('r');
+    return `<div class="row"><div class="ico">${on ? '🟢' : '⚪'}</div><div class="info"><div class="name">${escTxt(f.name)}</div><div class="sub">${where} · code ${f.code}</div></div>
+    <div class="btns" style="flex-wrap:wrap"><button class="btn" data-visit="${i}">🚜 Visiter</button><button class="btn blue" data-inv="${i}" title="Inviter là où tu es">📨</button><button class="btn ${r ? '' : 'grey'}" data-perm="${i}" title="Droit de récolter chez toi (25 % pour lui, 75 % pour toi)">🌾${r ? '✔' : ''}</button><button class="btn grey" data-del="${i}">✖</button></div></div>`; }).join('');
   const h = `<div class="row guideMe"><div class="ico">🎫</div><div class="info"><div class="name">Ton code ami : <b data-notr style="font-size:20px;letter-spacing:2px">${s.code}</b></div>
       <div class="sub">Donne ce code à tes amis : ils pourront visiter ta ferme.</div></div><button class="btn blue" data-copy="1">📋 Copier</button></div>
     <h3>🏷️ Nom de ta ferme</h3>
     <div class="btnrow"><input id="frName" maxlength="20" value="${escTxt(myName())}" style="flex:1;font:inherit;padding:8px;border-radius:10px;border:2px solid #d8c9a8"><button class="btn" data-name="1">✔️</button></div>
     <h3>➕ Ajouter un ami</h3>
     <div class="btnrow"><input id="frCode" maxlength="6" placeholder="CODE" style="flex:1;font:inherit;padding:8px;border-radius:10px;border:2px solid #d8c9a8;text-transform:uppercase;letter-spacing:2px"><button class="btn" data-add="1">Ajouter</button></div>
+    <h3>🔐 Qui peut visiter ta ferme ?</h3><div class="btnrow" style="flex-wrap:wrap">${Object.entries(ACC).map(([k, a]) => `<button class="btn ${(s.acc || 'tous') === k ? '' : 'grey'}" data-acc="${k}" title="${a[1]}">${a[0]}</button>`).join('')}</div>
     <h3>👥 Mes amis (${s.friends.length})</h3>${rows || '<p style="font-size:13px">Pas encore d\'amis : ajoute le code d\'un ami.</p>'}
     ${here.length ? `<p>👋 En ce moment sur ta ferme : <b>${here.join(', ')}</b></p>` : ''}
-    <p style="font-size:13px">Les visiteurs peuvent se promener, monter dans tes manèges et lancer des boules de neige, mais ne peuvent rien prendre ni casser.</p>`;
+    <p style="font-size:13px">Les visiteurs peuvent se promener, monter dans tes manèges et lancer des boules de neige. Avec 🌾, un ami peut aussi récolter tes parcelles mûres : 75 % pour toi, 25 % pour lui (compté quand tu es connecté). 📨 invite un ami là où tu es.</p>`;
   openModal('👥 Amis', h, d => {
     if (d.copy) { navigator.clipboard?.writeText(s.code).then(() => toast('📋 Code copié !'), () => toast('Ton code : ' + s.code)); return; }
     if (d.name) { const v = cleanName($('frName').value); if (v) { s.name = v; save(); publishFarm(true); toast('🏷️ Nom enregistré !'); } return; }
     if (d.add) return addFriend($('frCode').value);
     if (d.visit) { const f = s.friends[+d.visit]; if (f) visitFriend(f); return; }
+    if (d.acc && ACC[d.acc]) { s.acc = d.acc; save(); publishFarm(true); toast('🔐 Ta ferme : ' + ACC[d.acc][0]); return openFriends(); }
+    if (d.perm) { const f = s.friends[+d.perm]; if (!f) return; const L = perm[f.uid] || (perm[f.uid] = []), k = L.indexOf('r'); if (k >= 0) L.splice(k, 1); else L.push('r'); save(); publishFarm(true); toast(k >= 0 ? '🌾 ' + f.name + ' ne peut plus récolter chez toi.' : '🌾 ' + f.name + ' peut récolter chez toi (25 % pour lui).'); return openFriends(); }
+    if (d.inv) { const f = s.friends[+d.inv]; if (!f) return; mail(f.uid, 'inv_' + net.uid, { k: 'inv', h: net.uid, hn: myName() }).then(() => toast('📨 Invitation envoyée à ' + f.name + ' !'), e => toast('📶 Invitation non envoyée : ' + errText(e))); return; }
     if (d.del) { s.friends.splice(+d.del, 1); save(); openFriends(); }
   });
+}
+// ---------- 👥 SOCIAL EN LIGNE : qui est connecté, invitations, récoltes partagées 25/75, chat écrit ----------
+const SOC = { on: false, st: {}, chat: [], unChat: null, unBox: null, beat: 0, open: false, unread: 0 };
+const ACC = { prive: ['🔒 Privée', 'Personne ne peut visiter'], amis: ['👥 Amis', 'Seulement les amis de ta liste'], tous: ['🌍 Ouverte', 'Tous ceux qui ont ton code'] };
+function socStart() {
+  if (SOC.on || !netReady()) return; SOC.on = true;
+  const beat = () => fb.fs.setDoc(fb.fs.doc(fb.db, 'status', net.uid), { n: myName(), at: Date.now(), h: VISIT ? VISIT.uid : net.uid, hn: cleanName(VISIT ? VISIT.name : myName()) }).catch(() => {});
+  beat(); SOC.beat = setInterval(beat, 60000);
+  addEventListener('pagehide', () => { try { fb.fs.setDoc(fb.fs.doc(fb.db, 'status', net.uid), { n: myName(), at: Date.now() - 600000, h: '', hn: '' }); } catch (e) { /* rien */ } });
+  try { SOC.unBox = fb.fs.onSnapshot(fb.fs.collection(fb.db, 'inbox', net.uid, 'm'), snap => snap.docChanges().forEach(ch => { if (ch.type !== 'removed') safe('inbox', () => inboxGot(ch.doc)); }), () => {}); } catch (e) { /* rien */ }
+  chatStart(); chatBtn();
+}
+const mail = (to, id, data) => fb.fs.setDoc(fb.fs.doc(fb.db, 'inbox', to, 'm', id), { f: net.uid, n: myName(), t: Date.now(), ...data });
+const unmail = d => fb.fs.deleteDoc(d.ref).catch(() => {});
+function inboxGot(d) {
+  const m = d.data(); if (!m || typeof m.f !== 'string') return unmail(d);
+  const who = cleanName(m.n) || 'Un ami';
+  if (m.k === 'inv') { unmail(d); if (Date.now() - (+m.t || 0) > 3600000) return;
+    if (sfx) safe('sfx', () => sfx('coin'));
+    return openModal('📨 Invitation', `<p><b>${escTxt(who)}</b> t'invite sur la ferme de <b>${escTxt(cleanName(m.hn) || who)}</b> !</p><div class="btnrow"><button class="btn" data-go="1">🚜 J'y vais</button><button class="btn grey" data-no="1">Plus tard</button></div>`,
+      x => { closeModal(); if (x.go) visitFriend({ uid: m.h, name: cleanName(m.hn) || who, invited: true }); }); }
+  if (m.k === 'rec') { // 🌾 un visiteur a récolté chez moi : je vérifie, 75 % pour moi, 25 % pour lui
+    if (VISIT) return; // (traité en rentrant à la maison)
+    unmail(d);
+    const i = m.i | 0, p = S.plots[i], c = p && CROPS[p.crop];
+    if (!c || p.crop !== m.c || plotStatus(p) !== 'ready' || !socPerm(m.f, 'r')) return;
+    Object.assign(p, { crop: null, watered: false, plantedAt: 0 });
+    const n = 1 + toolLvl('faucille'), sh = soc().share || (soc().share = {});
+    let carry = (+sh[m.f] || 0) + n * 0.25; const give = Math.floor(carry); carry -= give; sh[m.f] = Math.round(carry * 100) / 100;
+    S.inv[m.c] = (S.inv[m.c] || 0) + n - give;
+    if (give > 0) mail(m.f, 'don_' + Date.now() + '_' + i, { k: 'don', c: m.c, q: give }).catch(() => {});
+    if (plotGroups[i]) floatText(plotGroups[i].position, `🧺 ${who} : +${n - give} ${c.emoji}`);
+    socLog(`🧺 ${who} a récolté ${n} ${c.emoji} : ${n - give} pour toi, ${give} pour lui`);
+    changed(); return;
+  }
+  if (m.k === 'don') { // 🎁 ma part d'une récolte faite chez un ami
+    if (VISIT) return;
+    unmail(d); const q = Math.min(20, m.q | 0); if (!CROPS[m.c] || q <= 0) return;
+    S.inv[m.c] = (S.inv[m.c] || 0) + q; changed();
+    return socLog(`🎁 Ta part de récolte chez ${who} : +${q} ${CROPS[m.c].emoji}`);
+  }
+  unmail(d);
+}
+function socLog(t) { toast(t); SOC.chat.push({ sys: 1, m: t, t: Date.now() }); chatDraw(); }
+function socPerm(uid, k) { const p = (VISIT ? (S.social && S.social.perm) : soc().perm) || {}; return Array.isArray(p[uid]) && p[uid].includes(k); }
+// 🌾 en visite : récolter une parcelle mûre (si le propriétaire l'a permis)
+function visitHarvest(i) {
+  const p = S.plots[i], c = p && CROPS[p.crop];
+  if (!c || plotStatus(p) !== 'ready') return toast('👀 En visite : seules les parcelles mûres peuvent être récoltées.');
+  if (!socPerm(net.uid, 'r')) return toast(`🔒 ${VISIT.name} ne t'a pas encore donné le droit de récolter (👥 Amis → 🌾).`);
+  mail(VISIT.uid, 'rec_' + i + '_' + (p.plantedAt | 0), { k: 'rec', i, c: p.crop }).then(() => {
+    Object.assign(p, { crop: null, watered: false, plantedAt: 0 });
+    floatText(plotGroups[i].position, `🧺 ${c.emoji} → 75 % ${VISIT.name}, 25 % pour toi`);
+    if (sfx) safe('sfx', () => sfx('pop'));
+  }).catch(e => toast('📶 Récolte non envoyée : ' + errText(e)));
+}
+// 💬 chat écrit de la ferme où l'on est
+function chatStart() {
+  const host = VISIT ? VISIT.uid : net.uid; if (!host) return;
+  try {
+    const q = fb.fs.query(fb.fs.collection(fb.db, 'rooms', host, 'chat'), fb.fs.orderBy('t', 'desc'), fb.fs.limit(30));
+    SOC.unChat = fb.fs.onSnapshot(q, snap => {
+      const old = new Set(SOC.chat.map(m => m.id)), fresh = [];
+      SOC.chat = SOC.chat.filter(m => m.sys);
+      snap.forEach(d => { const m = d.data(); if (m && typeof m.m === 'string') { SOC.chat.push({ id: d.id, u: m.u, n: cleanName(m.n) || 'Ami', m: String(m.m).slice(0, 200), t: +m.t || 0 }); if (!old.has(d.id) && m.u !== net.uid && Date.now() - (+m.t || 0) < 60000) fresh.push(m); } });
+      SOC.chat.sort((a, b) => a.t - b.t); if (SOC.chat.length > 40) SOC.chat = SOC.chat.slice(-40);
+      if (fresh.length && !SOC.open) { SOC.unread += fresh.length; const m = fresh[0]; toast('💬 ' + (cleanName(m.n) || 'Ami') + ' : ' + String(m.m).slice(0, 60)); }
+      chatDraw();
+    }, () => {});
+  } catch (e) { /* rien */ }
+}
+function chatSend(txt) {
+  txt = String(txt || '').replace(/\s+/g, ' ').trim().slice(0, 200); if (!txt || !netReady()) return;
+  const host = VISIT ? VISIT.uid : net.uid;
+  fb.fs.addDoc(fb.fs.collection(fb.db, 'rooms', host, 'chat'), { u: net.uid, n: myName(), m: txt, t: Date.now() }).catch(e => toast('📶 Message non envoyé : ' + errText(e)));
+}
+function chatBtn() {
+  if ($('chatBtn')) return;
+  const b = document.createElement('button'); b.id = 'chatBtn'; b.title = 'Chat avec les joueurs'; b.textContent = '💬';
+  b.style.cssText = 'position:fixed;left:10px;bottom:84px;z-index:40;width:44px;height:44px;border-radius:50%;border:0;background:rgba(30,50,70,.72);color:#fff;font-size:20px;box-shadow:0 2px 8px #0005;cursor:pointer';
+  b.onclick = e => { e.stopPropagation(); SOC.open = !SOC.open; SOC.unread = 0; chatDraw(); if (SOC.open) setTimeout(() => $('chatIn')?.focus(), 50); };
+  document.body.appendChild(b);
+  const p = document.createElement('div'); p.id = 'chatPan';
+  p.style.cssText = 'position:fixed;left:10px;bottom:134px;z-index:40;width:min(320px,calc(100vw - 20px));max-height:45vh;display:none;flex-direction:column;background:rgba(20,36,52,.82);backdrop-filter:blur(6px);color:#fff;border-radius:14px;padding:8px;font-size:13px;box-shadow:0 4px 16px #0006';
+  p.innerHTML = '<div id="chatList" style="overflow:auto;flex:1;margin-bottom:6px"></div><form id="chatF" style="display:flex;gap:6px"><input id="chatIn" maxlength="200" placeholder="Écris un message…" style="flex:1;font:inherit;padding:7px;border-radius:9px;border:0"><button style="border:0;border-radius:9px;padding:0 10px;background:#4a9a5a;color:#fff">➤</button></form>';
+  ['pointerdown', 'keydown', 'keyup', 'wheel'].forEach(ev => p.addEventListener(ev, e => e.stopPropagation()));
+  p.querySelector('#chatF').onsubmit = e => { e.preventDefault(); const i = $('chatIn'); chatSend(i.value); i.value = ''; };
+  document.body.appendChild(p);
+}
+function chatDraw() {
+  const b = $('chatBtn'), p = $('chatPan'); if (!b || !p) return;
+  b.textContent = SOC.unread ? '💬' + Math.min(9, SOC.unread) : '💬';
+  p.style.display = SOC.open ? 'flex' : 'none'; if (!SOC.open) return;
+  const L = $('chatList');
+  L.innerHTML = SOC.chat.length ? SOC.chat.map(m => m.sys ? `<div style="opacity:.8;font-style:italic;margin:3px 0">${escTxt(m.m)}</div>` : `<div style="margin:3px 0"><b style="color:${m.u === net.uid ? '#9fe0a8' : '#ffd27a'}">${escTxt(m.n)}</b> ${escTxt(m.m)}</div>`).join('') : '<div style="opacity:.7">Pas encore de message ici. Dis bonjour 👋</div>';
+  L.scrollTop = L.scrollHeight;
+}
+// statut en ligne des amis (une lecture par ami à l'ouverture du menu)
+async function socStatus() {
+  const fr = soc().friends; if (!netReady() || !fr.length) return;
+  await Promise.all(fr.map(f => withTimeout(fb.fs.getDoc(fb.fs.doc(fb.db, 'status', f.uid)), 6000).then(d => { SOC.st[f.uid] = d && d.exists() ? d.data() : null; }).catch(() => {})));
 }
 // ---------- les autres joueurs présents sur la ferme ----------
 function nameSprite(txt) {
@@ -11692,7 +11801,7 @@ async function visitBoot() {
   if (!f) return toast('📶 Pas de réseau : tu visites quand même, mais les autres ne te voient pas.');
   const user = await new Promise(r => { const off = f.au.onAuthStateChanged(f.auth, u => { off(); r(u); }); });
   if (!user) return;
-  net.uid = user.uid; netStart();
+  net.uid = user.uid; netStart(); safe('soc', socStart);
   setTimeout(() => toast(`🏡 Bienvenue chez ${VISIT.name} ! Promène-toi 🚶, monte dans les manèges 🎡, lance des boules de neige ❄️.`), 800);
 }
 // la ferme visitée : on regarde, on se promène, on monte dans les manèges… mais on ne touche à rien
@@ -11706,7 +11815,7 @@ function visitTap(o) {
 }
 
 // à la maison, connecté : on partage sa ferme et on voit qui vient la visiter
-function netHome() { try { if (!VISIT && fb && cloud.uid) { net.uid = cloud.uid; netStart(); if (soc().code) publishFarm(true); } } catch (e) { /* rien */ } }
+function netHome() { try { if (!VISIT && fb && cloud.uid) { net.uid = cloud.uid; netStart(); if (soc().code) publishFarm(true); safe('soc', socStart); } } catch (e) { /* rien */ } }
 // qui regarde quand on glisse le doigt : le joueur dans la maison, ou en balade
 const lookObj = () => balade.on && mode === 'farm' ? balade : mode === 'house' && fps.view === 'fps' ? fps : null;
 
@@ -17530,6 +17639,7 @@ function tap(x, y) {
       const u = o.userData;
       if (u.kind === 'obj') return objTap(objById(u.id));
       if (u.kind === 'zone') continue;
+      if (u.kind === 'plot') return visitHarvest(u.i);
       return toast('👀 En visite : promène-toi, monte dans les manèges et lance des boules de neige !');
     }
     return;
