@@ -83,25 +83,44 @@ Règles du projet :
 
 # Suivi (mis à jour à chaque version)
 
-## 1. Fonctionnel et réellement testé
-- Ferme, compte et sauvegarde personnels : sauvegardes intactes, un compte connecté retrouve sa ferme (version 13c).
-- Sécurité : tout accès sans connexion est refusé (testé sur la vraie base).
-- Bâtiments à personnage au chargement : bug corrigé en 13c.
-- *Le multijoueur à trois n'a pas encore été testé en réel.*
+## Comment tester à trois sans personne (depuis la version 13d)
+- Lancer l'émulateur local : `fb.cmd emulators:start --only firestore,auth --project demo-ferme`.
+- Ouvrir trois onglets : `http://localhost:8766/?emu=A`, `?emu=B` et `?emu=C`.
+- Chaque onglet a son propre compte de test, sa ferme, son argent et sa sauvegarde. Rien ne touche les vraies fermes.
+- Tests des règles : `node tests/regles.test.js` (49 tests).
 
-## 2. En cours (déployé en 13c, en attente du test à trois comptes)
-- Visites dans les deux sens, à plusieurs, avec position, boules de neige et manèges (existait avant).
-- Liste d'amis par code, statut en ligne, invitations.
-- Confidentialité de la ferme : privée, amis ou ouverte.
-- Chat écrit par ferme.
-- Récolte des parcelles en visite à 25/75 :
-  - fractions conservées en quarts ;
-  - droit 🌾 accordé par ami ;
-  - règles serveur contre les doubles demandes.
-- Canapé à deux et EloCraft à deux.
+## 1. Fonctionnel et réellement testé
+Ce qui suit a été testé sur l'émulateur avec trois joueurs simulés (version 13d), pas avec de vrais comptes Google.
+- Ferme, compte et sauvegarde personnels :
+  - trois sauvegardes séparées ;
+  - un compte connecté retrouve sa ferme sur le vrai site (13c) ;
+  - ferme et amis conservés après fermeture et rechargement de la page.
+- Sécurité :
+  - 49 tests de règles réussis : sauvegardes, visites, statut, chat, présence, invitations, récoltes, parts ;
+  - tout accès sans connexion est refusé, sur la vraie base.
+- Amis par code (dans les deux sens) et statut en ligne 🟢 avec l'endroit où se trouve l'ami.
+- Invitation 📨, puis « J'y vais », puis arrivée chez l'ami.
+- Visites dans les deux sens et trois joueurs ensemble, chacun voyant les deux autres.
+- Les visiteurs continuent ensemble quand le propriétaire part.
+- Chat écrit : en direct, et le message écrit pendant une coupure réseau part dès le retour du réseau.
+- Récolte 25/75 :
+  - exacte (8 blés : 6 et 2) ;
+  - demandes répétées comptées une seule fois ;
+  - un joueur sans droit est refusé par le serveur, et une fausse part est refusée ;
+  - une demande faite pendant l'absence du propriétaire est traitée à son retour.
+- Ferme privée :
+  - visite refusée, et chat, ferme et position refusés au visiteur déjà présent ;
+  - le visiteur est prévenu au prochain message ou mouvement.
+- Écrans : téléphone en paysage, tablette et PC (formats émulés, pas de vrais appareils).
+- Bâtiments à personnage au chargement : bug corrigé en 13c.
+
+## 2. En cours (pas encore testé de bout en bout)
+- Avec de vrais comptes Google sur de vrais appareils : jamais testé.
+- Canapé à deux et EloCraft à deux : le côté visiteur n'a pas été testé.
 - Limites connues :
-  - la récolte en visite n'est validée que si le propriétaire est connecté ;
-  - les parts restent falsifiables entre deux comptes d'un même joueur (une vraie protection demanderait Blaze).
+  - un joueur qui a deux comptes peut s'envoyer de fausses parts (une vraie protection demanderait Blaze) ;
+  - une demande de récolte peut être envoyée sans être sur la ferme (c'est le propriétaire qui valide) ;
+  - le visiteur d'une ferme devenue privée n'est prévenu qu'au prochain message ou mouvement.
 
 ## 3. À développer
 - **Permissions :** système complet par catégorie et par joueur, avec propositions à confirmer par le propriétaire.
