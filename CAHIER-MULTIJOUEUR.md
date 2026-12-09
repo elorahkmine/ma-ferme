@@ -173,6 +173,12 @@ Ce qui suit a été testé sur l'émulateur avec trois joueurs simulés (version
   - bouton 🎙️ à gauche (rejoindre, puis appuyer pour parler ou touche V) ; onglet 🎙️ Vocal : mode micro ouvert, volume, 🔇 couper un joueur, désactiver ; 🔊 au-dessus de qui parle ;
   - testé (faux micro, 2 onglets) : connexion, parole reçue avec 🔊, silence au relâchement, joueur coupé ; non testé : vraie voix entre 2 appareils, vocal à 3 ;
   - limite : certains réseaux bloquent la liaison directe.
+- Ferme active 🌙 (13q) :
+  - récoltes, animaux, machines, déplacements et achats faits pendant l'absence du propriétaire attendent 48 h (50 par ami) et sont appliqués à son retour, revérifiés ; frapper, véhicules et jeux restent « en direct » (10 min) ;
+  - bandeau « hors ligne » chez le visiteur ; fenêtre « Pendant ton absence » au retour (résumé + demandes en attente) ;
+  - pas de serveur payant : seul le jeu du propriétaire modifie sa sauvegarde ;
+  - testé : bandeau, récolte appliquée et résumée au retour, déplacement en attente ; non testé : limite de 50, expiration 48 h, achat hors ligne ;
+  - limite : deux visiteurs ne voient pas les actions l'un de l'autre avant le retour du propriétaire.
 - Bâtiments à personnage au chargement : bug corrigé en 13c.
 
 ## 2. En cours (pas encore testé de bout en bout)
