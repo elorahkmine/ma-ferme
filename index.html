@@ -4361,7 +4361,7 @@ if ('serviceWorker' in navigator && /(\.web\.app|\.firebaseapp\.com|\.github\.io
   addEventListener('load', () => navigator.serviceWorker.register('sw.js').then(r => { SW_REG = r; }).catch(() => { /* pas grave : le jeu marche sans */ }));
 }
 // 🔄 mises à jour : l'appli installée (ou un onglet resté ouvert) vérifie s'il y a une nouvelle version du jeu
-const BUILD_ID = '2026-12-13v';
+const BUILD_ID = '2026-12-13w';
 let SW_REG = null, updShown = false;
 async function checkUpdate() {
   if (updShown || !/^https?:$/.test(location.protocol) || IN_FRAME) return;
@@ -12363,14 +12363,16 @@ function moveDone(m) { // côté visiteur : on montre le déplacement accepté
 }
 // 🚗 véhicules à plusieurs : on voit le véhicule de celui qui conduit, et on peut monter à côté de lui
 // places [x, y, z] dans le véhicule (z vers l'avant) ; la première est celle du conducteur
+// 🪑 places : [x, y des pieds, z, taille] ; y et taille calculés pour être assis SUR le siège (hanches à 0,7 × taille), tête sous le toit des cabines
 const VSEATS = {
-  tracteur: [[0, 1.0, -0.3], [0.6, 0.85, -0.35]], citerne: [[-0.4, 0.95, 1.3], [0.4, 0.95, 1.3]],
-  pickup: [[-0.35, 0.55, 0.45], [0.35, 0.55, 0.45], [0, 0.75, -1.4]], moissonneuse: [[-0.3, 1.9, 1.2], [0.35, 1.9, 1.2]],
-  charrette: [[-0.3, 0.9, -0.2], [0.3, 0.9, -0.2], [0, 0.9, -1.0]], moto: [[0, 0.22, -0.3], [0, 0.34, -0.78]], supercar: [[-0.35, 0.22, -0.4], [0.35, 0.22, -0.4]],
+  tracteur: [[0, 0.685, -0.4, 0.85], [0.62, 0.575, -0.5, 0.85]], citerne: [[-0.3, 0.55, 1.15, 0.7], [0.3, 0.55, 1.15, 0.7]],
+  pickup: [[-0.3, 0.55, 0.3, 0.65], [0.3, 0.55, 0.3, 0.65], [0, 0.18, -1.25]], moissonneuse: [[-0.25, 1.91, 0.35, 0.55], [0.25, 1.91, 0.35, 0.55]],
+  charrette: [[-0.3, 0.22, -0.35], [0.3, 0.22, -0.35], [0, 0.22, -1.15]], moto: [[0, 0.22, -0.3, 0.8], [0, 0.32, -0.78, 0.8]], supercar: [[-0.35, 0.32, -0.45, 0.55], [0.35, 0.32, -0.45, 0.55]],
 };
+const seatScale = (id, k) => ((VSEATS[id] || [])[k] || [])[3] || 1;
 function seatWorld(o, id, k) { const p = (VSEATS[id] || [[0, 0.8, 0]])[k] || [0, 0.8, 0]; o.group.updateMatrixWorld(); return o.group.localToWorld(V3(p[0], p[1], p[2])); }
 function vehOfDriver(uid) { if (uid === net.uid) return balade.drive ? { o: vehObjs[balade.drive], id: balade.drive } : null; const d = net.others.get(uid); return d && d.dv && vehObjs[d.dv] && (link.lost || Date.now() - d.vt < 45000) ? { o: vehObjs[d.dv], id: d.dv } : null; }
-function sitPose(w, on) { w.legL.rotation.x = w.legR.rotation.x = on ? -1.35 : 0; }
+function sitPose(w, on, sc) { w.legL.rotation.x = w.legR.rotation.x = on ? -1.35 : 0; w.group.scale.setScalar(on ? sc || 1 : 1); }
 function netVehTick(dt) {
   const now = Date.now(), used = new Set();
   for (const [uid, a] of net.others) { // le véhicule de chaque conducteur : il suit sa position (et devine entre deux nouvelles grâce à la vitesse)
@@ -12383,7 +12385,7 @@ function netVehTick(dt) {
     o.wheels.forEach(w => { w.rotation.x += a.sp * dt / 0.45; });
     o.remote = uid; o.driven = true; used.add(a.dv);
     if (o.rider) { o.rider.group.visible = true; a.group.visible = false; }
-    else { a.group.visible = true; const p = seatWorld(o, a.dv, 0); a.group.position.copy(p); a.group.rotation.y = g.rotation.y; sitPose(a, true); }
+    else { a.group.visible = true; const p = seatWorld(o, a.dv, 0); a.group.position.copy(p); a.group.rotation.y = g.rotation.y; sitPose(a, true, seatScale(a.dv, 0)); }
   }
   for (const id in vehObjs) { const o = vehObjs[id]; if (!o.remote || used.has(id)) continue; // le conducteur est descendu : le véhicule rentre au garage
     const a = net.others.get(o.remote); o.remote = null; o.driven = false; if (o.rider) o.rider.group.visible = false;
@@ -12392,7 +12394,7 @@ function netVehTick(dt) {
   for (const [uid, a] of net.others) { // les passagers assis
     if (!a.pv || now - a.vt > 45000) { if (a.wasPass) { a.wasPass = false; sitPose(a, false); } continue; }
     const v = vehOfDriver(a.pv); if (!v) continue;
-    const p = seatWorld(v.o, v.id, a.ps); a.group.visible = true; a.group.position.copy(p); a.group.rotation.y = v.o.group.rotation.y; sitPose(a, true); a.wasPass = true;
+    const p = seatWorld(v.o, v.id, a.ps); a.group.visible = true; a.group.position.copy(p); a.group.rotation.y = v.o.group.rotation.y; sitPose(a, true, seatScale(v.id, a.ps)); a.wasPass = true;
     // deux passagers sur la même place au même moment : le premier (plus petit identifiant) la garde
     if (balade.pass && balade.pass.uid === a.pv && balade.pass.k === a.ps && uid < net.uid) { leavePass(true); toast(`🚗 ${a.n} a pris cette place en même temps.`); }
   }
@@ -22200,7 +22202,7 @@ tick();
 // 🧪 commandes de test, seulement en mode émulateur local (?emu=A/B/C)
 // (onglet de test en arrière-plan : le navigateur n'y dessine plus d'images, on fait quand même vivre le réseau)
 if (EMU) setInterval(() => { if (Date.now() - (net.frameAt || 0) > 1500) safe('netTickTest', () => netTick(1)); }, 1000);
-if (EMU) window.fermeTest = { get S() { return S; }, net, permLvl, openPerms, PCATS, visitAnimal, visitProd, RECIPES, objOf, collectProd, pubSave, askNext, get SOC() { return SOC; }, get camera() { return camera; }, onWaterSpot, get S() { return S; }, boardRaft, raftOf, get balade() { return balade; }, CAMG, camGarage, fabEnc, fabDec, applyFab, vgame, visitGarage, visitBarn, openGare, get VGAME() { return VGAME; }, gameCabane, gameGrinder, visitPlay, get VPLAY() { return VPLAY; }, ABS, absShow, hostAway, awayBar, VOX, voxJoin, voxLeave, voxCfg, openStall, stallVisit, stallOf, stallMoney, gainGet, openMarket, visitEnter, proposeMove, applyMove, objById, get curRoom() { return curRoom; }, roomData, enterHouse, nMode, notifyMe, consoleMenu, get PC() { return PC; }, openFair, mgGain, get MG() { return MG; }, openHub, askDecide, addFriend, reqAnswer, blockPlayer, unblockPlayer, link, fb: () => fb, vehObjs, startDrive, stopDrive, boardPass, leavePass, startWalk, get balade() { return balade; }, get animalObjs() { return animalObjs; }, ANIMALS, now, SOC, soc, openFriends, addFriend, visitFriend, goHome, publishFarm, ensureCode, socStart, chatSend, visitHarvest, plotStatus, CROPS, save, get fb() { return fb; }, get cloud() { return cloud; }, VISIT, toolLvl, myName };
+if (EMU) window.fermeTest = { get S() { return S; }, net, permLvl, openPerms, PCATS, visitAnimal, visitProd, RECIPES, objOf, collectProd, pubSave, askNext, makeWorker, vehicleModel, THREE, VSEATS, seatWorld, sitPose, get scene() { return scene; }, get SOC() { return SOC; }, get camera() { return camera; }, onWaterSpot, get S() { return S; }, boardRaft, raftOf, get balade() { return balade; }, CAMG, camGarage, fabEnc, fabDec, applyFab, vgame, visitGarage, visitBarn, openGare, get VGAME() { return VGAME; }, gameCabane, gameGrinder, visitPlay, get VPLAY() { return VPLAY; }, ABS, absShow, hostAway, awayBar, VOX, voxJoin, voxLeave, voxCfg, openStall, stallVisit, stallOf, stallMoney, gainGet, openMarket, visitEnter, proposeMove, applyMove, objById, get curRoom() { return curRoom; }, roomData, enterHouse, nMode, notifyMe, consoleMenu, get PC() { return PC; }, openFair, mgGain, get MG() { return MG; }, openHub, askDecide, addFriend, reqAnswer, blockPlayer, unblockPlayer, link, fb: () => fb, vehObjs, startDrive, stopDrive, boardPass, leavePass, startWalk, get balade() { return balade; }, get animalObjs() { return animalObjs; }, ANIMALS, now, SOC, soc, openFriends, addFriend, visitFriend, goHome, publishFarm, ensureCode, socStart, chatSend, visitHarvest, plotStatus, CROPS, save, get fb() { return fb; }, get cloud() { return cloud; }, VISIT, toolLvl, myName };
 window.ferme = { EMU, KEY, SND, WX, sun, makeObjGroup, camFarm, eluMenu, sitDown, sofaNear, PC, renderer, furnModel, FURN, net, netAvatar, netDrop, seatById, faucilleModel, arrosoirModel, lvHandTools, RT, startTrip, rtOpen, rtClose, routeLeg, homeOf, rebuildObjMesh, DEER, vehObjs, spawnVehicle, startWalk, objTap, balade, hand, objMeshes, mgStop, GAMES: { gamePneu, gameHuile, gameBatterie, gameMoteur, gameCast, gameSword, gamePain, gameGateau, gameGlace, gameWork, gameMine, gameVidange, gameCans, gameTrain, gameDucks, gameGrinder, gameWheel }, MUS, SND, openVitrine, RDOORS, GHOSTS, toggleDoor, showGhost, pcOpen, cubePlay, pcState, trainGo, trainArrive, openGare, openDomShop, DOMAINS, BUILD, scene, gameCabane, mgStart, MG, printStart, printTick, spawnColl, pickColl, collOnMap, trophyStart, openAch, achTick, openStand, sfxAt, snowPiles, pickSnow, critterTap, critters, startRide, endRide, throwSnow, openFriends, netAvatar, net, visit: () => VISIT, goRoom, openRooms, enterBuilding, leaveBuilding, inside, coverPen, collectGreens, roomData, openAdvent, openAdventDay, calPending, applesReady, setDate: d => { dateShift = d || null; lookN = -1; applySeasonLook(); evTick(); }, openCalendar, openEvent, spawnEv, evCollect, buyVehicle, rideMoto, frame, startDrive, stopDrive, handPick, hand, cleanSave, migrate, stashFarm, stashOf, switchFarmTo, askNewAccount, addXp, chapterDone, fps, balade, startWalk, stopWalk, walkable, room, zoneFits, edRot, edMove, edDel, startZoneMove, getMoving: () => moving, select: s => select(s),
   get S() { return S; }, camFarm, isleViews, scene, vehObjs, objMeshes, animalObjs, findPath,
   enterHouse, exitHouse, PC, tripTractor, openTractorPlan, tripFeed, tripHarvester, tripWater, openAtelier, animalTap,

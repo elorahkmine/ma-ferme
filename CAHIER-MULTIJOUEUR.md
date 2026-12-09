@@ -5,7 +5,7 @@ Ce document est la référence du développement multijoueur. On ne retire aucun
 Règles du projet :
 - La stabilité passe avant tout à l'approche d'un test.
 - Rien de payant (Firebase Blaze compris) sans explication précise et accord.
-- Ne jamais sacrifier les sauvegardes. Points de restauration Git (à garder tous) : `avant-audit-3joueurs`, `sauvegarde-13t-stable`, `sauvegarde-avant-13u`, `sauvegarde-avant-13v`.
+- Ne jamais sacrifier les sauvegardes. Points de restauration Git (à garder tous) : `avant-audit-3joueurs`, `sauvegarde-13t-stable`, `sauvegarde-avant-13u`, `sauvegarde-avant-13v`, `sauvegarde-13v-reference`.
 
 ## 0. Priorité permanente : sécurité et confidentialité des sauvegardes
 À respecter à chaque version, avant toute facilité multijoueur :
@@ -141,7 +141,7 @@ Ce qui suit a été testé sur l'émulateur avec trois joueurs simulés (version
   - passagers : 1 place (moto, supercar, tracteur, citerne, moissonneuse) ou 2 (pick-up, charrette), descente auto si le conducteur descend, 🔒 places fermées ;
   - droit 🚗 en visite : conduire interdit / sur demande / libre, sans travail chez l'ami ;
   - deux joueurs sur le même volant : un seul garde ; 73 tests de règles.
-  - reste à faire : radeau partagé, places à ajuster visuellement, caméra dans le garage → radeau et caméra faits en 13t ; reste : places à ajuster visuellement.
+  - reste à faire : radeau partagé, places à ajuster visuellement, caméra dans le garage → radeau et caméra faits en 13t ; places ajustées en 13w (assis sur le siège, taille réduite dans les cabines, tête sous le toit).
 - Reconnexion automatique (13i) :
   - bandeau « Connexion perdue » après 4 s, message « Reconnecté ! » au retour ;
   - au retour : position, véhicule ou place de passager et statut renvoyés aussitôt, écoutes arrêtées relancées ;
@@ -204,6 +204,8 @@ Ce qui suit a été testé sur l'émulateur avec trois joueurs simulés (version
   - caméra du garage : pour le conducteur et les passagers, de tous les véhicules, la caméra ne traverse plus les murs ni le toit ; elle se rapproche si c'est étroit, passe au-dessus du véhicule dedans, et reprend doucement sa place en sortant (sans toucher à la conduite) ;
   - radeau à deux : quand un ami navigue, on voit son radeau ; on peut monter dessus (1 place) avec 🛶, on suit son radeau, F ou 🚪 pour descendre ; s'il quitte l'eau, on nage ; nouvelle clé de présence rf (règles) ;
   - testé : caméra sur 300 positions autour du garage (0 dans un mur, 0 de l'autre côté d'un mur), radeau vu, monter, suivre, être déposé à l'eau ; règles 126/126 ; non testé : radeau sur téléphone, à 3 joueurs.
+- Places passagers (13w) : les 7 véhicules revus en image (côté, arrière, dessus) ; chaque place a sa hauteur et sa taille ; le joueur reprend sa taille en descendant ;
+  - testé (émulateur, 3 sessions) : B conduit le pick-up de A, C monte à côté ; vus de A à la place exacte, taille 0,65 ; C suit le véhicule déplacé et tourné ; C descend : taille normale, debout ; caméra du passager dans le garage sous le toit ; simulé : déplacement du pick-up par script (navigateur trop lent pour conduire) ; non testé : sur téléphone, conduite réelle.
 - Bâtiments à personnage au chargement : bug corrigé en 13c.
 
 ## 2. En cours (pas encore testé de bout en bout)
@@ -211,6 +213,9 @@ Ce qui suit a été testé sur l'émulateur avec trois joueurs simulés (version
   - la copie publique de la ferme (farms) contenait la sauvegarde complète → corrigé en 13u : pièces, bourse, commandes, quêtes, succès, amis, bloqués, réglages et comptes de partage retirés ; l'inventaire reste (ateliers en visite) ; la copie de chaque joueur se réduit à sa prochaine ouverture du jeu ; 13v : une ancienne copie complète (sans pv == 2) n'est plus lisible que par son propriétaire (le joueur paraît « ferme privée » tant qu'il n'a pas rouvert le jeu) ;
   - messages (inbox) : un ami pouvait réécrire un message d'un autre ami → corrigé en 13u (règles, test 127/127) ;
   - testé en 13v (émulateur, 2 comptes) : achat accepté (+10 pièces, lot retiré, 2 œufs reçus), récolte 75/25, renvoi de la même récolte sans doublon ; règles 130/130 ; non testé : déconnexion en plein échange, vrais appareils, 3 joueurs ;
+  - testé (émulateur) : déconnexion de l'acheteur pendant un achat : le vendeur accepte, l'acheteur reçoit ses 3 œufs et paie 15 pièces à sa reconnexion, une seule fois (rechargé 2 fois) ; 3 sessions : B et C récoltent la même parcelle en même temps, une seule récolte comptée ;
+  - à surveiller : pendant les tests, le blé de la ferme de test A a baissé deux fois sans explication (10→8, 8→7) ; un piège posé ensuite n'a vu que des récoltes normales ; cause non trouvée (peut-être mes manipulations de test) ;
+  - risque relevé : à la livraison d'un achat, si l'acheteur a dépensé ses pièces entre-temps, ses pièces passent à 0 au lieu d'être négatives (il peut recevoir l'objet sans payer tout) ;
   - GitHub : le dépôt public sert aussi une copie du jeu sur GitHub Pages (elorahkmine.github.io/ma-ferme) ; le rendre privé (action de l'utilisatrice / l'utilisateur) arrêtera cette copie sans toucher au jeu Firebase ;
   - le dépôt GitHub est public (code et règles visibles, aucune donnée de joueur dedans).
 - Avec de vrais comptes Google sur de vrais appareils : jamais testé.
