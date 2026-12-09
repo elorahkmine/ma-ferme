@@ -4361,7 +4361,7 @@ if ('serviceWorker' in navigator && /(\.web\.app|\.firebaseapp\.com|\.github\.io
   addEventListener('load', () => navigator.serviceWorker.register('sw.js').then(r => { SW_REG = r; }).catch(() => { /* pas grave : le jeu marche sans */ }));
 }
 // 🔄 mises à jour : l'appli installée (ou un onglet resté ouvert) vérifie s'il y a une nouvelle version du jeu
-const BUILD_ID = '2026-12-13w';
+const BUILD_ID = '2026-12-13x';
 let SW_REG = null, updShown = false;
 async function checkUpdate() {
   if (updShown || !/^https?:$/.test(location.protocol) || IN_FRAME) return;
@@ -11516,8 +11516,55 @@ async function ensureCode() {
   return null;
 }
 // la ferme partagée (ce que voient les amis en visite), envoyée au plus toutes les 2 minutes
+
+// 🧪 ADMIN / TEST : seulement pour le compte de la propriétaire du jeu, chez elle (jamais en visite), et sur l'émulateur local pour les essais.
+// Ne touche QUE la partie de cet appareil (S) : rien n'est écrit chez les amis ; les règles Firestore empêchent de toute façon d'écrire leur sauvegarde.
+const ADMIN_UID = 'DokZ9XgHijcwcQFqhOui8iX7tjS2';
+const isAdmin = () => !VISIT && !IN_FRAME && !!net.uid && (net.uid === ADMIN_UID || /^(localhost|127\.0\.0\.1)$/.test(location.hostname));
+function admMark() { S.testMode = true; admBadge(); changed(); save(); updateHUD(); }
+function admBadge() {
+  let b = $('admBadge'); const on = isAdmin() && S.testMode;
+  if (!b && on) { b = document.createElement('div'); b.id = 'admBadge'; b.textContent = '🧪 MODE TEST'; b.style.cssText = 'position:fixed;top:4px;left:50%;transform:translateX(-50%);z-index:60;background:#d8343a;color:#fff;font:bold 11px sans-serif;padding:2px 8px;border-radius:8px;pointer-events:none'; document.body.appendChild(b); }
+  if (b) b.style.display = on ? '' : 'none';
+}
+function admBtn() {
+  let b = $('admBtn'); const on = isAdmin();
+  if (!b && on) { b = document.createElement('button'); b.id = 'admBtn'; b.textContent = '🧪'; b.title = 'Admin / test (ta partie seulement)';
+    b.style.cssText = 'position:fixed;left:8px;bottom:118px;z-index:40;width:38px;height:38px;border-radius:50%;border:2px solid #d8343a;background:#fff8f0;font-size:18px;opacity:.75';
+    b.onclick = e => { e.stopPropagation(); openAdmin(); }; b.addEventListener('pointerdown', e => e.stopPropagation()); document.body.appendChild(b); }
+  if (b) b.style.display = on ? '' : 'none'; admBadge();
+}
+setInterval(() => safe('admBtn', admBtn), 1500);
+function openAdmin() {
+  if (!isAdmin()) return;
+  const inp = (id, v) => `<input id="${id}" type="number" value="${v}" style="width:90px;font:inherit;padding:6px;border-radius:8px;border:2px solid #d8c9a8">`;
+  openModal('🧪 Admin / test', `<p style="font-size:12px">Ta partie seulement · niveau ${S.level} · ${S.xp} XP · ${S.coins} 🪙${S.testMode ? ' · <b style="color:#d8343a">mode test actif</b>' : ''}</p>
+    <h3>🪙 Pièces</h3><div class="btnrow" style="flex-wrap:wrap">${inp('admC', 1000)}<button class="btn" data-a="cAdd">➕ Donner</button><button class="btn grey" data-a="cSub">➖ Retirer</button><button class="btn grey" data-a="cSet">= Définir</button><button class="btn red" data-a="cZero">↺ Remettre à 0</button></div>
+    <h3>⭐ Niveau et XP</h3><div class="btnrow" style="flex-wrap:wrap">${inp('admL', 1)}<button class="btn" data-a="lAdd">➕ Niveaux</button><button class="btn grey" data-a="lSet">= Définir le niveau</button></div>
+    <div class="btnrow" style="flex-wrap:wrap">${inp('admX', 100)}<button class="btn" data-a="xAdd">➕ XP</button><button class="btn red" data-a="lReset">↺ Niveau 1 et 0 XP</button></div>
+    <h3>🎒 Ressources d'essai</h3><div class="btnrow" style="flex-wrap:wrap">${inp('admR', 20)}<button class="btn" data-a="rAdd">➕ De chaque culture, produit, bois et pierre</button></div>
+    <h3>🔁 Refaire des tests</h3><div class="btnrow" style="flex-wrap:wrap"><button class="btn red" data-a="qReset">↺ Quêtes</button><button class="btn red" data-a="oReset">↺ Commandes</button><button class="btn red" data-a="tReset">↺ Tutoriel</button></div>
+    <h3>🧪 Indicateur</h3><div class="btnrow"><button class="btn grey" data-a="tmOff">Masquer « MODE TEST »</button></div>
+    <p style="font-size:11px">Chaque action qui enlève quelque chose demande une confirmation. Copie de secours du jour : ☁️ Ma partie.</p>`, d => {
+    if (!d.a || !isAdmin()) return;
+    const n = id => Math.max(0, Math.floor(+($(id) || {}).value || 0)), ask = t => confirm('🧪 ' + t + '\n\nCela modifie TA partie. Continuer ?');
+    const a = d.a;
+    if (a === 'cAdd') S.coins += n('admC');
+    else if (a === 'cSub') { if (!ask(`Retirer ${n('admC')} pièces`)) return; S.coins = Math.max(0, S.coins - n('admC')); }
+    else if (a === 'cSet') { if (n('admC') < S.coins && !ask(`Passer de ${S.coins} à ${n('admC')} pièces`)) return; S.coins = n('admC'); }
+    else if (a === 'cZero') { if (!ask('Remettre tes pièces à 0')) return; S.coins = 0; }
+    else if (a === 'lAdd') { S.level = Math.min(99, S.level + Math.max(1, n('admL'))); S.xp = 0; }
+    else if (a === 'lSet') { const l = Math.min(99, Math.max(1, n('admL'))); if (l < S.level && !ask(`Redescendre au niveau ${l}`)) return; S.level = l; S.xp = 0; }
+    else if (a === 'xAdd') addXp(n('admX'));
+    else if (a === 'lReset') { if (!ask('Remettre le niveau 1 et 0 XP')) return; S.level = 1; S.xp = 0; S.xpWarn = 0; }
+    else if (a === 'rAdd') { const q = Math.min(999, n('admR')); for (const id of [...Object.keys(CROPS), ...Object.keys(PRODUCTS), 'bois', 'pierre']) S.inv[id] = (S.inv[id] || 0) + q; }
+    else if (a === 'qReset' || a === 'oReset' || a === 'tReset') { const k = { qReset: ['q', 'les quêtes'], oReset: ['orders', 'les commandes'], tReset: ['tut', 'le tutoriel'] }[a]; if (!ask(`Recommencer ${k[1]}`)) return; S[k[0]] = defaultState()[k[0]]; }
+    else if (a === 'tmOff') { S.testMode = false; admBadge(); save(); return openAdmin(); }
+    admMark(); toast('🧪 Fait !'); openAdmin();
+  });
+}
 // 🔐 copie publiée pour les visiteurs : seulement ce qu'il faut pour voir et visiter la ferme (pas d'amis, de bloqués, de réglages, de pièces, de quêtes ni de bourse)
-const PUB_DROP = ['coins', 'crypto', 'orders', 'q', 'ach', 'coll', 'collNext', 'playTime', 'xpWarn', 'tut', 'cbSeen', 'savedAt'];
+const PUB_DROP = ['testMode', 'coins', 'crypto', 'orders', 'q', 'ach', 'coll', 'collNext', 'playTime', 'xpWarn', 'tut', 'cbSeen', 'savedAt'];
 function pubSave() {
   const c = Object.assign({}, S), so = S.social || {};
   for (const k of PUB_DROP) delete c[k];
@@ -22202,7 +22249,7 @@ tick();
 // 🧪 commandes de test, seulement en mode émulateur local (?emu=A/B/C)
 // (onglet de test en arrière-plan : le navigateur n'y dessine plus d'images, on fait quand même vivre le réseau)
 if (EMU) setInterval(() => { if (Date.now() - (net.frameAt || 0) > 1500) safe('netTickTest', () => netTick(1)); }, 1000);
-if (EMU) window.fermeTest = { get S() { return S; }, net, permLvl, openPerms, PCATS, visitAnimal, visitProd, RECIPES, objOf, collectProd, pubSave, askNext, makeWorker, vehicleModel, THREE, VSEATS, seatWorld, sitPose, get scene() { return scene; }, get SOC() { return SOC; }, get camera() { return camera; }, onWaterSpot, get S() { return S; }, boardRaft, raftOf, get balade() { return balade; }, CAMG, camGarage, fabEnc, fabDec, applyFab, vgame, visitGarage, visitBarn, openGare, get VGAME() { return VGAME; }, gameCabane, gameGrinder, visitPlay, get VPLAY() { return VPLAY; }, ABS, absShow, hostAway, awayBar, VOX, voxJoin, voxLeave, voxCfg, openStall, stallVisit, stallOf, stallMoney, gainGet, openMarket, visitEnter, proposeMove, applyMove, objById, get curRoom() { return curRoom; }, roomData, enterHouse, nMode, notifyMe, consoleMenu, get PC() { return PC; }, openFair, mgGain, get MG() { return MG; }, openHub, askDecide, addFriend, reqAnswer, blockPlayer, unblockPlayer, link, fb: () => fb, vehObjs, startDrive, stopDrive, boardPass, leavePass, startWalk, get balade() { return balade; }, get animalObjs() { return animalObjs; }, ANIMALS, now, SOC, soc, openFriends, addFriend, visitFriend, goHome, publishFarm, ensureCode, socStart, chatSend, visitHarvest, plotStatus, CROPS, save, get fb() { return fb; }, get cloud() { return cloud; }, VISIT, toolLvl, myName };
+if (EMU) window.fermeTest = { get S() { return S; }, net, permLvl, openPerms, PCATS, visitAnimal, visitProd, RECIPES, objOf, collectProd, pubSave, openAdmin, isAdmin, askNext, makeWorker, vehicleModel, THREE, VSEATS, seatWorld, sitPose, get scene() { return scene; }, get SOC() { return SOC; }, get camera() { return camera; }, onWaterSpot, get S() { return S; }, boardRaft, raftOf, get balade() { return balade; }, CAMG, camGarage, fabEnc, fabDec, applyFab, vgame, visitGarage, visitBarn, openGare, get VGAME() { return VGAME; }, gameCabane, gameGrinder, visitPlay, get VPLAY() { return VPLAY; }, ABS, absShow, hostAway, awayBar, VOX, voxJoin, voxLeave, voxCfg, openStall, stallVisit, stallOf, stallMoney, gainGet, openMarket, visitEnter, proposeMove, applyMove, objById, get curRoom() { return curRoom; }, roomData, enterHouse, nMode, notifyMe, consoleMenu, get PC() { return PC; }, openFair, mgGain, get MG() { return MG; }, openHub, askDecide, addFriend, reqAnswer, blockPlayer, unblockPlayer, link, fb: () => fb, vehObjs, startDrive, stopDrive, boardPass, leavePass, startWalk, get balade() { return balade; }, get animalObjs() { return animalObjs; }, ANIMALS, now, SOC, soc, openFriends, addFriend, visitFriend, goHome, publishFarm, ensureCode, socStart, chatSend, visitHarvest, plotStatus, CROPS, save, get fb() { return fb; }, get cloud() { return cloud; }, VISIT, toolLvl, myName };
 window.ferme = { EMU, KEY, SND, WX, sun, makeObjGroup, camFarm, eluMenu, sitDown, sofaNear, PC, renderer, furnModel, FURN, net, netAvatar, netDrop, seatById, faucilleModel, arrosoirModel, lvHandTools, RT, startTrip, rtOpen, rtClose, routeLeg, homeOf, rebuildObjMesh, DEER, vehObjs, spawnVehicle, startWalk, objTap, balade, hand, objMeshes, mgStop, GAMES: { gamePneu, gameHuile, gameBatterie, gameMoteur, gameCast, gameSword, gamePain, gameGateau, gameGlace, gameWork, gameMine, gameVidange, gameCans, gameTrain, gameDucks, gameGrinder, gameWheel }, MUS, SND, openVitrine, RDOORS, GHOSTS, toggleDoor, showGhost, pcOpen, cubePlay, pcState, trainGo, trainArrive, openGare, openDomShop, DOMAINS, BUILD, scene, gameCabane, mgStart, MG, printStart, printTick, spawnColl, pickColl, collOnMap, trophyStart, openAch, achTick, openStand, sfxAt, snowPiles, pickSnow, critterTap, critters, startRide, endRide, throwSnow, openFriends, netAvatar, net, visit: () => VISIT, goRoom, openRooms, enterBuilding, leaveBuilding, inside, coverPen, collectGreens, roomData, openAdvent, openAdventDay, calPending, applesReady, setDate: d => { dateShift = d || null; lookN = -1; applySeasonLook(); evTick(); }, openCalendar, openEvent, spawnEv, evCollect, buyVehicle, rideMoto, frame, startDrive, stopDrive, handPick, hand, cleanSave, migrate, stashFarm, stashOf, switchFarmTo, askNewAccount, addXp, chapterDone, fps, balade, startWalk, stopWalk, walkable, room, zoneFits, edRot, edMove, edDel, startZoneMove, getMoving: () => moving, select: s => select(s),
   get S() { return S; }, camFarm, isleViews, scene, vehObjs, objMeshes, animalObjs, findPath,
   enterHouse, exitHouse, PC, tripTractor, openTractorPlan, tripFeed, tripHarvester, tripWater, openAtelier, animalTap,

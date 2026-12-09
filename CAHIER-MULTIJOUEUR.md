@@ -208,6 +208,9 @@ Ce qui suit a été testé sur l'émulateur avec trois joueurs simulés (version
   - testé (émulateur, 3 sessions) : B conduit le pick-up de A, C monte à côté ; vus de A à la place exacte, taille 0,65 ; C suit le véhicule déplacé et tourné ; C descend : taille normale, debout ; caméra du passager dans le garage sous le toit ; simulé : déplacement du pick-up par script (navigateur trop lent pour conduire) ; non testé : sur téléphone, conduite réelle.
 - Bâtiments à personnage au chargement : bug corrigé en 13c.
 
+- Menu ADMIN / TEST (13x) : bouton 🧪 en bas à gauche, seulement pour le compte de la propriétaire (identifiant Firebase) chez elle, jamais en visite ni dans l'artifact ; aussi sur l'émulateur local pour les essais ; pièces (donner, retirer, définir, 0), niveaux (ajouter, définir, niveau 1), XP, ressources d'essai, refaire quêtes / commandes / tutoriel ; confirmation avant chaque action qui enlève ; bandeau « 🧪 MODE TEST » ; ne touche que sa propre partie (testMode retiré de la copie publique) ;
+  - testé (émulateur) : toutes les commandes, confirmation refusée = rien ne change, bouton absent et menu inaccessible en visite, données gardées après rechargement ; non testé : sur ton vrai compte et sur téléphone (à faire après publication).
+
 ## 2. En cours (pas encore testé de bout en bout)
 - Audit sécurité (après 13t, 09/12/2026) — à corriger avec accord :
   - la copie publique de la ferme (farms) contenait la sauvegarde complète → corrigé en 13u : pièces, bourse, commandes, quêtes, succès, amis, bloqués, réglages et comptes de partage retirés ; l'inventaire reste (ateliers en visite) ; la copie de chaque joueur se réduit à sa prochaine ouverture du jeu ; 13v : une ancienne copie complète (sans pv == 2) n'est plus lisible que par son propriétaire (le joueur paraît « ferme privée » tant qu'il n'a pas rouvert le jeu) ;
