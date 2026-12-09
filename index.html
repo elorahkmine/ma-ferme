@@ -947,6 +947,85 @@
   .bar#houseBar { background: linear-gradient(180deg, rgba(50, 82, 87, .5), rgba(23, 49, 55, .44)); border-color: rgba(255, 229, 163, .45); box-shadow: 0 3px 12px rgba(0, 0, 0, .22); padding: 3px 7px 2px; gap: 2px; -webkit-backdrop-filter: blur(6px); backdrop-filter: blur(6px); }
   #houseBar button { min-width: 40px; font-size: 9px; text-shadow: 0 1px 2px #000c, 0 0 4px #000a; }
   #houseBar button > span { width: 24px; height: 24px; }
+  /* 14d : le menu ☰ reste dans son panneau (boutons, pastilles) et dans l'écran, même sur un téléphone couché */
+  body:not(.visit) #quick.open { box-sizing: border-box; max-height: calc(100vh - var(--sT, 0px) - 60px); max-height: calc(100dvh - var(--sT, 0px) - 60px); overflow-y: auto; overscroll-behavior: contain; scrollbar-width: thin; }
+  body:not(.visit) #quick.open .rbtn { box-sizing: border-box !important; min-width: 0 !important; margin: 0 !important; overflow: visible; align-items: center !important; }
+  body:not(.visit) #quick.open .rbtn > span { flex: 0 0 auto; display: grid; place-items: center; }
+  body:not(.visit) #quick.open .rbtn::after { overflow: hidden; text-overflow: ellipsis; min-width: 0; }
+  body:not(.visit) #quick.open .badge { top: 4px !important; right: 6px !important; left: auto !important; }
+  @media (max-height: 520px) and (min-width: 640px) {
+    body:not(.visit) #quick.open { grid-template-columns: repeat(3, 1fr); width: min(440px, 60vw); padding: 32px 8px 8px; gap: 6px !important; }
+    body:not(.visit) #quick.open::before { top: 8px; font-size: 13px; }
+    body:not(.visit) #quick.open .rbtn { height: 38px !important; gap: 6px !important; padding: 0 8px !important; }
+    body:not(.visit) #quick.open .rbtn::after { font-size: 11.5px !important; padding-left: 6px !important; padding-right: 6px !important; letter-spacing: -.1px; }
+  }
+  /* 14d : EloCraft au doigt — un vrai écran de jeu mobile : barre du haut fine, actions groupées en éventail en bas à droite, rien sous la barre des tâches */
+  #cbMore { display: none; }
+  body.cubeTouch.pcMode #pcTaskbar { transform: translateY(110%) !important; }
+  #pcOS.cube.touch .cbTop { gap: 6px; padding: 4px max(10px, env(safe-area-inset-right)) 4px max(10px, env(safe-area-inset-left)); padding-top: max(4px, env(safe-area-inset-top)); background: linear-gradient(#000b, #0000); border-bottom: none; font-size: 12px; flex-wrap: wrap; }
+  #pcOS.cube.touch .cbTop > b { font-size: 12px; white-space: nowrap; }
+  #pcOS.cube.touch .cbTop button { height: 30px; min-width: 34px; padding: 0 8px; font-size: 15px; border-radius: 9px; }
+  #pcOS.cube.touch .cbTop #cbCr { flex: 1; font-size: 12px; opacity: .95; text-align: right; white-space: nowrap; }
+  #pcOS.cube.touch #cbMore { display: inline-grid; place-items: center; background: #ffffff26; font-weight: 900; }
+  #pcOS.cube.touch .cbTop:not(.more) #cbLink, #pcOS.cube.touch .cbTop:not(.more) #cbBourse { display: none; }
+  #pcOS.cube.touch .cbTop.more #cbLink, #pcOS.cube.touch .cbTop.more #cbBourse { order: 5; }
+  #pcOS.cube.touch #cbHelpB { top: calc(max(4px, env(safe-area-inset-top)) + 40px); left: max(10px, env(safe-area-inset-left)); }
+  #pcOS.cube.touch #cbBtns { right: max(10px, env(safe-area-inset-right)); bottom: max(8px, env(safe-area-inset-bottom)); display: grid; gap: 6px; flex-direction: initial;
+    grid-template-columns: 40px 50px 60px; grid-template-rows: 40px 50px 60px; grid-template-areas: ". inv eat" "down put ." ". brk jump"; align-items: center; justify-items: center; }
+  #pcOS.cube.touch #cbBtns button { width: 40px; height: 40px; border-width: 2px; font-size: 18px; background: #0006; box-shadow: 0 2px 8px #0005; }
+  #pcOS.cube.touch #cbBtns #cbJump { grid-area: jump; width: 60px; height: 60px; font-size: 26px; }
+  #pcOS.cube.touch #cbBtns #cbBreak { grid-area: brk; width: 50px; height: 50px; font-size: 22px; }
+  #pcOS.cube.touch #cbBtns #cbPut { grid-area: put; width: 50px; height: 50px; font-size: 22px; }
+  #pcOS.cube.touch #cbInvB { grid-area: inv; } #pcOS.cube.touch #cbEat, #pcOS.cube.touch #cbFly { grid-area: eat; } #pcOS.cube.touch #cbDown { grid-area: down; }
+  #pcOS.cube.touch #cbBar { bottom: max(6px, env(safe-area-inset-bottom)); padding: 3px; gap: 2px; }
+  #pcOS.cube.touch #cbBar button { width: 34px; height: 34px; font-size: 17px; } #pcOS.cube.touch #cbBar img.cbIc { width: 24px; height: 24px; }
+  #pcOS.cube.touch #cbStats { bottom: calc(max(6px, env(safe-area-inset-bottom)) + 46px); font-size: 12px; gap: 8px; padding: 2px 9px; }
+  @media (max-width: 700px) { #pcOS.cube.touch #cbBar button { width: 29px; height: 29px; font-size: 15px; } #pcOS.cube.touch #cbBar img.cbIc { width: 21px; height: 21px; } #pcOS.cube.touch #cbStats { bottom: calc(max(6px, env(safe-area-inset-bottom)) + 40px); } }
+  /* 14d : ELUPLAY, le tableau de bord de la console */
+  #eluDash { position: fixed; inset: 0; z-index: 60; color: #eafbe9; font: 600 14px system-ui, -apple-system, "Segoe UI", sans-serif; display: flex; flex-direction: column; padding: max(10px, env(safe-area-inset-top)) max(14px, env(safe-area-inset-right)) max(8px, env(safe-area-inset-bottom)) max(14px, env(safe-area-inset-left)); box-sizing: border-box; animation: edFade .25s ease; }
+  #eluDash .edBg { position: absolute; inset: 0; z-index: -1; background: radial-gradient(120% 90% at 15% 0%, #1d4d22 0%, #0b1a0e 45%, #050805 100%); }
+  #eluDash .edBg::after { content: ''; position: absolute; inset: 0; background: radial-gradient(60% 50% at 85% 100%, #3cd65a22, transparent 70%); }
+  #eluDash .edTop { display: flex; align-items: center; gap: 14px; height: 44px; flex: 0 0 auto; }
+  #eluDash .edLogo { display: flex; align-items: center; gap: 8px; font: 900 15px system-ui; letter-spacing: 3px; color: #fff; }
+  #eluDash .edLogo i, #eluDash .edOrb { width: 22px; height: 22px; border-radius: 50%; background: radial-gradient(circle at 35% 30%, #c9ffd0, #3cd65a 45%, #13661f 80%); box-shadow: 0 0 14px #3cd65a99; display: inline-block; }
+  #eluDash .edTabs { display: flex; gap: 4px; margin-left: 8px; }
+  #eluDash .edTabs button { background: none; border: none; color: #b9d8bc; font: 700 14px system-ui; padding: 6px 12px; border-radius: 6px; cursor: pointer; border-bottom: 3px solid transparent; }
+  #eluDash .edTabs button.on { color: #fff; border-bottom-color: #3cd65a; }
+  #eluDash .edClock { margin-left: auto; color: #cfe9d1; font: 700 13px system-ui; }
+  #eluDash .edX { width: 34px; height: 34px; border-radius: 50%; border: 1px solid #ffffff40; background: #ffffff14; color: #fff; font-size: 14px; cursor: pointer; }
+  #eluDash .edBody { flex: 1 1 auto; min-height: 0; padding: 10px 0 6px; overflow: auto; }
+  #eluDash .edGrid { height: 100%; min-height: 220px; display: grid; gap: 10px; grid-template-columns: repeat(4, 1fr); grid-template-rows: 1fr 1fr; }
+  #eluDash .edGrid.amb, #eluDash .edGrid.sys { grid-template-columns: repeat(auto-fill, minmax(170px, 1fr)); grid-template-rows: none; grid-auto-rows: minmax(110px, 1fr); height: auto; }
+  #eluDash .edTile { position: relative; overflow: hidden; border-radius: 6px; border: none; padding: 0; background: #16291a; color: #fff; text-align: left; cursor: pointer; box-shadow: 0 6px 18px #0008; transition: transform .16s ease, box-shadow .16s ease; animation: edIn .35s ease both; animation-delay: calc(var(--i, 0) * 45ms); }
+  #eluDash .edTile.hero { grid-column: span 2; grid-row: span 2; }
+  #eluDash .edTile img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
+  #eluDash .edCap { position: absolute; left: 0; right: 0; bottom: 0; padding: 22px 12px 9px; background: linear-gradient(transparent, #000c); display: flex; flex-direction: column; gap: 1px; }
+  #eluDash .edCap b { font: 800 clamp(13px, 1.6vw, 18px) system-ui; } #eluDash .hero .edCap b { font-size: clamp(17px, 2.4vw, 26px); }
+  #eluDash .edCap small { font: 600 11.5px system-ui; color: #cfe9d1; }
+  #eluDash .edPlay { position: absolute; right: 10px; top: 10px; background: #3cd65a; color: #06200b; font: 900 12px system-ui; padding: 4px 10px; border-radius: 4px; opacity: 0; transform: translateY(-4px); transition: .16s; }
+  #eluDash .edF.foc { outline: 3px solid #fff; outline-offset: 2px; }
+  #eluDash .edTile.foc { transform: scale(1.035); box-shadow: 0 0 0 1px #3cd65a, 0 0 24px #3cd65a77, 0 10px 26px #000a; z-index: 1; }
+  #eluDash .edTile.foc .edPlay { opacity: 1; transform: none; }
+  #eluDash .edTabs button.foc { outline-offset: -2px; }
+  #eluDash .edAmb { background: linear-gradient(135deg, var(--w) 0 55%, var(--f) 55% 100%); } #eluDash .edAmb.sel { box-shadow: inset 0 0 0 3px #3cd65a, 0 6px 18px #0008; }
+  #eluDash .edSw { position: absolute; left: 12px; top: 10px; display: flex; gap: 4px; } #eluDash .edSw i { width: 16px; height: 16px; border-radius: 3px; border: 1px solid #fff8; background: var(--w); } #eluDash .edSw i + i { background: var(--f); }
+  #eluDash .edInfo { cursor: default; background: #12301a; } #eluDash .edPowOff { background: linear-gradient(135deg, #3a1414, #1a0808); }
+  #eluDash .edSub { margin: 0 0 8px; color: #cfe9d1; font-size: 13px; }
+  #eluDash .edHint { flex: 0 0 auto; text-align: center; font: 600 11.5px system-ui; color: #9fc4a3; padding-top: 2px; }
+  #eluDash .edOff { height: 100%; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 12px; }
+  #eluDash .edOff .edOrb { width: 70px; height: 70px; filter: grayscale(.8) brightness(.6); box-shadow: none; }
+  #eluDash .edPow { background: #3cd65a; color: #06200b; border: none; border-radius: 6px; padding: 12px 22px; font: 900 16px system-ui; cursor: pointer; }
+  #eluDash .edBoot { position: absolute; inset: 0; z-index: 5; display: none; flex-direction: column; align-items: center; justify-content: center; gap: 14px; background: #040704; font: 900 22px system-ui; letter-spacing: 8px; color: #fff; }
+  #eluDash.boot .edBoot { display: flex; animation: edBootOut .35s ease .55s forwards; } #eluDash.boot.pow .edBoot { animation-delay: 1.3s; }
+  #eluDash .edBoot .edOrb { width: 64px; height: 64px; animation: edOrb 1.2s ease; }
+  #eluDash .edBoot b { animation: edFade .6s ease .2s both; }
+  @keyframes edOrb { 0% { transform: scale(.2); opacity: 0; box-shadow: 0 0 0 #3cd65a; } 60% { transform: scale(1.15); opacity: 1; box-shadow: 0 0 60px #3cd65a; } 100% { transform: scale(1); box-shadow: 0 0 26px #3cd65a99; } }
+  @keyframes edBootOut { to { opacity: 0; visibility: hidden; } }
+  @keyframes edFade { from { opacity: 0; } to { opacity: 1; } }
+  @keyframes edIn { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: none; } }
+  @media (max-height: 460px) { #eluDash .edTop { height: 38px; } #eluDash .edTabs button { font-size: 12.5px; padding: 4px 8px; } #eluDash .edGrid { gap: 7px; min-height: 0; } #eluDash .edCap { padding: 16px 9px 6px; } #eluDash .edCap small { font-size: 10.5px; } #eluDash .edHint { display: none; } }
+  @media (max-aspect-ratio: 1/1) { #eluDash .edGrid:not(.amb):not(.sys) { grid-template-columns: 1fr 1fr; grid-template-rows: none; grid-auto-rows: minmax(120px, 22vh); height: auto; } #eluDash .edTile.hero { grid-row: span 1; } #eluDash .edLogo { display: none; } }
+  @media (prefers-reduced-motion: reduce) { #eluDash *, #eluDash { animation: none !important; transition: none !important; } }
   @media (orientation: portrait) { #planUI .pFloors { top: calc(var(--sT, 0px) + 104px); transform: none; } }
   @media (pointer: coarse) { #houseBar button { min-width: clamp(40px, 10.5vmin, 48px); font-size: 9px; } #houseBar button > span { width: clamp(26px, 7vmin, 31px); height: clamp(26px, 7vmin, 31px); } }
 </style>
@@ -2659,7 +2738,7 @@ const fmt = s => { s = Math.max(0, Math.ceil(s)); const m = Math.floor(s / 60); 
 // par une pièce d'or dessinée en CSS (<i class="coin">), identique sur tous les appareils.
 const COIN = '🪙', COIN_HTML = '<i class="coin"></i>';
 // seulement pour du HTML fabriqué par le jeu (jamais pour du texte venu d'ailleurs)
-const coinify = h => String(h).split(COIN).join(COIN_HTML);
+const coinify = h => String(h).replace(/<[^>]*>|🪙/gu, m => m === COIN ? COIN_HTML : m); // (14d : les balises et leurs attributs restent intacts)
 // texte quelconque → nœuds de texte + pièces, sans innerHTML (donc sans risque)
 function setCoinText(el, text) {
   text = String(text);
@@ -4432,7 +4511,7 @@ if ('serviceWorker' in navigator && /(\.web\.app|\.firebaseapp\.com|\.github\.io
   addEventListener('load', () => navigator.serviceWorker.register('sw.js').then(r => { SW_REG = r; }).catch(() => { /* pas grave : le jeu marche sans */ }));
 }
 // 🔄 mises à jour : l'appli installée (ou un onglet resté ouvert) vérifie s'il y a une nouvelle version du jeu
-const BUILD_ID = '2026-12-14c';
+const BUILD_ID = '2026-12-14d';
 let SW_REG = null, updShown = false;
 async function checkUpdate() {
   if (updShown || !/^https?:$/.test(location.protocol) || IN_FRAME) return;
@@ -8479,7 +8558,7 @@ for (let k = -3; k <= 3; k++) { const l = new THREE.Mesh(G.box, lineMat); l.scal
 // mur percé de fenêtres (et de la porte) : on assemble des blocs autour des ouvertures
 // side : 'n' (fond, z-), 's' (devant, z+, la porte), 'o' (x-), 'e' (x+) ; holes : { c: centre, w: largeur, y0, y1 }
 const WIN = []; // fenêtres (pour les cadres)
-const wallGroup = new THREE.Group(); room.add(wallGroup); // murs, fenêtres et portes de la pièce où l'on est
+const wallGroup = new THREE.Group(); wallGroup.userData.isWalls = true; room.add(wallGroup); // murs, fenêtres et portes de la pièce où l'on est
 function wallWithHoles(side, holes) {
   const T = 0.2, L = 8.4, along = side === 'n' || side === 's', p = side === 'n' || side === 'o' ? -4.1 : 4.1;
   const block = (a0, a1, y0, y1) => {
@@ -8760,10 +8839,11 @@ function doorLeafPush(x, z) {
   return [x, z];
 }
 const DOOR_C = { n: [0, -4], s: [0, 4], o: [-4, 0], e: [4, 0] };
+const ST_RISE = WH + 0.16;
 // 🪜 L'ESCALIER EN COLIMAÇON (14c) : dans la pièce Escalier (rez-de-chaussée, au nord-est), sous la trémie de la Salle de jeux (même cage qu'avant).
 // Les marches tournent autour d'un mât central : on entre en bas côté nord, on monte en tournant, et en haut on sort vers l'ouest, sur le plancher de l'étage
 // (la rambarde de l'étage a une ouverture juste là). Avant : un escalier droit, et une rambarde qui barrait le passage.
-const ST = { x1: 1.4, zt: -1.0, rise: 3.1, n: 14 }, STAIR_G = { up: 'jeux', down: 'escalier' }, GHOST_Y = { up: 3.1, down: -3.1 };
+const ST = { x1: 1.4, zt: -1.0, rise: ST_RISE, n: 14 }, STAIR_G = { up: 'jeux', down: 'escalier' }, GHOST_Y = { up: ST_RISE, down: -ST_RISE }; // (14d : l'étage est posé pile sur le plafond)
 const SPI = { cx: 2.7, cz: 1.5, R: 1.25, r0: 0.1, n: 14, sweep: Math.PI * 5 / 3 };
 SPI.w = SPI.sweep / SPI.n; SPI.gap = Math.PI * 2 - SPI.sweep; SPI.a0 = Math.PI + SPI.w / 2 - SPI.sweep; // (la dernière marche est pile à l'ouest)
 SPI.open = [SPI.cz - 0.42, SPI.cz + 0.42]; // l'ouverture dans la rambarde de l'étage
@@ -8853,7 +8933,7 @@ MIR.cam.layers.enable(1);
 function mirrorMesh() {
   if (MIR.mesh) return MIR.mesh;
   MIR.geo.box = new THREE.PlaneGeometry(1, 1); MIR.geo.cyl = new THREE.CircleGeometry(1, 40);
-  const mt = new THREE.ShaderMaterial({ uniforms: { tDiffuse: { value: null }, textureMatrix: { value: new THREE.Matrix4() }, tint: { value: new THREE.Color(0x868b8f) } }, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -4,
+  const mt = new THREE.ShaderMaterial({ uniforms: { tDiffuse: { value: null }, textureMatrix: { value: new THREE.Matrix4() }, tint: { value: new THREE.Color(0x868b8f) } }, polygonOffset: true, polygonOffsetFactor: -1, polygonOffsetUnits: -1,
     vertexShader: 'uniform mat4 textureMatrix;\nvarying vec4 vUv;\nvoid main() { vUv = textureMatrix * vec4(position, 1.0); gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }',
     fragmentShader: 'uniform vec3 tint;\nuniform sampler2D tDiffuse;\nvarying vec4 vUv;\nfloat ov(float b, float t) { return b < 0.5 ? 2.0 * b * t : 1.0 - 2.0 * (1.0 - b) * (1.0 - t); }\nvoid main() {\n vec4 c = texture2DProj(tDiffuse, vUv);\n gl_FragColor = vec4(ov(c.r, tint.r), ov(c.g, tint.g), ov(c.b, tint.b), 1.0);\n#include <tonemapping_fragment>\n#include <colorspace_fragment>\n}' });
   const m = MIR.mesh = new THREE.Mesh(MIR.geo.box, mt); m.matrixAutoUpdate = false; m.frustumCulled = false; m.visible = false; m.userData.mirrorFx = true; scene.add(m);
@@ -8870,14 +8950,14 @@ function mirrorAvatar() {
   return MIR.av;
 }
 function mirrorTick(dt) {
-  const m = mirrorMesh(); m.visible = false;
+  const m = mirrorMesh(); m.visible = false; if (MIR.hid) { MIR.hid.visible = true; MIR.hid = null; }
   if (mode !== 'house' || fps.view !== 'fps') { MIR.last = null; return; }
   camera.updateMatrixWorld();
   // le miroir le plus proche (s'il y en a un dans la pièce)
   let best = null, bd = 1e9;
   furnGroup.traverse(o => { if (o.userData.mirror) { o.getWorldPosition(MIR.v); const d = MIR.v.distanceTo(camera.position); if (d < bd) { bd = d; best = o; } } });
   const rsc = room.getWorldScale(MIR.v2).x || 1;
-  if (!best || bd > 6.5 * rsc) { MIR.last = null; return; }
+  if (!best) { MIR.last = null; return; } // (14d : plus de distance maximale : le miroir reste vivant dans toute la pièce)
   const M = MIR.M.copy(best.matrixWorld).multiply(MIR.off[best.userData.mirror] || MIR.off.box), pos = MIR.v.setFromMatrixPosition(M);
   MIR.n.set(0, 0, 1).transformDirection(M);
   if (MIR.v2.subVectors(pos, camera.position).dot(MIR.n) > -0.001) { MIR.last = null; return; } // (on est derrière la glace)
@@ -8896,7 +8976,7 @@ function mirrorTick(dt) {
   const sw = Math.sin(a.bob) * a.amp; a.legL.rotation.x = sw; a.legR.rotation.x = -sw; a.armL.rotation.x = -sw; a.armR.rotation.x = sw;
   // on recalcule l'image : à chaque image sur PC, une sur deux sur téléphone (une sur trois en « Minimal »)
   const every = GFX_Q === 'min' ? 3 : MOBILE && GFX_Q !== 'max' ? 2 : 1;
-  m.visible = true; MIR.shown = best;
+  m.visible = true; MIR.shown = best; best.visible = false; MIR.hid = best;
   if (MIR.last === best && (MIR.f++ % every)) return;
   MIR.last = best;
   const vc = MIR.cam, cw = MIR.v2.setFromMatrixPosition(camera.matrixWorld), rot = new THREE.Matrix4().extractRotation(camera.matrixWorld);
@@ -8931,6 +9011,7 @@ const ghostLight = new THREE.PointLight(0xffe2b8, 0, 9, 1.4); room.add(ghostLigh
 const GHOSTS = {};
 const GHOST_OFF = { n: [0, -8.2], s: [0, 8.2], o: [-8.2, 0], e: [8.2, 0] };
 function showGhost(side) {
+  if (MIR.hid) { MIR.hid.visible = true; MIR.hid = null; } // (la glace du miroir, cachée derrière le reflet, revient avant toute copie de pièce)
   if (fps.view === 'plan') return; // (vue du ciel : toutes les pièces sont déjà là, une copie par-dessus ferait réapparaître toit et murs hauts)
   const to = STAIR_G[side] || ROOMS[curRoom]?.doors[side]; if (!to || to === 'exit') return;
   let g = GHOSTS[side];
@@ -8948,13 +9029,14 @@ function showGhost(side) {
     others.forEach(x => room.add(x)); room.add(ghostLight);
     const drop = []; g.traverse(o => { if (o.isLight || o.type === 'GridHelper') drop.push(o); });
     drop.forEach(o => o.parent && o.parent.remove(o));
-    if (GHOST_Y[side]) { // 🪜 la pièce du dessus (ou du dessous), vue par la trémie : sans doublon d'escalier, sans plafond ni plancher qui la boucheraient
+    if (GHOST_Y[side]) { // 🪜 la pièce du dessus (ou du dessous), vue par la trémie : sans doublon d'escalier
+      // (14d) on la garde ENTIÈRE : ses murs à pleine hauteur, son plafond, ses meubles. Avant, un tri mélangeait les mesures du monde et de la pièce
+      // et effaçait presque tout (murs, plafond) : on voyait le ciel et la ferme en montant.
+      g.position.set(0, 0, 0); g.rotation.set(0, 0, 0); g.scale.set(1, 1, 1); g.updateMatrixWorld(true);
       const d2 = []; g.traverse(o => { if (o.userData.stairDup || (side === 'down' && o.userData.isCeil) || (side === 'up' && o.userData.isFloor)) d2.push(o); }); d2.forEach(o => o.parent && o.parent.remove(o));
-      const wg = g.children[room.children.indexOf(wallGroup)]; if (wg) { wg.scale.y = ST.rise / WH; if (side === 'up') wg.position.y = WH - ST.rise; }
-      // (étage vu d'en bas : seuls les meubles au-dessus de la trémie restent ; les autres dépassaient sous le plafond, comme le tapis rouge)
-      if (side === 'up') { g.updateMatrixWorld(true); const bx = new THREE.Box3(), cut = [];
-        for (const c of g.children) { if (c === wg || c.userData.isCeil) continue; bx.setFromObject(c); if (!bx.isEmpty() && (bx.max.x < ST.x1 + 0.05 || bx.max.z < ST.zt + 0.05)) cut.push(c); }
-        cut.forEach(c => g.remove(c)); }
+      const wg = g.children.find(c => c.userData.isWalls);
+      if (side === 'down' && wg) wg.scale.y = ST.rise / WH; // (en bas : les murs de l'Escalier montent jusque sous le plancher)
+      if (side === 'up') { const fh = g.children.find(c => c.userData.isFloorHole); if (fh) { fh.scale.y = 0.3; fh.position.y = 0.012; } } // (le plancher troué, mince, juste au-dessus du plafond : pas de scintillement)
     }
     g.position.set(GHOST_OFF[side] ? GHOST_OFF[side][0] : 0, GHOST_Y[side] || 0, GHOST_OFF[side] ? GHOST_OFF[side][1] : 0); g.rotation.set(0, 0, 0); g.scale.set(1, 1, 1);
     g.userData = { ghost: side };
@@ -10237,6 +10319,7 @@ function planClear() {
   if (PLAN.ui) PLAN.ui.classList.add('hidden');
 }
 function planBuild() {
+  if (MIR.hid) { MIR.hid.visible = true; MIR.hid = null; }
   planClear();
   if (mode !== 'house' || fps.view !== 'plan') return;
   const pos = planLayout();
@@ -10318,7 +10401,7 @@ function planTick() {
     if (sd === 'e' && FL && x > FL.left - 30 && y > FL.top - 30 && y < FL.bottom + 30) { if (FL.bottom + 60 < H - 70) { x = Math.min(x, W - 30); y = FL.bottom + 34; } else x = FL.left - 30; } // (jamais sous le choix d'étage : en dessous s'il y a la place)
     { // (14c) on écarte la flèche tant qu'elle touche une étiquette, puis on la garde dans l'écran
       const dl = Math.hypot(x2 - x, y2 - y) || 1, ux = (x2 - x) / dl, uy = (y2 - y) / dl, r = 24, lb = [...u.querySelectorAll('.pLbl')].filter(l => l._w && l.style.display !== 'none');
-      for (let k = 0; k < 24 && lb.some(l => Math.abs(l._x - x) < l._w / 2 + r && Math.abs(l._y - y) < l._h / 2 + r); k++) { x -= ux * 6; y -= uy * 6; }
+      for (let k = 0; k < 24 && lb.some(l => Math.abs(l._x - x) < l._w / 2 + r && Math.abs(l._y - y) < l._h / 2 + r); k++) { x += ux * 6; y += uy * 6; }
       x = clamp(x, 26, W - 26); y = clamp(y, 70, H - 70); }
     b.style.transform = `translate(${x}px,${y}px) translate(-50%,-50%)`; b.style.display = ok ? '' : 'none';
     b.firstChild.style.transform = `rotate(${Math.atan2(y2 - y, x2 - x)}rad)`;
@@ -15332,6 +15415,7 @@ addEventListener('pointermove', e => {
   else if (!T.classList.contains('hide') && !$('pcStart')) { clearTimeout(tbHideT); tbHideT = setTimeout(() => tbShow(false), 1200); }
 }, true);
 function pcStopApp() {
+  document.body.classList.remove('cubeTouch');
   const A = PC.app; PC.app = null;
   if (A && A.stop) safe('pc', A.stop);
 }
@@ -16198,7 +16282,7 @@ function cubePlay(mode, DUO) {
   const SURV = mode === 'survie', sv = pcState().sv, inv = sv.inv;
   const lockable = !MOBILE && !!document.body.requestPointerLock;
   $('pcOS').className = 'cube';
-  $('pcOS').innerHTML = `<div class="cbTop"><b>🧊 ${SURV ? '⚔️ Survie' : '✨ Créatif'}</b><button id="cbLink" title="Échanger avec ta ferme">🚚</button><button id="cbBourse" title="Vendre et acheter à la Bourse">📈</button><span id="cbCr" title="ÉloCoins minés pendant que tu joues">🔶</span><button id="pcBack">✖</button></div>
+  $('pcOS').innerHTML = `<div class="cbTop"><b>🧊 ${SURV ? '⚔️ Survie' : '✨ Créatif'}</b><button id="cbLink" title="Échanger avec ta ferme">🚚</button><button id="cbBourse" title="Vendre et acheter à la Bourse">📈</button><span id="cbCr" title="ÉloCoins minés pendant que tu joues">🔶</span><button id="cbMore" title="Camion et Bourse">⋯</button><button id="pcBack" title="Quitter la partie">✖</button></div>
     <div id="cbCross">+</div>${SURV ? '<div id="cbStats"><span id="cbHp"></span><span id="cbFood"></span><span id="cbGem"></span><span id="cbTool"></span></div>' : ''}
     <div id="cbBtns"><button id="cbInvB">🎒</button><button id="cbJump">⬆️</button>${SURV ? '<button id="cbEat">🍖</button><button id="cbDown">🧎</button>' : '<button id="cbFly">✈️</button><button id="cbDown" class="hidden">⬇️</button>'}<button id="cbBreak">⛏️</button><button id="cbPut">🧱</button></div>
     <div id="cbBar"></div><div id="cbLook" class="hidden"></div><button id="cbHelpB" title="Aide : les touches">❔</button>
@@ -16210,7 +16294,9 @@ function cubePlay(mode, DUO) {
       ].map(([d, k, tc]) => `<span>${d}</span><span class="hpX"><kbd>${k}</kbd></span><span class="hpT">${tc}</span>`).join('')}</div></div>
     <div id="cbStick"><i></i></div><div id="cbHurt"></div><div id="cbTrade" class="hidden"></div>
     <div id="cbHolo" class="hidden"><div class="holoPane"><div class="holoTop"><canvas id="cbMap" width="128" height="128"></canvas><div class="holoInfo" id="cbMapInfo"></div></div><div id="cbInv"></div></div><div class="holoHand">🤲</div></div>`;
-  if (MOBILE) $('pcOS').classList.add('touch');
+  if (MOBILE) { $('pcOS').classList.add('touch'); document.body.classList.add('cubeTouch'); } // (14d : au doigt, la barre des tâches se range pendant la partie)
+  $('cbMore').onclick = e => { e.stopPropagation(); $('pcOS').querySelector('.cbTop').classList.toggle('more'); };
+  $('pcOS').querySelector('.cbTop').addEventListener('click', e => { if (e.target.closest('#cbLink, #cbBourse')) e.currentTarget.classList.remove('more'); });
   $('pcBack').onclick = cubeStart;
   $('pcOS').addEventListener('pointerdown', () => { if (PC.focus) { PC.focus = null; Object.values(PC.w).forEach(W => W.el.classList.remove('focus')); pwTask(); } }, true);
   setTimeout(pwTask, 50);
@@ -17443,27 +17529,117 @@ function eluNear() {
 }
 function eluMenu() {
   if (VISIT) { const h = net.others.get(VISIT.uid); if (h && h.eo === 2) return duoInvite(h.n); return toast(h && h.eo ? '🟩 Demande à ' + h.n + ' de lancer « 👥 EloCraft à deux » pour jouer avec lui 🎮' : '🟩 Chez ton ami, c’est lui qui allume Eluplay 😉'); }
+  eluDash('jeux', true);
+}
+// 🟩 (14d) LE TABLEAU DE BORD D'ELUPLAY : un vrai écran de console (allumage, grandes tuiles illustrées, onglets), au doigt, à la souris, au clavier ou à la manette.
+// Chaque tuile lance le vrai jeu (mêmes fonctions qu'avant) ; l'ambiance de la pièce et l'arrêt de la console ont leurs onglets.
+const ELU_TILES = [
+  { a: 'cube', t: 'EloCraft', s: 'Survie ou créatif · seul', art: 'cube' },
+  { a: 'multi', t: 'EloCraft à deux', s: 'Le même monde avec un ami', art: 'duo' },
+  { a: 'snake', t: 'Serpent RGB', s: 'Arcade · bats ton record', art: 'snake' },
+  { a: 'tube', t: 'MeuhTube', s: 'Vidéos sur la télé', art: 'tube' },
+  { a: 'bench', t: 'Benchmark RTX', s: 'Démo graphique', art: 'bench' },
+];
+function eluArt(k) {
+  eluArt.c = eluArt.c || {}; if (eluArt.c[k]) return eluArt.c[k];
+  const c = document.createElement('canvas'); c.width = 480; c.height = 270; const x = c.getContext('2d'), W = 480, H = 270;
+  const sky = (a, b) => { const g = x.createLinearGradient(0, 0, 0, H); g.addColorStop(0, a); g.addColorStop(1, b); x.fillStyle = g; x.fillRect(0, 0, W, H); };
+  const blocks = (seed, y0, sz) => { let sd = seed; const r = () => (sd = (sd * 9301 + 49297) % 233280) / 233280;
+    for (let i = 0; i * sz < W; i++) { const h = Math.floor(2 + r() * 3 + Math.sin(i * 0.7) * 1.5); for (let j = 0; j < h + 4; j++) { const y = y0 - h * sz + j * sz;
+      x.fillStyle = j === 0 ? '#5dbb3f' : j < 3 ? '#8a5a32' : '#7d7d80'; x.fillRect(i * sz, y, sz, sz); x.fillStyle = '#0000001c'; x.fillRect(i * sz, y + sz - 3, sz, 3); x.fillRect(i * sz + sz - 3, y, 3, sz); } } };
+  const guy = (px, py, col) => { x.fillStyle = '#f0c8a0'; x.fillRect(px, py, 22, 22); x.fillStyle = col; x.fillRect(px - 2, py + 22, 26, 28); x.fillStyle = '#3a4a6a'; x.fillRect(px, py + 50, 10, 22); x.fillRect(px + 12, py + 50, 10, 22); x.fillStyle = '#111'; x.fillRect(px + 5, py + 8, 4, 4); x.fillRect(px + 14, py + 8, 4, 4); };
+  if (k === 'cube' || k === 'duo') {
+    sky(k === 'cube' ? '#6fc3ff' : '#ff9e6a', k === 'cube' ? '#d6f0ff' : '#ffe0b0');
+    x.fillStyle = '#fff6c8'; x.beginPath(); x.arc(W * 0.8, 60, 26, 0, 7); x.fill();
+    x.fillStyle = '#ffffffcc'; for (const [cx, cy] of [[90, 50], [250, 80], [370, 40]]) x.fillRect(cx, cy, 70, 16);
+    blocks(k === 'cube' ? 7 : 3, 210, 30);
+    x.fillStyle = '#6b4423'; x.fillRect(120, 90, 20, 70); x.fillStyle = '#3e9a37'; x.fillRect(90, 50, 80, 50); x.fillStyle = '#2f8a2c'; x.fillRect(100, 40, 60, 20);
+    if (k === 'duo') { guy(250, 92, '#3a8fd0'); guy(300, 92, '#e04a8a'); x.fillStyle = '#fff'; x.font = '900 26px system-ui'; x.fillText('♥', 284, 84); } else guy(300, 92, '#3a8fd0');
+  } else if (k === 'snake') {
+    sky('#07060f', '#120a24'); x.strokeStyle = '#ffffff10'; for (let i = 0; i < W; i += 24) { x.beginPath(); x.moveTo(i, 0); x.lineTo(i, H); x.stroke(); } for (let j = 0; j < H; j += 24) { x.beginPath(); x.moveTo(0, j); x.lineTo(W, j); x.stroke(); }
+    const pts = [[3, 8], [4, 8], [5, 8], [6, 8], [7, 8], [7, 7], [7, 6], [8, 6], [9, 6], [10, 6], [11, 6], [11, 5], [11, 4], [12, 4], [13, 4], [14, 4]];
+    pts.forEach(([a, b], i) => { x.fillStyle = 'hsl(' + (i * 22) % 360 + ',100%,60%)'; x.shadowColor = x.fillStyle; x.shadowBlur = 14; x.fillRect(a * 24 + 2, b * 24 + 2, 20, 20); });
+    x.shadowBlur = 18; x.shadowColor = '#ff3a3a'; x.fillStyle = '#ff4a4a'; x.beginPath(); x.arc(17 * 24 + 12, 4 * 24 + 12, 9, 0, 7); x.fill(); x.shadowBlur = 0;
+  } else if (k === 'tube') {
+    sky('#2a0d12', '#4a1a1a'); x.fillStyle = '#111'; x.fillRect(90, 40, 300, 180); x.fillStyle = '#c62f3a'; x.fillRect(100, 50, 280, 160);
+    x.fillStyle = '#fff'; x.beginPath(); x.moveTo(215, 95); x.lineTo(215, 165); x.lineTo(275, 130); x.closePath(); x.fill(); x.fillStyle = '#fff'; x.fillRect(100, 200, 280, 4); x.fillStyle = '#ffd34d'; x.fillRect(100, 200, 120, 4);
+  } else {
+    sky('#020611', '#08122a'); x.lineWidth = 2;
+    for (let i = 0; i < 26; i++) { const a = i / 26 * Math.PI * 2; x.strokeStyle = i % 2 ? '#3cd65a88' : '#6fc3ff88'; x.beginPath(); x.moveTo(W / 2, H / 2); x.lineTo(W / 2 + Math.cos(a) * 400, H / 2 + Math.sin(a) * 400); x.stroke(); }
+    for (let r = 12; r < 300; r *= 1.45) { x.strokeStyle = '#3cd65a'; x.globalAlpha = Math.min(1, r / 120); x.strokeRect(W / 2 - r * 1.6, H / 2 - r, r * 3.2, r * 2); } x.globalAlpha = 1;
+  }
+  return (eluArt.c[k] = c.toDataURL('image/png'));
+}
+function eluDashClose() {
+  const E = eluDash.el; if (!E) return;
+  window.removeEventListener('keydown', eluDash.kd, true); window.removeEventListener('keyup', eluDash.ku, true);
+  cancelAnimationFrame(eluDash.raf); E.remove(); eluDash.el = null;
+}
+function eluDo(d) {
+  if (d.a === 'on') { S.house.eluOn = true; changed(); safe('sfx', () => sfx('pop')); return eluDash('jeux', true, true); }
+  if (d.a === 'off') { S.house.eluOn = false; changed(); eluDashClose(); return toast('⏻ Eluplay éteinte. Bonne nuit la console 😴'); }
+  if (d.amb) {
+    const r = roomData(); if (!r) return;
+    if (d.amb === 'off') { if (r.ambOld) { r.wall = r.ambOld[0]; r.floor = r.ambOld[1]; } delete r.amb; delete r.ambOld; }
+    else { if (!r.amb) r.ambOld = [r.wall, r.floor]; r.amb = d.amb; r.wall = ELU_AMB[d.amb][2]; r.floor = ELU_AMB[d.amb][3]; }
+    rebuildRoom(); changed(); safe('sfx', () => sfx('click')); return eluDash('amb', false, false, d.amb);
+  }
+  if (!d.a) return;
+  eluDashClose(); toast(fps.sit ? '🎮 Tu prends une manette, bien installé sur le canapé…' : '🎮 Tu prends une manette…');
+  if (d.a === 'multi') return consoleMenu(-1);
+  pcOpen(-1); PC.elu = true;
+  ({ cube: cubeStart, snake: snakeStart, tube: tubeStart, bench: benchStart })[d.a]?.();
+}
+function eluDash(tab = 'jeux', boot = false, powerOn = false, keepAmb) {
+  if (typeof unlockMouse === 'function') unlockMouse();
+  closeModal && safe('cm', closeModal);
   const on = eluOn(), rd = roomData(), amb = rd && rd.amb;
-  openModal('🟩 Eluplay', on
-    ? `<p class="sub">La console est allumée, les 2 manettes sont prêtes. Choisis un jeu :</p>
-      <div class="btnrow" style="flex-wrap:wrap"><button class="btn" data-a="cube">🧊 EloCraft</button><button class="btn" data-a="multi">👥 EloCraft à deux</button><button class="btn" data-a="snake">🐍 Serpent RGB</button></div>
-      <h3>✨ Ambiance de la pièce</h3><div class="btnrow" style="flex-wrap:wrap">${Object.entries(ELU_AMB).map(([k, a]) => `<button class="btn ${amb === k ? '' : 'grey'}" data-amb="${k}">${a[0]}</button>`).join('')}${amb ? '<button class="btn grey" data-amb="off">↩️ Couleurs d’avant</button>' : ''}</div>
-      <div class="btnrow"><button class="btn grey" data-a="off">⏻ Éteindre Eluplay</button></div>`
-    : `<p class="sub">La télé est en veille (petit voyant rouge). Allume la console pour voir le menu à l’écran.</p><div class="btnrow"><button class="btn" data-a="on">⏻ Allumer Eluplay</button></div>`,
-    d => {
-      if (d.a === 'on') { S.house.eluOn = true; changed(); sfx && safe('sfx', () => sfx('pop')); toast('🟩 Eluplay s’allume… la télé aussi !'); return eluMenu(); }
-      if (d.a === 'off') { S.house.eluOn = false; changed(); closeModal(); return toast('⏻ Eluplay éteinte. Bonne nuit la console 😴'); }
-      if (d.amb) {
-        const r = roomData(); if (!r) return;
-        if (d.amb === 'off') { if (r.ambOld) { r.wall = r.ambOld[0]; r.floor = r.ambOld[1]; } delete r.amb; delete r.ambOld; }
-        else { if (!r.amb) r.ambOld = [r.wall, r.floor]; r.amb = d.amb; r.wall = ELU_AMB[d.amb][2]; r.floor = ELU_AMB[d.amb][3]; }
-        rebuildRoom(); changed(); return eluMenu();
-      }
-      closeModal(); toast(fps.sit ? '🎮 Tu prends une manette, bien installé sur le canapé…' : '🎮 Tu prends une manette…');
-      if (d.a === 'multi') return consoleMenu(-1);
-      pcOpen(-1); PC.elu = true;
-      if (d.a === 'cube') cubeStart(); else if (d.a === 'snake') snakeStart();
-    });
+  let E = eluDash.el;
+  if (!E) {
+    E = eluDash.el = document.createElement('div'); E.id = 'eluDash'; document.body.appendChild(E);
+    E.addEventListener('click', e => { const b = e.target.closest('[data-a],[data-amb],[data-tab],[data-x]'); if (!b) return; e.stopPropagation(); act(b); });
+    E.addEventListener('pointerdown', e => e.stopPropagation());
+    E.addEventListener('pointerover', e => { const b = e.target.closest('.edF'); if (b && !MOBILE) focus(b); });
+    eluDash.kd = e => { e.stopPropagation(); const k = e.key; if (k === 'Tab') e.preventDefault();
+      if (k === 'ArrowLeft' || k === 'q' || k === 'a') move(-1, 0); else if (k === 'ArrowRight' || k === 'd') move(1, 0); else if (k === 'ArrowUp' || k === 'z' || k === 'w') move(0, -1); else if (k === 'ArrowDown' || k === 's') move(0, 1);
+      else if (k === 'Enter' || k === ' ') { e.preventDefault(); const f = E.querySelector('.edF.foc'); if (f) act(f); } else if (k === 'Escape' || k === 'Backspace') back(); };
+    eluDash.ku = e => e.stopPropagation();
+    window.addEventListener('keydown', eluDash.kd, true); window.addEventListener('keyup', eluDash.ku, true);
+    // 🎮 la manette : croix / stick pour choisir, A pour lancer, B pour revenir, LB / RB pour changer d'onglet
+    const pad = { t: 0, prev: [] };
+    const poll = () => { eluDash.raf = requestAnimationFrame(poll); const gp = [...(navigator.getGamepads ? navigator.getGamepads() : [])].find(g => g && g.connected); if (!gp) return;
+      const B = i => !!(gp.buttons[i] && gp.buttons[i].pressed), now2 = performance.now(), dn = i => B(i) && !pad.prev[i];
+      const ax = gp.axes[0] || 0, ay = gp.axes[1] || 0, dx = B(14) || ax < -0.5 ? -1 : B(15) || ax > 0.5 ? 1 : 0, dy = B(12) || ay < -0.5 ? -1 : B(13) || ay > 0.5 ? 1 : 0;
+      if ((dx || dy) && now2 - pad.t > 220) { pad.t = now2; move(dx, dy); } if (!dx && !dy) pad.t = 0;
+      if (dn(0)) { const f = E.querySelector('.edF.foc'); if (f) act(f); } if (dn(1)) back();
+      if (dn(4) || dn(5)) { const T = ['jeux', 'amb', 'sys'], i = T.indexOf(eluDash.tab); eluDash(T[(i + (dn(5) ? 1 : 2)) % 3]); }
+      pad.prev = gp.buttons.map(b => b.pressed); };
+    poll();
+  }
+  const focus = b => { E.querySelectorAll('.edF.foc').forEach(o => o.classList.remove('foc')); b.classList.add('foc'); b.scrollIntoView?.({ block: 'nearest', inline: 'nearest' }); };
+  const move = (dx, dy) => { const L = [...E.querySelectorAll('.edF')].filter(o => o.offsetParent), cur = E.querySelector('.edF.foc') || L[0]; if (!cur) return; const a = cur.getBoundingClientRect(), top = !!cur.closest('.edTop');
+    let best = null, bs = 1e9; for (const o of L) { if (o === cur) continue; const r = o.getBoundingClientRect(), oTop = !!o.closest('.edTop'); let gap, ov, side;
+      if (dx) { if (oTop !== top) continue; gap = dx > 0 ? r.left - a.right : a.left - r.right; ov = Math.min(a.bottom, r.bottom) - Math.max(a.top, r.top); side = Math.abs((r.top + r.bottom) - (a.top + a.bottom)) / 2; }
+      else { gap = dy > 0 ? r.top - a.bottom : a.top - r.bottom; ov = Math.min(a.right, r.right) - Math.max(a.left, r.left); side = Math.abs((r.left + r.right) - (a.left + a.right)) / 2; }
+      if (gap < -4) continue; const sc = gap + side * 0.5 + (ov > 0 ? 0 : 1000); if (sc < bs) { bs = sc; best = o; } }
+    if (best) { focus(best); safe('sfx', () => sfx('click')); } };
+  const back = () => { if (eluDash.tab !== 'jeux' && eluOn()) eluDash('jeux'); else eluDashClose(); };
+  const act = b => { const d = b.dataset; if (d.x) return eluDashClose(); if (d.tab) return eluDash(d.tab); eluDo(d); };
+  eluDash.tab = tab;
+  const clock = new Date().toLocaleTimeString('fr-FR', { hour: '2-digit', minute: '2-digit' });
+  const tabs = on ? `<nav class="edTabs"><button class="edF ${tab === 'jeux' ? 'on' : ''}" data-tab="jeux">🎮 Jeux</button><button class="edF ${tab === 'amb' ? 'on' : ''}" data-tab="amb">✨ Ambiance</button><button class="edF ${tab === 'sys' ? 'on' : ''}" data-tab="sys">⚙️ Console</button></nav>` : '<nav class="edTabs"></nav>';
+  let body;
+  if (!on) body = `<div class="edOff"><div class="edOrb"></div><p>La console est en veille.</p><button class="edF edPow" data-a="on">⏻ Allumer Eluplay</button></div>`;
+  else if (tab === 'jeux') body = `<div class="edGrid">${ELU_TILES.map((T, i) => `<button class="edF edTile ${i ? '' : 'hero'}" data-a="${T.a}" style="--i:${i}"><img src="${eluArt(T.art)}" alt=""><span class="edCap"><b>${T.t}</b><small>${T.s}</small></span><span class="edPlay">▶ Jouer</span></button>`).join('')}</div>`;
+  else if (tab === 'amb') body = `<p class="edSub">L’ambiance change les couleurs des murs et du sol de cette pièce.</p><div class="edGrid amb">${Object.entries(ELU_AMB).map(([k, a], i) => `<button class="edF edTile edAmb ${amb === k ? 'sel' : ''}" data-amb="${k}" style="--i:${i};--w:${a[2]};--f:${a[3]}"><span class="edSw"><i></i><i></i></span><span class="edCap"><b>${a[0]}</b><small>${amb === k ? '✔ en cours' : 'Appliquer'}</small></span></button>`).join('')}${amb ? `<button class="edF edTile edAmb" data-amb="off" style="--i:4;--w:#888;--f:#555"><span class="edSw"><i></i><i></i></span><span class="edCap"><b>↩️ Couleurs d’avant</b><small>Retirer l’ambiance</small></span></button>` : ''}</div>`;
+  else body = `<div class="edGrid sys"><div class="edTile edInfo"><span class="edCap"><b>🎮 2 manettes prêtes</b><small>Croix ou stick : choisir · A : lancer · B : retour · LB / RB : onglets. Au clavier : flèches, Entrée, Échap.</small></span></div><button class="edF edTile edPowOff" data-a="off"><span class="edCap"><b>⏻ Éteindre la console</b><small>La télé repasse en veille</small></span></button></div>`;
+  E.className = (boot ? 'boot ' : '') + (powerOn ? 'pow' : '');
+  E.innerHTML = `<div class="edBg"></div><div class="edBoot"><div class="edOrb"></div><b>ELUPLAY</b></div>
+    <div class="edTop"><div class="edLogo"><i></i>ELUPLAY</div>${tabs}<span class="edClock">${clock}</span><button class="edF edX" data-x="1" title="Fermer">✖</button></div>
+    <div class="edBody">${body}</div><div class="edHint">${MOBILE ? 'Touche une tuile pour jouer' : 'Ⓐ / Entrée : jouer · Ⓑ / Échap : retour · ◀ ▶ ▲ ▼ : choisir'}</div>`;
+  if (boot) { const skip = () => E.classList.remove('boot', 'pow'); setTimeout(skip, powerOn ? 1700 : 900); E.querySelector('.edBoot').addEventListener('pointerdown', skip); safe('sfx', () => sfx(powerOn ? 'gift' : 'pop')); }
+  const first = (keepAmb && E.querySelector('[data-amb="' + keepAmb + '"]')) || E.querySelector('.edBody .edF') || E.querySelector('.edF');
+  if (first) focus(first);
 }
 // 🛋️ invitation de l'hôte (ou touche G) : on rejoint sa partie directement depuis le canapé
 function duoInvite(name) {
@@ -18234,11 +18410,12 @@ function empHTML() {
         : `<div class="fmHelp">Touche une graine : il plantera <b>la même partout</b>. En ce moment : <b>${CROPS[cur].emoji} ${CROPS[cur].name || cur}</b></div>
           <div class="fmGrid">${seeds.map(([s, c]) => `<button class="fmCard ${cur === s ? 'on' : ''}" data-seed="${s}"><div class="fmE">${c.emoji}</div><div class="fmN">${c.name || s}</div>${cur === s ? '<div class="fmOk">✔ choisie</div>' : ''}</button>`).join('')}</div>`}</div>`; })() : ''}
       ${w ? `<details class="fmSk"><summary>⭐ Améliorer ses compétences</summary><div class="sub" style="display:flex;gap:6px;flex-wrap:wrap;margin-top:4px">${WK_SK[id].map(([k, l, t]) => { const lv = wkSk(id, k), c = skCost(id, lv); return `<button class="btn ${lv >= 5 ? 'grey' : 'blue'}" style="padding:3px 8px;font-size:12px" data-sk="${id}|${k}" ${lv >= 5 || S.coins < c ? 'disabled' : ''} title="${t}">${l} ${'★'.repeat(lv)}${'☆'.repeat(5 - lv)}${lv < 5 ? ` · ${c} 🪙` : ''}</button>`; }).join('')}</div></details>` : ''}</div>
-      ${w ? `<button class="btn blue" data-more="${id}" ${n >= 5 || S.coins < D.cost ? 'disabled' : ''} title="Embaucher un de plus (${D.cost} 🪙)">➕</button><button class="btn grey" data-less="${id}" title="En renvoyer un">➖</button><button class="btn grey" data-pause="${id}">${w.pause ? '▶️' : '⏸️'}</button>` : `<button class="btn blue" data-hire="${id}" ${S.level < D.lvl || S.coins < D.cost ? 'disabled' : ''}>Embaucher</button>`}</div>`;
+      ${w ? `<button class="btn blue wkMore" data-more="${id}" ${n >= 5 || S.coins < D.cost ? 'disabled' : ''} title="${n >= 5 ? 'Maximum : 5 ouvriers' : 'Embaucher 1 ouvrier de plus (' + D.cost + ' pièces)'}">${n >= 5 ? '5/5 max' : '+1 · ' + D.cost + ' 🪙'}</button><button class="btn grey" data-less="${id}" title="En renvoyer un">➖</button><button class="btn grey" data-pause="${id}">${w.pause ? '▶️' : '⏸️'}</button>` : `<button class="btn blue" data-hire="${id}" ${S.level < D.lvl || S.coins < D.cost ? 'disabled' : ''}>Embaucher · ${D.cost} 🪙</button>`}</div>`;
   }).join('');
 }
 function empAct(d) {
   if (!S.workers) S.workers = {};
+  if (d.hire || d.more) { const t = performance.now(); if (t - (empAct.t || 0) < 450) return; empAct.t = t; } // (14d : un appui = un seul ouvrier, même si le doigt rebondit)
   if (d.hire) { const D = WORKERS[d.hire]; if (S.coins < D.cost) return toast('Pas assez de pièces 🪙'); S.coins -= D.cost; S.workers[d.hire] = { paid: now(), seed: 'ble', n: 1, sk: {} }; questEvent('hire'); sfx('coin'); toast(`${D.e} ${D.n} est embauché(e) ! Regarde-le travailler.`); }
   if (d.more) { const D = WORKERS[d.more], w = S.workers[d.more]; if (S.coins < D.cost || (w.n || 1) >= 5) return; S.coins -= D.cost; w.n = (w.n || 1) + 1; sfx('coin'); }
   if (d.less) { const w = S.workers[d.less]; if ((w.n || 1) <= 1) { delete S.workers[d.less]; toast('🚪 Ouvrier remercié.'); } else w.n--; }

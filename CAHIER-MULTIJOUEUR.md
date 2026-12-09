@@ -238,6 +238,18 @@ Ce qui suit a été testé sur l'émulateur avec trois joueurs simulés (version
   - testé (émulateur, PC) : reflet du personnage devant le miroir et pendant la marche, reflet qui disparaît en sortant de la maison ; montée complète du rez-de-chaussée à l'étage et descente complète, en pilotant le personnage ; blocages : pas de passage sous les hautes marches, rampe qui retient, trémie fermée à l'étage sauf l'ouverture ; plafonniers et appliques visibles et allumés (cuisine, escalier) ; vue du ciel en portrait et en paysage 844 × 390 ; journal sans erreur ;
   - non testé : iPhone et Android réels (le simulateur ne permet pas un écran tactile en paysage), fluidité du miroir sur téléphone, escalier au doigt avec le joystick.
 
+- Version 14d (préparée, point de restauration sauvegarde-avant-14d) : téléphone, Eluplay, escalier, menus ; aucune sauvegarde, aucun prix ni salaire, aucune règle multijoueur touchés ;
+  - miroir : ne devient plus gris en reculant (la coupure à distance est supprimée, le verre est caché pendant le reflet pour éviter le scintillement) ; même taille d'image qu'avant (PC 512, téléphone 384 un affichage sur deux) ;
+  - escalier : en montant ou en descendant on voit la vraie pièce du dessus (murs, plafond, meubles) et, depuis le bas, le plafond de l'étage au lieu du ciel ; marche haute alignée sur le plancher de l'étage (plus de sol qui scintille) ;
+  - vue du ciel : les flèches ne sont jamais poussées vers l'intérieur ; dans les 19 pièces, aucune flèche sur un nom, gauche et droite à la même distance (3 px d'écart au plus) ;
+  - menu ☰ : rien ne dépasse (pastilles rentrées dans les boutons), défilement si l'écran est trop bas, 3 colonnes sur téléphone couché ;
+  - ouvriers : le bouton « +1 · prix 🪙 » remplace le « )">+ » cassé ; « 5/5 max » à la limite ; un double toucher n'embauche qu'une fois ; − et pause inchangés ;
+  - EloCraft au doigt : barre des tâches du PC rangée pendant la partie ; barre du haut fine (camion 🚚 et Bourse 📈 dans un menu « ⋯ ») ; actions en éventail en bas à droite (⬆️ grand, ⛏️ et 🧱 moyens, 🎒 🍖/✈️ 🧎 petits) ; marges des encoches respectées ;
+  - Eluplay : tableau de bord façon console (allumage, grandes tuiles illustrées dessinées par le jeu : EloCraft, EloCraft à deux, Serpent RGB, MeuhTube, Benchmark RTX), onglets Jeux / Ambiance / Console (Éteindre) ; doigt, souris, clavier (flèches, Entrée, Échap) et manette (croix, A, B, LB/RB) ;
+  - testé (émulateur) : miroir depuis la porte, montée et descente de l'escalier, menu ☰ en 844 × 390, embauche (double toucher → 1, puis jusqu'à 5/5), flèches du plan dans les 19 pièces, chaque tuile Eluplay lance le vrai jeu, ambiance appliquée puis retirée, allumage, clavier ; EloCraft tactile : positions mesurées sans chevauchement, menu ⋯ et camion ;
+  - simulé : manette (fausse manette par programme : croix, A, B, RB) ; disposition tactile d'EloCraft (classe tactile forcée, le simulateur ne fait pas un écran tactile couché) ;
+  - non testé : vrai iPhone, vrai Android, tablette, vraie manette ; reflet au téléphone ; vue de l'étage vers le bas par la trémie (petite tache verte à revoir).
+
 ## 2. En cours (pas encore testé de bout en bout)
 - Plusieurs appareils sur le même compte (incident du 09/12/2026) : un onglet de vérification resté ouvert a fait avancer la ferme comme un 2e appareil ; l'appareil de l'utilisatrice a enregistré à 9 h 05 et sa version a gagné (la plus récente gagne, même si elle a moins avancé) ; la copie de secours du jour est réécrite à chaque ouverture ; décision : garder la sauvegarde actuelle ; à faire (avec accord) : prévenir en cas de conflit entre appareils et ne plus écraser une copie de secours plus avancée.
 - Audit sécurité (après 13t, 09/12/2026) — à corriger avec accord :
