@@ -3933,6 +3933,8 @@ function fbDocWrap(ref) {
   return {
     get: async () => wrap(await fs.getDoc(ref)),
     set: d => fs.setDoc(ref, d),
+    // écriture vérifiée SUR LE SERVEUR au moment d'écrire (une transaction ne part jamais « plus tard » d'une file hors ligne)
+    setIf: (d, ok) => fs.runTransaction(fb.db, async t => { const s = await t.get(ref); const cur = s.exists() ? s.data() : null; if (!ok(cur)) { const e = new Error('conflit'); e.conflict = cur; throw e; } t.set(ref, d); }),
     onSnapshot: (next, err) => fs.onSnapshot(ref, s => next(wrap(s)), err),
   };
 }
@@ -3987,7 +3989,7 @@ async function fbAttach(user, fresh) {
   const di = farmInfo(d);
   if (di && (di.level > 1 || di.play >= 900)) {
     const day = Math.floor(Date.now() / 86400000);
-    fb.fs.setDoc(backupRef('j' + (day % 7)), { save: d.save, savedAt: d.savedAt || 0, dev: d.dev || '' }).then(() => { cloud.backupDay = day; cloud.backupAt = Date.now(); }).catch(() => {});
+    backupSafe('j' + (day % 7), { save: d.save, savedAt: d.savedAt || 0, dev: d.dev || '' }).then(() => { cloud.backupDay = day; cloud.backupAt = Date.now(); });
   }
   // première connexion sur cet appareil alors qu'une ferme existe déjà en ligne : on demande laquelle garder
   if (remoteWorse(d)) { setBase(d.savedAt); repairOnline(); return { none: true }; }
@@ -4041,7 +4043,7 @@ function askNewAccount() {
     <button class="btn grey" data-keep="1">📦 Mettre cette ferme (niveau ${S.level}) sur ce compte</button></div>
     <p style="font-size:13px">Si tu commences à zéro, la ferme sans compte reste rangée sur ce téléphone.</p>`, d => {
     if (d.fresh) { save(); stashFarm('sanscompte'); flag('fermeNewOk', true); loadSlot(null); closeModal(); toast('🌱 Nouvelle ferme, à zéro !'); setTimeout(() => location.reload(), 700); }
-    if (d.keep) { cloud.choosing = null; closeModal(); cloud.lastJson = ''; cloudPush(true); cloudListen(); }
+    if (d.keep) { cloud.choosing = null; closeModal(); cloud.lastJson = ''; cloud.okOverwrite = true; cloudPush(true); cloudListen(); }
   });
 }
 // recommencer à zéro la ferme du compte connecté (une copie de secours est gardée)
@@ -4071,7 +4073,7 @@ async function backupPush(json, savedAt) {
   const day = Math.floor(Date.now() / 86400000), slot = 'j' + (day % 7);
   if (cloud.backupDay === day && Date.now() - (cloud.backupAt || 0) < 3 * 3600e3) return; // au plus toutes les 3 h
   try {
-    await fb.fs.setDoc(backupRef(slot), { save: json, savedAt, dev: DEVICE });
+    await backupSafe(slot, { save: json, savedAt, dev: DEVICE });
     cloud.backupDay = day; cloud.backupAt = Date.now();
   } catch (e) { /* pas grave : la sauvegarde principale est faite */ }
 }
@@ -4104,7 +4106,7 @@ function askWhichSave() {
     <button class="btn grey" data-here="1">📱 Ferme de cet appareil : niveau ${S.level}, ${S.coins} pièces</button></div>
     <p style="font-size:13px">L'autre sera remplacée.</p>`, k => {
     if (k.online) { cloud.choosing = null; cloud.reloading = true; try { localStorage.setItem(KEY, d.save); } catch (e) { /* rien */ } setBase(d.savedAt); location.reload(); }
-    if (k.here) { cloud.choosing = null; cloud.lastJson = ''; save(); cloudPush(true); cloudListen(); closeModal(); toast('☁️ Ta ferme de cet appareil est maintenant en ligne.'); }
+    if (k.here) { cloud.choosing = null; cloud.lastJson = ''; cloud.okOverwrite = true; save(); cloudPush(true); cloudListen(); closeModal(); toast('☁️ Ta ferme de cet appareil est maintenant en ligne.'); }
   });
 }
 async function googleLogin() {
@@ -4175,6 +4177,38 @@ async function cloudConnect() {
 // « base » = la version en ligne avec laquelle cet appareil est à jour (son savedAt).
 // Si la version en ligne vient d'un autre appareil et n'est plus la base, c'est que quelqu'un a joué ailleurs :
 // on la charge, au lieu de l'écraser. (On compare des égalités, pas des heures : insensible à l'horloge des appareils.)
+// ⚔️ conflits entre appareils : cet appareil a-t-il avancé depuis sa dernière synchro ? (drapeau gardé sur l'appareil)
+let DIRTY = (() => { try { return localStorage.getItem('fermeSale' + PSFX) === '1'; } catch (e) { return false; } })();
+function setDirty(v) { if (DIRTY === !!v) return; DIRTY = !!v; try { if (v) localStorage.setItem('fermeSale' + PSFX, '1'); else localStorage.removeItem('fermeSale' + PSFX); } catch (e) { /* rien */ } }
+const saveInfo = (json, at, dev) => { let r = null; try { r = JSON.parse(json); } catch (e) { /* illisible */ } return r ? { at: at || r.savedAt || 0, dev: dev || '', level: r.level | 0, xp: r.xp | 0, coins: r.coins | 0, play: Number(r.playTime) || 0, day: r.day | 0 } : null; };
+// deux versions ont avancé chacune de leur côté : on met les DEUX à l'abri, on bloque tout écrasement, et on demande
+async function conflictStart(remote) {
+  if (cloud.conflict) return; const local = JSON.stringify(S);
+  cloud.conflict = { remote, local, localAt: S.savedAt || Date.now() }; cloud.choosing = cloud.conflict;
+  try { localStorage.setItem('fermeConflit' + PSFX, JSON.stringify({ local, remote: remote.save, remoteAt: remote.savedAt, remoteDev: remote.dev, at: Date.now() })); } catch (e) { /* trop gros : les copies en ligne restent */ }
+  let safe2 = false;
+  try { await withTimeout(Promise.all([fb.fs.setDoc(backupRef('ca'), { save: local, savedAt: cloud.conflict.localAt, dev: DEVICE }), fb.fs.setDoc(backupRef('cb'), { save: remote.save, savedAt: remote.savedAt || 0, dev: remote.dev || '' })]), 10000); safe2 = true; } catch (e) { /* hors ligne : la copie locale suffit en attendant */ }
+  cloud.conflict.safe = safe2; syncShow('err', 'Deux versions de ta sauvegarde : choisis laquelle garder.'); conflictAsk();
+}
+function conflictAsk() {
+  const c = cloud.conflict; if (!c) return;
+  const A = saveInfo(c.local, c.localAt, DEVICE), B = saveInfo(c.remote.save, c.remote.savedAt, c.remote.dev);
+  const row = (e, t, i) => `<div class="row"><div class="ico">${e}</div><div class="info"><div class="name">${t}</div><div class="sub">${new Date(i.at).toLocaleString('fr-FR')} · niveau ${i.level} (${i.xp} XP) · ${i.coins} 🪙 · ${Math.round(i.play / 60)} min de jeu${i.day ? ' · jour ' + i.day : ''}</div></div></div>`;
+  openModal('⚔️ Deux versions', `<p><b>Deux versions de ta sauvegarde ont été modifiées. Laquelle souhaites-tu conserver ?</b></p>
+    ${row('📱', 'Cet appareil', A)}${row('☁️', 'Ton autre appareil (en ligne)', B)}
+    <div class="btnrow" style="flex-direction:column"><button class="btn" data-ck="here">📱 Garder celle de cet appareil</button><button class="btn" data-ck="online">☁️ Garder celle de l'autre appareil</button></div>
+    <p style="font-size:12px">${c.safe ? '🛟 Les deux versions sont gardées en copies de secours en ligne' : '🛟 Les deux versions sont gardées sur cet appareil'} : rien n'est perdu. Tant que tu n'as pas choisi, aucune des deux n'est écrasée.</p>`, k => {
+    if (k.ck === 'here') { if (!confirm('Garder la version de CET appareil ? (l\'autre reste en copie de secours)')) return; const r = cloud.conflict.remote; cloud.conflict = null; cloud.choosing = null; cloud.remote = r; cloud.okOverwrite = true; cloud.lastJson = ''; closeModal(); save(); cloudPush(true).then(ok => { if (ok) { try { localStorage.removeItem('fermeConflit' + PSFX); } catch (e) { /* rien */ } toast('☁️ Ta version de cet appareil est gardée.'); } }); }
+    if (k.ck === 'online') { if (!confirm('Garder la version de l\'AUTRE appareil ? (celle-ci reste en copie de secours)')) return; const r = cloud.conflict.remote; cloud.reloading = true; try { localStorage.setItem(KEY, r.save); localStorage.removeItem('fermeConflit' + PSFX); } catch (e) { /* rien */ } setBase(r.savedAt); setDirty(false); location.reload(); }
+  });
+}
+setInterval(() => { if (cloud.conflict && !document.querySelector('.modal:not(.hidden)')) safe('conflit', conflictAsk); }, 20000); // fermé sans choisir : on redemande
+// copie de secours du jour : jamais remplacée par une version qui a MOINS joué le même jour
+async function backupSafe(slot, data) {
+  try { const cur = await withTimeout(fb.fs.getDoc(backupRef(slot)), 8000); const o = cur && cur.exists() ? cur.data() : null;
+    if (o && Math.floor((o.savedAt || 0) / 86400000) === Math.floor(Date.now() / 86400000)) { const a = saveInfo(o.save), b = saveInfo(data.save); if (a && b && a.play > b.play) return false; }
+    await fb.fs.setDoc(backupRef(slot), data); return true; } catch (e) { return false; }
+}
 const getBase = () => { try { const v = localStorage.getItem('fermeBase' + PSFX); return v === null ? null : Number(v); } catch (e) { return null; } };
 const setBase = v => { try { localStorage.setItem('fermeBase' + PSFX, String(v || 0)); } catch (e) { /* rien */ } };
 function otherWrote(d) {
@@ -4193,10 +4227,11 @@ function repairOnline() {
   if (cloud.repairing) return;
   cloud.repairing = true;
   setTimeout(() => toast('☁️ La ferme en ligne était vide : ta ferme de cet appareil a été remise en ligne.'), 1500);
-  setTimeout(() => { cloud.lastJson = ''; cloudPush(true).finally(() => { cloud.repairing = false; }); }, 2500);
+  setTimeout(() => { cloud.lastJson = ''; cloud.okOverwrite = true; cloudPush(true).finally(() => { cloud.repairing = false; }); }, 2500);
 }
 function useRemote(remote) {
   if (!remote || remote.none || !otherWrote(remote)) return false;
+  if (DIRTY && !remoteWorse(remote)) { conflictStart(remote); return false; }
   if (remoteWorse(remote)) { repairOnline(); return false; }
   try {
     const r = JSON.parse(remote.save);
@@ -4204,18 +4239,19 @@ function useRemote(remote) {
     S = migrate(r);
     cloud.lastJson = remote.save;
     try { localStorage.setItem(KEY, remote.save); } catch (e) { /* rien */ }
-    setBase(remote.savedAt);
+    setBase(remote.savedAt); setDirty(false);
     setTimeout(() => toast('☁️ Partie récupérée depuis ton autre appareil !'), 1500);
     return true;
   } catch (e) { return false; }
 }
 // charge tout de suite la partie en ligne (jouée sur un autre appareil) puis relance le jeu
 function loadOther(d) {
-  if (cloud.reloading) return;
+  if (cloud.reloading || cloud.conflict) return;
+  if (DIRTY && !remoteWorse(d)) return conflictStart(d);
   if (remoteWorse(d)) { setBase(d.savedAt); repairOnline(); return; }
   cloud.reloading = true;
   try { localStorage.setItem(KEY, d.save); } catch (e) { /* rien */ }
-  setBase(d.savedAt);
+  setBase(d.savedAt); setDirty(false);
   toast('☁️ Partie mise à jour depuis ton autre appareil…');
   setTimeout(() => location.reload(), 700);
 }
@@ -4269,7 +4305,9 @@ async function cloudPush(force) {
     // jamais écraser une partie jouée entre-temps sur un autre appareil : on relit la version en ligne juste avant
     const cur = await withTimeout(cloud.doc.get(), 8000);
     if (cur && cur.exists) cloud.remote = cur.data();
-    if (!force && otherWrote(cloud.remote)) { cloud.busy = false; loadOther(cloud.remote); return false; }
+    const ow = !!cloud.okOverwrite;
+    if (otherWrote(cloud.remote) && !ow) { cloud.busy = false; loadOther(cloud.remote); return false; } // même en « forcé » : pas d'écrasement silencieux
+    cloud.okOverwrite = false;
     // garde-fou : une ferme toute neuve n'écrase JAMAIS une ferme plus avancée déjà en ligne
     const rf = farmInfo(cloud.remote);
     if (rf && isNewFarm() && (rf.level > S.level || rf.play > (S.playTime || 0) + 600)) {
@@ -4280,10 +4318,15 @@ async function cloudPush(force) {
     const savedAt = S.savedAt || Date.now();
     cloud.touched = false;
     try {
-      const ok = await withTimeout(cloud.doc.set({ save: json, savedAt, dev: DEVICE }).then(() => true), 15000);
+      const data = { save: json, savedAt, dev: DEVICE };
+      const ok = await withTimeout((cloud.doc.setIf ? cloud.doc.setIf(data, cur => ow || !otherWrote(cur)) : cloud.doc.set(data)).then(() => true), 15000);
       if (!ok) throw new Error('le serveur ne répond pas (réseau ?)');
-    } catch (e) { cloud.touched = true; throw e; }
-    setBase(savedAt); cloud.remote = { save: json, savedAt, dev: DEVICE };
+    } catch (e) {
+      cloud.touched = true;
+      if (e && e.conflict) { cloud.busy = false; cloud.remote = e.conflict; if (ow) cloud.okOverwrite = true; else loadOther(e.conflict); return false; } // une autre version est arrivée entre-temps
+      throw e;
+    }
+    setBase(savedAt); setDirty(false); cloud.remote = { save: json, savedAt, dev: DEVICE };
     cloud.lastJson = json; cloud.lastOk = Date.now();
     backupPush(json, savedAt);
     syncShow('ok', 'Synchronisée à ' + new Date().toLocaleTimeString('fr-FR', { hour: '2-digit', minute: '2-digit' }) + '.');
@@ -4294,7 +4337,7 @@ async function cloudPush(force) {
   return false;
 }
 // on n'envoie que si le joueur a vraiment joué sur CET appareil (un appareil resté ouvert sans personne n'écrase rien)
-['pointerdown', 'keydown', 'touchstart'].forEach(ev => document.addEventListener(ev, () => { cloud.touched = true; }, { capture: true, passive: true }));
+['pointerdown', 'keydown', 'touchstart'].forEach(ev => document.addEventListener(ev, () => { cloud.touched = true; if (!VISIT && cloud.uid) setDirty(true); }, { capture: true, passive: true }));
 function cloudSoon() {
   if (!cloud.doc || cloud.timer || !cloud.touched) return;
   cloud.timer = setTimeout(() => { cloud.timer = null; cloudPush(); }, 6000); // au plus un envoi toutes les 6 s pendant le jeu
@@ -4361,7 +4404,7 @@ if ('serviceWorker' in navigator && /(\.web\.app|\.firebaseapp\.com|\.github\.io
   addEventListener('load', () => navigator.serviceWorker.register('sw.js').then(r => { SW_REG = r; }).catch(() => { /* pas grave : le jeu marche sans */ }));
 }
 // 🔄 mises à jour : l'appli installée (ou un onglet resté ouvert) vérifie s'il y a une nouvelle version du jeu
-const BUILD_ID = '2026-12-13x';
+const BUILD_ID = '2026-12-13y';
 let SW_REG = null, updShown = false;
 async function checkUpdate() {
   if (updShown || !/^https?:$/.test(location.protocol) || IN_FRAME) return;
@@ -22249,7 +22292,7 @@ tick();
 // 🧪 commandes de test, seulement en mode émulateur local (?emu=A/B/C)
 // (onglet de test en arrière-plan : le navigateur n'y dessine plus d'images, on fait quand même vivre le réseau)
 if (EMU) setInterval(() => { if (Date.now() - (net.frameAt || 0) > 1500) safe('netTickTest', () => netTick(1)); }, 1000);
-if (EMU) window.fermeTest = { get S() { return S; }, net, permLvl, openPerms, PCATS, visitAnimal, visitProd, RECIPES, objOf, collectProd, pubSave, openAdmin, isAdmin, askNext, makeWorker, vehicleModel, THREE, VSEATS, seatWorld, sitPose, get scene() { return scene; }, get SOC() { return SOC; }, get camera() { return camera; }, onWaterSpot, get S() { return S; }, boardRaft, raftOf, get balade() { return balade; }, CAMG, camGarage, fabEnc, fabDec, applyFab, vgame, visitGarage, visitBarn, openGare, get VGAME() { return VGAME; }, gameCabane, gameGrinder, visitPlay, get VPLAY() { return VPLAY; }, ABS, absShow, hostAway, awayBar, VOX, voxJoin, voxLeave, voxCfg, openStall, stallVisit, stallOf, stallMoney, gainGet, openMarket, visitEnter, proposeMove, applyMove, objById, get curRoom() { return curRoom; }, roomData, enterHouse, nMode, notifyMe, consoleMenu, get PC() { return PC; }, openFair, mgGain, get MG() { return MG; }, openHub, askDecide, addFriend, reqAnswer, blockPlayer, unblockPlayer, link, fb: () => fb, vehObjs, startDrive, stopDrive, boardPass, leavePass, startWalk, get balade() { return balade; }, get animalObjs() { return animalObjs; }, ANIMALS, now, SOC, soc, openFriends, addFriend, visitFriend, goHome, publishFarm, ensureCode, socStart, chatSend, visitHarvest, plotStatus, CROPS, save, get fb() { return fb; }, get cloud() { return cloud; }, VISIT, toolLvl, myName };
+if (EMU) window.fermeTest = { get S() { return S; }, net, permLvl, openPerms, PCATS, visitAnimal, visitProd, RECIPES, objOf, collectProd, pubSave, conflictStart, googleLogin, cloudPush, save, backupSafe, get DIRTY() { return DIRTY; }, get cloud() { return cloud; }, openAdmin, isAdmin, askNext, makeWorker, vehicleModel, THREE, VSEATS, seatWorld, sitPose, get scene() { return scene; }, get SOC() { return SOC; }, get camera() { return camera; }, onWaterSpot, get S() { return S; }, boardRaft, raftOf, get balade() { return balade; }, CAMG, camGarage, fabEnc, fabDec, applyFab, vgame, visitGarage, visitBarn, openGare, get VGAME() { return VGAME; }, gameCabane, gameGrinder, visitPlay, get VPLAY() { return VPLAY; }, ABS, absShow, hostAway, awayBar, VOX, voxJoin, voxLeave, voxCfg, openStall, stallVisit, stallOf, stallMoney, gainGet, openMarket, visitEnter, proposeMove, applyMove, objById, get curRoom() { return curRoom; }, roomData, enterHouse, nMode, notifyMe, consoleMenu, get PC() { return PC; }, openFair, mgGain, get MG() { return MG; }, openHub, askDecide, addFriend, reqAnswer, blockPlayer, unblockPlayer, link, fb: () => fb, vehObjs, startDrive, stopDrive, boardPass, leavePass, startWalk, get balade() { return balade; }, get animalObjs() { return animalObjs; }, ANIMALS, now, SOC, soc, openFriends, addFriend, visitFriend, goHome, publishFarm, ensureCode, socStart, chatSend, visitHarvest, plotStatus, CROPS, save, get fb() { return fb; }, get cloud() { return cloud; }, VISIT, toolLvl, myName };
 window.ferme = { EMU, KEY, SND, WX, sun, makeObjGroup, camFarm, eluMenu, sitDown, sofaNear, PC, renderer, furnModel, FURN, net, netAvatar, netDrop, seatById, faucilleModel, arrosoirModel, lvHandTools, RT, startTrip, rtOpen, rtClose, routeLeg, homeOf, rebuildObjMesh, DEER, vehObjs, spawnVehicle, startWalk, objTap, balade, hand, objMeshes, mgStop, GAMES: { gamePneu, gameHuile, gameBatterie, gameMoteur, gameCast, gameSword, gamePain, gameGateau, gameGlace, gameWork, gameMine, gameVidange, gameCans, gameTrain, gameDucks, gameGrinder, gameWheel }, MUS, SND, openVitrine, RDOORS, GHOSTS, toggleDoor, showGhost, pcOpen, cubePlay, pcState, trainGo, trainArrive, openGare, openDomShop, DOMAINS, BUILD, scene, gameCabane, mgStart, MG, printStart, printTick, spawnColl, pickColl, collOnMap, trophyStart, openAch, achTick, openStand, sfxAt, snowPiles, pickSnow, critterTap, critters, startRide, endRide, throwSnow, openFriends, netAvatar, net, visit: () => VISIT, goRoom, openRooms, enterBuilding, leaveBuilding, inside, coverPen, collectGreens, roomData, openAdvent, openAdventDay, calPending, applesReady, setDate: d => { dateShift = d || null; lookN = -1; applySeasonLook(); evTick(); }, openCalendar, openEvent, spawnEv, evCollect, buyVehicle, rideMoto, frame, startDrive, stopDrive, handPick, hand, cleanSave, migrate, stashFarm, stashOf, switchFarmTo, askNewAccount, addXp, chapterDone, fps, balade, startWalk, stopWalk, walkable, room, zoneFits, edRot, edMove, edDel, startZoneMove, getMoving: () => moving, select: s => select(s),
   get S() { return S; }, camFarm, isleViews, scene, vehObjs, objMeshes, animalObjs, findPath,
   enterHouse, exitHouse, PC, tripTractor, openTractorPlan, tripFeed, tripHarvester, tripWater, openAtelier, animalTap,

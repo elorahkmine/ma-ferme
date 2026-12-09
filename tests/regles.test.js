@@ -38,6 +38,11 @@ const farm = (o) => ({ name: 'Ferme', code: 'ABCDEF', level: 3, save: '{"v":2}',
   await expect('A écrit sa copie de secours j1', put('A', 'users/A/backups/j1', save), true);
   await expect('B lit la copie de secours de A', get('B', 'users/A/backups/j1'), false);
   await expect('B écrit une copie de secours chez A', put('B', 'users/A/backups/j1', save), false);
+  await expect('A met à l abri une version en conflit (ca)', put('A', 'users/A/backups/ca', save), true);
+  await expect('A met à l abri l autre version (cb)', put('A', 'users/A/backups/cb', save), true);
+  await expect('B lit la copie de conflit de A', get('B', 'users/A/backups/cb'), false);
+  await expect('B écrit une copie de conflit chez A', put('B', 'users/A/backups/ca', save), false);
+  await expect('A écrit un emplacement de secours inconnu (cc)', put('A', 'users/A/backups/cc', save), false);
 
   console.log('\n— Visites / confidentialité —');
   await expect('C visite la ferme ouverte A', get('C', 'farms/A'), true);

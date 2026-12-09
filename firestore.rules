@@ -35,7 +35,7 @@ service cloud.firestore {
     match /users/{uid}/backups/{slot} {
       allow read: if request.auth != null && request.auth.uid == uid;
       allow create, update: if request.auth != null && request.auth.uid == uid
-        && slot.matches('j[0-6]')
+        && slot.matches('j[0-6]|ca|cb')
         && request.resource.data.keys().hasOnly(['save', 'savedAt', 'dev'])
         && request.resource.data.save is string
         && request.resource.data.save.size() < 900000
