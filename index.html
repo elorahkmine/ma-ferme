@@ -4361,7 +4361,7 @@ if ('serviceWorker' in navigator && /(\.web\.app|\.firebaseapp\.com|\.github\.io
   addEventListener('load', () => navigator.serviceWorker.register('sw.js').then(r => { SW_REG = r; }).catch(() => { /* pas grave : le jeu marche sans */ }));
 }
 // 🔄 mises à jour : l'appli installée (ou un onglet resté ouvert) vérifie s'il y a une nouvelle version du jeu
-const BUILD_ID = '2026-12-13s';
+const BUILD_ID = '2026-12-13t';
 let SW_REG = null, updShown = false;
 async function checkUpdate() {
   if (updShown || !/^https?:$/.test(location.protocol) || IN_FRAME) return;
@@ -10710,7 +10710,7 @@ function driveCamera() {
     camFarm.target.set(balade.x, 0, balade.z); return;
   }
   const sy = Math.sin(balade.yaw), cy = Math.cos(balade.yaw), [back, up] = DRIVE_CAM[balade.drive] || [7, 3.5];
-  camera.position.set(balade.x + sy * back, up, balade.z + cy * back);
+  camGarage(balade.x, balade.z, balade.x + sy * back, up, balade.z + cy * back);
   camera.lookAt(balade.x - sy * 3, 1.3, balade.z - cy * 3);
   camFarm.target.set(balade.x, 0, balade.z);
 }
@@ -10964,15 +10964,20 @@ function updateSwimArms(dt) {
   swimArms.children.forEach(a => { const s = a.userData.s; a.position.set(s * (0.14 + Math.max(0, Math.sin(p)) * 0.2), -0.24 + Math.cos(p) * 0.03, -0.62 + Math.cos(p) * 0.14); a.rotation.set(0.1, -s * (0.2 + Math.sin(p) * 0.45), 0); });
   if (HAND) HAND.visible = false;
 }
+function makeRaft() {
+  const r = new THREE.Group();
+    for (let k = -2; k <= 2; k++) r.add(part(G.cyl, 0x8a5a32, [k * 0.36, 0, 0], [0.17, 1.9, 0.17], [Math.PI / 2, 0, 0]));
+    for (const z of [-0.7, 0.7]) r.add(part(G.box, 0x6a4422, [0, 0.16, z], [1.9, 0.06, 0.14]));
+    r.add(part(G.cyl, 0x7a4a22, [0.6, 0.7, -0.6], [0.04, 1.3, 0.04]));
+    r.add(part(G.box, 0xf4ecd8, [0.6, 0.95, -0.42], [0.04, 0.6, 0.36]));
+  return r;
+}
 function updateRaft(dt) {
-  const on = balade.on && !balade.drive && !balade.ride && !inside.o && balade.swim && S.raft && S.raftOn !== false;
+  const on = balade.on && !balade.drive && !balade.ride && !balade.pass && !inside.o && balade.swim && S.raft && S.raftOn !== false;
+  if (on !== !!balade.onRaft) { balade.onRaft = on; net.force = true; }
   if (!on) { if (raftG) raftG.visible = false; return; }
   if (!raftG) {
-    raftG = new THREE.Group();
-    for (let k = -2; k <= 2; k++) raftG.add(part(G.cyl, 0x8a5a32, [k * 0.36, 0, 0], [0.17, 1.9, 0.17], [Math.PI / 2, 0, 0]));
-    for (const z of [-0.7, 0.7]) raftG.add(part(G.box, 0x6a4422, [0, 0.16, z], [1.9, 0.06, 0.14]));
-    raftG.add(part(G.cyl, 0x7a4a22, [0.6, 0.7, -0.6], [0.04, 1.3, 0.04]));
-    raftG.add(part(G.box, 0xf4ecd8, [0.6, 0.95, -0.42], [0.04, 0.6, 0.36]));
+    raftG = makeRaft();
     scene.add(raftG);
   }
   raftG.visible = true; raftG.position.set(balade.x, 0.02 + Math.sin(t * 2.2) * 0.04, balade.z); raftG.rotation.set(Math.sin(t * 1.7) * 0.03, balade.yaw, Math.sin(t * 1.3) * 0.03);
@@ -11624,12 +11629,10 @@ function openFriends() {
   const blkRows = (s.blocked || []).map(b => `<div class="row"><div class="ico">🚫</div><div class="info"><div class="name">${escTxt(b.name)}</div><div class="sub">bloqué${b.code ? ' · code ' + b.code : ''}</div></div><button class="btn grey" data-unb="${b.uid}">Débloquer</button></div>`).join('');
   const h = `<div class="row guideMe"><div class="ico">🎫</div><div class="info"><div class="name">Ton code ami : <b data-notr style="font-size:20px;letter-spacing:2px">${s.code}</b></div>
       <div class="sub">Donne ce code à tes amis : ils pourront visiter ta ferme.</div></div><button class="btn blue" data-copy="1">📋 Copier</button></div>
-    <h3>🏷️ Nom de ta ferme</h3>
-    <div class="btnrow"><input id="frName" maxlength="20" value="${escTxt(myName())}" style="flex:1;font:inherit;padding:8px;border-radius:10px;border:2px solid #d8c9a8"><button class="btn" data-name="1">✔️</button></div>
     <h3>➕ Ajouter un ami</h3>
     <div class="btnrow"><input id="frCode" maxlength="6" placeholder="CODE" style="flex:1;font:inherit;padding:8px;border-radius:10px;border:2px solid #d8c9a8;text-transform:uppercase;letter-spacing:2px"><button class="btn" data-add="1">📨 Demander</button></div>
     ${reqRows ? `<h3>📩 Demandes reçues</h3>${reqRows}` : ''}${penRows ? `<h3>⏳ Demandes envoyées</h3>${penRows}` : ''}
-    <h3>🔐 Qui peut visiter ta ferme ?</h3><div class="btnrow" style="flex-wrap:wrap">${Object.entries(ACC).map(([k, a]) => `<button class="btn ${(s.acc || 'tous') === k ? '' : 'grey'}" data-acc="${k}" title="${a[1]}">${a[0]}</button>`).join('')}</div>
+    <div class="btnrow"><button class="btn grey" data-tab="conf">🔐 Nom de ta ferme et qui peut venir : onglet Confidentialité</button></div>
     <h3>👥 Mes amis (${s.friends.length})</h3>${rows || '<p style="font-size:13px">Pas encore d\'amis : ajoute le code d\'un ami.</p>'}
     ${blkRows ? `<h3>🚫 Joueurs bloqués</h3>${blkRows}` : ''}
     ${here.length ? `<p>👋 En ce moment sur ta ferme : <b>${here.join(', ')}</b></p>` : ''}
@@ -12171,7 +12174,9 @@ function netAvatar(uid, d) {
     net.others.set(uid, a);
     if (Date.now() - (+d.t || 0) < 60000 && !net.seen.has(uid)) { net.seen.add(uid); notifyMe('visit', VISIT ? `👋 ${a.n} est là aussi !` : `👋 ${a.n} te rend visite !`); }
   }
-  a.mg = typeof d.mg === 'string' ? d.mg.slice(0, 24) : null; a.vo = d.vo === 1;
+  a.mg = typeof d.mg === 'string' ? d.mg.slice(0, 24) : null; a.vo = d.vo === 1; a.rf = d.rf === 1;
+  if (a.rf && !a.raft) { a.raft = makeRaft(); a.raft.position.y = 0.02; a.group.add(a.raft); }
+  if (a.raft) a.raft.visible = a.rf;
   Object.assign(a, { dv: VEHICLES[d.dv] ? d.dv : null, vx: +d.vx || 0, vz: +d.vz || 0, vy: +d.vy || 0, sp: +d.sp || 0, lk: !!d.lk, vt: Date.now(), pv: typeof d.pv === 'string' ? d.pv : null, ps: d.ps | 0 });
   Object.assign(a, { tx: +d.x || 0, tz: +d.z || 0, th: +d.h || 0, ty: +d.y || 0, t: +d.t || 0, w: !!d.w, r: typeof d.r === 'string' ? d.r : null, hx: +d.hx || 0, hz: +d.hz || 0, hy: +d.hy || 0, hh: +d.hh || 0, st: typeof d.st === 'string' ? d.st : null, eo: +d.eo || 0 });
   if (VISIT && uid === VISIT.uid) { if (a.eo === 2 && a.eoWas !== 2 && a.eoWas !== undefined && mode === 'house' && a.r === curRoom && !PC.on) safe('duoInvite', () => duoInvite(a.n)); a.eoWas = a.eo; }
@@ -12401,15 +12406,62 @@ function leavePass(quiet) {
   if (v) { const s = v.o.group.position, [x, z] = walkSpot(s.x + 1.6, s.z); balade.x = x; balade.z = z; }
   if (!quiet) toast('🚪 Tu es descendu.');
 }
+// 🛶 radeau à deux : on monte sur le radeau d'un ami qui navigue (1 place), on suit son radeau
+const raftOf = uid => { const a = net.others.get(uid); return a && a.rf && (link.lost || Date.now() - a.t < 45000) ? a : null; };
+function boardRaft(uid) {
+  const a = raftOf(uid); if (!a || balade.drive || balade.pass || !balade.on) return;
+  if ([...net.others.entries()].some(([u, b]) => u !== uid && b.pv === uid && Date.now() - b.t < 45000)) return toast(`🛶 Le radeau de ${a.n} est déjà pris.`);
+  balade.pass = { uid, k: 1, raft: true }; net.force = true; balade.passYaw = 0;
+  document.body.classList.add('driving'); $('driveBtn').classList.remove('hidden'); updateHouseUI();
+  toast(`🛶 Tu montes sur le radeau de ${a.n} ! (F ou 🚪 pour descendre)`); if (sfx) safe('sfx', () => sfx('pop'));
+}
+function raftBtn() {
+  let b = $('raftBtn'); let near = null;
+  if (balade.on && !balade.drive && !balade.pass && !inside.o) for (const [u, a] of net.others) if (raftOf(u) && Math.hypot(a.group.position.x - balade.x, a.group.position.z - balade.z) < 4) { near = [u, a]; break; }
+  if (!b) { if (!near) return; b = document.createElement('button'); b.id = 'raftBtn'; b.className = 'btn blue'; b.style.cssText = 'position:fixed;left:50%;bottom:150px;transform:translateX(-50%);z-index:30'; document.body.appendChild(b); b.onclick = () => { if (b.dataset.u) boardRaft(b.dataset.u); }; }
+  b.style.display = near ? '' : 'none'; if (near) { b.dataset.u = near[0]; b.textContent = `🛶 Monter sur le radeau de ${near[1].n}`; }
+}
+setInterval(() => safe('raftBtn', raftBtn), 500);
 function passMove() {
+  if (balade.pass.raft) {
+    const a = raftOf(balade.pass.uid); if (!a) { const d = net.others.get(balade.pass.uid); leavePass(true); return toast(`🛶 ${d ? d.n : 'Ton ami'} a quitté son radeau : tu nages !`); }
+    const g = a.group, y = g.rotation.y; balade.x = g.position.x - Math.sin(y) * 0.55; balade.z = g.position.z - Math.cos(y) * 0.55; balade.yaw = y; return;
+  }
   const v = vehOfDriver(balade.pass.uid);
   if (!v) { const d = net.others.get(balade.pass.uid); leavePass(true); return toast(`🚪 ${d ? d.n : 'Le conducteur'} est descendu : toi aussi.`); }
   const p = seatWorld(v.o, v.id, balade.pass.k); balade.x = p.x; balade.z = p.z;
 }
+// 🎥 caméra derrière un véhicule : elle ne traverse jamais les murs ni le toit du garage ; elle se rapproche s'il le faut, puis reprend doucement sa place
+const CAMG = { f: 1, t: 0 };
+function camGarage(tx, tz, cx, cy, cz) {
+  const o = objOf('garage'); let ty = 1.3, want = 1;
+  if (o && Math.hypot(tx - o.x, tz - o.z) < 16) {
+    const a = o.rot * Math.PI / 2, ca = Math.cos(a), sa = Math.sin(a);
+    const zone = (x, y, z) => { // 0 = dehors, 1 = dedans, -1 = dans un mur ou le toit
+      const dx = x - o.x, dz = z - o.z, lx = dx * ca - dz * sa, lz = dx * sa + dz * ca;
+      if (Math.abs(lx) < 4.35 && lz > -1.9 && lz < 2.55 && y < 2.7) return 1;
+      if (Math.abs(lx) > 5.25 || lz < -2.75 || lz >= 2.55 || y > 4.6) return 0;
+      return -1;
+    };
+    if (zone(tx, 1.3, tz) !== 0) { ty = 2.4; cy = Math.min(cy, 2.6); } // dans le garage : la caméra passe au-dessus du véhicule, sous le toit
+    const ok = f => { let prev = zone(tx, ty, tz); if (prev < 0) prev = 1;
+      for (let j = 1, N = Math.max(2, Math.ceil(f / 0.04)); j <= N; j++) { const s = f * j / N; const x = tx + (cx - tx) * s, y = ty + (cy - ty) * s, z = tz + (cz - tz) * s, zn = zone(x, y, z);
+        if (zn < 0) return false;
+        if (zn !== prev) { const dx = x - o.x, dz = z - o.z; if (dx * sa + dz * ca < 2.55) return false; } // on ne passe dedans ↔ dehors que par l'entrée
+        prev = zn; }
+      return true; };
+    want = 0.12; for (let f = 1; f >= 0.12; f -= 0.04) if (ok(f)) { want = f; break; }
+  }
+  const now = performance.now(), dt = Math.min(0.1, (now - (CAMG.t || now)) / 1000); CAMG.t = now;
+  CAMG.f = want < CAMG.f ? want : CAMG.f + (want - CAMG.f) * Math.min(1, dt * 1.5); // se rapproche tout de suite, s'éloigne doucement
+  const f = CAMG.f; camera.position.set(tx + (cx - tx) * f, ty + (cy - ty) * f, tz + (cz - tz) * f);
+}
 function passCamera() {
+  if (balade.pass.raft) { const a = raftOf(balade.pass.uid); if (!a) return; const g = a.group, yaw = g.rotation.y + Math.PI + (balade.passYaw || 0), sy = Math.sin(yaw), cy = Math.cos(yaw);
+    camGarage(g.position.x, g.position.z, g.position.x + sy * 5.5, 3.2, g.position.z + cy * 5.5); camera.lookAt(g.position.x - sy * 3, 0.8, g.position.z - cy * 3); camFarm.target.set(g.position.x, 0, g.position.z); return; }
   const v = vehOfDriver(balade.pass.uid); if (!v) return;
   const g = v.o.group, yaw = g.rotation.y - Math.PI + (balade.passYaw || 0), sy = Math.sin(yaw), cy = Math.cos(yaw), [back, up] = DRIVE_CAM[v.id] || [7, 3.5];
-  camera.position.set(g.position.x + sy * back, up, g.position.z + cy * back);
+  camGarage(g.position.x, g.position.z, g.position.x + sy * back, up, g.position.z + cy * back);
   camera.lookAt(g.position.x - sy * 3, 1.3, g.position.z - cy * 3);
   camFarm.target.set(g.position.x, 0, g.position.z);
 }
@@ -12520,6 +12572,7 @@ function netTick(dt) {
   const hp = inH ? { r: curRoom, hx: +fps.x.toFixed(2), hz: +fps.z.toFixed(2), hy: +fps.yaw.toFixed(2), hh: +(fps.sy || 0).toFixed(2) } : { r: null };
   const mgT = MG.on && MG.game ? String(MG.game.title || '🎮').slice(0, 24) : null;
   const vo = balade.drive && vehObjs[balade.drive], dv = vo ? { dv: balade.drive, vx: +vo.group.position.x.toFixed(2), vz: +vo.group.position.z.toFixed(2), vy: +balade.yaw.toFixed(2), sp: +(balade.v || 0).toFixed(1), lk: net.lock ? 1 : 0 } : balade.pass ? { pv: balade.pass.uid, ps: balade.pass.k } : {};
+  if (balade.onRaft && !balade.pass) dv.rf = 1;
   const key = [p.x, p.z, p.h, p.y].map(v => v.toFixed(1)).join() + '|' + [hp.r, hp.hx, hp.hz, st, dv.dv, dv.vx, dv.vz, dv.sp, dv.lk, dv.pv, dv.ps, mgT].join();
   if (!(net.force || (key !== net.lastKey && now - net.last > (inH ? 600 : 1000)) || now - net.last > 20000)) return;
   net.force = false; net.last = now; net.lastKey = key;
@@ -22138,7 +22191,7 @@ tick();
 // 🧪 commandes de test, seulement en mode émulateur local (?emu=A/B/C)
 // (onglet de test en arrière-plan : le navigateur n'y dessine plus d'images, on fait quand même vivre le réseau)
 if (EMU) setInterval(() => { if (Date.now() - (net.frameAt || 0) > 1500) safe('netTickTest', () => netTick(1)); }, 1000);
-if (EMU) window.fermeTest = { get S() { return S; }, net, permLvl, openPerms, PCATS, visitAnimal, visitProd, RECIPES, objOf, collectProd, fabEnc, fabDec, applyFab, vgame, visitGarage, visitBarn, openGare, get VGAME() { return VGAME; }, gameCabane, gameGrinder, visitPlay, get VPLAY() { return VPLAY; }, ABS, absShow, hostAway, awayBar, VOX, voxJoin, voxLeave, voxCfg, openStall, stallVisit, stallOf, stallMoney, gainGet, openMarket, visitEnter, proposeMove, applyMove, objById, get curRoom() { return curRoom; }, roomData, enterHouse, nMode, notifyMe, consoleMenu, get PC() { return PC; }, openFair, mgGain, get MG() { return MG; }, openHub, askDecide, addFriend, reqAnswer, blockPlayer, unblockPlayer, link, fb: () => fb, vehObjs, startDrive, stopDrive, boardPass, leavePass, startWalk, get balade() { return balade; }, get animalObjs() { return animalObjs; }, ANIMALS, now, SOC, soc, openFriends, addFriend, visitFriend, goHome, publishFarm, ensureCode, socStart, chatSend, visitHarvest, plotStatus, CROPS, save, get fb() { return fb; }, get cloud() { return cloud; }, VISIT, toolLvl, myName };
+if (EMU) window.fermeTest = { get S() { return S; }, net, permLvl, openPerms, PCATS, visitAnimal, visitProd, RECIPES, objOf, collectProd, get camera() { return camera; }, onWaterSpot, get S() { return S; }, boardRaft, raftOf, get balade() { return balade; }, CAMG, camGarage, fabEnc, fabDec, applyFab, vgame, visitGarage, visitBarn, openGare, get VGAME() { return VGAME; }, gameCabane, gameGrinder, visitPlay, get VPLAY() { return VPLAY; }, ABS, absShow, hostAway, awayBar, VOX, voxJoin, voxLeave, voxCfg, openStall, stallVisit, stallOf, stallMoney, gainGet, openMarket, visitEnter, proposeMove, applyMove, objById, get curRoom() { return curRoom; }, roomData, enterHouse, nMode, notifyMe, consoleMenu, get PC() { return PC; }, openFair, mgGain, get MG() { return MG; }, openHub, askDecide, addFriend, reqAnswer, blockPlayer, unblockPlayer, link, fb: () => fb, vehObjs, startDrive, stopDrive, boardPass, leavePass, startWalk, get balade() { return balade; }, get animalObjs() { return animalObjs; }, ANIMALS, now, SOC, soc, openFriends, addFriend, visitFriend, goHome, publishFarm, ensureCode, socStart, chatSend, visitHarvest, plotStatus, CROPS, save, get fb() { return fb; }, get cloud() { return cloud; }, VISIT, toolLvl, myName };
 window.ferme = { EMU, KEY, SND, WX, sun, makeObjGroup, camFarm, eluMenu, sitDown, sofaNear, PC, renderer, furnModel, FURN, net, netAvatar, netDrop, seatById, faucilleModel, arrosoirModel, lvHandTools, RT, startTrip, rtOpen, rtClose, routeLeg, homeOf, rebuildObjMesh, DEER, vehObjs, spawnVehicle, startWalk, objTap, balade, hand, objMeshes, mgStop, GAMES: { gamePneu, gameHuile, gameBatterie, gameMoteur, gameCast, gameSword, gamePain, gameGateau, gameGlace, gameWork, gameMine, gameVidange, gameCans, gameTrain, gameDucks, gameGrinder, gameWheel }, MUS, SND, openVitrine, RDOORS, GHOSTS, toggleDoor, showGhost, pcOpen, cubePlay, pcState, trainGo, trainArrive, openGare, openDomShop, DOMAINS, BUILD, scene, gameCabane, mgStart, MG, printStart, printTick, spawnColl, pickColl, collOnMap, trophyStart, openAch, achTick, openStand, sfxAt, snowPiles, pickSnow, critterTap, critters, startRide, endRide, throwSnow, openFriends, netAvatar, net, visit: () => VISIT, goRoom, openRooms, enterBuilding, leaveBuilding, inside, coverPen, collectGreens, roomData, openAdvent, openAdventDay, calPending, applesReady, setDate: d => { dateShift = d || null; lookN = -1; applySeasonLook(); evTick(); }, openCalendar, openEvent, spawnEv, evCollect, buyVehicle, rideMoto, frame, startDrive, stopDrive, handPick, hand, cleanSave, migrate, stashFarm, stashOf, switchFarmTo, askNewAccount, addXp, chapterDone, fps, balade, startWalk, stopWalk, walkable, room, zoneFits, edRot, edMove, edDel, startZoneMove, getMoving: () => moving, select: s => select(s),
   get S() { return S; }, camFarm, isleViews, scene, vehObjs, objMeshes, animalObjs, findPath,
   enterHouse, exitHouse, PC, tripTractor, openTractorPlan, tripFeed, tripHarvester, tripWater, openAtelier, animalTap,

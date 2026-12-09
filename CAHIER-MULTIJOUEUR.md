@@ -130,7 +130,7 @@ Ce qui suit a été testé sur l'émulateur avec trois joueurs simulés (version
   - passagers : 1 place (moto, supercar, tracteur, citerne, moissonneuse) ou 2 (pick-up, charrette), descente auto si le conducteur descend, 🔒 places fermées ;
   - droit 🚗 en visite : conduire interdit / sur demande / libre, sans travail chez l'ami ;
   - deux joueurs sur le même volant : un seul garde ; 73 tests de règles.
-  - reste à faire : radeau partagé, places à ajuster visuellement, caméra dans le garage.
+  - reste à faire : radeau partagé, places à ajuster visuellement, caméra dans le garage → radeau et caméra faits en 13t ; reste : places à ajuster visuellement.
 - Reconnexion automatique (13i) :
   - bandeau « Connexion perdue » après 4 s, message « Reconnecté ! » au retour ;
   - au retour : position, véhicule ou place de passager et statut renvoyés aussitôt, écoutes arrêtées relancées ;
@@ -146,7 +146,7 @@ Ce qui suit a été testé sur l'émulateur avec trois joueurs simulés (version
   - bouton 🌐 « Multi » avec pastille (demandes en attente et messages non lus) ;
   - onglets Accueil (qui est là, amis en ligne, ou en visite : mes droits et Rentrer), Amis, Demandes (tout traiter sur place), Chat, Confidentialité ;
   - testé : demande de véhicule acceptée depuis l'onglet, message envoyé depuis l'onglet Chat ;
-  - reste à faire : retirer le nom et l'accès en double dans l'onglet Amis.
+  - reste à faire : retirer le nom et l'accès en double dans l'onglet Amis → fait en 13t.
 - Mini-jeux à plusieurs, étape 1 (13l) :
   - chamboule-tout et pêche aux canards jouables en visite selon le droit 🎮 (interdit, demander ou libre), sans changer les jeux ;
   - pièces et XP gagnées en visite gardées sur l'appareil puis ajoutées à SA ferme au retour (jamais à celle de l'ami) ;
@@ -188,6 +188,11 @@ Ce qui suit a été testé sur l'émulateur avec trois joueurs simulés (version
   - garage de l'ami (🚜) : réparer ses pannes, payé avec SES pièces seulement après accord ; grange (⚙️) : broyer, 75/25 ; forge (⚙️) : lingot et épée, ingrédients du propriétaire, 75/25 ; cabane (🏗️) : chantier, construite après accord, récompense 150 🪙 + 20 ⭐ au visiteur ; gare (🚜) : voyager dans ses domaines ouverts ;
   - messages fab (fait main) et fok (confirmation) ; le partage 75/25 garde les restes pour la fois suivante ;
   - testé : réparation (paiement après accord), broyeur, cabane, ouverture de la gare ; simulé : fins de partie ; non testé : forge, voyage en train, réparations en 🎮 ; un premier essai du broyeur refusé sans cause trouvée.
+- Petits points (13t) :
+  - onglet Amis : le nom et « qui peut venir » sont retirés ; un bouton renvoie à l'onglet 🔐 Confidentialité ;
+  - caméra du garage : pour le conducteur et les passagers, de tous les véhicules, la caméra ne traverse plus les murs ni le toit ; elle se rapproche si c'est étroit, passe au-dessus du véhicule dedans, et reprend doucement sa place en sortant (sans toucher à la conduite) ;
+  - radeau à deux : quand un ami navigue, on voit son radeau ; on peut monter dessus (1 place) avec 🛶, on suit son radeau, F ou 🚪 pour descendre ; s'il quitte l'eau, on nage ; nouvelle clé de présence rf (règles) ;
+  - testé : caméra sur 300 positions autour du garage (0 dans un mur, 0 de l'autre côté d'un mur), radeau vu, monter, suivre, être déposé à l'eau ; règles 126/126 ; non testé : radeau sur téléphone, à 3 joueurs.
 - Bâtiments à personnage au chargement : bug corrigé en 13c.
 
 ## 2. En cours (pas encore testé de bout en bout)

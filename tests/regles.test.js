@@ -183,6 +183,8 @@ const farm = (o) => ({ name: 'Ferme', code: 'ABCDEF', level: 3, save: '{"v":2}',
   console.log('\n— Vocal 🎙️ —');
   const sig = (f, to, k = 'o') => ({ f, to, k, d: '{"type":"offer","sdp":"v=0"}', t: 1 });
   await expect('B indique qu’il est dans le vocal', put('B', 'rooms/A/p/B', { n: 'B', x: 1, z: 2, h: 0, y: 0, t: 1, vo: 1 }), true);
+  await expect('B indique qu’il navigue en radeau', put('B', 'rooms/A/p/B', { n: 'B', x: 1, z: 2, h: 0, y: 0, t: 1, rf: 1 }), true);
+  await expect('Valeur radeau invalide', put('B', 'rooms/A/p/B', { n: 'B', x: 1, z: 2, h: 0, y: 0, t: 1, rf: 'oui' }), false);
   await expect('Valeur vocal invalide', put('B', 'rooms/A/p/B', { n: 'B', x: 1, z: 2, h: 0, y: 0, t: 1, vo: 'x' }), false);
   await expect('B (ami) appelle A chez A', put('B', 'rtc/A/s/s1', sig('B', 'A')), true);
   await expect('A répond à B', put('A', 'rtc/A/s/s2', sig('A', 'B', 'a')), true);

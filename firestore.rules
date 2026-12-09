@@ -79,7 +79,8 @@ service cloud.firestore {
       allow read: if canVisit(host);
       allow delete: if request.auth != null && request.auth.uid == pid;
       allow create, update: if request.auth != null && request.auth.uid == pid && canVisit(host)
-        && request.resource.data.keys().hasOnly(['n', 'x', 'z', 'h', 'y', 'w', 't', 's', 'r', 'hx', 'hz', 'hy', 'hh', 'st', 'eo', 'dv', 'vx', 'vz', 'vy', 'sp', 'lk', 'pv', 'ps', 'mg', 'vo'])
+        && request.resource.data.keys().hasOnly(['n', 'x', 'z', 'h', 'y', 'w', 't', 's', 'r', 'hx', 'hz', 'hy', 'hh', 'st', 'eo', 'dv', 'vx', 'vz', 'vy', 'sp', 'lk', 'pv', 'ps', 'mg', 'vo', 'rf'])
+        && (!('rf' in request.resource.data) || request.resource.data.rf == 1)
         && (!('vo' in request.resource.data) || request.resource.data.vo == 1)
         && (!('mg' in request.resource.data) || (request.resource.data.mg is string && request.resource.data.mg.size() <= 24))
         && (!('dv' in request.resource.data) || (request.resource.data.dv is string && request.resource.data.dv.size() <= 16))
