@@ -168,6 +168,12 @@ const farm = (o) => ({ name: 'Ferme', code: 'ABCDEF', level: 3, save: '{"v":2}',
   await expect('B propose de déplacer un meuble', put('B', 'inbox/A/m/mvf_1', mail('B', 'mvf', { h: 'salon', i: 2, c: 'canape', hn: '1,1,0' })), true);
   await expect('A confirme le déplacement à B', put('A', 'inbox/B/m/mvd_1', mail('A', 'mvd', { i: 5, c: 'ruche', hn: '3,4,1' })), true);
   await expect('A « confirme » à C (pas ami)', put('A', 'inbox/C/m/mvd_2', mail('A', 'mvd', { i: 5, c: 'ruche', hn: '3,4,1' })), false);
+  console.log('\n— Étal 🏪 —');
+  await expect('B (ami) achète à l’étal de A', put('B', 'inbox/A/m/ach_1', mail('B', 'ach', { i: 1, c: 'oeuf', q: 10, hn: '50' })), true);
+  await expect('C (pas ami) achète à l’étal de A', put('C', 'inbox/A/m/ach_2', mail('C', 'ach', { i: 1, c: 'oeuf', q: 10, hn: '50' })), false);
+  await expect('Lot de plus de 20 objets', put('B', 'inbox/A/m/ach_3', mail('B', 'ach', { i: 1, c: 'oeuf', q: 50, hn: '50' })), false);
+  await expect('A répond à B (ami)', put('A', 'inbox/B/m/vnd_1', mail('A', 'vnd', { i: 1, c: 'oeuf', q: 10, hn: '50' })), true);
+  await expect('A « vend » à C (pas ami)', put('A', 'inbox/C/m/vnd_2', mail('A', 'vnd', { i: 1, c: 'oeuf', q: 10, hn: '50' })), false);
   console.log('\n— Tout le reste —');
   await expect('Collection inconnue', put('A', 'triche/A', { x: 1 }), false);
   await expect('Liste de toutes les sauvegardes', get('A', 'users'), false);

@@ -11592,7 +11592,7 @@ async function visitFriend(fr) {
     if (fr.invited) toast(`📨 ${fr.name} t'attend !`);
     const d = f.data();
     if (!VISIT) save(); // ta ferme est bien rangée avant de partir
-    try { sessionStorage.setItem('fermeVisite', JSON.stringify({ uid: fr.uid, name: cleanName(d.name) || fr.name, save: d.save, me: myName(), fr: myFriendUids() })); }
+    try { sessionStorage.setItem('fermeVisite', JSON.stringify({ uid: fr.uid, name: cleanName(d.name) || fr.name, save: d.save, me: myName(), fr: myFriendUids(), coins: VISIT ? (VISIT.coins | 0) : (S.coins | 0) })); }
     catch (e) { return toast('Pas assez de place sur cet appareil pour la visite.'); }
     await netLeave();
     location.href = location.pathname + '?visite=1' + (EMU_Q ? '&' + EMU_Q : '');
@@ -11672,6 +11672,8 @@ function inboxGot(d) {
   if (m.k === 'req') { if (VISIT) return; SOC.reqs = SOC.reqs || new Map(); return reqGot(d, m, who); }
   if (m.k === 'acc') { if (VISIT) return; unmail(d); return accGot(m, who); }
   if (m.k === 'nop') { if (VISIT) return; unmail(d); return nopGot(m, who); }
+  if (m.k === 'vnd') { unmail(d); return lotGot(m); }
+  if (m.k === 'ach') { if (VISIT) return; const lvl = permLvl(m.f, 'boutiques'); if (lvl === 0 || Date.now() - (+m.t || 0) > 600000) { mail(m.f, 'vnd_' + Date.now(), { k: 'vnd', i: m.i | 0, c: m.c, q: 0, hn: String(m.hn) }).catch(() => {}); return unmail(d); } if (lvl === 1) return askQueue(d, m, who); unmail(d); return sellLot(m, who); }
   if (m.k === 'opn') { unmail(d); if (VISIT && m.f === VISIT.uid) { (net.open = net.open || {})[m.c] = 1; toast(`🚪 ${who} t'ouvre : tu peux entrer !`); } return; }
   if (m.k === 'mvd') { unmail(d); if (VISIT && m.f === VISIT.uid) moveDone(m); return; }
   if (m.k === 'knk' || m.k === 'mov' || m.k === 'mvf') { if (VISIT) return; const cat = m.k === 'knk' ? (m.c === 'maison' ? 'pieces' : 'batiments') : m.k === 'mvf' ? 'meubles' : 'construction', lvl = permLvl(m.f, cat); if (lvl === 0 || Date.now() - (+m.t || 0) > 600000) return unmail(d); if (lvl === 1) return askQueue(d, m, who); unmail(d); return m.k === 'knk' ? openLend(m, who) : applyMove(m, who); }
@@ -11810,7 +11812,7 @@ function applyRec(m, who) {
 }
 function socLog(t) { if (nMode('log')) { toast(t); sysNotif(t); } SOC.chat.push({ sys: 1, m: t, t: Date.now() }); chatDraw(); }
 // 🔐 droits des visiteurs : par ami et par catégorie, 0 = interdit, 1 = demander (le propriétaire confirme, par défaut), 2 = libre
-const PCATS = [['recolte', '🌾', 'Récoltes', 1], ['animaux', '🐔', 'Animaux', 1], ['machines', '⚙️', 'Machines', 1], ['vehicules', '🚜', 'Véhicules', 1], ['construction', '🏗️', 'Constructions', 1], ['batiments', '🏠', 'Bâtiments', 1], ['meubles', '🛋️', 'Meubles', 1], ['pieces', '🚪', 'Pièces de la maison', 1], ['boutiques', '🏪', 'Boutiques'], ['jeux', '🎮', 'Mini-jeux', 1]];
+const PCATS = [['recolte', '🌾', 'Récoltes', 1], ['animaux', '🐔', 'Animaux', 1], ['machines', '⚙️', 'Machines', 1], ['vehicules', '🚜', 'Véhicules', 1], ['construction', '🏗️', 'Constructions', 1], ['batiments', '🏠', 'Bâtiments', 1], ['meubles', '🛋️', 'Meubles', 1], ['pieces', '🚪', 'Pièces de la maison', 1], ['boutiques', '🏪', 'Boutiques (acheter à ton étal)', 1], ['jeux', '🎮', 'Mini-jeux', 1]];
 const PLVL = [['🚫', 'Interdit'], ['❓', 'Demander'], ['✅', 'Libre']];
 function permObj(uid, all) { // (ancien format ['r'] = récolte libre)
   const P = all || (VISIT ? (S.social && S.social.perm) : soc().perm) || {}; let p = P[uid];
@@ -11838,7 +11840,7 @@ function openPerms(f) {
 // ❓ demandes en attente de ma confirmation (une fenêtre à la fois ; le message reste sur le serveur tant que je n'ai pas répondu)
 function askQueue(d, m, who) {
   SOC.ask = SOC.ask || new Map(); if (SOC.ask.has(d.id)) return;
-  SOC.ask.set(d.id, { d, m, who }); notifyMe('perm', `❓ ${who} ${m.k === 'ani' ? 'demande à ramasser chez tes animaux' : m.k === 'mac' ? 'demande à utiliser une machine' : m.k === 'veh' ? 'demande à conduire un véhicule' : m.k === 'jeu' ? 'demande à jouer à tes jeux' : m.k === 'knk' ? 'frappe à ta porte 🚪' : m.k === 'mov' || m.k === 'mvf' ? 'propose de déplacer quelque chose' : 'demande à récolter chez toi'}`);
+  SOC.ask.set(d.id, { d, m, who }); notifyMe('perm', `❓ ${who} ${m.k === 'ani' ? 'demande à ramasser chez tes animaux' : m.k === 'mac' ? 'demande à utiliser une machine' : m.k === 'veh' ? 'demande à conduire un véhicule' : m.k === 'jeu' ? 'demande à jouer à tes jeux' : m.k === 'ach' ? 'veut acheter à ton étal 🏪' : m.k === 'knk' ? 'frappe à ta porte 🚪' : m.k === 'mov' || m.k === 'mvf' ? 'propose de déplacer quelque chose' : 'demande à récolter chez toi'}`);
   if (!SOC.asking && nMode('perm') === 2) askNext();
 }
 function askNext() {
@@ -11852,15 +11854,15 @@ function askNext() {
     setTimeout(askNext, 300);
   });
 }
-const askCat = m => m.k === 'knk' ? (m.c === 'maison' ? 'pieces' : 'batiments') : m.k === 'mvf' ? 'meubles' : m.k === 'mov' ? 'construction' : m.k === 'jeu' ? 'jeux' : m.k === 'veh' ? 'vehicules' : m.k === 'ani' ? 'animaux' : m.k === 'mac' ? 'machines' : 'recolte';
+const askCat = m => m.k === 'ach' ? 'boutiques' : m.k === 'knk' ? (m.c === 'maison' ? 'pieces' : 'batiments') : m.k === 'mvf' ? 'meubles' : m.k === 'mov' ? 'construction' : m.k === 'jeu' ? 'jeux' : m.k === 'veh' ? 'vehicules' : m.k === 'ani' ? 'animaux' : m.k === 'mac' ? 'machines' : 'recolte';
 function askDecide(id, a) {
   const it = SOC.ask && SOC.ask.get(id); if (!it) return;
   const { d, m, who } = it; SOC.ask.delete(id); unmail(d);
   if (a === 'always') { soc().perm[m.f] = { ...permObj(m.f), [askCat(m)]: 2 }; save(); friendsChanged(); }
-  if (a !== 'no') ({ veh: vehLend, mac: applyMac, ani: applyAni, jeu: jeuLend, knk: openLend, mov: applyMove, mvf: applyMove }[m.k] || applyRec)(m, who); else socLog(`❌ Tu as refusé la demande de ${who}.`);
+  if (a !== 'no') ({ veh: vehLend, mac: applyMac, ani: applyAni, jeu: jeuLend, ach: sellLot, knk: openLend, mov: applyMove, mvf: applyMove }[m.k] || applyRec)(m, who); else socLog(`❌ Tu as refusé la demande de ${who}.`);
   hubDot();
 }
-function askText(m) { if (m.k === 'jeu') return 'jouer à 🎪 la fête foraine'; if (m.k === 'knk') return m.c === 'maison' ? 'entrer dans ta maison 🚪' : 'entrer dans ton ' + escTxt((OBJ[m.c] && OBJ[m.c].name) || 'bâtiment'); if (m.k === 'mov' || m.k === 'mvf') return 'déplacer ' + escTxt(m.k === 'mvf' ? (FURN[m.c] ? FURN[m.c].name : 'un meuble') : (OBJ[m.c] ? OBJ[m.c].name : 'un objet')); const c = m.k === 'veh' ? VEHICLES[m.c] : item(m.c), v = { veh: 'conduire', mac: 'lancer', ani: 'ramasser' }[m.k] || 'récolter'; return `${v} ${c ? c.emoji + ' ' + escTxt(c.name) : '?'}${m.k === 'mac' && OBJ[m.h] ? ' (' + escTxt(OBJ[m.h].name) + ')' : ''}`; }
+function askText(m) { if (m.k === 'ach') return `acheter ${m.q | 0} ${item(m.c) ? item(m.c).emoji + ' ' + escTxt(item(m.c).name) : ''} pour ${+m.hn | 0} 🪙`; if (m.k === 'jeu') return 'jouer à 🎪 la fête foraine'; if (m.k === 'knk') return m.c === 'maison' ? 'entrer dans ta maison 🚪' : 'entrer dans ton ' + escTxt((OBJ[m.c] && OBJ[m.c].name) || 'bâtiment'); if (m.k === 'mov' || m.k === 'mvf') return 'déplacer ' + escTxt(m.k === 'mvf' ? (FURN[m.c] ? FURN[m.c].name : 'un meuble') : (OBJ[m.c] ? OBJ[m.c].name : 'un objet')); const c = m.k === 'veh' ? VEHICLES[m.c] : item(m.c), v = { veh: 'conduire', mac: 'lancer', ani: 'ramasser' }[m.k] || 'récolter'; return `${v} ${c ? c.emoji + ' ' + escTxt(c.name) : '?'}${m.k === 'mac' && OBJ[m.h] ? ' (' + escTxt(OBJ[m.h].name) + ')' : ''}`; }
 // 🌐 espace multijoueur : un seul endroit, en onglets
 const HUB_TABS = [['accueil', '🏠', 'Accueil'], ['amis', '👥', 'Amis'], ['dem', '📩', 'Demandes'], ['chat', '💬', 'Chat'], ['conf', '🔐', 'Confidentialité'], ['notif', '🔔', 'Notifications']];
 const hubCount = () => (SOC.reqs ? SOC.reqs.size : 0) + (SOC.ask ? SOC.ask.size : 0);
@@ -12907,9 +12909,11 @@ const marketPrice = id => Math.ceil(item(id).value * 2) + 1;
 const marketOpen = id => !CROPS[id] || CROPS[id].level <= S.level; // une graine pas encore débloquée ne se vend pas non plus
 let marketTab = 'mat';
 function openMarket(tab) {
+  if (VISIT) return stallVisit();
   marketTab = tab || marketTab;
   const [, , ids] = MARKET.find(m => m[0] === marketTab);
   let h = '<div class="tabs">' + MARKET.map(([k, label]) => `<button class="tab ${k === marketTab ? 'on' : ''}" data-mtab="${k}">${label}</button>`).join('') + '</div>';
+  h += '<div class="btnrow"><button class="btn blue" data-stall="1">🏪 Mon étal pour mes amis (' + stallOf().length + '/' + STALL_MAX + ')</button></div>';
   h += '<p style="font-size:14px">🏪 Les marchands du village vendent ce qu\'il te manque. Tout arrive tout de suite dans ta grange.</p>';
   h += ids.map(id => {
     const it = item(id), p = marketPrice(id), have = S.inv[id] || 0;
@@ -12919,6 +12923,7 @@ function openMarket(tab) {
   }).join('');
   openModal('🏪 Marché du village', h, d => {
     if (d.mtab) return openMarket(d.mtab);
+    if (d.stall) return openStall();
     if (!d.mbuy || !marketOpen(d.mbuy)) return;
     const n = Number(d.n) || 1, cost = marketPrice(d.mbuy) * n;
     if (S.coins < cost) return toast('Pas assez de pièces !');
@@ -20716,9 +20721,74 @@ function mgGain(c, x) {
 }
 function visitGainApply() {
   if (VISIT) return; let g = null; try { g = JSON.parse(localStorage.getItem(GAIN_KEY)); } catch (e) { /* rien */ }
-  if (!g || (!g.c && !g.x)) return;
-  localStorage.removeItem(GAIN_KEY); S.coins += g.c | 0; if (g.x) addXp(g.x | 0, true); changed();
-  toast(`🎒 Gains de tes jeux chez tes amis : +${g.c | 0} 🪙 et +${g.x | 0} ⭐ !`);
+  if (!g || (!g.c && !g.x && !(g.inv && Object.keys(g.inv).length))) return;
+  const inv = g.inv && typeof g.inv === 'object' ? g.inv : {}, got = [];
+  for (const [id, q] of Object.entries(inv)) if (item(id) && q > 0) { S.inv[id] = (S.inv[id] || 0) + Math.min(1000, q | 0); got.push(`${q | 0} ${item(id).emoji}`); }
+  if (g.res && Object.keys(g.res).length) { localStorage.setItem(GAIN_KEY, JSON.stringify({ c: 0, x: 0, res: g.res })); } else localStorage.removeItem(GAIN_KEY);
+  S.coins = Math.max(0, S.coins + (g.c | 0)); if (g.x) addXp(g.x | 0, true); changed();
+  toast(`🎒 Retour de visite : ${(g.c | 0) >= 0 ? '+' : ''}${g.c | 0} 🪙${g.x ? ` et +${g.x | 0} ⭐` : ''}${got.length ? ' · achats : ' + got.join(', ') : ''}`);
+}
+// 🏪 l'étal : le propriétaire met des lots de sa grange en vente pour ses amis (produits mis de côté) ; un ami en visite les achète avec ses pièces
+const STALL_MAX = 6, STALL_DAY = 10;
+const stallOf = () => { const s = VISIT ? (S.social || {}) : soc(); if (!Array.isArray(s.stall)) s.stall = []; return s.stall; };
+const stallUnit = id => Math.max(1, marketPrice(id)); // jamais plus cher que le marché du village
+function openStall() {
+  const st = stallOf();
+  let h = '<p style="font-size:13px">Tes amis en visite peuvent acheter ces lots avec leurs pièces (onglet 🏪 Marché chez toi). Les produits sont mis de côté ; reprends-les quand tu veux. Il faut que tu sois en ligne pour que la vente se fasse.</p><h3>🏷️ En vente</h3>';
+  h += st.length ? st.map(l => `<div class="row"><div class="ico">${item(l.it).emoji}</div><div class="info"><div class="name">${l.n} ${item(l.it).name}</div><div class="sub">${l.p} 🪙 le lot</div></div><button class="btn grey" data-back="${l.id}">↩️ Reprendre</button></div>`).join('') : '<p>Rien pour l\'instant.</p>';
+  if (st.length < STALL_MAX) {
+    const items = Object.entries(S.inv).filter(([id, q]) => q > 0 && item(id));
+    h += '<h3>➕ Mettre en vente</h3>' + (items.length ? items.map(([id, q]) => `<div class="row"><div class="ico">${item(id).emoji}</div><div class="info"><div class="name">${item(id).name}</div><div class="sub">tu en as ${q}</div></div><button class="btn" data-lot="${id}">🏷️ Vendre</button></div>`).join('') : '<p>Ta grange est vide.</p>');
+  }
+  openModal('🏪 Mon étal', h, d => {
+    if (d.back) { const k = st.findIndex(l => String(l.id) === d.back); if (k >= 0) { const [l] = st.splice(k, 1); S.inv[l.it] = (S.inv[l.it] || 0) + l.n; toast(`↩️ ${l.n} ${item(l.it).emoji} rangés dans ta grange.`); changed(); publishFarm(true); } return openStall(); }
+    if (d.lot) return lotForm(d.lot, Math.min(10, S.inv[d.lot] || 0), stallUnit(d.lot) * Math.min(10, S.inv[d.lot] || 0));
+  });
+}
+function lotForm(id, n, p) {
+  const have = S.inv[id] || 0, it = item(id); n = Math.max(1, Math.min(20, have, n)); const max = stallUnit(id) * n; p = Math.max(1, Math.min(max, p));
+  openModal(`🏷️ Vendre ${it.emoji} ${it.name}`, `<p>Quantité : <b>${n}</b> (max 20, tu en as ${have})</p><div class="btnrow"><button class="btn grey" data-n="-5">−5</button><button class="btn grey" data-n="-1">−1</button><button class="btn grey" data-n="1">+1</button><button class="btn grey" data-n="5">+5</button></div>
+    <p>Prix du lot : <b>${p} 🪙</b> (au plus ${max} 🪙, le prix du marché du village)</p><div class="btnrow"><button class="btn grey" data-p="-10">−10</button><button class="btn grey" data-p="-1">−1</button><button class="btn grey" data-p="1">+1</button><button class="btn grey" data-p="10">+10</button></div>
+    <div class="btnrow"><button class="btn" data-put="1">🏷️ Mettre en vente</button><button class="btn grey" data-cancel="1">✖ Annuler</button></div>`, d => {
+    if (d.n) return lotForm(id, n + +d.n, Math.round(p / n * (n + +d.n)));
+    if (d.p) return lotForm(id, n, p + +d.p);
+    if (d.cancel) return openStall();
+    if (d.put) { const st = stallOf(); if (st.length >= STALL_MAX || (S.inv[id] || 0) < n) return openStall();
+      S.inv[id] -= n; st.push({ id: (soc().lotN = (soc().lotN | 0) + 1), it: id, n, p }); toast(`🏷️ ${n} ${it.emoji} en vente pour ${p} 🪙.`); changed(); publishFarm(true); return openStall(); }
+  });
+}
+const gainGet = () => { let g = null; try { g = JSON.parse(localStorage.getItem(GAIN_KEY)); } catch (e) { /* rien */ } g = g && typeof g === 'object' ? g : {}; g.c = g.c | 0; g.x = g.x | 0; g.inv = g.inv || {}; g.res = g.res || {}; return g; };
+const gainPut = g => { try { localStorage.setItem(GAIN_KEY, JSON.stringify(g)); } catch (e) { /* rien */ } };
+function stallMoney() { const g = gainGet(); Object.keys(g.res).forEach(k => { if (Date.now() - (g.res[k].t || 0) > 600000) delete g.res[k]; }); gainPut(g); return (VISIT.coins | 0) + g.c - Object.values(g.res).reduce((a, r) => a + (r.p | 0), 0); }
+function stallVisit() {
+  const st = stallOf().filter(l => l && item(l.it)), lvl = permLvl(net.uid, 'boutiques'), money = stallMoney(), g = gainGet();
+  let h = `<p style="font-size:13px">Tu paies avec tes propres pièces (il t'en reste environ <b>${money} 🪙</b>). Les produits arrivent dans ta grange en rentrant. ${lvl === 2 ? '' : escTxt(VISIT.name) + ' doit accepter la vente.'} ${escTxt(VISIT.name)} doit être en ligne.</p>`;
+  if (lvl === 0) h += `<p>🚫 ${escTxt(VISIT.name)} ne te vend rien pour l'instant.</p>`;
+  else h += st.length ? st.map(l => `<div class="row"><div class="ico">${item(l.it).emoji}</div><div class="info"><div class="name">${l.n} ${item(l.it).name}</div><div class="sub">${l.p} 🪙 le lot</div></div>${g.res[l.id] ? '<span>⏳</span>' : `<button class="btn orange" data-buy="${l.id}" ${money < l.p ? 'disabled' : ''}>Acheter</button>`}</div>`).join('') : '<p>Son étal est vide.</p>';
+  openModal(`🏪 L'étal de ${escTxt(VISIT.name)}`, h, d => {
+    if (!d.buy) return; const l = st.find(x => String(x.id) === d.buy); if (!l) return;
+    if (stallMoney() < l.p) return toast('Pas assez de pièces !');
+    const g2 = gainGet(); g2.res[l.id] = { p: l.p, t: Date.now() }; gainPut(g2);
+    mail(VISIT.uid, 'ach_' + l.id + '_' + Date.now(), { k: 'ach', i: l.id, c: l.it, q: l.n, hn: String(l.p) })
+      .then(() => { toast(lvl === 2 ? '📨 Commande envoyée…' : `📨 Demande d'achat envoyée à ${VISIT.name}.`); stallVisit(); }, e => { const g3 = gainGet(); delete g3.res[l.id]; gainPut(g3); toast('📶 Non envoyé : ' + errText(e)); });
+  });
+}
+function sellLot(m, who) { // côté propriétaire : on revérifie le lot, la limite du jour, puis on encaisse et on envoie
+  const st = stallOf(), k = st.findIndex(l => l.id === (m.i | 0)), l = st[k], p = +m.hn | 0, day = new Date().toDateString(), s = soc();
+  if (!s.sold || s.sold.d !== day) s.sold = { d: day, u: {} };
+  const ok = l && l.it === m.c && l.n === (m.q | 0) && l.p === p && (s.sold.u[m.f] | 0) < STALL_DAY && permLvl(m.f, 'boutiques') > 0;
+  mail(m.f, 'vnd_' + Date.now(), { k: 'vnd', i: m.i | 0, c: m.c, q: ok ? l.n : 0, hn: String(p) }).catch(() => {});
+  if (!ok) return socLog(`🏪 Vente à ${who} annulée (lot changé ou limite du jour).`);
+  st.splice(k, 1); s.sold.u[m.f] = (s.sold.u[m.f] | 0) + 1; S.coins += p; changed(); publishFarm(true);
+  socLog(`🏪 ${who} t'a acheté ${l.n} ${item(l.it).emoji} : +${p} 🪙 !`); sfx && safe('sfx', () => sfx('coin'));
+}
+function lotGot(m) { // côté acheteur : réponse du vendeur
+  const g = gainGet(), p = +m.hn | 0, n = m.q | 0; delete g.res[m.i | 0];
+  if (n > 0 && item(m.c)) {
+    if (VISIT) { g.c -= p; g.inv[m.c] = (g.inv[m.c] || 0) + n; gainPut(g); toast(`🛍️ Acheté : ${n} ${item(m.c).emoji} pour ${p} 🪙 (dans ta grange en rentrant).`); }
+    else { gainPut(g); S.coins = Math.max(0, S.coins - p); S.inv[m.c] = (S.inv[m.c] || 0) + n; changed(); toast(`🛍️ Achat reçu : ${n} ${item(m.c).emoji} pour ${p} 🪙.`); }
+  } else { gainPut(g); toast('🏪 Achat annulé : le lot n\'est plus disponible.'); }
+  if (VISIT && document.querySelector('#mBody [data-buy], #mBody span')) safe('stall', stallVisit);
 }
 function jeuAllowed(go) {
   const lvl = permLvl(net.uid, 'jeux');
@@ -21848,7 +21918,7 @@ tick();
 // 🧪 commandes de test, seulement en mode émulateur local (?emu=A/B/C)
 // (onglet de test en arrière-plan : le navigateur n'y dessine plus d'images, on fait quand même vivre le réseau)
 if (EMU) setInterval(() => { if (Date.now() - (net.frameAt || 0) > 1500) safe('netTickTest', () => netTick(1)); }, 1000);
-if (EMU) window.fermeTest = { get S() { return S; }, net, permLvl, openPerms, PCATS, visitAnimal, visitProd, RECIPES, objOf, collectProd, visitEnter, proposeMove, applyMove, objById, get curRoom() { return curRoom; }, roomData, enterHouse, nMode, notifyMe, consoleMenu, get PC() { return PC; }, openFair, mgGain, get MG() { return MG; }, openHub, askDecide, addFriend, reqAnswer, blockPlayer, unblockPlayer, link, fb: () => fb, vehObjs, startDrive, stopDrive, boardPass, leavePass, startWalk, get balade() { return balade; }, get animalObjs() { return animalObjs; }, ANIMALS, now, SOC, soc, openFriends, addFriend, visitFriend, goHome, publishFarm, ensureCode, socStart, chatSend, visitHarvest, plotStatus, CROPS, save, get fb() { return fb; }, get cloud() { return cloud; }, VISIT, toolLvl, myName };
+if (EMU) window.fermeTest = { get S() { return S; }, net, permLvl, openPerms, PCATS, visitAnimal, visitProd, RECIPES, objOf, collectProd, openStall, stallVisit, stallOf, stallMoney, gainGet, openMarket, visitEnter, proposeMove, applyMove, objById, get curRoom() { return curRoom; }, roomData, enterHouse, nMode, notifyMe, consoleMenu, get PC() { return PC; }, openFair, mgGain, get MG() { return MG; }, openHub, askDecide, addFriend, reqAnswer, blockPlayer, unblockPlayer, link, fb: () => fb, vehObjs, startDrive, stopDrive, boardPass, leavePass, startWalk, get balade() { return balade; }, get animalObjs() { return animalObjs; }, ANIMALS, now, SOC, soc, openFriends, addFriend, visitFriend, goHome, publishFarm, ensureCode, socStart, chatSend, visitHarvest, plotStatus, CROPS, save, get fb() { return fb; }, get cloud() { return cloud; }, VISIT, toolLvl, myName };
 window.ferme = { EMU, KEY, SND, WX, sun, makeObjGroup, camFarm, eluMenu, sitDown, sofaNear, PC, renderer, furnModel, FURN, net, netAvatar, netDrop, seatById, faucilleModel, arrosoirModel, lvHandTools, RT, startTrip, rtOpen, rtClose, routeLeg, homeOf, rebuildObjMesh, DEER, vehObjs, spawnVehicle, startWalk, objTap, balade, hand, objMeshes, mgStop, GAMES: { gamePneu, gameHuile, gameBatterie, gameMoteur, gameCast, gameSword, gamePain, gameGateau, gameGlace, gameWork, gameMine, gameVidange, gameCans, gameTrain, gameDucks, gameGrinder, gameWheel }, MUS, SND, openVitrine, RDOORS, GHOSTS, toggleDoor, showGhost, pcOpen, cubePlay, pcState, trainGo, trainArrive, openGare, openDomShop, DOMAINS, BUILD, scene, gameCabane, mgStart, MG, printStart, printTick, spawnColl, pickColl, collOnMap, trophyStart, openAch, achTick, openStand, sfxAt, snowPiles, pickSnow, critterTap, critters, startRide, endRide, throwSnow, openFriends, netAvatar, net, visit: () => VISIT, goRoom, openRooms, enterBuilding, leaveBuilding, inside, coverPen, collectGreens, roomData, openAdvent, openAdventDay, calPending, applesReady, setDate: d => { dateShift = d || null; lookN = -1; applySeasonLook(); evTick(); }, openCalendar, openEvent, spawnEv, evCollect, buyVehicle, rideMoto, frame, startDrive, stopDrive, handPick, hand, cleanSave, migrate, stashFarm, stashOf, switchFarmTo, askNewAccount, addXp, chapterDone, fps, balade, startWalk, stopWalk, walkable, room, zoneFits, edRot, edMove, edDel, startZoneMove, getMoving: () => moving, select: s => select(s),
   get S() { return S; }, camFarm, isleViews, scene, vehObjs, objMeshes, animalObjs, findPath,
   enterHouse, exitHouse, PC, tripTractor, openTractorPlan, tripFeed, tripHarvester, tripWater, openAtelier, animalTap,
