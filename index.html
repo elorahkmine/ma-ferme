@@ -4511,7 +4511,7 @@ if ('serviceWorker' in navigator && /(\.web\.app|\.firebaseapp\.com|\.github\.io
   addEventListener('load', () => navigator.serviceWorker.register('sw.js').then(r => { SW_REG = r; }).catch(() => { /* pas grave : le jeu marche sans */ }));
 }
 // 🔄 mises à jour : l'appli installée (ou un onglet resté ouvert) vérifie s'il y a une nouvelle version du jeu
-const BUILD_ID = '2026-12-14d';
+const BUILD_ID = '2026-12-14e';
 let SW_REG = null, updShown = false;
 async function checkUpdate() {
   if (updShown || !/^https?:$/.test(location.protocol) || IN_FRAME) return;
@@ -9036,6 +9036,7 @@ function showGhost(side) {
       const d2 = []; g.traverse(o => { if (o.userData.stairDup || (side === 'down' && o.userData.isCeil) || (side === 'up' && o.userData.isFloor)) d2.push(o); }); d2.forEach(o => o.parent && o.parent.remove(o));
       const wg = g.children.find(c => c.userData.isWalls);
       if (side === 'down' && wg) wg.scale.y = ST.rise / WH; // (en bas : les murs de l'Escalier montent jusque sous le plancher)
+      if (side === 'up' && wg) { wg.scale.y = ST.rise / WH; wg.position.y = WH - ST.rise; } // (14e : en haut, les murs de l'étage descendent jusqu'au haut des murs d'en dessous : plus de fente d'extérieur à hauteur des yeux dans l'escalier)
       if (side === 'up') { const fh = g.children.find(c => c.userData.isFloorHole); if (fh) { fh.scale.y = 0.3; fh.position.y = 0.012; } } // (le plancher troué, mince, juste au-dessus du plafond : pas de scintillement)
     }
     g.position.set(GHOST_OFF[side] ? GHOST_OFF[side][0] : 0, GHOST_Y[side] || 0, GHOST_OFF[side] ? GHOST_OFF[side][1] : 0); g.rotation.set(0, 0, 0); g.scale.set(1, 1, 1);
