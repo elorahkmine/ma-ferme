@@ -5,7 +5,7 @@ Ce document est la référence du développement multijoueur. On ne retire aucun
 Règles du projet :
 - La stabilité passe avant tout à l'approche d'un test.
 - Rien de payant (Firebase Blaze compris) sans explication précise et accord.
-- Ne jamais sacrifier les sauvegardes. Points de restauration Git (à garder tous) : `avant-audit-3joueurs`, `sauvegarde-13t-stable`, `sauvegarde-avant-13u`.
+- Ne jamais sacrifier les sauvegardes. Points de restauration Git (à garder tous) : `avant-audit-3joueurs`, `sauvegarde-13t-stable`, `sauvegarde-avant-13u`, `sauvegarde-avant-13v`.
 
 ## 0. Priorité permanente : sécurité et confidentialité des sauvegardes
 À respecter à chaque version, avant toute facilité multijoueur :
@@ -208,9 +208,10 @@ Ce qui suit a été testé sur l'émulateur avec trois joueurs simulés (version
 
 ## 2. En cours (pas encore testé de bout en bout)
 - Audit sécurité (après 13t, 09/12/2026) — à corriger avec accord :
-  - la copie publique de la ferme (farms) contenait la sauvegarde complète → corrigé en 13u : pièces, bourse, commandes, quêtes, succès, amis, bloqués, réglages et comptes de partage retirés ; l'inventaire reste (ateliers en visite) ; la copie de chaque joueur se réduit à sa prochaine ouverture du jeu ;
+  - la copie publique de la ferme (farms) contenait la sauvegarde complète → corrigé en 13u : pièces, bourse, commandes, quêtes, succès, amis, bloqués, réglages et comptes de partage retirés ; l'inventaire reste (ateliers en visite) ; la copie de chaque joueur se réduit à sa prochaine ouverture du jeu ; 13v : une ancienne copie complète (sans pv == 2) n'est plus lisible que par son propriétaire (le joueur paraît « ferme privée » tant qu'il n'a pas rouvert le jeu) ;
   - messages (inbox) : un ami pouvait réécrire un message d'un autre ami → corrigé en 13u (règles, test 127/127) ;
-  - non testé après 13u : récolte et achat complets de bout en bout ;
+  - testé en 13v (émulateur, 2 comptes) : achat accepté (+10 pièces, lot retiré, 2 œufs reçus), récolte 75/25, renvoi de la même récolte sans doublon ; règles 130/130 ; non testé : déconnexion en plein échange, vrais appareils, 3 joueurs ;
+  - GitHub : le dépôt public sert aussi une copie du jeu sur GitHub Pages (elorahkmine.github.io/ma-ferme) ; le rendre privé (action de l'utilisatrice / l'utilisateur) arrêtera cette copie sans toucher au jeu Firebase ;
   - le dépôt GitHub est public (code et règles visibles, aucune donnée de joueur dedans).
 - Avec de vrais comptes Google sur de vrais appareils : jamais testé.
 - Canapé à deux et EloCraft à deux : le côté visiteur n'a pas été testé.
