@@ -212,6 +212,7 @@ Ce qui suit a été testé sur l'émulateur avec trois joueurs simulés (version
   - testé (émulateur) : toutes les commandes, confirmation refusée = rien ne change, bouton absent et menu inaccessible en visite, données gardées après rechargement ; non testé : sur ton vrai compte et sur téléphone (à faire après publication).
 
 ## 2. En cours (pas encore testé de bout en bout)
+- Plusieurs appareils sur le même compte (incident du 09/12/2026) : un onglet de vérification resté ouvert a fait avancer la ferme comme un 2e appareil ; l'appareil de l'utilisatrice a enregistré à 9 h 05 et sa version a gagné (la plus récente gagne, même si elle a moins avancé) ; la copie de secours du jour est réécrite à chaque ouverture ; décision : garder la sauvegarde actuelle ; à faire (avec accord) : prévenir en cas de conflit entre appareils et ne plus écraser une copie de secours plus avancée.
 - Audit sécurité (après 13t, 09/12/2026) — à corriger avec accord :
   - la copie publique de la ferme (farms) contenait la sauvegarde complète → corrigé en 13u : pièces, bourse, commandes, quêtes, succès, amis, bloqués, réglages et comptes de partage retirés ; l'inventaire reste (ateliers en visite) ; la copie de chaque joueur se réduit à sa prochaine ouverture du jeu ; 13v : une ancienne copie complète (sans pv == 2) n'est plus lisible que par son propriétaire (le joueur paraît « ferme privée » tant qu'il n'a pas rouvert le jeu) ;
   - messages (inbox) : un ami pouvait réécrire un message d'un autre ami → corrigé en 13u (règles, test 127/127) ;
