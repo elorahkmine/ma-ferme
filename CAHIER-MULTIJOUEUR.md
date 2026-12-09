@@ -271,7 +271,7 @@ Ce qui suit a été testé sur l'émulateur avec trois joueurs simulés (version
   - simulé : toucher (évènements de doigt envoyés par programme, classe « téléphone » forcée) ; maison de niveau 3 et véhicules achetés dans la ferme de test ;
   - non testé : vrai téléphone (fenêtres et pochoir sur un vrai GPU mobile, fluidité), visite d'une ferme, qualité « Minimal ».
 
-- Version 14g (pas encore publiée ; point de restauration sauvegarde-avant-14g) : sécurité du MODE TEST, escalier, toit du balcon, défauts graphiques ;
+- Version 14g (publiée sur le site le 09/12/2026, commit 8c3c849, point de restauration sauvegarde-avant-14g) : sécurité du MODE TEST, escalier, toit du balcon, défauts graphiques ;
   - MODE TEST — causes : l'identifiant du compte admin était écrit en clair dans le code public ; sur localhost tout le monde était admin ; l'objet window.ferme (addXp, grantVehicle, buyVehicle, setDate, cleanSave…) était exposé à la console sur le site public ;
     correction : seule une empreinte SHA-256 salée de l'identifiant reste dans le code (vérifiée identique à l'ancien identifiant, qui n'est plus dans le fichier) ; admin local seulement avec l'émulateur (et ?noadm=1 pour simuler un joueur normal) ; window.ferme et window.fermeTest n'existent qu'avec l'émulateur ; bouton 🧪 et menu admin inchangés pour toi, limités à ta propre partie ;
     limite honnête : sans serveur payant (Blaze interdit), un joueur peut toujours modifier SA propre sauvegarde (règle : seul son propre uid) ; il ne peut ni lire ni écrire celle d'un autre ; l'ancien identifiant reste dans l'historique git public (pas de réécriture d'historique sans ton accord) ;
