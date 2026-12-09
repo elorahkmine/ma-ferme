@@ -4356,7 +4356,7 @@ if ('serviceWorker' in navigator && /(\.web\.app|\.firebaseapp\.com|\.github\.io
   addEventListener('load', () => navigator.serviceWorker.register('sw.js').then(r => { SW_REG = r; }).catch(() => { /* pas grave : le jeu marche sans */ }));
 }
 // 🔄 mises à jour : l'appli installée (ou un onglet resté ouvert) vérifie s'il y a une nouvelle version du jeu
-const BUILD_ID = '2026-12-13b';
+const BUILD_ID = '2026-12-13c';
 let SW_REG = null, updShown = false;
 async function checkUpdate() {
   if (updShown || !/^https?:$/.test(location.protocol) || IN_FRAME) return;
@@ -7600,8 +7600,8 @@ function buildPlot(i, st) {
 // ANIMAUX
 // =================================================================
 // formes arrondies partagées (une seule géométrie par taille, pour tous les animaux)
-const capCache = {};
-const capGeo = (r, l) => capCache[r + ',' + l] || (capCache[r + ',' + l] = new THREE.CapsuleGeometry(r, l, 3, 10));
+var capCache; // (déclarée tôt : utilisable par les bâtiments construits au chargement)
+function capGeo(r, l) { capCache = capCache || {}; return capCache[r + ',' + l] || (capCache[r + ',' + l] = new THREE.CapsuleGeometry(r, l, 3, 10)); }
 const WOOL_GEO = new THREE.IcosahedronGeometry(1, 1);
 const woolMat = new THREE.MeshStandardMaterial({ color: 0xf3efe4, roughness: 1, flatShading: true });
 const WOOL_V = [woolMat, new THREE.MeshStandardMaterial({ color: 0x3a3634, roughness: 1, flatShading: true }), new THREE.MeshStandardMaterial({ color: 0xf6bccb, roughness: 1, flatShading: true })]; // 🐑 blanc, noir, rose
