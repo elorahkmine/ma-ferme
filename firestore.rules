@@ -1,6 +1,16 @@
 rules_version = '2';
 service cloud.firestore {
   match /databases/{database}/documents {
+    // 🔐 peut-on entrer chez « host » ? (soi-même, ferme ouverte, ou ami de sa liste si elle est réservée aux amis ; jamais si elle est privée)
+    function farmOf(host) { return get(/databases/$(database)/documents/farms/$(host)).data; }
+    function canVisit(host) {
+      return request.auth != null && (request.auth.uid == host
+        || (exists(/databases/$(database)/documents/farms/$(host)) && (farmOf(host).get('acc', 'tous') == 'tous'
+          || (farmOf(host).get('acc', 'tous') == 'amis' && request.auth.uid in farmOf(host).get('fr', [])))));
+    }
+    function hasHarvestRight(host, who) {
+      return exists(/databases/$(database)/documents/farms/$(host)) && who in farmOf(host).get('pr', []);
+    }
     // chaque joueur ne peut lire et écrire QUE sa propre ferme (users/<son id Google>)
     match /users/{uid} {
       allow read, delete: if request.auth != null && request.auth.uid == uid;
@@ -29,7 +39,8 @@ service cloud.firestore {
         || (resource.data.get('acc', 'tous') == 'amis' && request.auth.uid in resource.data.get('fr', [])));
       allow delete: if request.auth != null && request.auth.uid == uid;
       allow create, update: if request.auth != null && request.auth.uid == uid
-        && request.resource.data.keys().hasOnly(['name', 'code', 'level', 'save', 'at', 'acc', 'fr'])
+        && request.resource.data.keys().hasOnly(['name', 'code', 'level', 'save', 'at', 'acc', 'fr', 'pr'])
+        && (!('pr' in request.resource.data) || (request.resource.data.pr is list && request.resource.data.pr.size() <= 30))
         && (!('acc' in request.resource.data) || request.resource.data.acc in ['prive', 'amis', 'tous'])
         && (!('fr' in request.resource.data) || (request.resource.data.fr is list && request.resource.data.fr.size() <= 30))
         && request.resource.data.name is string && request.resource.data.name.size() <= 24
@@ -47,9 +58,9 @@ service cloud.firestore {
     }
     // joueurs présents sur une ferme (position, boule de neige lancée) : chacun n'écrit que la sienne
     match /rooms/{host}/p/{pid} {
-      allow read: if request.auth != null;
+      allow read: if canVisit(host);
       allow delete: if request.auth != null && request.auth.uid == pid;
-      allow create, update: if request.auth != null && request.auth.uid == pid
+      allow create, update: if request.auth != null && request.auth.uid == pid && canVisit(host)
         && request.resource.data.keys().hasOnly(['n', 'x', 'z', 'h', 'y', 'w', 't', 's', 'r', 'hx', 'hz', 'hy', 'hh', 'st', 'eo'])
         && (!('r' in request.resource.data) || request.resource.data.r == null || (request.resource.data.r is string && request.resource.data.r.size() <= 16))
         && (!('st' in request.resource.data) || request.resource.data.st == null || (request.resource.data.st is string && request.resource.data.st.size() <= 32))
@@ -77,9 +88,10 @@ service cloud.firestore {
     }
     // 🟢 qui est en ligne et où (chacun n'écrit que le sien)
     match /status/{uid} {
-      allow get: if request.auth != null;
+      allow get: if request.auth != null && (request.auth.uid == uid || request.auth.uid in resource.data.get('fr', []));
       allow create, update: if request.auth != null && request.auth.uid == uid
-        && request.resource.data.keys().hasOnly(['n', 'at', 'h', 'hn'])
+        && request.resource.data.keys().hasOnly(['n', 'at', 'h', 'hn', 'fr'])
+        && request.resource.data.fr is list && request.resource.data.fr.size() <= 30
         && request.resource.data.n is string && request.resource.data.n.size() <= 24
         && request.resource.data.at is number
         && request.resource.data.h is string && request.resource.data.h.size() <= 128
@@ -92,6 +104,12 @@ service cloud.firestore {
         && request.resource.data.f == request.auth.uid
         && request.resource.data.keys().hasOnly(['f', 'n', 't', 'k', 'h', 'hn', 'i', 'c', 'q'])
         && request.resource.data.k in ['inv', 'rec', 'don']
+        // 📨 inviter : seulement un ami de sa liste, vers une ferme où l'on peut soi-même entrer
+        && (request.resource.data.k != 'inv' || (exists(/databases/$(database)/documents/farms/$(request.auth.uid)) && to in farmOf(request.auth.uid).get('fr', [])))
+        // 🌾 demande de récolte : le propriétaire (to) doit avoir donné le droit de récolter à l'expéditeur
+        && (request.resource.data.k != 'rec' || hasHarvestRight(to, request.auth.uid))
+        // 🎁 part de récolte : seulement d'un propriétaire vers un visiteur à qui il a donné le droit de récolter, 20 objets au plus
+        && (request.resource.data.k != 'don' || (hasHarvestRight(request.auth.uid, to) && request.resource.data.q is number && request.resource.data.q > 0 && request.resource.data.q <= 20))
         && request.resource.data.n is string && request.resource.data.n.size() <= 24
         && request.resource.data.t is number
         && (!('q' in request.resource.data) || (request.resource.data.q is number && request.resource.data.q <= 20))
@@ -101,9 +119,9 @@ service cloud.firestore {
     }
     // 💬 chat écrit d'une ferme : chacun écrit en son nom, le propriétaire peut effacer
     match /rooms/{host}/chat/{id} {
-      allow read: if request.auth != null;
+      allow read: if canVisit(host);
       allow delete: if request.auth != null && request.auth.uid == host;
-      allow create: if request.auth != null && request.resource.data.u == request.auth.uid
+      allow create: if canVisit(host) && request.resource.data.u == request.auth.uid
         && request.resource.data.keys().hasOnly(['u', 'n', 'm', 't'])
         && request.resource.data.m is string && request.resource.data.m.size() > 0 && request.resource.data.m.size() <= 200
         && request.resource.data.n is string && request.resource.data.n.size() <= 24

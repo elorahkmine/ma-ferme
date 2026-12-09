@@ -11485,6 +11485,7 @@ function soc() {
   return s;
 }
 const cleanName = v => String(v || '').replace(/[<>"'&]/g, '').replace(/\s+/g, ' ').trim().slice(0, 20);
+const myFriendUids = () => (VISIT && Array.isArray(VISIT.fr) ? VISIT.fr : soc().friends.map(f => f.uid)).filter(u => typeof u === 'string').slice(0, 30);
 const myName = () => (VISIT && VISIT.me) || soc().name || (soc().code ? 'Ferme ' + soc().code : 'Fermier');
 const colorOf = uid => { let h = 0; for (const c of String(uid)) h = (h * 31 + c.charCodeAt(0)) | 0; return AV_COLORS[Math.abs(h) % AV_COLORS.length]; };
 const netReady = () => !!(fb && net.uid);
@@ -11504,7 +11505,7 @@ async function publishFarm(force) {
   if (VISIT || !netReady() || !soc().code) return;
   if (!force && Date.now() - net.pubAt < 120000) return;
   net.pubAt = Date.now();
-  try { await fb.fs.setDoc(fb.fs.doc(fb.db, 'farms', net.uid), { name: myName(), code: soc().code, level: S.level | 0, save: JSON.stringify(S), at: Date.now(), acc: soc().acc || 'tous', fr: soc().friends.map(f => f.uid).filter(u => typeof u === 'string').slice(0, 30) }); }
+  try { await fb.fs.setDoc(fb.fs.doc(fb.db, 'farms', net.uid), { name: myName(), code: soc().code, level: S.level | 0, save: JSON.stringify(S), at: Date.now(), acc: soc().acc || 'tous', fr: myFriendUids(), pr: myFriendUids().filter(u => (soc().perm?.[u] || []).includes('r')) }); }
   catch (e) { net.pubAt = Date.now() - 60000; }
 }
 async function addFriend(code) {
@@ -11534,7 +11535,7 @@ async function visitFriend(fr) {
     if (fr.invited) toast(`📨 ${fr.name} t'attend !`);
     const d = f.data();
     if (!VISIT) save(); // ta ferme est bien rangée avant de partir
-    try { sessionStorage.setItem('fermeVisite', JSON.stringify({ uid: fr.uid, name: cleanName(d.name) || fr.name, save: d.save, me: myName() })); }
+    try { sessionStorage.setItem('fermeVisite', JSON.stringify({ uid: fr.uid, name: cleanName(d.name) || fr.name, save: d.save, me: myName(), fr: myFriendUids() })); }
     catch (e) { return toast('Pas assez de place sur cet appareil pour la visite.'); }
     await netLeave();
     location.href = location.pathname + '?visite=1';
@@ -11587,9 +11588,9 @@ const SOC = { on: false, st: {}, chat: [], unChat: null, unBox: null, beat: 0, o
 const ACC = { prive: ['🔒 Privée', 'Personne ne peut visiter'], amis: ['👥 Amis', 'Seulement les amis de ta liste'], tous: ['🌍 Ouverte', 'Tous ceux qui ont ton code'] };
 function socStart() {
   if (SOC.on || !netReady()) return; SOC.on = true;
-  const beat = () => fb.fs.setDoc(fb.fs.doc(fb.db, 'status', net.uid), { n: myName(), at: Date.now(), h: VISIT ? VISIT.uid : net.uid, hn: cleanName(VISIT ? VISIT.name : myName()) }).catch(() => {});
+  const beat = () => fb.fs.setDoc(fb.fs.doc(fb.db, 'status', net.uid), { n: myName(), at: Date.now(), h: VISIT ? VISIT.uid : net.uid, hn: cleanName(VISIT ? VISIT.name : myName()), fr: myFriendUids() }).catch(() => {});
   beat(); SOC.beat = setInterval(beat, 60000);
-  addEventListener('pagehide', () => { try { fb.fs.setDoc(fb.fs.doc(fb.db, 'status', net.uid), { n: myName(), at: Date.now() - 600000, h: '', hn: '' }); } catch (e) { /* rien */ } });
+  addEventListener('pagehide', () => { try { fb.fs.setDoc(fb.fs.doc(fb.db, 'status', net.uid), { n: myName(), at: Date.now() - 600000, h: '', hn: '', fr: myFriendUids() }); } catch (e) { /* rien */ } });
   try { SOC.unBox = fb.fs.onSnapshot(fb.fs.collection(fb.db, 'inbox', net.uid, 'm'), snap => snap.docChanges().forEach(ch => { if (ch.type !== 'removed') safe('inbox', () => inboxGot(ch.doc)); }), () => {}); } catch (e) { /* rien */ }
   chatStart(); chatBtn();
 }
