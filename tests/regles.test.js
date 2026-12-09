@@ -107,6 +107,15 @@ const farm = (o) => ({ name: 'Ferme', code: 'ABCDEF', level: 3, save: '{"v":2}',
   await expect('A envoie une part à B (aucun droit)', put('A', 'inbox/B/m/don_8', mail('A', 'don', { c: 'oeuf', q: 1 })), false);
   await expect('Type de message inconnu', put('C', 'inbox/A/m/x_1', mail('C', 'vol', { i: 0, c: 'oeuf' })), false);
   await expect('A publie une liste 🐔 de 31 joueurs', put('A', 'farms/A', farm({ acc: 'tous', fr: [], pr: [], pa: Array.from({ length: 31 }, (_, i) => 'u' + i) })), false);
+  console.log('\n— Machines ⚙️ —');
+  await put('A', 'farms/A', farm({ acc: 'tous', fr: ['B', 'C'], pr: [], pa: [], pm: ['B'] }));
+  await expect('B (droit ⚙️) lance une machine chez A', put('B', 'inbox/A/m/mac_moulin_1', mail('B', 'mac', { c: 'farine', h: 'moulin' })), true);
+  await expect('C (pas de droit ⚙️) lance une machine chez A', put('C', 'inbox/A/m/mac_moulin_2', mail('C', 'mac', { c: 'farine', h: 'moulin' })), false);
+  await expect('A envoie un reçu d’ingrédients à B', put('A', 'inbox/B/m/pay_1', mail('A', 'pay', { c: 'farine', h: 'moulin' })), true);
+  await expect('A envoie un reçu à C (aucun droit)', put('A', 'inbox/C/m/pay_2', mail('A', 'pay', { c: 'farine', h: 'moulin' })), false);
+  await expect('C s’invente un reçu venant de A', put('C', 'inbox/C/m/pay_3', mail('A', 'pay', { c: 'farine', h: 'moulin' })), false);
+  await expect('A envoie à B sa part de farine', put('A', 'inbox/B/m/don_9', mail('A', 'don', { c: 'farine', q: 1 })), true);
+  await expect('B lance une machine chez C (pas de ferme, pas de droit)', put('B', 'inbox/C/m/mac_x', mail('B', 'mac', { c: 'farine', h: 'moulin' })), false);
   console.log('\n— Tout le reste —');
   await expect('Collection inconnue', put('A', 'triche/A', { x: 1 }), false);
   await expect('Liste de toutes les sauvegardes', get('A', 'users'), false);
