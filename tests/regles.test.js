@@ -19,7 +19,7 @@ async function expect(name, p, allowed) {
   console.log(`${got === allowed ? '✅' : '❌'} ${name} (${got ? 'autorisé' : 'refusé'})`);
 }
 const save = { save: '{"v":2}', savedAt: 1, dev: 'x' };
-const farm = (o) => ({ name: 'Ferme', code: 'ABCDEF', level: 3, save: '{"v":2}', at: 1, ...o });
+const farm = (o) => ({ name: 'Ferme', code: 'ABCDEF', level: 3, save: '{"v":2}', at: 1, pv: 2, ...o });
 (async () => {
   await fetch(`${H}/emulator/v1/projects/${P}/databases/(default)/documents`, { method: 'DELETE' });
   // A : ferme ouverte, amis [B], B a le droit de récolter.  F : réservée aux amis [B].  P : privée.
@@ -41,6 +41,10 @@ const farm = (o) => ({ name: 'Ferme', code: 'ABCDEF', level: 3, save: '{"v":2}',
 
   console.log('\n— Visites / confidentialité —');
   await expect('C visite la ferme ouverte A', get('C', 'farms/A'), true);
+  await put('C', 'farms/C', (({ pv, ...f }) => f)(farm({ acc: 'tous', fr: [] })));
+  await expect('🔐 ancienne copie complète (sans pv) : B ne peut pas la lire', get('B', 'farms/C'), false);
+  await expect('🔐 ancienne copie : son propriétaire la lit', get('C', 'farms/C'), true);
+  await expect('🔐 pv invalide refusé', put('C', 'farms/C', farm({ pv: 1 })), false);
   await expect('B (ami) visite la ferme « amis » F', get('B', 'farms/F'), true);
   await expect('C (pas ami) visite la ferme « amis » F', get('C', 'farms/F'), false);
   await expect('B (même ami) visite la ferme privée P', get('B', 'farms/P'), false);

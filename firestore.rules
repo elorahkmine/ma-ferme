@@ -45,11 +45,13 @@ service cloud.firestore {
     // ferme partagée avec les amis (lecture seule pour les autres joueurs connectés, une par une : pas de liste)
     match /farms/{uid} {
       // 🔐 confidentialité : 'tous' (par défaut), 'amis' (seulement les joueurs de sa liste), 'prive'
-      allow get: if request.auth != null && (request.auth.uid == uid || !blockedBy(uid)) && (request.auth.uid == uid || resource.data.get('acc', 'tous') == 'tous'
-        || (resource.data.get('acc', 'tous') == 'amis' && request.auth.uid in resource.data.get('fr', [])));
+      allow get: if request.auth != null && (request.auth.uid == uid || !blockedBy(uid)) && (request.auth.uid == uid || (resource.data.get('pv', 0) == 2 && (resource.data.get('acc', 'tous') == 'tous'
+        || (resource.data.get('acc', 'tous') == 'amis' && request.auth.uid in resource.data.get('fr', [])))));
+      // 🔐 pv == 2 : copie réduite (13u et après) ; une ancienne copie complète n'est lisible que par son propriétaire
       allow delete: if request.auth != null && request.auth.uid == uid;
       allow create, update: if request.auth != null && request.auth.uid == uid
-        && request.resource.data.keys().hasOnly(['name', 'code', 'level', 'save', 'at', 'acc', 'fr', 'pr', 'pa', 'pm'])
+        && request.resource.data.keys().hasOnly(['name', 'code', 'level', 'save', 'at', 'acc', 'fr', 'pr', 'pa', 'pm', 'pv'])
+        && (!('pv' in request.resource.data) || request.resource.data.pv == 2)
         && (!('pm' in request.resource.data) || (request.resource.data.pm is list && request.resource.data.pm.size() <= 30))
         && (!('pa' in request.resource.data) || (request.resource.data.pa is list && request.resource.data.pa.size() <= 30))
         && (!('pr' in request.resource.data) || (request.resource.data.pr is list && request.resource.data.pr.size() <= 30))
