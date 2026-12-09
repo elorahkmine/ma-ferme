@@ -162,7 +162,12 @@ Ce qui suit a été testé sur l'émulateur avec trois joueurs simulés (version
   - constructions et meubles : le visiteur propose une nouvelle place (flèches, tourner) ; « demander » = le propriétaire accepte ; « libre » = fait directement ; le jeu du propriétaire revérifie la place ; maison, garage et enclos non déplaçables ;
   - testé : frapper/ouvrir/entrer, déplacement d'horloge et du réservoir acceptés ; corrigé : maison jamais ouverte par son propriétaire ;
   - limites : droits relus seulement à la visite suivante ; le propriétaire doit être en ligne ;
-  - reste à faire : 🛒 boutiques = marché entre joueurs (le visiteur achète avec ses pièces ce que l'ami met en vente), conception à présenter avant de coder.
+  - reste à faire : 🛒 boutiques = marché entre joueurs (le visiteur achète avec ses pièces ce que l'ami met en vente), conception à présenter avant de coder → fait en 13o (ci-dessous).
+- Étal entre joueurs 🏪 (13o) :
+  - « Mon étal » dans le Marché : 6 lots max, 20 objets max par lot, prix ≤ marché du village ; produits mis de côté, ↩️ Reprendre ;
+  - en visite, 🏪 Marché = l'étal de l'ami ; droit 🛒 (demander par défaut) ; le vendeur revérifie, encaisse, envoie ; 10 achats par ami et par jour ;
+  - l'acheteur paie et reçoit en rentrant (gardé sur son appareil) ; solde affiché = pièces au départ − achats ;
+  - testé : vente de 10 🥚 pour 200 (A 80→280, B 300→100 + 10 🥚) ; non testé : Reprendre, refus, limite du jour.
 - Bâtiments à personnage au chargement : bug corrigé en 13c.
 
 ## 2. En cours (pas encore testé de bout en bout)
