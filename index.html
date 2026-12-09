@@ -4361,7 +4361,7 @@ if ('serviceWorker' in navigator && /(\.web\.app|\.firebaseapp\.com|\.github\.io
   addEventListener('load', () => navigator.serviceWorker.register('sw.js').then(r => { SW_REG = r; }).catch(() => { /* pas grave : le jeu marche sans */ }));
 }
 // 🔄 mises à jour : l'appli installée (ou un onglet resté ouvert) vérifie s'il y a une nouvelle version du jeu
-const BUILD_ID = '2026-12-13t';
+const BUILD_ID = '2026-12-13u';
 let SW_REG = null, updShown = false;
 async function checkUpdate() {
   if (updShown || !/^https?:$/.test(location.protocol) || IN_FRAME) return;
@@ -11516,11 +11516,20 @@ async function ensureCode() {
   return null;
 }
 // la ferme partagée (ce que voient les amis en visite), envoyée au plus toutes les 2 minutes
+// 🔐 copie publiée pour les visiteurs : seulement ce qu'il faut pour voir et visiter la ferme (pas d'amis, de bloqués, de réglages, de pièces, de quêtes ni de bourse)
+const PUB_DROP = ['coins', 'crypto', 'orders', 'q', 'ach', 'coll', 'collNext', 'playTime', 'xpWarn', 'tut', 'cbSeen', 'savedAt'];
+function pubSave() {
+  const c = Object.assign({}, S), so = S.social || {};
+  for (const k of PUB_DROP) delete c[k];
+  c.coins = 0;
+  c.social = { name: so.name, code: so.code, acc: so.acc, perm: so.perm || {}, stall: so.stall || [] };
+  return JSON.stringify(c);
+}
 async function publishFarm(force) {
   if (VISIT || !netReady() || !soc().code) return;
   if (!force && Date.now() - net.pubAt < 120000) return;
   net.pubAt = Date.now();
-  try { await fb.fs.setDoc(fb.fs.doc(fb.db, 'farms', net.uid), { name: myName(), code: soc().code, level: S.level | 0, save: JSON.stringify(S), at: Date.now(), acc: soc().acc || 'tous', fr: myFriendUids(), pr: VISIT ? [] : myFriendUids().filter(u => permLvl(u, 'recolte') > 0), pa: VISIT ? [] : myFriendUids().filter(u => permLvl(u, 'animaux') > 0), pm: VISIT ? [] : myFriendUids().filter(u => permLvl(u, 'machines') > 0) }); }
+  try { await fb.fs.setDoc(fb.fs.doc(fb.db, 'farms', net.uid), { name: myName(), code: soc().code, level: S.level | 0, save: pubSave(), at: Date.now(), acc: soc().acc || 'tous', fr: myFriendUids(), pr: VISIT ? [] : myFriendUids().filter(u => permLvl(u, 'recolte') > 0), pa: VISIT ? [] : myFriendUids().filter(u => permLvl(u, 'animaux') > 0), pm: VISIT ? [] : myFriendUids().filter(u => permLvl(u, 'machines') > 0) }); }
   catch (e) { net.pubAt = Date.now() - 60000; }
 }
 // la liste d'amis a changé : on la renvoie tout de suite (elle décide qui peut entrer, voir le statut, recevoir une invitation)
@@ -22191,7 +22200,7 @@ tick();
 // 🧪 commandes de test, seulement en mode émulateur local (?emu=A/B/C)
 // (onglet de test en arrière-plan : le navigateur n'y dessine plus d'images, on fait quand même vivre le réseau)
 if (EMU) setInterval(() => { if (Date.now() - (net.frameAt || 0) > 1500) safe('netTickTest', () => netTick(1)); }, 1000);
-if (EMU) window.fermeTest = { get S() { return S; }, net, permLvl, openPerms, PCATS, visitAnimal, visitProd, RECIPES, objOf, collectProd, get camera() { return camera; }, onWaterSpot, get S() { return S; }, boardRaft, raftOf, get balade() { return balade; }, CAMG, camGarage, fabEnc, fabDec, applyFab, vgame, visitGarage, visitBarn, openGare, get VGAME() { return VGAME; }, gameCabane, gameGrinder, visitPlay, get VPLAY() { return VPLAY; }, ABS, absShow, hostAway, awayBar, VOX, voxJoin, voxLeave, voxCfg, openStall, stallVisit, stallOf, stallMoney, gainGet, openMarket, visitEnter, proposeMove, applyMove, objById, get curRoom() { return curRoom; }, roomData, enterHouse, nMode, notifyMe, consoleMenu, get PC() { return PC; }, openFair, mgGain, get MG() { return MG; }, openHub, askDecide, addFriend, reqAnswer, blockPlayer, unblockPlayer, link, fb: () => fb, vehObjs, startDrive, stopDrive, boardPass, leavePass, startWalk, get balade() { return balade; }, get animalObjs() { return animalObjs; }, ANIMALS, now, SOC, soc, openFriends, addFriend, visitFriend, goHome, publishFarm, ensureCode, socStart, chatSend, visitHarvest, plotStatus, CROPS, save, get fb() { return fb; }, get cloud() { return cloud; }, VISIT, toolLvl, myName };
+if (EMU) window.fermeTest = { get S() { return S; }, net, permLvl, openPerms, PCATS, visitAnimal, visitProd, RECIPES, objOf, collectProd, pubSave, get camera() { return camera; }, onWaterSpot, get S() { return S; }, boardRaft, raftOf, get balade() { return balade; }, CAMG, camGarage, fabEnc, fabDec, applyFab, vgame, visitGarage, visitBarn, openGare, get VGAME() { return VGAME; }, gameCabane, gameGrinder, visitPlay, get VPLAY() { return VPLAY; }, ABS, absShow, hostAway, awayBar, VOX, voxJoin, voxLeave, voxCfg, openStall, stallVisit, stallOf, stallMoney, gainGet, openMarket, visitEnter, proposeMove, applyMove, objById, get curRoom() { return curRoom; }, roomData, enterHouse, nMode, notifyMe, consoleMenu, get PC() { return PC; }, openFair, mgGain, get MG() { return MG; }, openHub, askDecide, addFriend, reqAnswer, blockPlayer, unblockPlayer, link, fb: () => fb, vehObjs, startDrive, stopDrive, boardPass, leavePass, startWalk, get balade() { return balade; }, get animalObjs() { return animalObjs; }, ANIMALS, now, SOC, soc, openFriends, addFriend, visitFriend, goHome, publishFarm, ensureCode, socStart, chatSend, visitHarvest, plotStatus, CROPS, save, get fb() { return fb; }, get cloud() { return cloud; }, VISIT, toolLvl, myName };
 window.ferme = { EMU, KEY, SND, WX, sun, makeObjGroup, camFarm, eluMenu, sitDown, sofaNear, PC, renderer, furnModel, FURN, net, netAvatar, netDrop, seatById, faucilleModel, arrosoirModel, lvHandTools, RT, startTrip, rtOpen, rtClose, routeLeg, homeOf, rebuildObjMesh, DEER, vehObjs, spawnVehicle, startWalk, objTap, balade, hand, objMeshes, mgStop, GAMES: { gamePneu, gameHuile, gameBatterie, gameMoteur, gameCast, gameSword, gamePain, gameGateau, gameGlace, gameWork, gameMine, gameVidange, gameCans, gameTrain, gameDucks, gameGrinder, gameWheel }, MUS, SND, openVitrine, RDOORS, GHOSTS, toggleDoor, showGhost, pcOpen, cubePlay, pcState, trainGo, trainArrive, openGare, openDomShop, DOMAINS, BUILD, scene, gameCabane, mgStart, MG, printStart, printTick, spawnColl, pickColl, collOnMap, trophyStart, openAch, achTick, openStand, sfxAt, snowPiles, pickSnow, critterTap, critters, startRide, endRide, throwSnow, openFriends, netAvatar, net, visit: () => VISIT, goRoom, openRooms, enterBuilding, leaveBuilding, inside, coverPen, collectGreens, roomData, openAdvent, openAdventDay, calPending, applesReady, setDate: d => { dateShift = d || null; lookN = -1; applySeasonLook(); evTick(); }, openCalendar, openEvent, spawnEv, evCollect, buyVehicle, rideMoto, frame, startDrive, stopDrive, handPick, hand, cleanSave, migrate, stashFarm, stashOf, switchFarmTo, askNewAccount, addXp, chapterDone, fps, balade, startWalk, stopWalk, walkable, room, zoneFits, edRot, edMove, edDel, startZoneMove, getMoving: () => moving, select: s => select(s),
   get S() { return S; }, camFarm, isleViews, scene, vehObjs, objMeshes, animalObjs, findPath,
   enterHouse, exitHouse, PC, tripTractor, openTractorPlan, tripFeed, tripHarvester, tripWater, openAtelier, animalTap,

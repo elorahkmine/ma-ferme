@@ -101,6 +101,7 @@ const farm = (o) => ({ name: 'Ferme', code: 'ABCDEF', level: 3, save: '{"v":2}',
   await put('A', 'farms/A', farm({ acc: 'tous', fr: ['B', 'C'], pr: [], pa: ['C'] }));
   await expect('C (droit 🐔) ramasse chez A', put('C', 'inbox/A/m/ani_0_1', mail('C', 'ani', { i: 0, c: 'oeuf' })), true);
   await expect('C renvoie la même demande (remplace)', put('C', 'inbox/A/m/ani_0_1', mail('C', 'ani', { i: 0, c: 'oeuf' })), true);
+  await expect('🔐 C réécrit le message de B à A (interdit)', put('C', 'inbox/A/m/rec_3_100', mail('C', 'ani', { i: 0, c: 'oeuf' })), false);
   await expect('B (pas de droit 🐔) ramasse chez A', put('B', 'inbox/A/m/ani_0_2', mail('B', 'ani', { i: 0, c: 'oeuf' })), false);
   await expect('B (sans droit récolte) demande une récolte chez A', put('B', 'inbox/A/m/rec_9_9', mail('B', 'rec', { i: 9, c: 'ble' })), false);
   await expect('A envoie à C sa part d’œufs', put('A', 'inbox/C/m/don_7', mail('A', 'don', { c: 'oeuf', q: 1 })), true);
