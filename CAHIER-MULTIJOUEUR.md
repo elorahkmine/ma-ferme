@@ -5,7 +5,7 @@ Ce document est la référence du développement multijoueur. On ne retire aucun
 Règles du projet :
 - La stabilité passe avant tout à l'approche d'un test.
 - Rien de payant (Firebase Blaze compris) sans explication précise et accord.
-- Ne jamais sacrifier les sauvegardes. Points de restauration Git (à garder tous) : `avant-audit-3joueurs`, `sauvegarde-13t-stable`.
+- Ne jamais sacrifier les sauvegardes. Points de restauration Git (à garder tous) : `avant-audit-3joueurs`, `sauvegarde-13t-stable`, `sauvegarde-avant-13u`.
 
 ## 0. Priorité permanente : sécurité et confidentialité des sauvegardes
 À respecter à chaque version, avant toute facilité multijoueur :
@@ -208,8 +208,9 @@ Ce qui suit a été testé sur l'émulateur avec trois joueurs simulés (version
 
 ## 2. En cours (pas encore testé de bout en bout)
 - Audit sécurité (après 13t, 09/12/2026) — à corriger avec accord :
-  - la copie publique de la ferme (farms) contient la sauvegarde complète : un visiteur autorisé peut la LIRE (pièces, inventaire, liste d'amis…), sans pouvoir la modifier → à réduire au strict nécessaire ;
-  - messages (inbox) : un ami pourrait réécrire un message d'un autre ami s'il connaissait son identifiant → à interdire ;
+  - la copie publique de la ferme (farms) contenait la sauvegarde complète → corrigé en 13u : pièces, bourse, commandes, quêtes, succès, amis, bloqués, réglages et comptes de partage retirés ; l'inventaire reste (ateliers en visite) ; la copie de chaque joueur se réduit à sa prochaine ouverture du jeu ;
+  - messages (inbox) : un ami pouvait réécrire un message d'un autre ami → corrigé en 13u (règles, test 127/127) ;
+  - non testé après 13u : récolte et achat complets de bout en bout ;
   - le dépôt GitHub est public (code et règles visibles, aucune donnée de joueur dedans).
 - Avec de vrais comptes Google sur de vrais appareils : jamais testé.
 - Canapé à deux et EloCraft à deux : le côté visiteur n'a pas été testé.
