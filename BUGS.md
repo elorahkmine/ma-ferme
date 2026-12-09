@@ -30,3 +30,17 @@
 21. Mini-jeux : les messages cachaient la consigne du haut.
 22. Animal d'un type inconnu dans une vieille sauvegarde : plantait au chargement.
 23. Gâteau : la poche à douille flottait en l'air au-dessus du plan de travail.
+
+## ✅ Corrigés le 09/12 (audit 14h)
+24. Faux reçus, fausses ventes et fausses réparations envoyés par un ami : ignorés (il faut une vraie demande ou réservation).
+25. EloCraft à deux lisible par tout joueur connecté : réservé à l'hôte et aux joueurs sur sa ferme (règles à déployer).
+26. Sauvegarde locale perdue : la partie en ligne plus avancée est reprise au lieu d'une ferme vide.
+27. Supercar et charrette garées dans la grande maison : elles peuvent sortir ; place dehors libre choisie près du garage.
+28. Canapé et fauteuil flottaient (pieds ajoutés) ; meuble qui dépasse dans le mur recalé.
+29. Grande maison et grange : leur vraie taille compte pour les nouveaux placements.
+30. Zoom arrière maximal : un nuage voilait tout l'écran.
+
+## Encore ouvert (mineur)
+31. Jacuzzi et étagère de salle de bain 2 à 4 cm sous le sol (cachés).
+32. Chaise du PC gamer : dépasse de 0,69 m de sa case.
+33. Bouton ▾ des ressources petit sur téléphone (26 px).

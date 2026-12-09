@@ -3652,6 +3652,17 @@ function rectOf(type, x, z, rot) {
   return { x1: x - W / 2, x2: x + W / 2, z1: z - D / 2, z2: z + D / 2 };
 }
 const overlap = (a, b, m = 0) => a.x1 < b.x2 + m && b.x1 < a.x2 + m && a.z1 < b.z2 + m && b.z1 < a.z2 + m;
+// 🏠 (audit 14h) la grande maison (niveau 3 : balcon, perron, appentis) et la grange dépassent de leur taille officielle (jusqu'à 2,7 m) :
+// on pouvait poser un objet ou garer un véhicule dedans. Pour les NOUVEAUX placements, on tient compte de leur vraie taille à l'écran.
+// (la taille officielle et les fermes existantes ne changent pas)
+const VIS_T = { house: 1, barn: 1 }, visC = new Map(), OBJ_MESH_REF = { m: null }, _vb = new THREE.Box3(), _vb2 = new THREE.Box3();
+function visRect(o) {
+  if (!VIS_T[o.type] || !OBJ_MESH_REF.m) return null; const g = OBJ_MESH_REF.m.get(o.id); if (!g) return null;
+  const key = [o.x, o.z, o.rot, o.lvl, g.children.length].join(), c = visC.get(o.id); if (c && c.key === key) return c.r;
+  g.updateMatrixWorld(true); _vb.makeEmpty();
+  g.traverse(m => { if (m.isMesh && m.visible && !m.isSprite && m.geometry) { if (!m.geometry.boundingBox) m.geometry.computeBoundingBox(); _vb.union(_vb2.copy(m.geometry.boundingBox).applyMatrix4(m.matrixWorld)); } });
+  if (_vb.isEmpty()) return null; const r = { x1: _vb.min.x, x2: _vb.max.x, z1: _vb.min.z, z2: _vb.max.z }; visC.set(o.id, { key, r }); return r;
+}
 function canPlaceIn(list, type, x, z, rot, ignoreId) {
   const r = rectOf(type, x, z, rot);
   if (OBJ[type].water) { if (Math.abs(x) > 118 || Math.abs(z) > 118) return false; } // ponton, pilotis : sur l'eau (ou au bord)
@@ -3666,7 +3677,8 @@ function canPlaceIn(list, type, x, z, rot, ignoreId) {
     if (!!d.flat !== !!e.flat) return true; // un chemin passe sous tout le reste (bâtiments, barrières, arbres…)
     if (d.flat) return !overlap(r, rectOf(o.type, o.x, o.z, o.rot)); // les dalles se touchent bord à bord
     if (d.fence && e.fence) return !(o.x === x && o.z === z && o.rot % 2 === rot % 2); // les barrières se raccordent (coins, croisements)
-    return !overlap(r, rectOf(o.type, o.x, o.z, o.rot), 0.1);
+    if (overlap(r, rectOf(o.type, o.x, o.z, o.rot), 0.1)) return false;
+    const vr = !d.fence && visRect(o); return !(vr && overlap(r, vr));
   });
 }
 function local2world(o, lx, lz) {
@@ -4354,7 +4366,10 @@ async function backupSafe(slot, data) {
 const getBase = () => { try { const v = localStorage.getItem('fermeBase' + PSFX); return v === null ? null : Number(v); } catch (e) { return null; } };
 const setBase = v => { try { localStorage.setItem('fermeBase' + PSFX, String(v || 0)); } catch (e) { /* rien */ } };
 function otherWrote(d) {
-  if (!d || typeof d.save !== 'string' || d.dev === DEVICE) return false;
+  // 🛟 (audit 14h) la sauvegarde de cet appareil a disparu (mémoire pleine, nettoyage partiel du navigateur…) mais pas son identifiant :
+  // la ferme démarre vide alors que la partie en ligne, envoyée d'ici, est avancée → on la reprend (avant : ferme vide, partie en ligne ignorée)
+  if (d && typeof d.save === 'string' && d.dev === DEVICE) { const i = farmInfo(d); return !!i && !BOOT_SAVED_AT && isNewFarm() && (i.level > S.level || i.play > (S.playTime || 0) + 600); }
+  if (!d || typeof d.save !== 'string') return false;
   const base = getBase();
   // jamais synchronisé avec ce système : on garde la plus récente des deux (heure d'avant le lancement, pas celle d'il y a 3 s)
   return base === null ? (d.savedAt || 0) > BOOT_SAVED_AT : (d.savedAt || 0) !== base;
@@ -4546,7 +4561,7 @@ if ('serviceWorker' in navigator && /(\.web\.app|\.firebaseapp\.com|\.github\.io
   addEventListener('load', () => navigator.serviceWorker.register('sw.js').then(r => { SW_REG = r; }).catch(() => { /* pas grave : le jeu marche sans */ }));
 }
 // 🔄 mises à jour : l'appli installée (ou un onglet resté ouvert) vérifie s'il y a une nouvelle version du jeu
-const BUILD_ID = '2026-12-14g';
+const BUILD_ID = '2026-12-14h';
 let SW_REG = null, updShown = false;
 async function checkUpdate() {
   if (updShown || !/^https?:$/.test(location.protocol) || IN_FRAME) return;
@@ -5492,7 +5507,9 @@ function updateClouds(dt) {
       const center = Math.hypot(_cv.x, _cv.y), d = camera.position.distanceTo(c.position);
       want = center < 1.3 && d < camera.position.length() + 20 ? 0.16 : 0.5;
     }
-    const m = c.userData.m; m.opacity += (want - m.opacity) * Math.min(1, dt * 4);
+    // ☁️ (audit 14h) zoom arrière au maximum (caméra vers 38 m) : la caméra entrait dans un nuage, qui voilait tout l'écran → il s'efface
+    if (camera.position.distanceTo(c.position) < 12) want = 0;
+    const m = c.userData.m; m.opacity += (want - m.opacity) * Math.min(1, dt * 4); c.visible = m.opacity > 0.02;
   });
 }
 // Herbe : des milliers de petites touffes (une seule géométrie, très léger à afficher)
@@ -7058,7 +7075,7 @@ Object.assign(BUILD, {
 // =================================================================
 // GESTION DES OBJETS (création, retrait, chemins des véhicules)
 // =================================================================
-const objMeshes = new Map();
+const objMeshes = new Map(); OBJ_MESH_REF.m = objMeshes;
 const objOf = type => S.objects.find(o => o.type === type);
 const objById = id => S.objects.find(o => o.id === id);
 const refOf = (type, key) => { const o = objOf(type); return o ? objMeshes.get(o.id)?.refs?.[key] : null; };
@@ -8271,8 +8288,29 @@ const garageObj = () => objOf('garage');
 // (ordre : tracteur, citerne, pickup, moissonneuse, charrette, moto, supercar) — 14f : places calculées d'après la vraie largeur de chaque véhicule
 // (la charrette et la supercar se garent dehors, à droite du garage)
 const SLOT_X = GAR.slots;
-const homeOf = id => local2world(garageObj(), SLOT_X[VEH_ORDER.indexOf(id)], 0.25);
-const exitOf = id => local2world(garageObj(), SLOT_X[VEH_ORDER.indexOf(id)], 4.6);
+// 🚗 (audit 14h) la charrette et la supercar se garent dehors : avant, à une place fixe (8 m et 11 m à droite du garage), même s'il y avait
+// déjà un bâtiment (dans la ferme de test : la supercar sous le balcon de la grande maison). On prend la première place libre (et son chemin de sortie) :
+// à droite comme avant, sinon à gauche du garage, sinon un peu plus loin. Les 5 places du garage ne changent pas.
+const OUT_SLOTS = [4, 6], outCache = { key: '', x: {} };
+function slotX(i) {
+  const base = SLOT_X[i], g = garageObj(); if (!g || !OUT_SLOTS.includes(i)) return base;
+  let sum = 0; for (const o of S.objects) sum += (o.x * 31 + o.z * 17 + (o.rot | 0) * 7 + o.type.length) % 1000;
+  const key = [g.x, g.z, g.rot, GAR.wide, S.objects.length, sum.toFixed(2), OBJ_MESH_REF.m ? OBJ_MESH_REF.m.size : 0].join();
+  if (outCache.key !== key) {
+    outCache.key = key; outCache.x = {}; const taken = [];
+    for (const k of OUT_SLOTS) {
+      const vb = VEH_BOX[VEH_ORDER[k]], b0 = SLOT_X[k], cands = [0, 3, 6, 9].flatMap(d => [b0 + d, -b0 - d]); /* pas plus loin : on doit le retrouver près du garage */
+      const rectAt = c => { const p = [local2world(g, c - vb[0], 0.25 + vb[1]), local2world(g, c + vb[0], 4.6 + vb[2])]; return { x1: Math.min(p[0][0], p[1][0]), x2: Math.max(p[0][0], p[1][0]), z1: Math.min(p[0][1], p[1][1]), z2: Math.max(p[0][1], p[1][1]) }; };
+      const free = c => { const r = rectAt(c); return rectOnLand(r) && !FIXED_ZONES.some(z => overlap(r, z)) && !taken.some(t => overlap(r, t, 0.2))
+        && S.objects.every(o => { const e = OBJ[o.type]; if (!e || e.flat || o.type === 'garage') return true; const vr = visRect(o); return !overlap(r, rectOf(o.type, o.x, o.z, o.rot), 0.1) && !(vr && overlap(r, vr, 0.1)); }); };
+      const c = cands.find(free); // (aucune place libre, arbres compris : il garde son ancienne place, comme avant)
+      outCache.x[k] = c === undefined ? b0 : c; taken.push(rectAt(outCache.x[k]));
+    }
+  }
+  return outCache.x[i];
+}
+const homeOf = id => local2world(garageObj(), slotX(VEH_ORDER.indexOf(id)), 0.25);
+const exitOf = id => local2world(garageObj(), slotX(VEH_ORDER.indexOf(id)), 4.6);
 const DOORS = { barn: [0, 4.6], tank: [0, 2.9] };
 const doorOf = type => { const o = objOf(type); return o ? local2world(o, ...DOORS[type]) : null; };
 const vehObjs = {};
@@ -9908,12 +9946,14 @@ function furnModel(type, opts = {}) {
       g.add(part(G.box, 0xc0504d, [0, 0.25, 0], [0.8, 0.4, 0.8]), part(G.box, 0xc0504d, [0, 0.65, -0.3], [0.8, 0.6, 0.2]),
             part(G.box, 0xc0504d, [0.33, 0.55, 0], [0.15, 0.3, 0.8]), part(G.box, 0xc0504d, [-0.33, 0.55, 0], [0.15, 0.3, 0.8]),
             part(G.box, 0xd9726e, [0, 0.5, 0.08], [0.5, 0.1, 0.55]));
+      for (const x of [-0.34, 0.34]) for (const z of [-0.34, 0.34]) g.add(part(G.box, 0x4a2c14, [x, 0.025, z], [0.06, 0.05, 0.06])); // (14h) pieds : il flottait à 5 cm du sol
       break;
     case 'canape':
       g.add(part(G.box, 0x4a6fc9, [0, 0.25, 0], [1.9, 0.4, 0.85]), part(G.box, 0x4a6fc9, [0, 0.65, -0.32], [1.9, 0.6, 0.2]),
             part(G.box, 0x4a6fc9, [0.85, 0.55, 0], [0.2, 0.35, 0.85]), part(G.box, 0x4a6fc9, [-0.85, 0.55, 0], [0.2, 0.35, 0.85]),
             part(G.box, 0x6b8de0, [0.38, 0.5, 0.08], [0.7, 0.12, 0.6]), part(G.box, 0x6b8de0, [-0.38, 0.5, 0.08], [0.7, 0.12, 0.6]),
             part(G.box, 0xf2c12e, [0.6, 0.75, -0.15], [0.3, 0.3, 0.1], [0.2, 0, 0.2]));
+      for (const x of [-0.88, 0, 0.88]) for (const z of [-0.36, 0.36]) g.add(part(G.box, 0x4a2c14, [x, 0.025, z], [0.06, 0.05, 0.06])); // (14h) pieds : il flottait à 5 cm du sol
       break;
     case 'lit':
       g.add(part(G.box, wood, [0, 0.2, 0], [0.95, 0.3, 1.9]), part(G.box, 0xffffff, [0, 0.42, 0], [0.9, 0.15, 1.8]),
@@ -10342,6 +10382,20 @@ function linkLamps() {
 }
 const _lv = new THREE.Vector3();
 function lampTick() { for (const [a, b] of lampLinks) { b.color.copy(a.color); b.intensity = a.intensity; b.distance = a.distance; b.decay = a.decay; a.getWorldPosition(_lv); b.position.copy(room.worldToLocal(_lv)); } }
+// 🧱 (audit 14h) certains meubles dépassent de leur case (télé 1,46 m sur 1 case, baby-foot, chaise du PC, imprimante 3D) :
+// posés contre un mur, ils le traversaient. On les décale juste ce qu'il faut vers l'intérieur (la case enregistrée ne change pas).
+const _fb = new THREE.Box3(), _fb2 = new THREE.Box3();
+function furnInside(g) {
+  g.updateMatrix(); _fb.makeEmpty();
+  g.traverse(o => { if (!o.isMesh || !o.geometry || (o.material && o.material.transparent && o.material.opacity < 0.2)) return; if (!o.geometry.boundingBox) o.geometry.computeBoundingBox();
+    const M = new THREE.Matrix4(); let p = o; const ch = []; while (p && p !== g) { ch.push(p); p = p.parent; } M.copy(g.matrix); for (let k = ch.length - 1; k >= 0; k--) { ch[k].updateMatrix(); M.multiply(ch[k].matrix); }
+    _fb.union(_fb2.copy(o.geometry.boundingBox).applyMatrix4(M)); });
+  if (_fb.isEmpty()) return;
+  const L = 3.99; let dx = 0, dz = 0;
+  if (_fb.max.x > L) dx = L - _fb.max.x; else if (_fb.min.x < -L) dx = -L - _fb.min.x;
+  if (_fb.max.z > L) dz = L - _fb.max.z; else if (_fb.min.z < -L) dz = -L - _fb.min.z;
+  if (Math.abs(dx) < 0.3) g.position.x += dx; if (Math.abs(dz) < 0.3) g.position.z += dz; // (au-delà de 30 cm : ce n'est pas un débord, on ne touche à rien)
+}
 function rebuildRoom() {
   safe('free', () => freeRes(furnGroup));
   vitrineN = 0; furnGroup.clear(); pushedF.clear(); fires = []; furnAnims = []; pcRGB = []; pcFans = [];
@@ -10353,6 +10407,7 @@ function rebuildRoom() {
     if (g.userData.tv) safe('eluTV', () => eluFitTV(g, f));
     g.userData = { kind: 'furn', idx };
     furnGroup.add(g);
+    safe('furnWall', () => furnInside(g));
   });
   safe('stair', () => { stairHoles(); stairExtras(); });
   safe('lamps', linkLamps);
@@ -11066,7 +11121,7 @@ function startDrive(id) {
   if (o.remote && net.others.get(o.remote)) return toast(`${VEHICLES[id].emoji} : ${net.others.get(o.remote).n} conduit. Touche-le pour monter comme passager !`);
   if (VISIT && !vehAllowed(id)) return;
   if (v.faults.length) return toast(`${VEHICLES[id].emoji} est en panne ! Répare-le au garage 🔧`);
-  o.driven = true; balade.drive = id; balade.v = 0; net.force = true; net.lock = false; seatLockBtn().classList.remove('hidden'); seatLockLabel();
+  o.driven = true; o.unstick = true; balade.drive = id; balade.v = 0; net.force = true; net.lock = false; seatLockBtn().classList.remove('hidden'); seatLockLabel();
   if (o.rider) o.rider.group.visible = true;
   balade.x = o.group.position.x; balade.z = o.group.position.z; balade.yaw = o.group.rotation.y - Math.PI;
   document.body.classList.add('driving'); $('driveBtn').classList.remove('hidden');
@@ -11138,7 +11193,10 @@ function driveMove(dt) {
   const hits = (x, z) => { const sy = Math.sin(balade.yaw), cy = Math.cos(balade.yaw); let n = 0;
     for (const [a, b] of PTS) { const px = x - sy * a + cy * b, pz = z - cy * a - sy * b; if (ob.solid.some(r => inRect(r, px, pz, 0.15))) n++; }
     return n; };
-  const h0 = hits(balade.x, balade.z), okV = (x, z) => { if (onWaterSpot(x, z) && !onWaterSpot(balade.x, balade.z)) return false; const h = hits(x, z); return h === 0 || h < h0; }; // 🚗 pas dans l'eau (mais oui sur les pontons cloués)
+  const h0 = hits(balade.x, balade.z); if (!h0) o.unstick = false;
+  // 🚗 (audit 14h) un véhicule garé DANS un bâtiment posé après lui (supercar et charrette sous la grande maison) restait bloqué pour toujours :
+  // au démarrage il peut avancer sans que ce soit pire, jusqu'à être libre ; ensuite les collisions normales reprennent
+  const okV = (x, z) => { if (onWaterSpot(x, z) && !onWaterSpot(balade.x, balade.z)) return false; const h = hits(x, z); return h === 0 || h < h0 || (o.unstick && h <= h0); }; // 🚗 pas dans l'eau (mais oui sur les pontons cloués)
   if (walkFree(balade.x, balade.z, nx, balade.z, { solid: [], ring: ob.ring }) && okV(nx, balade.z)) { balade.x = nx; moved = true; }
   if (walkFree(balade.x, balade.z, balade.x, nz, { solid: [], ring: ob.ring }) && okV(balade.x, nz)) { balade.z = nz; moved = true; }
   if (!moved && Math.abs(balade.v) > 3) { sfx('clang'); vib(40); }
@@ -12318,6 +12376,7 @@ function applyMac(m, who) {
 // 🧾 reçu d'un ami : je retire ma moitié des ingrédients (jamais en dessous de zéro)
 function payGot(m, who) {
   const r = RECIPES[m.h] && recipeOf(m.h, m.c); if (!r) return;
+  if (!pendTake('mac', m.f, p => p.h === m.h && p.c === m.c)) return socLog(`🧾 Reçu de ${who} ignoré : tu n'avais rien lancé chez lui.`);
   const short = [];
   for (const [k, q] of Object.entries(r.in)) { const h = halfV(q); if (!h) continue; const cur = k === 'eau' ? S.water : (S.inv[k] || 0), t = Math.min(cur, h); if (t < h) short.push(item(k) ? item(k).emoji : k);
     if (k === 'eau') S.water -= t; else S.inv[k] = cur - t; }
@@ -12346,7 +12405,9 @@ function vgameEnd() {
   else if (v.kind === 'meca') { if (v.extra.ok) msg = { c: 'meca', h: v.extra.vid, hn: v.extra.f }; }
   else if (Object.values(diff).some(n => n > 0)) msg = { c: v.kind, h: fabEnc(diff) };
   if (!msg) return;
+  const host = VISIT.uid;
   mail(VISIT.uid, 'fab_' + v.kind + '_' + Date.now(), { k: 'fab', ...msg }).then(() => {
+    if (msg.c === 'cabane' || msg.c === 'meca') pendAdd('fab', host, { c: msg.c, h: String(msg.h || ''), hn: String(msg.hn || '') });
     toast(v.lvl === 2 ? `🎮 Envoyé à ${VISIT.name} !` : `📨 Proposé à ${VISIT.name} : il doit accepter.`);
     if (bonus && v.kind !== 'cabane') mgGain(bonus, 5);
   }, e => toast('📶 Non envoyé : ' + errText(e)));
@@ -12373,6 +12434,7 @@ function applyFab(m, who) { // côté propriétaire
 }
 // côté visiteur : c'est accepté → on paie la réparation, on reçoit la récompense de la cabane
 function fabOk(m) {
+  if (!pendTake('fab', m.f, p => p.c === m.c && (m.c !== 'meca' || (p.h === String(m.h || '') && p.hn === String(m.hn || ''))))) return; // (14h : réponse à une vraie demande seulement)
   const c = m.c === 'meca' ? -((FAULTS[m.hn] && FAULTS[m.hn].cost) | 0) : m.c === 'cabane' ? 150 : 0, x = m.c === 'cabane' ? 20 : 2; if (!c) return;
   if (VISIT) { const g = gainGet(); g.c += c; g.x += x; gainPut(g); } else { S.coins = Math.max(0, S.coins + c); addXp(x, true); changed(); }
   toast(m.c === 'cabane' ? '🛖 Cabane acceptée : +150 🪙 et +20 ⭐ pour toi !' : `🔧 Réparation acceptée : −${-c} 🪙.`);
@@ -12390,7 +12452,7 @@ function visitGarage() {
     const pay = () => {};
     if (stallMoney() < FAULTS[f].cost) return toast('Pas assez de pièces !');
     closeModal();
-    if (d.mq) { VGAME = null; mail(VISIT.uid, 'fab_meca_' + Date.now(), { k: 'fab', c: 'meca', h: vid, hn: f }).then(() => { toast(`🔧 Réparation envoyée à ${VISIT.name} : tu paieras ${FAULTS[f].cost} 🪙 s'il accepte.`); }, e => toast('📶 Non envoyé : ' + errText(e))); return; }
+    if (d.mq) { VGAME = null; const host = VISIT.uid; mail(VISIT.uid, 'fab_meca_' + Date.now(), { k: 'fab', c: 'meca', h: vid, hn: f }).then(() => { pendAdd('fab', host, { c: 'meca', h: String(vid), hn: String(f) }); toast(`🔧 Réparation envoyée à ${VISIT.name} : tu paieras ${FAULTS[f].cost} 🪙 s'il accepte.`); }, e => toast('📶 Non envoyé : ' + errText(e))); return; }
     const ex = { vid, f, ok: false }, done = () => { ex.ok = true; pay(); };
     vgame('meca', f === 'pneu' ? gameWheel(vid, done) : gameVidange(vid, done), ex);
   });
@@ -12407,8 +12469,9 @@ function vplayEnd() {
   Object.assign(S, { inv: v.inv, water: v.water, xp: v.xp, level: v.level, coins: v.coins }); // la ferme de l'ami ne change pas ici : c'est son jeu qui appliquera
   if (n <= 0) return;
   const it = item(v.rid);
+  const host = VISIT.uid;
   mail(VISIT.uid, 'mac_' + v.type + '_' + Date.now(), { k: 'mac', c: v.rid, h: v.type, q: Math.min(20, n) })
-    .then(() => { toast(`🎮 ${n} ${it.emoji} fabriqué${n > 1 ? 's' : ''} ! ${v.lvl === 2 ? 'Envoyé' : 'Proposé'} à ${VISIT.name} : 75 % pour lui, 25 % pour toi, ta moitié des ingrédients est retirée en rentrant.`); mgGain(0, Math.round((it.xp || 1) * n / 4)); },
+    .then(() => { pendAdd('mac', host, { c: v.rid, h: v.type }); toast(`🎮 ${n} ${it.emoji} fabriqué${n > 1 ? 's' : ''} ! ${v.lvl === 2 ? 'Envoyé' : 'Proposé'} à ${VISIT.name} : 75 % pour lui, 25 % pour toi, ta moitié des ingrédients est retirée en rentrant.`); mgGain(0, Math.round((it.xp || 1) * n / 4)); },
       e => toast('📶 Non envoyé : ' + errText(e)));
 }
 function visitProd(type) {
@@ -12426,7 +12489,7 @@ function visitProd(type) {
     if (d.cast) { closeModal(); return vgame('forge', gameCast(d.cast)); }
     if (d.sword) { closeModal(); return vgame('forge', gameSword(d.sword)); }
     if (!d.mk) return; closeModal();
-    mail(VISIT.uid, 'mac_' + type + '_' + Date.now(), { k: 'mac', c: d.mk, h: type }).then(() => toast(lvl === 2 ? `⚙️ Envoyé : ${item(d.mk).name} va démarrer chez ${VISIT.name}.` : `📨 Demande envoyée à ${VISIT.name} : il doit accepter.`), e => toast('📶 Non envoyé : ' + errText(e)));
+    const host = VISIT.uid; mail(VISIT.uid, 'mac_' + type + '_' + Date.now(), { k: 'mac', c: d.mk, h: type }).then(() => pendAdd('mac', host, { c: d.mk, h: type }) || toast(lvl === 2 ? `⚙️ Envoyé : ${item(d.mk).name} va démarrer chez ${VISIT.name}.` : `📨 Demande envoyée à ${VISIT.name} : il doit accepter.`), e => toast('📶 Non envoyé : ' + errText(e)));
   });
 }
 // 🐔 appliquer un ramassage fait par un visiteur (revérifié : l'animal doit être encore prêt)
@@ -17454,6 +17517,7 @@ function cubePlay(mode, DUO) {
     };
     const unsub = fb.fs.onSnapshot(col, snap => snap.docChanges().forEach(ch => {
       const id = ch.doc.id; if (id === net.uid) return;
+      if (DUO.mine && !soc().friends.some(x => x.uid === id)) return; // 🔐 (14h) dans MON monde : seulement mes amis (avant, n'importe qui pouvait y poser des blocs)
       let P = pals.get(id);
       if (ch.type === 'removed' || Date.now() - (+ch.doc.data().t || 0) > 60000) { if (P) { sc.remove(P.g); pals.delete(id); toast('👋 ' + P.n + ' est parti'); } return; }
       const d = ch.doc.data();
@@ -21665,6 +21729,10 @@ function lotForm(id, n, p) {
 }
 const gainGet = () => { let g = null; try { g = JSON.parse(localStorage.getItem(GAIN_KEY)); } catch (e) { /* rien */ } g = g && typeof g === 'object' ? g : {}; g.c = g.c | 0; g.x = g.x | 0; g.inv = g.inv || {}; g.res = g.res || {}; return g; };
 const gainPut = g => { try { localStorage.setItem(GAIN_KEY, JSON.stringify(g)); } catch (e) { /* rien */ } };
+// 🔐 (audit 14h) demandes envoyées chez un ami : une réponse qui coûte quelque chose (reçu d'ingrédients, réparation, vente)
+// n'est acceptée que si elle répond à une vraie demande de ce joueur. Avant, un « ami » pouvait envoyer de faux reçus en boucle et vider l'inventaire ou les pièces.
+function pendAdd(k, u, o) { const g = gainGet(); g.pend = (g.pend || []).filter(p => Date.now() - (p.t || 0) < KEEP_MS).slice(-60); g.pend.push({ k, u, t: Date.now(), ...o }); gainPut(g); }
+function pendTake(k, u, ok) { const g = gainGet(), L = (g.pend || []).filter(p => Date.now() - (p.t || 0) < KEEP_MS), i = L.findIndex(p => p.k === k && p.u === u && ok(p)); if (i < 0) return false; L.splice(i, 1); g.pend = L; gainPut(g); return true; }
 function stallMoney() { const g = gainGet(); Object.keys(g.res).forEach(k => { if (Date.now() - (g.res[k].t || 0) > KEEP_MS) delete g.res[k]; }); gainPut(g); return (VISIT.coins | 0) + g.c - Object.values(g.res).reduce((a, r) => a + (r.p | 0), 0); }
 function stallVisit() {
   const st = stallOf().filter(l => l && item(l.it)), lvl = permLvl(net.uid, 'boutiques'), money = stallMoney(), g = gainGet();
@@ -21674,7 +21742,7 @@ function stallVisit() {
   openModal(`🏪 L'étal de ${escTxt(VISIT.name)}`, h, d => {
     if (!d.buy) return; const l = st.find(x => String(x.id) === d.buy); if (!l) return;
     if (stallMoney() < l.p) return toast('Pas assez de pièces !');
-    const g2 = gainGet(); g2.res[l.id] = { p: l.p, t: Date.now() }; gainPut(g2);
+    const g2 = gainGet(); g2.res[l.id] = { p: l.p, t: Date.now(), c: l.it, n: l.n, s: VISIT.uid }; gainPut(g2);
     mail(VISIT.uid, 'ach_' + l.id + '_' + Date.now(), { k: 'ach', i: l.id, c: l.it, q: l.n, hn: String(l.p) })
       .then(() => { toast(lvl === 2 ? '📨 Commande envoyée…' : `📨 Demande d'achat envoyée à ${VISIT.name}.`); stallVisit(); }, e => { const g3 = gainGet(); delete g3.res[l.id]; gainPut(g3); toast('📶 Non envoyé : ' + errText(e)); });
   });
@@ -21689,8 +21757,10 @@ function sellLot(m, who) { // côté propriétaire : on revérifie le lot, la li
   socLog(`🏪 ${who} t'a acheté ${l.n} ${item(l.it).emoji} : +${p} 🪙 !`); sfx && safe('sfx', () => sfx('coin'));
 }
 function lotGot(m) { // côté acheteur : réponse du vendeur
-  const g = gainGet(), p = +m.hn | 0, n = m.q | 0; delete g.res[m.i | 0];
-  if (n > 0 && item(m.c)) {
+  // 🔐 (14h) seulement la réponse à un achat réservé chez ce vendeur ; jamais plus cher ni plus que le lot réservé
+  const g = gainGet(), r = g.res[m.i | 0]; if (!r || (r.s && r.s !== m.f)) return;
+  const p = Math.min(+m.hn | 0, r.p | 0), n = Math.min(m.q | 0, r.n || (m.q | 0)); delete g.res[m.i | 0];
+  if (n > 0 && item(m.c) && (!r.c || r.c === m.c)) {
     if (VISIT) { g.c -= p; g.inv[m.c] = (g.inv[m.c] || 0) + n; gainPut(g); toast(`🛍️ Acheté : ${n} ${item(m.c).emoji} pour ${p} 🪙 (dans ta grange en rentrant).`); }
     else { gainPut(g); S.coins = Math.max(0, S.coins - p); S.inv[m.c] = (S.inv[m.c] || 0) + n; changed(); toast(`🛍️ Achat reçu : ${n} ${item(m.c).emoji} pour ${p} 🪙.`); }
   } else { gainPut(g); toast('🏪 Achat annulé : le lot n\'est plus disponible.'); }
@@ -22825,7 +22895,7 @@ tick();
 // 🧪 commandes de test, seulement en mode émulateur local (?emu=A/B/C)
 // (onglet de test en arrière-plan : le navigateur n'y dessine plus d'images, on fait quand même vivre le réseau)
 if (EMU) setInterval(() => { if (Date.now() - (net.frameAt || 0) > 1500) safe('netTickTest', () => netTick(1)); }, 1000);
-if (EMU) window.fermeTest = { get S() { return S; }, net, permLvl, openPerms, PCATS, visitAnimal, visitProd, RECIPES, objOf, collectProd, pubSave, conflictStart, googleLogin, cloudPush, save, backupSafe, openAccount, farmFp, localChanged, enterHouse, exitHouse, houseFill, houseEnv, gfxHouseTick, get mode() { return mode; }, get GFX_Q() { return GFX_Q; }, fps, keys, goRoom, toggleHouseView, stairStep, spProg, spPol, SPI, MIR, ROOMS, get curRoom() { return curRoom; }, get camFarm() { return camFarm; }, get BASE_FP() { return BASE_FP; }, get DIRTY() { return DIRTY; }, get cloud() { return cloud; }, openAdmin, isAdmin, askNext, makeWorker, vehicleModel, THREE, VSEATS, seatWorld, sitPose, get scene() { return scene; }, get SOC() { return SOC; }, get camera() { return camera; }, onWaterSpot, get S() { return S; }, boardRaft, raftOf, get balade() { return balade; }, CAMG, camGarage, fabEnc, fabDec, applyFab, vgame, visitGarage, visitBarn, openGare, get VGAME() { return VGAME; }, gameCabane, gameGrinder, visitPlay, get VPLAY() { return VPLAY; }, ABS, absShow, hostAway, awayBar, VOX, voxJoin, voxLeave, voxCfg, openStall, stallVisit, stallOf, stallMoney, gainGet, openMarket, visitEnter, proposeMove, applyMove, objById, get curRoom() { return curRoom; }, roomData, enterHouse, nMode, notifyMe, consoleMenu, get PC() { return PC; }, openFair, mgGain, get MG() { return MG; }, openHub, askDecide, addFriend, reqAnswer, blockPlayer, unblockPlayer, link, fb: () => fb, vehObjs, startDrive, stopDrive, boardPass, leavePass, startWalk, get balade() { return balade; }, get animalObjs() { return animalObjs; }, ANIMALS, now, SOC, soc, openFriends, addFriend, visitFriend, goHome, publishFarm, ensureCode, socStart, chatSend, visitHarvest, plotStatus, CROPS, save, get fb() { return fb; }, get cloud() { return cloud; }, VISIT, toolLvl, myName, WINV, GAR, walkObstacles, garRefit, get held() { return held; }, holdItem };
+if (EMU) window.fermeTest = { get S() { return S; }, enterHouse, MIR, mirrorTick, OBJ, rectOf, slotX, outCache, visRect, rectOnLand, FIXED_ZONES, local2world, garageObj, soc, pendAdd, gainGet, ensureCode, visitFriend, publishFarm, get VISIT() { return VISIT; }, net, permLvl, openPerms, PCATS, visitAnimal, visitProd, RECIPES, objOf, collectProd, pubSave, conflictStart, googleLogin, cloudPush, save, backupSafe, openAccount, farmFp, localChanged, enterHouse, exitHouse, houseFill, houseEnv, gfxHouseTick, get mode() { return mode; }, get GFX_Q() { return GFX_Q; }, fps, keys, goRoom, toggleHouseView, stairStep, spProg, spPol, SPI, MIR, ROOMS, get curRoom() { return curRoom; }, get camFarm() { return camFarm; }, get BASE_FP() { return BASE_FP; }, get DIRTY() { return DIRTY; }, get cloud() { return cloud; }, openAdmin, isAdmin, askNext, makeWorker, vehicleModel, THREE, VSEATS, seatWorld, sitPose, get scene() { return scene; }, get SOC() { return SOC; }, get camera() { return camera; }, onWaterSpot, get S() { return S; }, boardRaft, raftOf, get balade() { return balade; }, CAMG, camGarage, fabEnc, fabDec, applyFab, vgame, visitGarage, visitBarn, openGare, get VGAME() { return VGAME; }, gameCabane, gameGrinder, visitPlay, get VPLAY() { return VPLAY; }, ABS, absShow, hostAway, awayBar, VOX, voxJoin, voxLeave, voxCfg, openStall, stallVisit, stallOf, stallMoney, gainGet, openMarket, visitEnter, proposeMove, applyMove, objById, get curRoom() { return curRoom; }, roomData, enterHouse, nMode, notifyMe, consoleMenu, get PC() { return PC; }, openFair, mgGain, get MG() { return MG; }, openHub, askDecide, addFriend, reqAnswer, blockPlayer, unblockPlayer, link, fb: () => fb, vehObjs, startDrive, stopDrive, boardPass, leavePass, startWalk, get balade() { return balade; }, get animalObjs() { return animalObjs; }, ANIMALS, now, SOC, soc, openFriends, addFriend, visitFriend, goHome, publishFarm, ensureCode, socStart, chatSend, visitHarvest, plotStatus, CROPS, save, get fb() { return fb; }, get cloud() { return cloud; }, VISIT, toolLvl, myName, WINV, GAR, walkObstacles, garRefit, get held() { return held; }, holdItem };
 if (EMU) window.ferme = { EMU, KEY, SND, WX, sun, makeObjGroup, camFarm, eluMenu, sitDown, sofaNear, PC, renderer, furnModel, FURN, net, netAvatar, netDrop, seatById, faucilleModel, arrosoirModel, lvHandTools, RT, startTrip, rtOpen, rtClose, routeLeg, homeOf, rebuildObjMesh, DEER, vehObjs, spawnVehicle, startWalk, objTap, balade, hand, objMeshes, mgStop, GAMES: { gamePneu, gameHuile, gameBatterie, gameMoteur, gameCast, gameSword, gamePain, gameGateau, gameGlace, gameWork, gameMine, gameVidange, gameCans, gameTrain, gameDucks, gameGrinder, gameWheel }, MUS, SND, openVitrine, RDOORS, GHOSTS, toggleDoor, showGhost, pcOpen, cubePlay, pcState, trainGo, trainArrive, openGare, openDomShop, DOMAINS, BUILD, scene, gameCabane, mgStart, MG, printStart, printTick, spawnColl, pickColl, collOnMap, trophyStart, openAch, achTick, openStand, sfxAt, snowPiles, pickSnow, critterTap, critters, startRide, endRide, throwSnow, openFriends, netAvatar, net, visit: () => VISIT, goRoom, openRooms, enterBuilding, leaveBuilding, inside, coverPen, collectGreens, roomData, openAdvent, openAdventDay, calPending, applesReady, setDate: d => { dateShift = d || null; lookN = -1; applySeasonLook(); evTick(); }, openCalendar, openEvent, spawnEv, evCollect, buyVehicle, rideMoto, frame, startDrive, stopDrive, handPick, hand, cleanSave, migrate, stashFarm, stashOf, switchFarmTo, askNewAccount, addXp, chapterDone, fps, balade, startWalk, stopWalk, walkable, room, zoneFits, edRot, edMove, edDel, startZoneMove, getMoving: () => moving, select: s => select(s),
   get S() { return S; }, camFarm, isleViews, scene, vehObjs, objMeshes, animalObjs, findPath,
   enterHouse, exitHouse, PC, tripTractor, openTractorPlan, tripFeed, tripHarvester, tripWater, openAtelier, animalTap,

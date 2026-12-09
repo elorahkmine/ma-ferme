@@ -204,6 +204,14 @@ const farm = (o) => ({ name: 'Ferme', code: 'ABCDEF', level: 3, save: '{"v":2}',
   await expect('Message trop gros', put('B', 'rtc/A/s/s6', { ...sig('B', 'A'), d: 'x'.repeat(20001) }), false);
   await expect('A lit le message qui lui est adressé', get('A', 'rtc/A/s/s1'), true);
   await expect('C lit le message des autres', get('C', 'rtc/A/s/s1'), false);
+  console.log('— EloCraft à deux (14h) —');
+  const cub = n => ({ n, x: 1, y: 2, z: 3, w: 0, t: 1, e: [] });
+  await expect('A écrit dans son propre monde', put('A', 'cube/A/p/A', cub('A')), true);
+  await expect('B (ami de A) rejoint le monde de A', put('B', 'cube/A/p/B', cub('B')), true);
+  await expect('B (ami) lit le monde de A', get('B', 'cube/A/p/A'), true);
+  await expect('C (inconnu) écrit dans le monde de A', put('C', 'cube/A/p/C', cub('C')), false);
+  await expect('C (inconnu) lit le monde de A', get('C', 'cube/A/p/A'), false);
+  await expect('B écrit à la place de A', put('B', 'cube/A/p/A', cub('A')), false);
   console.log('\n— Tout le reste —');
   await expect('Collection inconnue', put('A', 'triche/A', { x: 1 }), false);
   await expect('Liste de toutes les sauvegardes', get('A', 'users'), false);

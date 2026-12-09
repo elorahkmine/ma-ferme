@@ -12,6 +12,7 @@ service cloud.firestore {
         || (exists(/databases/$(database)/documents/farms/$(host)) && (farmOf(host).get('acc', 'tous') == 'tous'
           || (farmOf(host).get('acc', 'tous') == 'amis' && request.auth.uid in farmOf(host).get('fr', [])))));
     }
+    function onFarm(host, who) { return who == host || (exists(/databases/$(database)/documents/farms/$(host)) && who in farmOf(host).get('fr', [])); }
     function hasHarvestRight(host, who) {
       return exists(/databases/$(database)/documents/farms/$(host)) && who in farmOf(host).get('pr', []);
     }
@@ -104,7 +105,6 @@ service cloud.firestore {
         && (!('s' in request.resource.data) || (request.resource.data.s is list && request.resource.data.s.size() == 7));
     }
     // 🎙️ vocal : petits messages de mise en relation entre deux joueurs de la même ferme (le propriétaire ou ses amis), jamais vers quelqu'un qui vous a bloqué
-    function onFarm(host, who) { return who == host || (exists(/databases/$(database)/documents/farms/$(host)) && who in farmOf(host).get('fr', [])); }
     match /rtc/{host}/s/{id} {
       allow read, delete: if request.auth != null && (request.auth.uid == resource.data.to || request.auth.uid == resource.data.f);
       allow create: if request.auth != null && request.resource.data.f == request.auth.uid
@@ -118,9 +118,10 @@ service cloud.firestore {
     }
     // Cubeterre à plusieurs (console) : position et derniers blocs posés de chaque joueur, chacun n'écrit que le sien
     match /cube/{host}/p/{pid} {
-      allow read: if request.auth != null;
+      // 🔐 (14h) seulement le propriétaire et ses amis (avant : tout joueur connecté lisait et écrivait dans le monde de n'importe qui)
+      allow read: if request.auth != null && (request.auth.uid == host || onFarm(host, request.auth.uid)) && !blockedBy(host);
       allow delete: if request.auth != null && request.auth.uid == pid;
-      allow create, update: if request.auth != null && request.auth.uid == pid
+      allow create, update: if request.auth != null && request.auth.uid == pid && (pid == host || onFarm(host, pid)) && !blockedBy(host)
         && request.resource.data.keys().hasOnly(['n', 'x', 'y', 'z', 'w', 't', 'e'])
         && request.resource.data.n is string && request.resource.data.n.size() <= 24
         && request.resource.data.x is number && request.resource.data.y is number && request.resource.data.z is number
