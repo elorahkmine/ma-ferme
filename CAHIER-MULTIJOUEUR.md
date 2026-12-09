@@ -125,6 +125,12 @@ Ce qui suit a été testé sur l'émulateur avec trois joueurs simulés (version
   - lancer une recette selon le droit ⚙️ (demander, libre ou interdit) ;
   - ingrédients 50/50, le propriétaire paie l'unité impaire, et la moitié du visiteur est retirée à son retour par un reçu ;
   - production 75/25 en quarts ; messages ⚙️ et reçu vérifiés par les règles (64 tests).
+- Véhicules à plusieurs (13h) :
+  - le véhicule conduit est visible par tous (position 1 fois par seconde, trajet deviné entre deux) ;
+  - passagers : 1 place (moto, supercar, tracteur, citerne, moissonneuse) ou 2 (pick-up, charrette), descente auto si le conducteur descend, 🔒 places fermées ;
+  - droit 🚗 en visite : conduire interdit / sur demande / libre, sans travail chez l'ami ;
+  - deux joueurs sur le même volant : un seul garde ; 73 tests de règles.
+  - reste à faire : radeau partagé, places à ajuster visuellement, caméra dans le garage.
 - Bâtiments à personnage au chargement : bug corrigé en 13c.
 
 ## 2. En cours (pas encore testé de bout en bout)
