@@ -4356,7 +4356,7 @@ if ('serviceWorker' in navigator && /(\.web\.app|\.firebaseapp\.com|\.github\.io
   addEventListener('load', () => navigator.serviceWorker.register('sw.js').then(r => { SW_REG = r; }).catch(() => { /* pas grave : le jeu marche sans */ }));
 }
 // 🔄 mises à jour : l'appli installée (ou un onglet resté ouvert) vérifie s'il y a une nouvelle version du jeu
-const BUILD_ID = '2026-12-12x';
+const BUILD_ID = '2026-12-12y';
 let SW_REG = null, updShown = false;
 async function checkUpdate() {
   if (updShown || !/^https?:$/.test(location.protocol) || IN_FRAME) return;
@@ -5333,7 +5333,7 @@ const grassTufts = new THREE.InstancedMesh(new THREE.ConeGeometry(0.05, 0.32, 3)
     e.set(rand(-0.25, 0.25), Math.random() * 6, rand(-0.25, 0.25)); q.setFromEuler(e);
     const s = rand(0.7, 1.5);
     grassSpots.push({ x, z, m: new THREE.Matrix4().compose(new THREE.Vector3(x, 0, z), q, new THREE.Vector3(s, s * rand(0.8, 1.4), s)),
-      c: new THREE.Color().setHSL(rand(0.23, 0.27), rand(0.66, 0.8), rand(0.13, 0.21)) });
+      c: new THREE.Color().setHSL(rand(0.22, 0.26), rand(0.42, 0.56), rand(0.14, 0.21)) });
   }
   grassTufts.receiveShadow = true; grassTufts.raycast = () => {};
   scene.add(grassTufts);
@@ -5965,7 +5965,7 @@ const BUILD = {
     for (const x of [-1.15, 1.15]) g.add(part(G.box, glowMat(0xffc860), [x, 2.0, 0.55], [0.16, 0.2, 0.16]), part(G.box, 0x2a2a2a, [x, 2.13, 0.55], [0.22, 0.05, 0.22]));
     [[0xe04a3a, -0.6], [0xf09a2a, 0], [0x7ac040, 0.6]].forEach(([c, x]) => g.add(tb('plank', 0xb08050, [0.5, 0.22, 0.4], [x, 1.07, 0.15]), ...[-0.12, 0.12].map(dx => part(G.sph, c, [x + dx, 1.22, 0.15], 0.11))));
     g.add(part(G.box, 0x2a3a30, [1.55, 0.55, 0.75], [0.5, 0.7, 0.05], [-0.2, -0.4, 0]), part(G.box, 0x6a4a2a, [1.55, 0.18, 0.78], [0.56, 0.05, 0.06]));
-    const sign = makeSprite('🛒', 0.8); sign.position.set(0, 3.36, -0.3);
+    const sign = makeSprite('🛒', 0.8); sign.position.set(0, 4.15, -0.3);
     const cash = makeSprite('🪙', 0.9); cash.position.set(0, 1.9, 0.3); cash.visible = false;
     const slots = [0, 1, 2, 3].map(k => { const s = makeSprite('🌾', 0.5); s.position.set(-0.9 + k * 0.6, 1.25, 0.2); s.visible = false; return s; });
     g.add(sign, cash, ...slots);
@@ -8408,6 +8408,7 @@ function wallWithHoles(side, holes) {
     if (a1 - a0 < 0.01 || y1 - y0 < 0.01) return;
     const c = (a0 + a1) / 2, y = (y0 + y1) / 2;
     wallGroup.add(part(G.box, wallMat, along ? [c, y, p] : [p, y, c], along ? [a1 - a0, y1 - y0, T] : [T, y1 - y0, a1 - a0]));
+    if (y0 === 0 && y1 > 0.3) { const q = p < 0 ? -3.975 : 3.975, L2 = a1 - a0; wallGroup.add(part(G.box, 0xf3ead8, along ? [c, 0.075, q] : [q, 0.075, c], along ? [L2, 0.15, 0.05] : [0.05, 0.15, L2])); }
   };
   let a = -L / 2;
   for (const h of [...holes].sort((u, v) => u.c - v.c)) {
@@ -8506,6 +8507,27 @@ function houseRooms() {
       if (into) { f.rot = ((f.rot || 0) + 2) % 4; turned++; }
     }
     if (turned) setTimeout(() => safe('fix6', () => toast(`🔧 ${turned} meuble${turned > 1 ? 's' : ''} qui tournai${turned > 1 ? 'ent' : 't'} le dos à la pièce ${turned > 1 ? 'ont' : 'a'} été remis dos au mur.`)), 6000);
+  }
+  // 🚪 fix8 : un meuble collé devant une porte (ex. le baby-foot devant la Pièce d'angle) glisse vers une place libre ; s'il n'y en a aucune, il est rangé (jamais supprimé)
+  if (!H.fix8c) {
+    H.fix8c = 1; const me = curRoom; let moved = 0, stored = 0;
+    const near = (id, x0, z0, w, d) => Object.entries(ROOMS[id].doors).some(([sd]) =>
+      (sd === 's' && x0 < 5 && x0 + w > 3 && z0 + d > 5) || (sd === 'n' && x0 < 5 && x0 + w > 3 && z0 < 3) ||
+      (sd === 'o' && z0 < 5 && z0 + d > 3 && x0 < 3) || (sd === 'e' && z0 < 5 && z0 + d > 3 && x0 + w > 5));
+    for (const [id, R] of Object.entries(H.rooms)) {
+      if (!ROOMS[id] || !R || !Array.isArray(R.placed)) continue; curRoom = id;
+      for (let k = R.placed.length - 1; k >= 0; k--) {
+        const f = R.placed[k]; if (!FURN[f.type] || FURN[f.type].floor || /^(chaise|tabouret)$/.test(f.type)) continue;
+        const [w, d] = fsize(f.type, f.rot); if (!near(id, f.x, f.z, w, d)) continue;
+        let best = null;
+        for (const rot of [f.rot || 0, ((f.rot || 0) + 1) % 4, ((f.rot || 0) + 2) % 4, ((f.rot || 0) + 3) % 4]) { const [w2, d2] = fsize(f.type, rot);
+          for (let x = 0; x <= 8 - w2; x++) for (let z = 0; z <= 8 - d2; z++) { if (near(id, x, z, w2, d2) || !fits(f.type, x, z, rot, k)) continue; const dd = Math.hypot(x - f.x, z - f.z) + (rot !== (f.rot || 0) ? 0.5 : 0) + (x === 0 || z === 0 || x + w2 === 8 || z + d2 === 8 ? 0 : 6); if (!best || dd < best.dd) best = { x, z, rot, dd }; } }
+        if (best) { Object.assign(f, { x: best.x, z: best.z, rot: best.rot }); moved++; }
+        else if (!fits(f.type, f.x, f.z, f.rot || 0, k)) { R.placed.splice(k, 1); H.storage[f.type] = (H.storage[f.type] || 0) + 1; stored++; }
+      }
+    }
+    curRoom = me;
+    if (moved || stored) setTimeout(() => safe('fix8', () => toast(`🚪 Passage libéré : ${moved} meuble${moved > 1 ? 's' : ''} déplacé${moved > 1 ? 's' : ''} qui bloquai${moved > 1 ? 'ent' : 't'} une porte${stored ? `, ${stored} rangé${stored > 1 ? 's' : ''} dans 🛋️ Meubles` : ''}.`)), 7000);
   }
   if (!H.elu1 && H.rooms.jeux) {
     H.elu1 = 1; const me = curRoom; curRoom = 'jeux'; let ok = false, teleStored = false;
@@ -8744,6 +8766,10 @@ function showGhost(side) {
     if (GHOST_Y[side]) { // 🪜 la pièce du dessus (ou du dessous), vue par la trémie : sans doublon d'escalier, sans plafond ni plancher qui la boucheraient
       const d2 = []; g.traverse(o => { if (o.userData.stairDup || (side === 'down' && o.userData.isCeil) || (side === 'up' && o.userData.isFloor)) d2.push(o); }); d2.forEach(o => o.parent && o.parent.remove(o));
       const wg = g.children[room.children.indexOf(wallGroup)]; if (wg) { wg.scale.y = ST.rise / WH; if (side === 'up') wg.position.y = WH - ST.rise; }
+      // (étage vu d'en bas : seuls les meubles au-dessus de la trémie restent ; les autres dépassaient sous le plafond, comme le tapis rouge)
+      if (side === 'up') { g.updateMatrixWorld(true); const bx = new THREE.Box3(), cut = [];
+        for (const c of g.children) { if (c === wg || c.userData.isCeil) continue; bx.setFromObject(c); if (!bx.isEmpty() && (bx.max.x < ST.x1 + 0.05 || bx.max.z < ST.zt + 0.05)) cut.push(c); }
+        cut.forEach(c => g.remove(c)); }
     }
     g.position.set(GHOST_OFF[side] ? GHOST_OFF[side][0] : 0, GHOST_Y[side] || 0, GHOST_OFF[side] ? GHOST_OFF[side][1] : 0); g.rotation.set(0, 0, 0); g.scale.set(1, 1, 1);
     g.userData = { ghost: side };
@@ -8937,11 +8963,12 @@ ceiling.children[ceiling.children.length - 1].userData.hole = true;
 const floorHole = grp(part(G.box, floorMat, [(ST.x1 - 4) / 2, -0.1, 0], [ST.x1 + 4, 0.2, 8]), part(G.box, floorMat, [(ST.x1 + 4) / 2, -0.1, (ST.zt - 4) / 2], [4 - ST.x1, 0.2, ST.zt + 4]));
 floorHole.userData.isFloorHole = true; floorHole.visible = false; room.add(floorHole); floorMesh.userData.isFloor = true;
 function stairHoles() { // (appelé à chaque reconstruction de pièce : les copies de la vue du ciel et des pièces voisines gardent le bon état)
-  for (const c of ceiling.children) c.visible = !c.userData.hole && curRoom !== 'escalier'; // (dans l'Escalier, c'est le plancher troué de l'étage, juste au-dessus, qui fait le plafond)
+  for (const c of ceiling.children) c.visible = curRoom === 'escalier' ? !!c.userData.hole : !c.userData.hole; // (dans l'Escalier, c'est le plancher troué de l'étage, juste au-dessus, qui fait le plafond)
   const up = curRoom === 'jeux'; floorHole.visible = up; floorMesh.visible = !up;
   const k = room.children.indexOf(floorMesh) + 1; if (room.children[k] && !room.children[k].userData.isFloorHole) { room.children[k].visible = !up; room.children[k].userData.isFloor = true; } // (le soubassement de pierre)
 }
-room.add(part(G.box, 0xf3ead8, [0, 0.075, -3.98], [8, 0.15, 0.05]), part(G.box, 0xf3ead8, [-3.98, 0.075, 0], [0.05, 0.15, 8]), part(G.box, 0xf3ead8, [3.98, 0.075, 0], [0.05, 0.15, 8])); // plinthes (position puis taille : elles étaient inversées et dessinaient des traits dans la pièce voisine)
+// (plinthes : posées mur par mur dans wallWithHoles, avec un trou à chaque porte)
+ // plinthes (position puis taille : elles étaient inversées et dessinaient des traits dans la pièce voisine)
 const roomLight = new THREE.PointLight(0xffe2b8, 6, 9, 1.4); roomLight.position.set(0, WH - 0.6, 0); room.add(roomLight);
 // ✨ PROFILS GRAPHIQUES (réglage de l'appareil, pas de la sauvegarde) : 🔋 Minimal · ⚖️ Optimal · ✨ Maximal
 const GFXQ = { min: ['🔋 Minimal', 'Batterie et fluidité : pas d’ombres ni de reflets'], opt: ['⚖️ Optimal', 'Ombres, reflets doux et lumière du jour'], max: ['✨ Maximal', 'Ombres douces, image la plus fine'] };
@@ -8973,7 +9000,7 @@ const houseFill = new THREE.HemisphereLight(0xe4f0ff, 0x8a6a4a, 0); scene.add(ho
 const ceilLamp = grp(part(G.cyl, 0xf2eee6, [0, WH - 0.02, 0], [0.2, 0.03, 0.2]), part(G.cyl, 0xc8b070, [0, WH - 0.07, 0], [0.025, 0.08, 0.025]),
   part(G.sph, new THREE.MeshStandardMaterial({ color: 0xfff2dc, emissive: 0xffd8a0, emissiveIntensity: 0.55, roughness: 0.7 }), [0, WH - 0.17, 0], [0.17, 0.1, 0.17]),
   part(G.cyl, 0xc8b070, [0, WH - 0.12, 0], [0.175, 0.012, 0.175]));
-room.add(ceilLamp);
+ceilLamp.position.z = -1.3; const ceilLamp2 = ceilLamp.clone(); ceilLamp2.position.z = 1.3; room.add(ceilLamp, ceilLamp2);
 // 🪵 un vrai parquet : lames de longueurs différentes, nuances, veines du bois (la couleur choisie reste celle de la pièce)
 {
   const c = document.createElement('canvas'); c.width = c.height = 512; const x = c.getContext('2d'); let sd = 7; const rnd = () => (sd = (sd * 9301 + 49297) % 233280) / 233280;
@@ -8992,7 +9019,7 @@ function gfxHouseTick() {
   if (scene.environment !== env) scene.environment = env;
   const day = clamp(sun.intensity / 3, 0.15, 1);
   houseFill.intensity = inH ? (GFX_Q === 'min' ? 0.3 : 0.45) * day : 0;
-  ceilLamp.visible = inH && fps.view !== 'plan' && !ROOMS[curRoom]?.open && curRoom !== 'escalier';
+  ceilLamp.visible = ceilLamp2.visible = inH && fps.view !== 'plan' && !ROOMS[curRoom]?.open && curRoom !== 'escalier';
 }
 const grid = new THREE.GridHelper(8, 8, 0xffffff, 0xffffff);
 grid.material.transparent = true; grid.material.opacity = 0.5; grid.position.y = 0.02; grid.visible = false;
@@ -20726,8 +20753,8 @@ const dateTxt = ([m, j]) => `${j} ${MONTHS[m - 1].toLowerCase()}`;
 
 // ---------- les couleurs de la saison : herbe, feuilles ----------
 const SEASON_LOOK = {
-  printemps: { grass: 0xfffbea, em: 0x000000, leaves: 'blossom' },
-  ete:       { grass: 0xfffae0, em: 0x000000 },
+  printemps: { grass: 0xeef0d8, em: 0x000000, leaves: 'blossom' },
+  ete:       { grass: 0xeeeed2, em: 0x000000 },
   automne:   { grass: 0xf2c878, em: 0x1a0c00, leaves: 'autumn' },
   hiver:     { grass: 0xe8eee4, em: 0x101416, leaves: 'snow' },
 };
