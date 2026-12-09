@@ -4028,7 +4028,7 @@ function loadSlot(json) { cloud.reloading = true; try { if (json) localStorage.s
 function switchFarmTo(d, uid) {
   const st = stashOf(uid), online = d && typeof d.save === 'string' ? d.save : null;
   const pick = online && (!st || (d.savedAt || 0) >= (st.savedAt || 0)) ? online : st ? JSON.stringify(st) : null;
-  try { localStorage.removeItem('fermeBase' + PSFX); } catch (e) { /* rien */ }
+  try { localStorage.removeItem('fermeBase' + PSFX); localStorage.removeItem('fermeBaseFp' + PSFX); } catch (e) { /* rien */ }
   if (d) setBase(d.savedAt);
   flag('fermeNewOk', true);
   loadSlot(pick);
@@ -4148,7 +4148,7 @@ async function googleLogout() {
   try { if (cloud.unsub) cloud.unsub(); } catch (e) { /* rien */ }
   cloud.unsub = null; cloud.listening = false; cloud.doc = null; cloud.user = null; cloud.choosing = null;
   cloud.remote = null; cloud.lastJson = '';
-  try { localStorage.removeItem('fermeBase' + PSFX); localStorage.removeItem('fermeUid' + PSFX); } catch (e) { /* rien */ }
+  try { localStorage.removeItem('fermeBase' + PSFX); localStorage.removeItem('fermeBaseFp' + PSFX); localStorage.removeItem('fermeUid' + PSFX); } catch (e) { /* rien */ }
   flag('fermeSignedIn', false);
   cloud.uid = null; $('acctBtn').classList.add('hidden');
   flag('fermeJustLogin', false);
@@ -4181,6 +4181,19 @@ async function cloudConnect() {
 // ⚔️ conflits entre appareils : cet appareil a-t-il avancé depuis sa dernière synchro ? (drapeau gardé sur l'appareil)
 let DIRTY = (() => { try { return localStorage.getItem('fermeSale' + PSFX) === '1'; } catch (e) { return false; } })();
 function setDirty(v) { if (DIRTY === !!v) return; DIRTY = !!v; try { if (v) localStorage.setItem('fermeSale' + PSFX, '1'); else localStorage.removeItem('fermeSale' + PSFX); } catch (e) { /* rien */ } }
+const FP_SKIP = ['savedAt', 'lastKind', 'playTime', 'funAt', 'nextFox', 'nextMouse', 'nextVeg', 'nextForest']; // minuteurs seulement : tout le reste compte (même un gain automatique)
+function farmFp(x) {
+  try { const o = { ...(typeof x === 'string' ? JSON.parse(x) : x) }; FP_SKIP.forEach(k => delete o[k]);
+    if (o.hamster) o.hamster = { ...o.hamster, last: 0 }; if (o.ev) o.ev = { ...o.ev, items: 0, next: 0, u: 0 }; // cadeaux posés au hasard (les cadeaux ramassés, eux, comptent)
+    const t = JSON.stringify(o); let h1 = 5381, h2 = 52711; for (let i = 0; i < t.length; i++) { const c = t.charCodeAt(i); h1 = (h1 * 33) ^ c; h2 = (h2 * 33) ^ c ^ (i & 255); }
+    return t.length + ':' + (h1 >>> 0).toString(36) + (h2 >>> 0).toString(36);
+  } catch (e) { return ''; }
+}
+// empreinte de la dernière version synchronisée (gardée sur l'appareil, même hors ligne)
+let BASE_FP = (() => { try { return localStorage.getItem('fermeBaseFp' + PSFX) || ''; } catch (e) { return ''; } })();
+function setBaseFp(json) { BASE_FP = json ? farmFp(json) : ''; try { if (BASE_FP) localStorage.setItem('fermeBaseFp' + PSFX, BASE_FP); else localStorage.removeItem('fermeBaseFp' + PSFX); } catch (e) { /* rien */ } }
+// a-t-on VRAIMENT changé la ferme ici depuis la dernière synchro ? (un toucher ou un menu ouvert ne suffit pas ; dans le doute : oui)
+function localChanged() { if (!DIRTY) return false; if (!BASE_FP) return true; const now = farmFp(S); if (now && now === BASE_FP) { setDirty(false); return false; } return true; }
 const saveInfo = (json, at, dev) => { let r = null; try { r = JSON.parse(json); } catch (e) { /* illisible */ } return r ? { kind: r.lastKind || '', items: Object.values(r.inv || {}).reduce((a, q) => a + (q > 0 ? q | 0 : 0), 0), at: at || r.savedAt || 0, dev: dev || '', level: r.level | 0, xp: r.xp | 0, coins: r.coins | 0, play: Number(r.playTime) || 0, day: r.day | 0 } : null; };
 // deux versions ont avancé chacune de leur côté : on met les DEUX à l'abri, on bloque tout écrasement, et on demande
 async function conflictStart(remote) {
@@ -4206,7 +4219,7 @@ function conflictAsk() {
     <div class="btnrow" style="flex-direction:column"><button class="btn" data-ck="here">✅ Garder la version ${bA}</button><button class="btn" data-ck="online">✅ Garder la version ${bB}</button></div>
     <p style="font-size:12px">${c.safe ? '🛟 Les deux versions sont gardées en copies de secours en ligne' : '🛟 Les deux versions sont gardées sur cet appareil'} : rien n'est perdu. Tant que tu n'as pas choisi, aucune des deux n'est écrasée.</p>`, k => {
     if (k.ck === 'here') { if (!confirm('Garder la version ' + bA + ' ? (l\'autre reste en copie de secours)')) return; const r = cloud.conflict.remote; cloud.conflict = null; cloud.choosing = null; cloud.remote = r; cloud.okOverwrite = true; cloud.lastJson = ''; closeModal(); save(); cloudPush(true).then(ok => { if (ok) { try { localStorage.removeItem('fermeConflit' + PSFX); } catch (e) { /* rien */ } toast('☁️ Ta version de cet appareil est gardée.'); } }); }
-    if (k.ck === 'online') { if (!confirm('Garder la version ' + bB + ' ? (l\'autre reste en copie de secours)')) return; const r = cloud.conflict.remote; cloud.reloading = true; try { localStorage.setItem(KEY, r.save); localStorage.removeItem('fermeConflit' + PSFX); } catch (e) { /* rien */ } setBase(r.savedAt); setDirty(false); location.reload(); }
+    if (k.ck === 'online') { if (!confirm('Garder la version ' + bB + ' ? (l\'autre reste en copie de secours)')) return; const r = cloud.conflict.remote; cloud.reloading = true; try { localStorage.setItem(KEY, r.save); localStorage.removeItem('fermeConflit' + PSFX); } catch (e) { /* rien */ } setBase(r.savedAt); setBaseFp(r.save); setDirty(false); location.reload(); }
   });
 }
 setInterval(() => { if (cloud.conflict && !document.querySelector('.modal:not(.hidden)')) safe('conflit', conflictAsk); }, 20000); // fermé sans choisir : on redemande
@@ -4238,7 +4251,7 @@ function repairOnline() {
 }
 function useRemote(remote) {
   if (!remote || remote.none || !otherWrote(remote)) return false;
-  if (DIRTY && !remoteWorse(remote)) { conflictStart(remote); return false; }
+  if (localChanged() && !remoteWorse(remote)) { conflictStart(remote); return false; }
   if (remoteWorse(remote)) { repairOnline(); return false; }
   try {
     const r = JSON.parse(remote.save);
@@ -4246,7 +4259,7 @@ function useRemote(remote) {
     S = migrate(r);
     cloud.lastJson = remote.save;
     try { localStorage.setItem(KEY, remote.save); } catch (e) { /* rien */ }
-    setBase(remote.savedAt); setDirty(false);
+    setBase(remote.savedAt); setBaseFp(remote.save); setDirty(false);
     setTimeout(() => toast('☁️ Partie récupérée depuis ton autre appareil !'), 1500);
     return true;
   } catch (e) { return false; }
@@ -4254,11 +4267,11 @@ function useRemote(remote) {
 // charge tout de suite la partie en ligne (jouée sur un autre appareil) puis relance le jeu
 function loadOther(d) {
   if (cloud.reloading || cloud.conflict) return;
-  if (DIRTY && !remoteWorse(d)) return conflictStart(d);
+  if (localChanged() && !remoteWorse(d)) return conflictStart(d);
   if (remoteWorse(d)) { setBase(d.savedAt); repairOnline(); return; }
   cloud.reloading = true;
   try { localStorage.setItem(KEY, d.save); } catch (e) { /* rien */ }
-  setBase(d.savedAt); setDirty(false);
+  setBase(d.savedAt); setBaseFp(d.save); setDirty(false);
   toast('☁️ Partie mise à jour depuis ton autre appareil…');
   setTimeout(() => location.reload(), 700);
 }
@@ -4277,7 +4290,7 @@ function cloudListen() {
     cloud.remote = d;
     if (cloud.choosing) return;
     if (otherWrote(d)) loadOther(d);
-    else if (getBase() === null) setBase(d.savedAt); // désormais on part de cette version
+    else { if (getBase() === null) setBase(d.savedAt); if (typeof d.save === 'string') { setBaseFp(d.save); cloud.lastOk = cloud.lastOk || Date.now(); } } // désormais on part de cette version
   }, e => syncShow('err', 'Synchro interrompue : ' + errText(e) + '. Recharge la page pour la relancer.'));
   setTimeout(() => cloudPush(), 3000); // première copie en ligne (ou mise à jour si cet appareil était en avance)
 }
@@ -4306,7 +4319,7 @@ async function cloudPush(force) {
   if (!cloud.doc || cloud.busy || cloud.reloading || cloud.choosing) return false;
   if (!force && !cloud.touched && cloud.remote) return false; // personne n'a joué ici depuis la dernière synchro
   const json = JSON.stringify(S);
-  if (json === cloud.lastJson) { setDirty(false); return true; } // déjà en ligne : rien de neuf sur cet appareil
+  if (json === cloud.lastJson || (BASE_FP && farmFp(S) === BASE_FP && !otherWrote(cloud.remote))) { setDirty(false); return true; } // déjà en ligne : rien de neuf sur cet appareil
   cloud.busy = true; cloud.busySince = Date.now(); syncShow('busy', 'Envoi de ta partie…');
   try {
     // jamais écraser une partie jouée entre-temps sur un autre appareil : on relit la version en ligne juste avant
@@ -4333,7 +4346,7 @@ async function cloudPush(force) {
       if (e && e.conflict) { cloud.busy = false; cloud.remote = e.conflict; if (ow) cloud.okOverwrite = true; else loadOther(e.conflict); return false; } // une autre version est arrivée entre-temps
       throw e;
     }
-    setBase(savedAt); setDirty(false); cloud.remote = { save: json, savedAt, dev: DEVICE };
+    setBase(savedAt); setBaseFp(json); setDirty(false); cloud.remote = { save: json, savedAt, dev: DEVICE };
     cloud.lastJson = json; cloud.lastOk = Date.now();
     backupPush(json, savedAt);
     syncShow('ok', 'Synchronisée à ' + new Date().toLocaleTimeString('fr-FR', { hour: '2-digit', minute: '2-digit' }) + '.');
@@ -4411,7 +4424,7 @@ if ('serviceWorker' in navigator && /(\.web\.app|\.firebaseapp\.com|\.github\.io
   addEventListener('load', () => navigator.serviceWorker.register('sw.js').then(r => { SW_REG = r; }).catch(() => { /* pas grave : le jeu marche sans */ }));
 }
 // 🔄 mises à jour : l'appli installée (ou un onglet resté ouvert) vérifie s'il y a une nouvelle version du jeu
-const BUILD_ID = '2026-12-13z';
+const BUILD_ID = '2026-12-14a';
 let SW_REG = null, updShown = false;
 async function checkUpdate() {
   if (updShown || !/^https?:$/.test(location.protocol) || IN_FRAME) return;
@@ -4636,7 +4649,7 @@ function onlineLine() {
   return i ? `<p style="font-size:14px">☁️ Ferme en ligne : <b>niveau ${i.level}</b>, ${i.coins} 🪙 · 📱 cette ferme : <b>niveau ${S.level}</b>, ${S.coins} 🪙</p>` : '';
 }
 // où en est CET appareil (pour vérifier le test téléphone / PC)
-const devLine = () => `<p style="font-size:13px">${DEVKIND === 'tel' ? '📱 Cet appareil : téléphone' : '💻 Cet appareil : PC'} · ${DIRTY ? '✏️ modifié depuis la dernière synchro' : '✔️ à jour avec la version en ligne'}${cloud.conflict ? ' · ⚔️ deux versions en attente de ton choix' : ''}</p>`;
+const devLine = () => `<p style="font-size:13px">${DEVKIND === 'tel' ? '📱 Cet appareil : téléphone' : '💻 Cet appareil : PC'} · ${cloud.conflict ? '⚔️ deux versions en attente de ton choix' : localChanged() ? '✏️ changements pas encore envoyés' : '✔️ à jour avec la version en ligne'}${cloud.lastOk ? ' · dernière synchro ' + new Date(cloud.lastOk).toLocaleTimeString('fr-FR') : ''}</p>`;
 // 👤 compte Google : qui est connecté, se déconnecter
 function openAccount() {
   if (!cloud.user) return openSaveMenu();
@@ -22301,7 +22314,7 @@ tick();
 // 🧪 commandes de test, seulement en mode émulateur local (?emu=A/B/C)
 // (onglet de test en arrière-plan : le navigateur n'y dessine plus d'images, on fait quand même vivre le réseau)
 if (EMU) setInterval(() => { if (Date.now() - (net.frameAt || 0) > 1500) safe('netTickTest', () => netTick(1)); }, 1000);
-if (EMU) window.fermeTest = { get S() { return S; }, net, permLvl, openPerms, PCATS, visitAnimal, visitProd, RECIPES, objOf, collectProd, pubSave, conflictStart, googleLogin, cloudPush, save, backupSafe, openAccount, get DIRTY() { return DIRTY; }, get cloud() { return cloud; }, openAdmin, isAdmin, askNext, makeWorker, vehicleModel, THREE, VSEATS, seatWorld, sitPose, get scene() { return scene; }, get SOC() { return SOC; }, get camera() { return camera; }, onWaterSpot, get S() { return S; }, boardRaft, raftOf, get balade() { return balade; }, CAMG, camGarage, fabEnc, fabDec, applyFab, vgame, visitGarage, visitBarn, openGare, get VGAME() { return VGAME; }, gameCabane, gameGrinder, visitPlay, get VPLAY() { return VPLAY; }, ABS, absShow, hostAway, awayBar, VOX, voxJoin, voxLeave, voxCfg, openStall, stallVisit, stallOf, stallMoney, gainGet, openMarket, visitEnter, proposeMove, applyMove, objById, get curRoom() { return curRoom; }, roomData, enterHouse, nMode, notifyMe, consoleMenu, get PC() { return PC; }, openFair, mgGain, get MG() { return MG; }, openHub, askDecide, addFriend, reqAnswer, blockPlayer, unblockPlayer, link, fb: () => fb, vehObjs, startDrive, stopDrive, boardPass, leavePass, startWalk, get balade() { return balade; }, get animalObjs() { return animalObjs; }, ANIMALS, now, SOC, soc, openFriends, addFriend, visitFriend, goHome, publishFarm, ensureCode, socStart, chatSend, visitHarvest, plotStatus, CROPS, save, get fb() { return fb; }, get cloud() { return cloud; }, VISIT, toolLvl, myName };
+if (EMU) window.fermeTest = { get S() { return S; }, net, permLvl, openPerms, PCATS, visitAnimal, visitProd, RECIPES, objOf, collectProd, pubSave, conflictStart, googleLogin, cloudPush, save, backupSafe, openAccount, farmFp, localChanged, get BASE_FP() { return BASE_FP; }, get DIRTY() { return DIRTY; }, get cloud() { return cloud; }, openAdmin, isAdmin, askNext, makeWorker, vehicleModel, THREE, VSEATS, seatWorld, sitPose, get scene() { return scene; }, get SOC() { return SOC; }, get camera() { return camera; }, onWaterSpot, get S() { return S; }, boardRaft, raftOf, get balade() { return balade; }, CAMG, camGarage, fabEnc, fabDec, applyFab, vgame, visitGarage, visitBarn, openGare, get VGAME() { return VGAME; }, gameCabane, gameGrinder, visitPlay, get VPLAY() { return VPLAY; }, ABS, absShow, hostAway, awayBar, VOX, voxJoin, voxLeave, voxCfg, openStall, stallVisit, stallOf, stallMoney, gainGet, openMarket, visitEnter, proposeMove, applyMove, objById, get curRoom() { return curRoom; }, roomData, enterHouse, nMode, notifyMe, consoleMenu, get PC() { return PC; }, openFair, mgGain, get MG() { return MG; }, openHub, askDecide, addFriend, reqAnswer, blockPlayer, unblockPlayer, link, fb: () => fb, vehObjs, startDrive, stopDrive, boardPass, leavePass, startWalk, get balade() { return balade; }, get animalObjs() { return animalObjs; }, ANIMALS, now, SOC, soc, openFriends, addFriend, visitFriend, goHome, publishFarm, ensureCode, socStart, chatSend, visitHarvest, plotStatus, CROPS, save, get fb() { return fb; }, get cloud() { return cloud; }, VISIT, toolLvl, myName };
 window.ferme = { EMU, KEY, SND, WX, sun, makeObjGroup, camFarm, eluMenu, sitDown, sofaNear, PC, renderer, furnModel, FURN, net, netAvatar, netDrop, seatById, faucilleModel, arrosoirModel, lvHandTools, RT, startTrip, rtOpen, rtClose, routeLeg, homeOf, rebuildObjMesh, DEER, vehObjs, spawnVehicle, startWalk, objTap, balade, hand, objMeshes, mgStop, GAMES: { gamePneu, gameHuile, gameBatterie, gameMoteur, gameCast, gameSword, gamePain, gameGateau, gameGlace, gameWork, gameMine, gameVidange, gameCans, gameTrain, gameDucks, gameGrinder, gameWheel }, MUS, SND, openVitrine, RDOORS, GHOSTS, toggleDoor, showGhost, pcOpen, cubePlay, pcState, trainGo, trainArrive, openGare, openDomShop, DOMAINS, BUILD, scene, gameCabane, mgStart, MG, printStart, printTick, spawnColl, pickColl, collOnMap, trophyStart, openAch, achTick, openStand, sfxAt, snowPiles, pickSnow, critterTap, critters, startRide, endRide, throwSnow, openFriends, netAvatar, net, visit: () => VISIT, goRoom, openRooms, enterBuilding, leaveBuilding, inside, coverPen, collectGreens, roomData, openAdvent, openAdventDay, calPending, applesReady, setDate: d => { dateShift = d || null; lookN = -1; applySeasonLook(); evTick(); }, openCalendar, openEvent, spawnEv, evCollect, buyVehicle, rideMoto, frame, startDrive, stopDrive, handPick, hand, cleanSave, migrate, stashFarm, stashOf, switchFarmTo, askNewAccount, addXp, chapterDone, fps, balade, startWalk, stopWalk, walkable, room, zoneFits, edRot, edMove, edDel, startZoneMove, getMoving: () => moving, select: s => select(s),
   get S() { return S; }, camFarm, isleViews, scene, vehObjs, objMeshes, animalObjs, findPath,
   enterHouse, exitHouse, PC, tripTractor, openTractorPlan, tripFeed, tripHarvester, tripWater, openAtelier, animalTap,
