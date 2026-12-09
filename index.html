@@ -11547,7 +11547,7 @@ function reqGot(d, m, who) {
   if (s.friends.some(f => f.uid === uid)) { unmail(d); return mail(uid, 'acc_' + net.uid, { k: 'acc', c: s.code }).catch(() => {}); } // déjà ami chez moi : on confirme
   if ((s.pending || []).some(p => p.uid === uid)) { SOC.reqs.set(uid, { d, m, who }); return reqAnswer(uid, 'ok'); } // on s'était demandé tous les deux
   SOC.reqs.set(uid, { d, m, who }); notifyMe('req', `👥 ${who} veut être ton ami !`);
-  if (!document.querySelector('.modal:not(.hidden) [data-rq]') && !SOC.askOpen) reqModal(uid);
+  if (nMode('req') === 2 && !document.querySelector('.modal:not(.hidden) [data-rq]') && !SOC.askOpen) reqModal(uid);
   if ($('frCode')) openFriends();
 }
 function reqModal(uid) {
@@ -11805,7 +11805,7 @@ function applyRec(m, who) {
     if (Date.now() - net.pubAt > 20000) publishFarm(true); // les visiteurs voient vite la parcelle vidée
   }
 }
-function socLog(t) { toast(t); SOC.chat.push({ sys: 1, m: t, t: Date.now() }); chatDraw(); }
+function socLog(t) { if (nMode('log')) { toast(t); sysNotif(t); } SOC.chat.push({ sys: 1, m: t, t: Date.now() }); chatDraw(); }
 // 🔐 droits des visiteurs : par ami et par catégorie, 0 = interdit, 1 = demander (le propriétaire confirme, par défaut), 2 = libre
 const PCATS = [['recolte', '🌾', 'Récoltes', 1], ['animaux', '🐔', 'Animaux', 1], ['machines', '⚙️', 'Machines', 1], ['vehicules', '🚜', 'Véhicules', 1], ['construction', '🏗️', 'Constructions'], ['batiments', '🏠', 'Bâtiments'], ['meubles', '🛋️', 'Meubles'], ['pieces', '🚪', 'Pièces de la maison'], ['boutiques', '🏪', 'Boutiques'], ['jeux', '🎮', 'Mini-jeux', 1]];
 const PLVL = [['🚫', 'Interdit'], ['❓', 'Demander'], ['✅', 'Libre']];
@@ -11835,7 +11835,7 @@ function openPerms(f) {
 function askQueue(d, m, who) {
   SOC.ask = SOC.ask || new Map(); if (SOC.ask.has(d.id)) return;
   SOC.ask.set(d.id, { d, m, who }); notifyMe('perm', `❓ ${who} ${m.k === 'ani' ? 'demande à ramasser chez tes animaux' : m.k === 'mac' ? 'demande à utiliser une machine' : m.k === 'veh' ? 'demande à conduire un véhicule' : m.k === 'jeu' ? 'demande à jouer à tes jeux' : 'demande à récolter chez toi'}`);
-  if (!SOC.asking) askNext();
+  if (!SOC.asking && nMode('perm') === 2) askNext();
 }
 function askNext() {
   const it = SOC.ask && [...SOC.ask.values()][0]; SOC.asking = !!it; if (!it) return;
@@ -11858,7 +11858,7 @@ function askDecide(id, a) {
 }
 function askText(m) { if (m.k === 'jeu') return 'jouer à 🎪 la fête foraine'; const c = m.k === 'veh' ? VEHICLES[m.c] : item(m.c), v = { veh: 'conduire', mac: 'lancer', ani: 'ramasser' }[m.k] || 'récolter'; return `${v} ${c ? c.emoji + ' ' + escTxt(c.name) : '?'}${m.k === 'mac' && OBJ[m.h] ? ' (' + escTxt(OBJ[m.h].name) + ')' : ''}`; }
 // 🌐 espace multijoueur : un seul endroit, en onglets
-const HUB_TABS = [['accueil', '🏠', 'Accueil'], ['amis', '👥', 'Amis'], ['dem', '📩', 'Demandes'], ['chat', '💬', 'Chat'], ['conf', '🔐', 'Confidentialité']];
+const HUB_TABS = [['accueil', '🏠', 'Accueil'], ['amis', '👥', 'Amis'], ['dem', '📩', 'Demandes'], ['chat', '💬', 'Chat'], ['conf', '🔐', 'Confidentialité'], ['notif', '🔔', 'Notifications']];
 const hubCount = () => (SOC.reqs ? SOC.reqs.size : 0) + (SOC.ask ? SOC.ask.size : 0);
 function hubDot() { const b = $('hubDot'); if (!b) return; const n = hubCount() + (SOC.unread || 0); b.style.display = n ? 'block' : 'none'; b.textContent = n > 9 ? '9+' : n; }
 setInterval(() => safe('hubDot', hubDot), 1500);
@@ -11904,8 +11904,17 @@ function openHub(tab) {
       <p style="font-size:13px">Ce que chaque ami peut faire chez toi se règle avec 🔐 dans l'onglet 👥 Amis.</p>
       <h3>🚫 Joueurs bloqués</h3>${(s.blocked || []).map(b => `<div class="row"><div class="ico">🚫</div><div class="info"><div class="name">${escTxt(b.name)}</div></div><button class="btn grey" data-unb="${b.uid}">Débloquer</button></div>`).join('') || '<p style="font-size:13px">Personne.</p>'}`;
   }
+  if (tab === 'notif') {
+    const n = s.notif || {}, sysOk = 'Notification' in window;
+    h += NOTIF_KINDS.map(([k, e, name, win]) => `<div class="row"><div class="ico">${e}</div><div class="info"><div class="name">${name}</div><div class="sub">${[win ? '🔔 son, message et fenêtre' : '🔔 son et message', '💬 message seul', '🔕 rien (pastille seulement)'][2 - nMode(k)]}</div></div>
+      <div class="btns" style="display:flex;gap:4px">${[2, 1, 0].map(v => `<button class="btn ${nMode(k) === v ? '' : 'grey'}" data-nm="${k}:${v}">${['🔕', '💬', '🔔'][v]}</button>`).join('')}</div></div>`).join('')
+      + `<h3>📱 Quand le jeu est en arrière-plan</h3><div class="row"><div class="ico">📱</div><div class="info"><div class="name">Notifications du système</div><div class="sub">${!sysOk ? 'Pas disponible sur cet appareil.' : n.sys && Notification.permission === 'granted' ? 'Activées' : Notification.permission === 'denied' ? 'Bloquées par le navigateur (à changer dans ses réglages)' : 'Désactivées'}</div></div>${sysOk ? `<button class="btn ${n.sys ? '' : 'grey'}" data-nsys="1">${n.sys ? 'Désactiver' : 'Activer'}</button>` : ''}</div>
+      <p style="font-size:13px">Même en 🔕, rien n'est perdu : tout attend dans l'onglet 📩 Demandes et dans le 💬 chat, et la pastille 🌐 les compte.</p>`;
+  }
   openModal(title, hubTabs(tab) + h, d => {
     if (d.tab) return openHub(d.tab);
+    if (d.nm) { const [k, v] = d.nm.split(':'); s.notif = { ...(s.notif || {}), [k]: +v }; save(); return openHub('notif'); }
+    if (d.nsys) { const on = !(s.notif && s.notif.sys); if (on && Notification.permission !== 'granted') { Notification.requestPermission().then(p => { s.notif = { ...(s.notif || {}), sys: p === 'granted' }; save(); toast(p === 'granted' ? '📱 Notifications du système activées.' : '📱 Le navigateur a refusé les notifications.'); openHub('notif'); }); return; } s.notif = { ...(s.notif || {}), sys: on }; save(); return openHub('notif'); }
     if (d.home) { closeModal(); return goHome(); }
     if (d.copy) { navigator.clipboard?.writeText(s.code).then(() => toast('📋 Code copié !'), () => toast('Ton code : ' + s.code)); return; }
     if (d.visit) { const f = s.friends[+d.visit]; if (f) visitFriend(f); return; }
@@ -11920,7 +11929,17 @@ function openHub(tab) {
   if (tab === 'chat') { const L = $('hubChat'); if (L) L.scrollTop = L.scrollHeight; $('hubIn')?.addEventListener('keydown', e => { if (e.key === 'Enter') { chatSend(e.target.value); e.target.value = ''; setTimeout(() => openHub('chat'), 600); } }); }
 }
 function hubVisitOnly() { openModal('🌐 Multijoueur', hubTabs('amis') + '<p>Tu es en visite : ta liste d\'amis s\'ouvre quand tu es chez toi.</p><div class="btnrow"><button class="btn" data-home="1">🏠 Rentrer chez moi</button></div>', d => { if (d.tab) return openHub(d.tab); if (d.home) { closeModal(); goHome(); } }); }
-function notifyMe(kind, t) { if (sfx) safe('sfx', () => sfx('coin')); toast(t); }
+// 🔔 préférences de notifications (gardées dans la sauvegarde) : 2 = son + message (+ fenêtre pour les demandes), 1 = message seul, 0 = rien (la pastille 🌐 compte quand même)
+const NOTIF_KINDS = [['req', '👥', "Demandes d'ami", 1], ['perm', '❓', 'Demandes chez toi (récolte, animaux, machines, véhicules, jeux)', 1], ['chat', '💬', 'Messages du chat'], ['visit', '👋', "Arrivée d'un joueur sur la ferme"], ['log', '🧺', 'Parts reçues, prêts, résultats']];
+function nMode(k) { const n = soc().notif || {}; return n[k] === 0 || n[k] === 1 || n[k] === 2 ? n[k] : 2; }
+function notifyMe(kind, t) {
+  const m = nMode(kind); if (m === 0) return;
+  if (m === 2 && sfx) safe('sfx', () => sfx('coin'));
+  toast(t); sysNotif(t);
+}
+function sysNotif(t) { // 📱 notification du système, seulement si le jeu est en arrière-plan et si tu l'as activée
+  try { if (soc().notif && soc().notif.sys && document.hidden && 'Notification' in window && Notification.permission === 'granted') new Notification('Ma Petite Ferme', { body: String(t).slice(0, 120), tag: 'ferme' }); } catch (e) { /* rien */ }
+}
 // 🐔 en visite : ramasser œufs, lait, laine… d'un animal prêt (selon le droit 🐔 donné par le propriétaire)
 function visitAnimal(o) {
   const idx = animalObjs.indexOf(o), a = S.animals[idx], def = a && ANIMALS[a.type];
@@ -11960,7 +11979,7 @@ function chatStart() {
       SOC.chat = SOC.chat.filter(m => m.sys);
       snap.forEach(d => { const m = d.data(); if (m && typeof m.m === 'string') { SOC.chat.push({ id: d.id, u: m.u, n: cleanName(m.n) || 'Ami', m: String(m.m).slice(0, 200), t: +m.t || 0 }); if (!old.has(d.id) && m.u !== net.uid && Date.now() - (+m.t || 0) < 60000) fresh.push(m); } });
       SOC.chat.sort((a, b) => a.t - b.t); if (SOC.chat.length > 40) SOC.chat = SOC.chat.slice(-40);
-      if (fresh.length && !SOC.open) { SOC.unread += fresh.length; const m = fresh[0]; toast('💬 ' + (cleanName(m.n) || 'Ami') + ' : ' + String(m.m).slice(0, 60)); }
+      if (fresh.length && !SOC.open) { SOC.unread += fresh.length; const m = fresh[0]; if (nMode('chat')) notifyMe('chat', '💬 ' + (cleanName(m.n) || 'Ami') + ' : ' + String(m.m).slice(0, 60)); }
       chatDraw();
     }, e => { // la ferme visitée est devenue privée (ou on a été retiré de ses amis) : on prévient le visiteur
       if (VISIT && /permission/i.test(String(e && (e.code || e.message)))) openModal('🔒 Ferme fermée', `<p><b>${escTxt(VISIT.name)}</b> a rendu sa ferme privée. Tu ne peux plus discuter ni être vu ici.</p><div class="btnrow"><button class="btn" data-home="1">🏠 Rentrer chez moi</button></div>`, d => { if (d.home) goHome(); });
@@ -12017,7 +12036,7 @@ function netAvatar(uid, d) {
     w.group.position.set(+d.x || 0, 0, +d.z || 0); scene.add(w.group);
     a = { ...w, label, n: cleanName(d.n) || 'Ami', hit: 0, step: 0, s: Array.isArray(d.s) ? d.s[6] : null };
     net.others.set(uid, a);
-    if (Date.now() - (+d.t || 0) < 60000 && !net.seen.has(uid)) { net.seen.add(uid); toast(VISIT ? `👋 ${a.n} est là aussi !` : `👋 ${a.n} te rend visite !`); }
+    if (Date.now() - (+d.t || 0) < 60000 && !net.seen.has(uid)) { net.seen.add(uid); notifyMe('visit', VISIT ? `👋 ${a.n} est là aussi !` : `👋 ${a.n} te rend visite !`); }
   }
   a.mg = typeof d.mg === 'string' ? d.mg.slice(0, 24) : null;
   Object.assign(a, { dv: VEHICLES[d.dv] ? d.dv : null, vx: +d.vx || 0, vz: +d.vz || 0, vy: +d.vy || 0, sp: +d.sp || 0, lk: !!d.lk, vt: Date.now(), pv: typeof d.pv === 'string' ? d.pv : null, ps: d.ps | 0 });
@@ -21764,7 +21783,7 @@ tick();
 // 🧪 commandes de test, seulement en mode émulateur local (?emu=A/B/C)
 // (onglet de test en arrière-plan : le navigateur n'y dessine plus d'images, on fait quand même vivre le réseau)
 if (EMU) setInterval(() => { if (Date.now() - (net.frameAt || 0) > 1500) safe('netTickTest', () => netTick(1)); }, 1000);
-if (EMU) window.fermeTest = { get S() { return S; }, net, permLvl, openPerms, PCATS, visitAnimal, visitProd, RECIPES, objOf, collectProd, consoleMenu, get PC() { return PC; }, openFair, mgGain, get MG() { return MG; }, openHub, askDecide, addFriend, reqAnswer, blockPlayer, unblockPlayer, link, fb: () => fb, vehObjs, startDrive, stopDrive, boardPass, leavePass, startWalk, get balade() { return balade; }, get animalObjs() { return animalObjs; }, ANIMALS, now, SOC, soc, openFriends, addFriend, visitFriend, goHome, publishFarm, ensureCode, socStart, chatSend, visitHarvest, plotStatus, CROPS, save, get fb() { return fb; }, get cloud() { return cloud; }, VISIT, toolLvl, myName };
+if (EMU) window.fermeTest = { get S() { return S; }, net, permLvl, openPerms, PCATS, visitAnimal, visitProd, RECIPES, objOf, collectProd, nMode, notifyMe, consoleMenu, get PC() { return PC; }, openFair, mgGain, get MG() { return MG; }, openHub, askDecide, addFriend, reqAnswer, blockPlayer, unblockPlayer, link, fb: () => fb, vehObjs, startDrive, stopDrive, boardPass, leavePass, startWalk, get balade() { return balade; }, get animalObjs() { return animalObjs; }, ANIMALS, now, SOC, soc, openFriends, addFriend, visitFriend, goHome, publishFarm, ensureCode, socStart, chatSend, visitHarvest, plotStatus, CROPS, save, get fb() { return fb; }, get cloud() { return cloud; }, VISIT, toolLvl, myName };
 window.ferme = { EMU, KEY, SND, WX, sun, makeObjGroup, camFarm, eluMenu, sitDown, sofaNear, PC, renderer, furnModel, FURN, net, netAvatar, netDrop, seatById, faucilleModel, arrosoirModel, lvHandTools, RT, startTrip, rtOpen, rtClose, routeLeg, homeOf, rebuildObjMesh, DEER, vehObjs, spawnVehicle, startWalk, objTap, balade, hand, objMeshes, mgStop, GAMES: { gamePneu, gameHuile, gameBatterie, gameMoteur, gameCast, gameSword, gamePain, gameGateau, gameGlace, gameWork, gameMine, gameVidange, gameCans, gameTrain, gameDucks, gameGrinder, gameWheel }, MUS, SND, openVitrine, RDOORS, GHOSTS, toggleDoor, showGhost, pcOpen, cubePlay, pcState, trainGo, trainArrive, openGare, openDomShop, DOMAINS, BUILD, scene, gameCabane, mgStart, MG, printStart, printTick, spawnColl, pickColl, collOnMap, trophyStart, openAch, achTick, openStand, sfxAt, snowPiles, pickSnow, critterTap, critters, startRide, endRide, throwSnow, openFriends, netAvatar, net, visit: () => VISIT, goRoom, openRooms, enterBuilding, leaveBuilding, inside, coverPen, collectGreens, roomData, openAdvent, openAdventDay, calPending, applesReady, setDate: d => { dateShift = d || null; lookN = -1; applySeasonLook(); evTick(); }, openCalendar, openEvent, spawnEv, evCollect, buyVehicle, rideMoto, frame, startDrive, stopDrive, handPick, hand, cleanSave, migrate, stashFarm, stashOf, switchFarmTo, askNewAccount, addXp, chapterDone, fps, balade, startWalk, stopWalk, walkable, room, zoneFits, edRot, edMove, edDel, startZoneMove, getMoving: () => moving, select: s => select(s),
   get S() { return S; }, camFarm, isleViews, scene, vehObjs, objMeshes, animalObjs, findPath,
   enterHouse, exitHouse, PC, tripTractor, openTractorPlan, tripFeed, tripHarvester, tripWater, openAtelier, animalTap,
