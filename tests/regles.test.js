@@ -158,6 +158,16 @@ const farm = (o) => ({ name: 'Ferme', code: 'ABCDEF', level: 3, save: '{"v":2}',
   await expect('C (pas ami) demande à jouer chez A', put('C', 'inbox/A/m/jeu_2', mail('C', 'jeu', { c: 'fete' })), false);
   await expect('A laisse jouer B (ami)', put('A', 'inbox/B/m/jok_1', mail('A', 'jok', { c: 'fete' })), true);
   await expect('A « laisse jouer » C (pas ami)', put('A', 'inbox/C/m/jok_2', mail('A', 'jok', { c: 'fete' })), false);
+  console.log('\n— Portes et déplacements 🚪🏗️🛋️ —');
+  await expect('B (ami) frappe chez A', put('B', 'inbox/A/m/knk_1', mail('B', 'knk', { c: 'maison' })), true);
+  await expect('C (pas ami) frappe chez A', put('C', 'inbox/A/m/knk_2', mail('C', 'knk', { c: 'maison' })), false);
+  await expect('A ouvre à B (ami)', put('A', 'inbox/B/m/opn_1', mail('A', 'opn', { c: 'maison' })), true);
+  await expect('A « ouvre » à C (pas ami)', put('A', 'inbox/C/m/opn_2', mail('A', 'opn', { c: 'maison' })), false);
+  await expect('B propose de déplacer un objet', put('B', 'inbox/A/m/mov_1', mail('B', 'mov', { i: 5, c: 'ruche', hn: '3,4,1' })), true);
+  await expect('C (pas ami) propose de déplacer', put('C', 'inbox/A/m/mov_2', mail('C', 'mov', { i: 5, c: 'ruche', hn: '3,4,1' })), false);
+  await expect('B propose de déplacer un meuble', put('B', 'inbox/A/m/mvf_1', mail('B', 'mvf', { h: 'salon', i: 2, c: 'canape', hn: '1,1,0' })), true);
+  await expect('A confirme le déplacement à B', put('A', 'inbox/B/m/mvd_1', mail('A', 'mvd', { i: 5, c: 'ruche', hn: '3,4,1' })), true);
+  await expect('A « confirme » à C (pas ami)', put('A', 'inbox/C/m/mvd_2', mail('A', 'mvd', { i: 5, c: 'ruche', hn: '3,4,1' })), false);
   console.log('\n— Tout le reste —');
   await expect('Collection inconnue', put('A', 'triche/A', { x: 1 }), false);
   await expect('Liste de toutes les sauvegardes', get('A', 'users'), false);

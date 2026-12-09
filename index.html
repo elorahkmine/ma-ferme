@@ -10945,7 +10945,7 @@ function walkMove(dt) {
   balade.bob += dt * 9 * Math.min(1, n);
   if (inside.o) return insideMove(dx, dz); // dans un bâtiment
   const door = doorAhead(balade.x + dx, balade.z + dz); // on marche dans une porte : on entre
-  if (door) return door.type === 'house' ? enterHouse() : enterBuilding(door);
+  if (door) return VISIT ? visitEnter(door.type === 'house' ? 'maison' : door.type, () => door.type === 'house' ? enterHouse() : enterBuilding(door)) : door.type === 'house' ? enterHouse() : enterBuilding(door);
   const ob = walkObstacles();
   // chaque axe à part : on glisse le long des murs au lieu de rester collé
   if (walkFree(balade.x, balade.z, balade.x + dx, balade.z, ob)) balade.x += dx;
@@ -11672,6 +11672,9 @@ function inboxGot(d) {
   if (m.k === 'req') { if (VISIT) return; SOC.reqs = SOC.reqs || new Map(); return reqGot(d, m, who); }
   if (m.k === 'acc') { if (VISIT) return; unmail(d); return accGot(m, who); }
   if (m.k === 'nop') { if (VISIT) return; unmail(d); return nopGot(m, who); }
+  if (m.k === 'opn') { unmail(d); if (VISIT && m.f === VISIT.uid) { (net.open = net.open || {})[m.c] = 1; toast(`🚪 ${who} t'ouvre : tu peux entrer !`); } return; }
+  if (m.k === 'mvd') { unmail(d); if (VISIT && m.f === VISIT.uid) moveDone(m); return; }
+  if (m.k === 'knk' || m.k === 'mov' || m.k === 'mvf') { if (VISIT) return; const cat = m.k === 'knk' ? (m.c === 'maison' ? 'pieces' : 'batiments') : m.k === 'mvf' ? 'meubles' : 'construction', lvl = permLvl(m.f, cat); if (lvl === 0 || Date.now() - (+m.t || 0) > 600000) return unmail(d); if (lvl === 1) return askQueue(d, m, who); unmail(d); return m.k === 'knk' ? openLend(m, who) : applyMove(m, who); }
   if (m.k === 'jok') { unmail(d); if (VISIT && m.f === VISIT.uid) { net.jeuOk = 1; toast(`✅ ${who} te laisse jouer : ouvre 🎪 la fête foraine !`); } return; }
   if (m.k === 'jeu') { if (VISIT) return; const lvl = permLvl(m.f, 'jeux'); if (lvl === 0 || Date.now() - (+m.t || 0) > 600000) return unmail(d); if (lvl === 1) return askQueue(d, m, who); unmail(d); return jeuLend(m, who); }
   if (m.k === 'vok') { unmail(d); if (VISIT && m.f === VISIT.uid && VEHICLES[m.c]) { (net.vehOk = net.vehOk || {})[m.c] = 1; toast(`✅ ${who} te prête ${VEHICLES[m.c].emoji} ${VEHICLES[m.c].name} : touche-le pour conduire !`); } return; }
@@ -11807,14 +11810,15 @@ function applyRec(m, who) {
 }
 function socLog(t) { if (nMode('log')) { toast(t); sysNotif(t); } SOC.chat.push({ sys: 1, m: t, t: Date.now() }); chatDraw(); }
 // 🔐 droits des visiteurs : par ami et par catégorie, 0 = interdit, 1 = demander (le propriétaire confirme, par défaut), 2 = libre
-const PCATS = [['recolte', '🌾', 'Récoltes', 1], ['animaux', '🐔', 'Animaux', 1], ['machines', '⚙️', 'Machines', 1], ['vehicules', '🚜', 'Véhicules', 1], ['construction', '🏗️', 'Constructions'], ['batiments', '🏠', 'Bâtiments'], ['meubles', '🛋️', 'Meubles'], ['pieces', '🚪', 'Pièces de la maison'], ['boutiques', '🏪', 'Boutiques'], ['jeux', '🎮', 'Mini-jeux', 1]];
+const PCATS = [['recolte', '🌾', 'Récoltes', 1], ['animaux', '🐔', 'Animaux', 1], ['machines', '⚙️', 'Machines', 1], ['vehicules', '🚜', 'Véhicules', 1], ['construction', '🏗️', 'Constructions', 1], ['batiments', '🏠', 'Bâtiments', 1], ['meubles', '🛋️', 'Meubles', 1], ['pieces', '🚪', 'Pièces de la maison', 1], ['boutiques', '🏪', 'Boutiques'], ['jeux', '🎮', 'Mini-jeux', 1]];
 const PLVL = [['🚫', 'Interdit'], ['❓', 'Demander'], ['✅', 'Libre']];
 function permObj(uid, all) { // (ancien format ['r'] = récolte libre)
   const P = all || (VISIT ? (S.social && S.social.perm) : soc().perm) || {}; let p = P[uid];
   if (Array.isArray(p)) { p = p.includes('r') ? { recolte: 2 } : {}; if (!VISIT && !all) soc().perm[uid] = p; }
   return p && typeof p === 'object' ? p : {};
 }
-function permLvl(uid, cat) { const v = permObj(uid)[cat]; return v === 0 || v === 1 || v === 2 ? v : 1; }
+const PDEF = { pieces: 2, batiments: 2 }; // entrer dans la maison et les bâtiments : libre par défaut (comme avant)
+function permLvl(uid, cat) { const v = permObj(uid)[cat]; return v === 0 || v === 1 || v === 2 ? v : (PDEF[cat] ?? 1); }
 function socPerm(uid, k) { return permLvl(uid, k === 'r' ? 'recolte' : k) === 2; }
 // le panneau des droits d'un ami
 function openPerms(f) {
@@ -11834,7 +11838,7 @@ function openPerms(f) {
 // ❓ demandes en attente de ma confirmation (une fenêtre à la fois ; le message reste sur le serveur tant que je n'ai pas répondu)
 function askQueue(d, m, who) {
   SOC.ask = SOC.ask || new Map(); if (SOC.ask.has(d.id)) return;
-  SOC.ask.set(d.id, { d, m, who }); notifyMe('perm', `❓ ${who} ${m.k === 'ani' ? 'demande à ramasser chez tes animaux' : m.k === 'mac' ? 'demande à utiliser une machine' : m.k === 'veh' ? 'demande à conduire un véhicule' : m.k === 'jeu' ? 'demande à jouer à tes jeux' : 'demande à récolter chez toi'}`);
+  SOC.ask.set(d.id, { d, m, who }); notifyMe('perm', `❓ ${who} ${m.k === 'ani' ? 'demande à ramasser chez tes animaux' : m.k === 'mac' ? 'demande à utiliser une machine' : m.k === 'veh' ? 'demande à conduire un véhicule' : m.k === 'jeu' ? 'demande à jouer à tes jeux' : m.k === 'knk' ? 'frappe à ta porte 🚪' : m.k === 'mov' || m.k === 'mvf' ? 'propose de déplacer quelque chose' : 'demande à récolter chez toi'}`);
   if (!SOC.asking && nMode('perm') === 2) askNext();
 }
 function askNext() {
@@ -11848,15 +11852,15 @@ function askNext() {
     setTimeout(askNext, 300);
   });
 }
-const askCat = m => m.k === 'jeu' ? 'jeux' : m.k === 'veh' ? 'vehicules' : m.k === 'ani' ? 'animaux' : m.k === 'mac' ? 'machines' : 'recolte';
+const askCat = m => m.k === 'knk' ? (m.c === 'maison' ? 'pieces' : 'batiments') : m.k === 'mvf' ? 'meubles' : m.k === 'mov' ? 'construction' : m.k === 'jeu' ? 'jeux' : m.k === 'veh' ? 'vehicules' : m.k === 'ani' ? 'animaux' : m.k === 'mac' ? 'machines' : 'recolte';
 function askDecide(id, a) {
   const it = SOC.ask && SOC.ask.get(id); if (!it) return;
   const { d, m, who } = it; SOC.ask.delete(id); unmail(d);
   if (a === 'always') { soc().perm[m.f] = { ...permObj(m.f), [askCat(m)]: 2 }; save(); friendsChanged(); }
-  if (a !== 'no') ({ veh: vehLend, mac: applyMac, ani: applyAni, jeu: jeuLend }[m.k] || applyRec)(m, who); else socLog(`❌ Tu as refusé la demande de ${who}.`);
+  if (a !== 'no') ({ veh: vehLend, mac: applyMac, ani: applyAni, jeu: jeuLend, knk: openLend, mov: applyMove, mvf: applyMove }[m.k] || applyRec)(m, who); else socLog(`❌ Tu as refusé la demande de ${who}.`);
   hubDot();
 }
-function askText(m) { if (m.k === 'jeu') return 'jouer à 🎪 la fête foraine'; const c = m.k === 'veh' ? VEHICLES[m.c] : item(m.c), v = { veh: 'conduire', mac: 'lancer', ani: 'ramasser' }[m.k] || 'récolter'; return `${v} ${c ? c.emoji + ' ' + escTxt(c.name) : '?'}${m.k === 'mac' && OBJ[m.h] ? ' (' + escTxt(OBJ[m.h].name) + ')' : ''}`; }
+function askText(m) { if (m.k === 'jeu') return 'jouer à 🎪 la fête foraine'; if (m.k === 'knk') return m.c === 'maison' ? 'entrer dans ta maison 🚪' : 'entrer dans ton ' + escTxt((OBJ[m.c] && OBJ[m.c].name) || 'bâtiment'); if (m.k === 'mov' || m.k === 'mvf') return 'déplacer ' + escTxt(m.k === 'mvf' ? (FURN[m.c] ? FURN[m.c].name : 'un meuble') : (OBJ[m.c] ? OBJ[m.c].name : 'un objet')); const c = m.k === 'veh' ? VEHICLES[m.c] : item(m.c), v = { veh: 'conduire', mac: 'lancer', ani: 'ramasser' }[m.k] || 'récolter'; return `${v} ${c ? c.emoji + ' ' + escTxt(c.name) : '?'}${m.k === 'mac' && OBJ[m.h] ? ' (' + escTxt(OBJ[m.h].name) + ')' : ''}`; }
 // 🌐 espace multijoueur : un seul endroit, en onglets
 const HUB_TABS = [['accueil', '🏠', 'Accueil'], ['amis', '👥', 'Amis'], ['dem', '📩', 'Demandes'], ['chat', '💬', 'Chat'], ['conf', '🔐', 'Confidentialité'], ['notif', '🔔', 'Notifications']];
 const hubCount = () => (SOC.reqs ? SOC.reqs.size : 0) + (SOC.ask ? SOC.ask.size : 0);
@@ -12070,6 +12074,62 @@ function netHouseTick(dt) {
     if (seat && fps.sit && fps.sit.dir > 0 && fps.sit.s.id === a.st && uid < net.uid) { standUp(); toast('🛋️ ' + a.n + ' s’est assis à cette place en même temps : prends l’autre !'); }
   }
 }
+// 🚪 en visite : entrer dans la maison (🚪 pièces) ou un bâtiment (🏠 bâtiments) selon le droit ; « demander » = frapper
+function visitEnter(key, go) {
+  const cat = key === 'maison' ? 'pieces' : 'batiments', lvl = permLvl(net.uid, cat), nm = key === 'maison' ? 'sa maison' : 'son ' + ((OBJ[key] && OBJ[key].name) || 'bâtiment');
+  net.open = net.open || {}; net.knock = net.knock || {};
+  if (lvl === 2 || net.open[key]) return go();
+  if (Date.now() - (net.knockT || 0) < 3000) return; net.knockT = Date.now();
+  if (lvl === 0) return toast(`🚪 ${VISIT.name} ne laisse pas entrer dans ${nm}.`);
+  if (net.knock[key]) return toast(`⏳ Tu as frappé : attends que ${VISIT.name} ouvre.`);
+  mail(VISIT.uid, 'knk_' + key + '_' + Date.now(), { k: 'knk', c: key }).then(() => { net.knock[key] = 1; if (sfx) safe('sfx', () => sfx('pop')); toast(`🚪 Toc toc ! Tu as frappé chez ${VISIT.name} : attends qu'il ouvre ${nm}.`); }, e => toast('📶 Non envoyé : ' + errText(e)));
+}
+function openLend(m, who) { mail(m.f, 'opn_' + Date.now(), { k: 'opn', c: m.c }).catch(() => {}); socLog(`🚪 Tu as ouvert ${m.c === 'maison' ? 'ta maison' : 'ton ' + ((OBJ[m.c] && OBJ[m.c].name) || 'bâtiment')} à ${who}.`); }
+// 🏗️ 🛋️ en visite : proposer de déplacer ou tourner un objet (dehors) ou un meuble (maison) ; c'est le jeu du propriétaire qui vérifie et applique
+const mvPos = t => { const [x, z, r] = String(t || '').split(',').map(Number); return [x, z, r].every(Number.isFinite) ? { x, z, rot: ((r % 4) + 4) % 4 } : null; };
+function proposeMove(t) {
+  const furn = t.idx != null, cat = furn ? 'meubles' : 'construction', lvl = permLvl(net.uid, cat);
+  if (lvl === 0) return;
+  const room = curRoom, R = furn ? roomData() : null, it = furn ? R && R.placed[t.idx] : t.o; if (!it) return;
+  const type = it.type, d = furn ? FURN[type] : OBJ[type], orig = { x: it.x, z: it.z, rot: it.rot || 0 }, step = furn ? 1 : 1;
+  const show = () => { if (furn) rebuildRoom(); else applyObjTransform(it); };
+  const ok = () => furn ? fits(type, it.x, it.z, it.rot || 0, t.idx) : canPlace(type, it.x, it.z, it.rot || 0, it.id);
+  const back = () => { Object.assign(it, orig); show(); };
+  const draw = () => openModal(`${furn ? '🛋️' : '🏗️'} ${d ? escTxt(d.name) : type} de ${escTxt(VISIT.name)}`, `<p style="font-size:13px">Propose une nouvelle place. ${lvl === 2 ? 'Tu as le droit : ce sera fait directement' : escTxt(VISIT.name) + ' devra accepter'} (il doit être en ligne).</p>
+    <div class="btnrow" style="justify-content:center;flex-wrap:wrap"><button class="btn grey" data-mv="-1,0">⬅️</button><button class="btn grey" data-mv="0,-1">⬆️</button><button class="btn grey" data-mv="0,1">⬇️</button><button class="btn grey" data-mv="1,0">➡️</button><button class="btn grey" data-rt="1">🔄</button></div>
+    <p style="text-align:center">${ok() ? '✅ Place libre' : '🚫 Pas possible ici'}</p><div class="btnrow"><button class="btn" data-send="1" ${ok() && (it.x !== orig.x || it.z !== orig.z || (it.rot || 0) !== orig.rot) ? '' : 'disabled'}>📨 ${lvl === 2 ? 'Déplacer' : 'Proposer'}</button><button class="btn grey" data-cancel="1">✖ Annuler</button></div>`, x => {
+      if (x.mv) { const [dx, dz] = x.mv.split(',').map(Number); it.x += dx * step; it.z += dz * step; show(); return draw(); }
+      if (x.rt) { it.rot = ((it.rot || 0) + 1) % 4; show(); return draw(); }
+      if (x.cancel) { back(); return closeModal(); }
+      if (x.send) { const pos = [it.x, it.z, it.rot || 0].join(','); closeModal();
+        mail(VISIT.uid, (furn ? 'mvf_' : 'mov_') + (furn ? room + '_' + t.idx : it.id) + '_' + Date.now(), furn ? { k: 'mvf', h: room, i: t.idx, c: type, hn: pos } : { k: 'mov', i: it.id, c: type, hn: pos })
+          .then(() => { if (lvl !== 2) { back(); toast(`📨 Proposition envoyée à ${VISIT.name}.`); } else toast('📨 Envoyé : ' + VISIT.name + ' va le déplacer.'); }, e => { back(); toast('📶 Non envoyé : ' + errText(e)); }); }
+    });
+  draw();
+}
+function applyMove(m, who) { // côté propriétaire : on revérifie tout avec ses propres contrôles
+  const p = mvPos(m.hn); if (!p) return;
+  const cat = m.k === 'mvf' ? 'meubles' : 'construction'; if (permLvl(m.f, cat) === 0) return;
+  if (m.k === 'mov') {
+    const o = objById(m.i | 0);
+    if (!o || o.type !== m.c || ['house', 'garage', 'enclos'].includes(o.type) || !canPlace(o.type, p.x, p.z, p.rot, o.id)) return socLog(`🏗️ Déplacement proposé par ${who} impossible (place prise ou objet changé).`);
+    Object.assign(o, p); applyObjTransform(o); bump(objMeshes.get(o.id), 1.3); gridDirty = true; refreshFlowers(); if (OBJ[o.type].flat) refreshGrass();
+  } else {
+    const prev = curRoom; let f = null, okk = false;
+    try { curRoom = m.h; const HR = houseRooms(); const R = (m.h === 'salon' || HR[m.h]) ? roomData() : null; f = R && R.placed[m.i | 0]; okk = !!f && f.type === m.c && fits(f.type, p.x, p.z, p.rot, m.i | 0); if (okk) Object.assign(f, p); } finally { curRoom = prev; }
+    if (!okk) return socLog(`🛋️ Déplacement de meuble proposé par ${who} impossible.`);
+    if (mode === 'house' && curRoom === m.h) rebuildRoom();
+  }
+  socLog(`${m.k === 'mvf' ? '🛋️' : '🏗️'} ${who} a déplacé ${m.k === 'mvf' ? (FURN[m.c] ? FURN[m.c].name : 'un meuble') : (OBJ[m.c] ? OBJ[m.c].name : 'un objet')}.`);
+  cloud.touched = true; changed(); publishFarm(true);
+  mail(m.f, 'mvd_' + Date.now(), { k: 'mvd', i: m.i | 0, c: m.c, h: m.h || '', hn: m.hn }).catch(() => {});
+}
+function moveDone(m) { // côté visiteur : on montre le déplacement accepté
+  const p = mvPos(m.hn); if (!p) return;
+  if (m.h) { const prev = curRoom; try { curRoom = m.h; const HR = houseRooms(); const R = (m.h === 'salon' || HR[m.h]) ? roomData() : null, f = R && R.placed[m.i | 0]; if (f && f.type === m.c) Object.assign(f, p); } finally { curRoom = prev; } if (mode === 'house' && curRoom === m.h) rebuildRoom(); }
+  else { const o = objById(m.i | 0); if (o && o.type === m.c) { Object.assign(o, p); applyObjTransform(o); } }
+  toast('✅ Déplacement accepté par ' + VISIT.name + ' !');
+}
 // 🚗 véhicules à plusieurs : on voit le véhicule de celui qui conduit, et on peut monter à côté de lui
 // places [x, y, z] dans le véhicule (z vers l'avant) ; la première est celle du conducteur
 const VSEATS = {
@@ -12266,9 +12326,10 @@ function visitTap(o) {
   const d = o && OBJ[o.type];
   if (!d) return;
   if (RIDES[o.type]) return startRide(o);
-  if (o.type === 'house') return enterHouse();
+  if (o.type === 'house') return visitEnter('maison', enterHouse);
   if (PROD_TYPES.includes(o.type)) return visitProd(o.type);
   if (WALK_IN.includes(o.type) && balade.on) return toast(`${d.emoji} ${d.name} de ${VISIT.name} : entre en marchant dans la porte !`);
+  if (!['house', 'garage', 'enclos'].includes(o.type) && permLvl(net.uid, 'construction') > 0) return proposeMove({ o });
   toast(`${d.emoji} ${d.name} de ${VISIT.name}`);
 }
 
@@ -18029,7 +18090,11 @@ function tap(x, y) {
       }
       break;
     }
-    if (VISIT) return; // chez un ami : on regarde ses meubles, on n'y touche pas
+    if (VISIT) { // chez un ami : on peut proposer de déplacer un meuble (selon le droit 🛋️)
+      if (permLvl(net.uid, 'meubles') === 0) return;
+      for (const h of ray.intersectObjects(furnGroup.children, true)) { let o = h.object; while (o && o.userData.kind !== 'furn') o = o.parent; if (o) return proposeMove({ idx: o.userData.idx }); }
+      return;
+    }
     for (const h of ray.intersectObjects(furnGroup.children, true)) {
       let o = h.object;
       while (o && o.userData.kind !== 'furn') o = o.parent;
@@ -21783,7 +21848,7 @@ tick();
 // 🧪 commandes de test, seulement en mode émulateur local (?emu=A/B/C)
 // (onglet de test en arrière-plan : le navigateur n'y dessine plus d'images, on fait quand même vivre le réseau)
 if (EMU) setInterval(() => { if (Date.now() - (net.frameAt || 0) > 1500) safe('netTickTest', () => netTick(1)); }, 1000);
-if (EMU) window.fermeTest = { get S() { return S; }, net, permLvl, openPerms, PCATS, visitAnimal, visitProd, RECIPES, objOf, collectProd, nMode, notifyMe, consoleMenu, get PC() { return PC; }, openFair, mgGain, get MG() { return MG; }, openHub, askDecide, addFriend, reqAnswer, blockPlayer, unblockPlayer, link, fb: () => fb, vehObjs, startDrive, stopDrive, boardPass, leavePass, startWalk, get balade() { return balade; }, get animalObjs() { return animalObjs; }, ANIMALS, now, SOC, soc, openFriends, addFriend, visitFriend, goHome, publishFarm, ensureCode, socStart, chatSend, visitHarvest, plotStatus, CROPS, save, get fb() { return fb; }, get cloud() { return cloud; }, VISIT, toolLvl, myName };
+if (EMU) window.fermeTest = { get S() { return S; }, net, permLvl, openPerms, PCATS, visitAnimal, visitProd, RECIPES, objOf, collectProd, visitEnter, proposeMove, applyMove, objById, get curRoom() { return curRoom; }, roomData, enterHouse, nMode, notifyMe, consoleMenu, get PC() { return PC; }, openFair, mgGain, get MG() { return MG; }, openHub, askDecide, addFriend, reqAnswer, blockPlayer, unblockPlayer, link, fb: () => fb, vehObjs, startDrive, stopDrive, boardPass, leavePass, startWalk, get balade() { return balade; }, get animalObjs() { return animalObjs; }, ANIMALS, now, SOC, soc, openFriends, addFriend, visitFriend, goHome, publishFarm, ensureCode, socStart, chatSend, visitHarvest, plotStatus, CROPS, save, get fb() { return fb; }, get cloud() { return cloud; }, VISIT, toolLvl, myName };
 window.ferme = { EMU, KEY, SND, WX, sun, makeObjGroup, camFarm, eluMenu, sitDown, sofaNear, PC, renderer, furnModel, FURN, net, netAvatar, netDrop, seatById, faucilleModel, arrosoirModel, lvHandTools, RT, startTrip, rtOpen, rtClose, routeLeg, homeOf, rebuildObjMesh, DEER, vehObjs, spawnVehicle, startWalk, objTap, balade, hand, objMeshes, mgStop, GAMES: { gamePneu, gameHuile, gameBatterie, gameMoteur, gameCast, gameSword, gamePain, gameGateau, gameGlace, gameWork, gameMine, gameVidange, gameCans, gameTrain, gameDucks, gameGrinder, gameWheel }, MUS, SND, openVitrine, RDOORS, GHOSTS, toggleDoor, showGhost, pcOpen, cubePlay, pcState, trainGo, trainArrive, openGare, openDomShop, DOMAINS, BUILD, scene, gameCabane, mgStart, MG, printStart, printTick, spawnColl, pickColl, collOnMap, trophyStart, openAch, achTick, openStand, sfxAt, snowPiles, pickSnow, critterTap, critters, startRide, endRide, throwSnow, openFriends, netAvatar, net, visit: () => VISIT, goRoom, openRooms, enterBuilding, leaveBuilding, inside, coverPen, collectGreens, roomData, openAdvent, openAdventDay, calPending, applesReady, setDate: d => { dateShift = d || null; lookN = -1; applySeasonLook(); evTick(); }, openCalendar, openEvent, spawnEv, evCollect, buyVehicle, rideMoto, frame, startDrive, stopDrive, handPick, hand, cleanSave, migrate, stashFarm, stashOf, switchFarmTo, askNewAccount, addXp, chapterDone, fps, balade, startWalk, stopWalk, walkable, room, zoneFits, edRot, edMove, edDel, startZoneMove, getMoving: () => moving, select: s => select(s),
   get S() { return S; }, camFarm, isleViews, scene, vehObjs, objMeshes, animalObjs, findPath,
   enterHouse, exitHouse, PC, tripTractor, openTractorPlan, tripFeed, tripHarvester, tripWater, openAtelier, animalTap,
