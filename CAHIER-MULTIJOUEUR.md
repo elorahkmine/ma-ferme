@@ -152,7 +152,11 @@ Ce qui suit a été testé sur l'émulateur avec trois joueurs simulés (version
   - pièces et XP gagnées en visite gardées sur l'appareil puis ajoutées à SA ferme au retour (jamais à celle de l'ami) ;
   - « 🎮 joue : … » visible dans l'Accueil 🌐, et « 🏆 a terminé … » dans le chat s'il y a du monde ;
   - EloCraft à deux testé : l'invité rejoint le monde de l'hôte, chacun voit « joue avec toi » ;
-  - reste à faire : ateliers, mine, mécanique, cabane et train en visite (ils modifient la ferme, à adapter un par un) ; course de conduite seulement si demandée ; vérifier les blocs partagés d'EloCraft à deux ; gains gardés sur un seul appareil.
+  - reste à faire (mini-jeux) : ateliers, mine, mécanique, cabane et train en visite (ils modifient la ferme, à adapter un par un) ; course de conduite seulement si demandée ; vérifier les blocs partagés d'EloCraft à deux ; gains gardés sur un seul appareil.
+- Préférences de notifications (13m) :
+  - onglet 🔔 de l'espace 🌐 : pour les demandes d'ami, les demandes chez toi, le chat, les arrivées et les parts reçues, choix entre 🔔 son + message (+ fenêtre), 💬 message seul ou 🔕 rien (la pastille compte toujours) ;
+  - notifications du système quand le jeu est en arrière-plan (désactivées par défaut, permission du navigateur) ;
+  - testé : chat en 🔕 silencieux, demande en 💬 sans fenêtre, pastille à 2 ; non testé : arrivée d'un joueur, notifications du système réelles.
 - Bâtiments à personnage au chargement : bug corrigé en 13c.
 
 ## 2. En cours (pas encore testé de bout en bout)
