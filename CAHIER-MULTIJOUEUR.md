@@ -183,7 +183,11 @@ Ce qui suit a été testé sur l'émulateur avec trois joueurs simulés (version
   - bouton 🎮 dans les ateliers et la mine d'un ami (droit ⚙️ machines) : même mini-jeu, joué sur une copie ; le résultat part comme une machine lancée (message mac + q), prêt tout de suite, moitié des ingrédients chacun, 75 % / 25 % ; un peu d'XP gardée pour le visiteur ;
   - testé : jeu du moulin lancé chez A, demande acceptée, farine prête au nom de B ; simulé : la fin de partie (2 farines ajoutées) ;
   - remarque : le partage existant arrondit le quart des petites quantités à 0 (non modifié) ;
-  - reste à faire (version 2) : forge (lingot, épée), broyeur de la grange, cabane, mécanique, train.
+  - reste à faire (version 2) : forge (lingot, épée), broyeur de la grange, cabane, mécanique, train → fait en 13s (ci-dessous).
+- Mini-jeux en visite, version 2 (13s) :
+  - garage de l'ami (🚜) : réparer ses pannes, payé avec SES pièces seulement après accord ; grange (⚙️) : broyer, 75/25 ; forge (⚙️) : lingot et épée, ingrédients du propriétaire, 75/25 ; cabane (🏗️) : chantier, construite après accord, récompense 150 🪙 + 20 ⭐ au visiteur ; gare (🚜) : voyager dans ses domaines ouverts ;
+  - messages fab (fait main) et fok (confirmation) ; le partage 75/25 garde les restes pour la fois suivante ;
+  - testé : réparation (paiement après accord), broyeur, cabane, ouverture de la gare ; simulé : fins de partie ; non testé : forge, voyage en train, réparations en 🎮 ; un premier essai du broyeur refusé sans cause trouvée.
 - Bâtiments à personnage au chargement : bug corrigé en 13c.
 
 ## 2. En cours (pas encore testé de bout en bout)
