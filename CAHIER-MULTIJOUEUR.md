@@ -147,6 +147,12 @@ Ce qui suit a été testé sur l'émulateur avec trois joueurs simulés (version
   - onglets Accueil (qui est là, amis en ligne, ou en visite : mes droits et Rentrer), Amis, Demandes (tout traiter sur place), Chat, Confidentialité ;
   - testé : demande de véhicule acceptée depuis l'onglet, message envoyé depuis l'onglet Chat ;
   - reste à faire : retirer le nom et l'accès en double dans l'onglet Amis.
+- Mini-jeux à plusieurs, étape 1 (13l) :
+  - chamboule-tout et pêche aux canards jouables en visite selon le droit 🎮 (interdit, demander ou libre), sans changer les jeux ;
+  - pièces et XP gagnées en visite gardées sur l'appareil puis ajoutées à SA ferme au retour (jamais à celle de l'ami) ;
+  - « 🎮 joue : … » visible dans l'Accueil 🌐, et « 🏆 a terminé … » dans le chat s'il y a du monde ;
+  - EloCraft à deux testé : l'invité rejoint le monde de l'hôte, chacun voit « joue avec toi » ;
+  - reste à faire : ateliers, mine, mécanique, cabane et train en visite (ils modifient la ferme, à adapter un par un) ; course de conduite seulement si demandée ; vérifier les blocs partagés d'EloCraft à deux ; gains gardés sur un seul appareil.
 - Bâtiments à personnage au chargement : bug corrigé en 13c.
 
 ## 2. En cours (pas encore testé de bout en bout)
