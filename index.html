@@ -11510,7 +11510,7 @@ async function publishFarm(force) {
   if (VISIT || !netReady() || !soc().code) return;
   if (!force && Date.now() - net.pubAt < 120000) return;
   net.pubAt = Date.now();
-  try { await fb.fs.setDoc(fb.fs.doc(fb.db, 'farms', net.uid), { name: myName(), code: soc().code, level: S.level | 0, save: JSON.stringify(S), at: Date.now(), acc: soc().acc || 'tous', fr: myFriendUids(), pr: VISIT ? [] : myFriendUids().filter(u => permLvl(u, 'recolte') > 0) }); }
+  try { await fb.fs.setDoc(fb.fs.doc(fb.db, 'farms', net.uid), { name: myName(), code: soc().code, level: S.level | 0, save: JSON.stringify(S), at: Date.now(), acc: soc().acc || 'tous', fr: myFriendUids(), pr: VISIT ? [] : myFriendUids().filter(u => permLvl(u, 'recolte') > 0), pa: VISIT ? [] : myFriendUids().filter(u => permLvl(u, 'animaux') > 0) }); }
   catch (e) { net.pubAt = Date.now() - 60000; }
 }
 // la liste d'amis a changé : on la renvoie tout de suite (elle décide qui peut entrer, voir le statut, recevoir une invitation)
@@ -11617,14 +11617,40 @@ function inboxGot(d) {
     if (lvl === 1) return askQueue(d, m, who); // il faut ma confirmation
     unmail(d); return applyRec(m, who);
   }
+  if (m.k === 'ani') { // 🐔 un visiteur a ramassé la production d'un animal chez moi
+    if (VISIT) return;
+    const lvl = permLvl(m.f, 'animaux'), a = S.animals[m.i | 0], def = a && ANIMALS[a.type];
+    if (lvl === 0 || !def || def.product !== m.c || !a.readyAt || now() < a.readyAt) return unmail(d);
+    if (lvl === 1) return askQueue(d, m, who);
+    unmail(d); return applyAni(m, who);
+  }
   if (m.k === 'don') { // 🎁 ma part d'une récolte faite chez un ami
     if (VISIT) return;
-    unmail(d); const q = Math.min(20, m.q | 0); if (!CROPS[m.c] || q <= 0) return;
+    unmail(d); const q = Math.min(20, m.q | 0); if (!item(m.c) || q <= 0) return;
     if (!soc().friends.some(f => f.uid === m.f)) return; // seulement de la part d'un ami de ma liste
     S.inv[m.c] = (S.inv[m.c] || 0) + q; cloud.touched = true; changed();
-    return socLog(`🎁 Ta part de récolte chez ${who} : +${q} ${CROPS[m.c].emoji}`);
+    return socLog(`🎁 Ta part chez ${who} : +${q} ${item(m.c).emoji}`);
   }
   unmail(d);
+}
+// 🧺 partage 75/25 d'un gain fait par un visiteur, en quarts entiers par ami et par objet (rien de perdu ni compté deux fois)
+function shareGain(m, id, n, pos, verb) {
+  const who = cleanName(m.n) || 'Un ami', it = item(id), ow = soc().owed || (soc().owed = {}), key = m.f + '|' + id;
+  let q4 = (ow[key] | 0) + n; const give = Math.min(20, Math.floor(q4 / 4)); q4 -= give * 4; ow[key] = q4;
+  S.inv[id] = (S.inv[id] || 0) + n - give;
+  if (give > 0) mail(m.f, 'don_' + Date.now() + '_' + id, { k: 'don', c: id, q: give }).catch(() => { S.inv[id] = (S.inv[id] || 0) + give; ow[key] = (ow[key] | 0) + give * 4; changed(); });
+  if (pos) floatText(pos, `🧺 ${who} : +${n - give} ${it.emoji}`);
+  socLog(`🧺 ${who} ${verb} ${n} ${it.emoji} : ${n - give} pour toi, ${give} pour lui`);
+  cloud.touched = true; changed();
+  if (Date.now() - net.pubAt > 20000) publishFarm(true);
+}
+// 🐔 appliquer un ramassage fait par un visiteur (revérifié : l'animal doit être encore prêt)
+function applyAni(m, who) {
+  const a = S.animals[m.i | 0], def = a && ANIMALS[a.type];
+  if (!def || def.product !== m.c || !a.readyAt || now() < a.readyAt || permLvl(m.f, 'animaux') === 0) return;
+  a.readyAt = null; const o = animalObjs[m.i | 0]; if (o) o.wait = 1;
+  shareGain(m, def.product, 1, o && o.group.position, 'a ramassé');
+  animalsEat();
 }
 // 🌾 appliquer une récolte faite par un visiteur (revérifiée : la parcelle doit être encore mûre, rien n'est compté deux fois)
 function applyRec(m, who) {
@@ -11647,7 +11673,7 @@ function applyRec(m, who) {
 }
 function socLog(t) { toast(t); SOC.chat.push({ sys: 1, m: t, t: Date.now() }); chatDraw(); }
 // 🔐 droits des visiteurs : par ami et par catégorie, 0 = interdit, 1 = demander (le propriétaire confirme, par défaut), 2 = libre
-const PCATS = [['recolte', '🌾', 'Récoltes', 1], ['animaux', '🐔', 'Animaux'], ['machines', '⚙️', 'Machines'], ['vehicules', '🚜', 'Véhicules'], ['construction', '🏗️', 'Constructions'], ['batiments', '🏠', 'Bâtiments'], ['meubles', '🛋️', 'Meubles'], ['pieces', '🚪', 'Pièces de la maison'], ['boutiques', '🏪', 'Boutiques'], ['jeux', '🎮', 'Mini-jeux']];
+const PCATS = [['recolte', '🌾', 'Récoltes', 1], ['animaux', '🐔', 'Animaux', 1], ['machines', '⚙️', 'Machines'], ['vehicules', '🚜', 'Véhicules'], ['construction', '🏗️', 'Constructions'], ['batiments', '🏠', 'Bâtiments'], ['meubles', '🛋️', 'Meubles'], ['pieces', '🚪', 'Pièces de la maison'], ['boutiques', '🏪', 'Boutiques'], ['jeux', '🎮', 'Mini-jeux']];
 const PLVL = [['🚫', 'Interdit'], ['❓', 'Demander'], ['✅', 'Libre']];
 function permObj(uid, all) { // (ancien format ['r'] = récolte libre)
   const P = all || (VISIT ? (S.social && S.social.perm) : soc().perm) || {}; let p = P[uid];
@@ -11674,22 +11700,37 @@ function openPerms(f) {
 // ❓ demandes en attente de ma confirmation (une fenêtre à la fois ; le message reste sur le serveur tant que je n'ai pas répondu)
 function askQueue(d, m, who) {
   SOC.ask = SOC.ask || new Map(); if (SOC.ask.has(d.id)) return;
-  SOC.ask.set(d.id, { d, m, who }); notifyMe('perm', `❓ ${who} demande à récolter chez toi`);
+  SOC.ask.set(d.id, { d, m, who }); notifyMe('perm', `❓ ${who} ${m.k === 'ani' ? 'demande à ramasser chez tes animaux' : 'demande à récolter chez toi'}`);
   if (!SOC.asking) askNext();
 }
 function askNext() {
   const it = SOC.ask && [...SOC.ask.values()][0]; SOC.asking = !!it; if (!it) return;
-  const { d, m, who } = it, c = CROPS[m.c];
-  openModal('❓ Demande de ' + escTxt(who), `<p><b>${escTxt(who)}</b> veut récolter ${c ? c.emoji + ' ' + escTxt(c.name) : 'une parcelle'} chez toi.</p><p style="font-size:13px">75 % pour toi, 25 % pour lui.</p>
+  const { d, m, who } = it, c = item(m.c), ani = m.k === 'ani', cat = ani ? 'animaux' : 'recolte';
+  openModal('❓ Demande de ' + escTxt(who), `<p><b>${escTxt(who)}</b> veut ${ani ? 'ramasser' : 'récolter'} ${c ? c.emoji + ' ' + escTxt(c.name) : '?'} chez toi.</p><p style="font-size:13px">75 % pour toi, 25 % pour lui.</p>
     <div class="btnrow" style="flex-wrap:wrap"><button class="btn" data-ok="1">✅ Accepter</button><button class="btn blue" data-always="1">✅ Toujours pour ${escTxt(who)}</button><button class="btn grey" data-no="1">❌ Refuser</button></div>`, x => {
     if (!x.ok && !x.always && !x.no) return;
     SOC.ask.delete(d.id); closeModal(); unmail(d);
-    if (x.always) { soc().perm[m.f] = { ...permObj(m.f), recolte: 2 }; save(); friendsChanged(); }
-    if (x.ok || x.always) applyRec(m, who); else socLog(`❌ Tu as refusé la récolte de ${who}.`);
+    if (x.always) { soc().perm[m.f] = { ...permObj(m.f), [cat]: 2 }; save(); friendsChanged(); }
+    if (x.ok || x.always) (ani ? applyAni : applyRec)(m, who); else socLog(`❌ Tu as refusé la demande de ${who}.`);
     setTimeout(askNext, 300);
   });
 }
 function notifyMe(kind, t) { if (sfx) safe('sfx', () => sfx('coin')); toast(t); }
+// 🐔 en visite : ramasser œufs, lait, laine… d'un animal prêt (selon le droit 🐔 donné par le propriétaire)
+function visitAnimal(o) {
+  const idx = animalObjs.indexOf(o), a = S.animals[idx], def = a && ANIMALS[a.type];
+  if (!def) return;
+  const pr = PRODUCTS[def.product];
+  if (!a.readyAt || now() < a.readyAt) return toast(a.readyAt ? `${def.emoji} Pas encore prêt.` : `${def.emoji} a faim : c'est ${VISIT.name} qui remplit la mangeoire.`);
+  const lvl = permLvl(net.uid, 'animaux');
+  if (lvl === 0) return toast(`🚫 ${VISIT.name} n'autorise pas à s'occuper de ses animaux.`);
+  if (a.asked) return toast('⏳ Demande déjà envoyée pour cet animal.');
+  mail(VISIT.uid, 'ani_' + idx + '_' + (a.readyAt | 0), { k: 'ani', i: idx, c: def.product }).then(() => {
+    a.asked = 1;
+    if (lvl === 2) { a.readyAt = null; floatText(o.group.position, `🧺 ${pr.emoji} → 75 % ${VISIT.name}, 25 % pour toi`); if (sfx) safe('sfx', () => sfx('pop')); }
+    else { floatText(o.group.position, '📨 Demande envoyée'); toast(`📨 Demande envoyée à ${VISIT.name} : il doit accepter (75 % pour lui, 25 % pour toi).`); }
+  }, e => toast('📶 Demande non envoyée : ' + errText(e)));
+}
 // 🌾 en visite : récolter une parcelle mûre (si le propriétaire l'a permis)
 function visitHarvest(i) {
   const p = S.plots[i], c = p && CROPS[p.crop];
@@ -17709,6 +17750,7 @@ function tap(x, y) {
       if (u.kind === 'obj') return objTap(objById(u.id));
       if (u.kind === 'zone') continue;
       if (u.kind === 'plot') return visitHarvest(u.i);
+      if (u.kind === 'animal') return visitAnimal(u.obj);
       return toast('👀 En visite : promène-toi, monte dans les manèges et lance des boules de neige !');
     }
     return;
@@ -21367,7 +21409,7 @@ tick();
 // 🧪 commandes de test, seulement en mode émulateur local (?emu=A/B/C)
 // (onglet de test en arrière-plan : le navigateur n'y dessine plus d'images, on fait quand même vivre le réseau)
 if (EMU) setInterval(() => { if (Date.now() - (net.frameAt || 0) > 1500) safe('netTickTest', () => netTick(1)); }, 1000);
-if (EMU) window.fermeTest = { get S() { return S; }, net, permLvl, openPerms, PCATS, SOC, soc, openFriends, addFriend, visitFriend, goHome, publishFarm, ensureCode, socStart, chatSend, visitHarvest, plotStatus, CROPS, save, get fb() { return fb; }, get cloud() { return cloud; }, VISIT, toolLvl, myName };
+if (EMU) window.fermeTest = { get S() { return S; }, net, permLvl, openPerms, PCATS, visitAnimal, get animalObjs() { return animalObjs; }, ANIMALS, now, SOC, soc, openFriends, addFriend, visitFriend, goHome, publishFarm, ensureCode, socStart, chatSend, visitHarvest, plotStatus, CROPS, save, get fb() { return fb; }, get cloud() { return cloud; }, VISIT, toolLvl, myName };
 window.ferme = { EMU, KEY, SND, WX, sun, makeObjGroup, camFarm, eluMenu, sitDown, sofaNear, PC, renderer, furnModel, FURN, net, netAvatar, netDrop, seatById, faucilleModel, arrosoirModel, lvHandTools, RT, startTrip, rtOpen, rtClose, routeLeg, homeOf, rebuildObjMesh, DEER, vehObjs, spawnVehicle, startWalk, objTap, balade, hand, objMeshes, mgStop, GAMES: { gamePneu, gameHuile, gameBatterie, gameMoteur, gameCast, gameSword, gamePain, gameGateau, gameGlace, gameWork, gameMine, gameVidange, gameCans, gameTrain, gameDucks, gameGrinder, gameWheel }, MUS, SND, openVitrine, RDOORS, GHOSTS, toggleDoor, showGhost, pcOpen, cubePlay, pcState, trainGo, trainArrive, openGare, openDomShop, DOMAINS, BUILD, scene, gameCabane, mgStart, MG, printStart, printTick, spawnColl, pickColl, collOnMap, trophyStart, openAch, achTick, openStand, sfxAt, snowPiles, pickSnow, critterTap, critters, startRide, endRide, throwSnow, openFriends, netAvatar, net, visit: () => VISIT, goRoom, openRooms, enterBuilding, leaveBuilding, inside, coverPen, collectGreens, roomData, openAdvent, openAdventDay, calPending, applesReady, setDate: d => { dateShift = d || null; lookN = -1; applySeasonLook(); evTick(); }, openCalendar, openEvent, spawnEv, evCollect, buyVehicle, rideMoto, frame, startDrive, stopDrive, handPick, hand, cleanSave, migrate, stashFarm, stashOf, switchFarmTo, askNewAccount, addXp, chapterDone, fps, balade, startWalk, stopWalk, walkable, room, zoneFits, edRot, edMove, edDel, startZoneMove, getMoving: () => moving, select: s => select(s),
   get S() { return S; }, camFarm, isleViews, scene, vehObjs, objMeshes, animalObjs, findPath,
   enterHouse, exitHouse, PC, tripTractor, openTractorPlan, tripFeed, tripHarvester, tripWater, openAtelier, animalTap,

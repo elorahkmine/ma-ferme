@@ -11,6 +11,9 @@ service cloud.firestore {
     function hasHarvestRight(host, who) {
       return exists(/databases/$(database)/documents/farms/$(host)) && who in farmOf(host).get('pr', []);
     }
+    function hasAnimalRight(host, who) {
+      return exists(/databases/$(database)/documents/farms/$(host)) && who in farmOf(host).get('pa', []);
+    }
     // chaque joueur ne peut lire et écrire QUE sa propre ferme (users/<son id Google>)
     match /users/{uid} {
       allow read, delete: if request.auth != null && request.auth.uid == uid;
@@ -39,7 +42,8 @@ service cloud.firestore {
         || (resource.data.get('acc', 'tous') == 'amis' && request.auth.uid in resource.data.get('fr', [])));
       allow delete: if request.auth != null && request.auth.uid == uid;
       allow create, update: if request.auth != null && request.auth.uid == uid
-        && request.resource.data.keys().hasOnly(['name', 'code', 'level', 'save', 'at', 'acc', 'fr', 'pr'])
+        && request.resource.data.keys().hasOnly(['name', 'code', 'level', 'save', 'at', 'acc', 'fr', 'pr', 'pa'])
+        && (!('pa' in request.resource.data) || (request.resource.data.pa is list && request.resource.data.pa.size() <= 30))
         && (!('pr' in request.resource.data) || (request.resource.data.pr is list && request.resource.data.pr.size() <= 30))
         && (!('acc' in request.resource.data) || request.resource.data.acc in ['prive', 'amis', 'tous'])
         && (!('fr' in request.resource.data) || (request.resource.data.fr is list && request.resource.data.fr.size() <= 30))
@@ -103,13 +107,15 @@ service cloud.firestore {
       allow create, update: if request.auth != null && request.auth.uid != to && id.size() <= 80
         && request.resource.data.f == request.auth.uid
         && request.resource.data.keys().hasOnly(['f', 'n', 't', 'k', 'h', 'hn', 'i', 'c', 'q'])
-        && request.resource.data.k in ['inv', 'rec', 'don']
+        && request.resource.data.k in ['inv', 'rec', 'don', 'ani']
+        // 🐔 ramassage chez les animaux : le propriétaire (to) doit autoriser l'expéditeur (à confirmer ou libre)
+        && (request.resource.data.k != 'ani' || hasAnimalRight(to, request.auth.uid))
         // 📨 inviter : seulement un ami de sa liste, vers une ferme où l'on peut soi-même entrer
         && (request.resource.data.k != 'inv' || (exists(/databases/$(database)/documents/farms/$(request.auth.uid)) && to in farmOf(request.auth.uid).get('fr', [])))
         // 🌾 demande de récolte : le propriétaire (to) doit avoir donné le droit de récolter à l'expéditeur
         && (request.resource.data.k != 'rec' || hasHarvestRight(to, request.auth.uid))
         // 🎁 part de récolte : seulement d'un propriétaire vers un visiteur à qui il a donné le droit de récolter, 20 objets au plus
-        && (request.resource.data.k != 'don' || (hasHarvestRight(request.auth.uid, to) && request.resource.data.q is number && request.resource.data.q > 0 && request.resource.data.q <= 20))
+        && (request.resource.data.k != 'don' || ((hasHarvestRight(request.auth.uid, to) || hasAnimalRight(request.auth.uid, to)) && request.resource.data.q is number && request.resource.data.q > 0 && request.resource.data.q <= 20))
         && request.resource.data.n is string && request.resource.data.n.size() <= 24
         && request.resource.data.t is number
         && (!('q' in request.resource.data) || (request.resource.data.q is number && request.resource.data.q <= 20))
