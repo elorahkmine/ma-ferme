@@ -941,6 +941,14 @@
   #planUI .pArr small { font: 700 12px system-ui, -apple-system, "Segoe UI", sans-serif; background: rgba(11, 26, 34, .62); border: 1px solid rgba(255, 255, 255, .25); border-radius: 9px; padding: 2px 7px; text-shadow: 0 1px 2px #000b; }
   body.mobile #planUI .pArr { width: 38px; height: 38px; } body.mobile #planUI .pArr i { font-size: 18px; } body.mobile #planUI .pArr small { display: none; } @media (max-height: 520px) { #planUI .pArr small { display: none; } #planUI .pLbl { font-size: var(--lblF, 12px); padding: .2em .5em; border-radius: 9px; } }
   body.mobile #planUI .pFloors button { height: 30px; } body.mobile #planUI .pFloors span { font-size: 10px; }
+  /* 14c : noms des pièces sur une seule ligne ; barre de la maison plus petite et plus transparente */
+  #planUI .pLbl i.e { font-style: normal; } #planUI .pLbl.noEmo i.e { display: none; } #planUI .pLbl.wrap, body.mobile #planUI .pLbl.wrap { white-space: normal !important; line-height: 1.1; }
+  #planUI .pLbl, body.mobile #planUI .pLbl { white-space: nowrap; overflow: hidden; font-weight: 700; font-size: var(--lblF, 11px); padding: .12em .45em; line-height: 1.25; }
+  .bar#houseBar { background: linear-gradient(180deg, rgba(50, 82, 87, .5), rgba(23, 49, 55, .44)); border-color: rgba(255, 229, 163, .45); box-shadow: 0 3px 12px rgba(0, 0, 0, .22); padding: 3px 7px 2px; gap: 2px; -webkit-backdrop-filter: blur(6px); backdrop-filter: blur(6px); }
+  #houseBar button { min-width: 40px; font-size: 9px; text-shadow: 0 1px 2px #000c, 0 0 4px #000a; }
+  #houseBar button > span { width: 24px; height: 24px; }
+  @media (orientation: portrait) { #planUI .pFloors { top: calc(var(--sT, 0px) + 104px); transform: none; } }
+  @media (pointer: coarse) { #houseBar button { min-width: clamp(40px, 10.5vmin, 48px); font-size: 9px; } #houseBar button > span { width: clamp(26px, 7vmin, 31px); height: clamp(26px, 7vmin, 31px); } }
 </style>
 </head>
 <body>
@@ -4424,7 +4432,7 @@ if ('serviceWorker' in navigator && /(\.web\.app|\.firebaseapp\.com|\.github\.io
   addEventListener('load', () => navigator.serviceWorker.register('sw.js').then(r => { SW_REG = r; }).catch(() => { /* pas grave : le jeu marche sans */ }));
 }
 // 🔄 mises à jour : l'appli installée (ou un onglet resté ouvert) vérifie s'il y a une nouvelle version du jeu
-const BUILD_ID = '2026-12-14b';
+const BUILD_ID = '2026-12-14c';
 let SW_REG = null, updShown = false;
 async function checkUpdate() {
   if (updShown || !/^https?:$/.test(location.protocol) || IN_FRAME) return;
@@ -8752,56 +8760,163 @@ function doorLeafPush(x, z) {
   return [x, z];
 }
 const DOOR_C = { n: [0, -4], s: [0, 4], o: [-4, 0], e: [4, 0] };
-// 🪜 LE VRAI ESCALIER : dans la pièce Escalier (rez-de-chaussée, au nord-est), il monte le long du mur est, du sud vers le nord,
-// et débouche dans la Salle de jeux juste au-dessus (même endroit dans les deux pièces), par une trémie entourée d'une rambarde.
-const ST = { x1: 1.4, zt: -1.0, zb: 3.9, rise: 3.1, n: 14 }, STAIR_G = { up: 'jeux', down: 'escalier' }, GHOST_Y = { up: 3.1, down: -3.1 };
+// 🪜 L'ESCALIER EN COLIMAÇON (14c) : dans la pièce Escalier (rez-de-chaussée, au nord-est), sous la trémie de la Salle de jeux (même cage qu'avant).
+// Les marches tournent autour d'un mât central : on entre en bas côté nord, on monte en tournant, et en haut on sort vers l'ouest, sur le plancher de l'étage
+// (la rambarde de l'étage a une ouverture juste là). Avant : un escalier droit, et une rambarde qui barrait le passage.
+const ST = { x1: 1.4, zt: -1.0, rise: 3.1, n: 14 }, STAIR_G = { up: 'jeux', down: 'escalier' }, GHOST_Y = { up: 3.1, down: -3.1 };
+const SPI = { cx: 2.7, cz: 1.5, R: 1.25, r0: 0.1, n: 14, sweep: Math.PI * 5 / 3 };
+SPI.w = SPI.sweep / SPI.n; SPI.gap = Math.PI * 2 - SPI.sweep; SPI.a0 = Math.PI + SPI.w / 2 - SPI.sweep; // (la dernière marche est pile à l'ouest)
+SPI.open = [SPI.cz - 0.42, SPI.cz + 0.42]; // l'ouverture dans la rambarde de l'étage
 const stairCells = (id, x0, z0, w, d) => (id === 'escalier' || id === 'jeux') && x0 + w > 5 && z0 + d > 2; // cases réservées (marches + palier)
-const inSt = (x, z) => x > ST.x1 && z > ST.zt && z < ST.zb;
-const stepH = z => Math.min(ST.n, Math.max(1, Math.floor((ST.zb - z) / (ST.zb - ST.zt) * ST.n) + 1)) * ST.rise / ST.n;
-function stairGo(id, x, z, sy) { const yaw = fps.yaw, pitch = fps.pitch; goRoom(id, 'stair', { x, z }); Object.assign(fps, { x, z, yaw, pitch, sy }); }
+const spPol = (x, z) => [Math.hypot(x - SPI.cx, z - SPI.cz), Math.atan2(z - SPI.cz, x - SPI.cx)];
+const wrapA = a => Math.atan2(Math.sin(a), Math.cos(a));
+// où l'on en est dans la montée : 0 = début de la 1re marche, SPI.sweep = haut ; négatif = le passage libre au sol (sous la trémie)
+const spProg = a => { const T = Math.PI * 2; let p = ((a - SPI.a0) % T + 2 * T) % T; return p > SPI.sweep ? p - T : p; };
+const spH = p => p < 0 ? 0 : Math.min(SPI.n, Math.floor(p / SPI.w) + 1) * ST.rise / SPI.n; // la hauteur de la marche sous les pieds
+const spEntry = p => p < 0 || p <= SPI.w * 1.2; // on entre (ou sort) au sol : par le passage libre ou la 1re marche
+function stairGo(id, x, z, sy, extra) { const yaw = fps.yaw, pitch = fps.pitch; goRoom(id, 'stair', { x, z }); Object.assign(fps, { x, z, yaw, pitch, sy }, extra || {}); }
 // on bouge de (fps.x, fps.z) vers (x, z) : renvoie la position permise, ou null si l'on a changé d'étage
 function stairStep(x, z) {
-  const m = P_R * 0.7, a = curRoom === 'escalier' && inSt(fps.x, fps.z);
-  const slide = bad => !bad(fps.x, z) ? [fps.x, z] : !bad(x, fps.z) ? [x, fps.z] : [fps.x, fps.z];
+  const m = P_R * 0.7, slide = bad => !bad(fps.x, z) ? [fps.x, z] : !bad(x, fps.z) ? [x, fps.z] : [fps.x, fps.z];
   if (curRoom === 'escalier') {
-    if (a && z <= ST.zt) { stairGo('jeux', x, ST.zt - m - 0.06, 0); return null; } // en haut des marches : on arrive à l'étage
-    if (a) return [stepH(z) > 0.7 ? Math.max(x, ST.x1 + 0.03) : x, z]; // sur les marches : la rambarde retient (sauf tout en bas)
-    const high = (x, z) => x > ST.x1 - m && z > ST.zt - m && z < ST.zb && stepH(Math.max(z, ST.zt + 0.01)) > 0.7; // le côté de l'escalier = un mur
-    if (high(x, z)) return slide(high);
+    const [r1, a1] = spPol(fps.x, fps.z);
+    if (fps.spIn && r1 > SPI.R + 0.05) fps.spIn = false; // (état d'avant : on n'est plus dans l'escalier)
+    if (!fps.spIn) { // au sol, autour de l'escalier : on n'y entre que par le bas ; ailleurs, les marches font comme un mur
+      const bad = (x, z) => { const [r, a] = spPol(x, z); return r < SPI.R && (!spEntry(spProg(a)) || r < SPI.r0 + m); };
+      if (bad(x, z)) return slide(bad);
+      const [r, a] = spPol(x, z);
+      if (r < SPI.R - m) { fps.spIn = true; fps.spP = spProg(a); }
+      return [x, z];
+    }
+    // dans l'escalier : on tourne autour du mât, la rampe retient au bord ; la hauteur suit la marche
+    let [r, a] = spPol(x, z);
+    if (r < SPI.r0 + m) { r = SPI.r0 + m; x = SPI.cx + Math.cos(a) * r; z = SPI.cz + Math.sin(a) * r; } // le mât
+    const p = fps.spP + wrapA(a - a1);
+    if (p < -SPI.gap + 0.1 || p > SPI.sweep - 0.01) return [fps.x, fps.z]; // (sous la dernière marche, ou au-delà du haut)
+    if (r > SPI.R - m) {
+      if (spEntry(p)) { if (r >= SPI.R) fps.spIn = false; } // on ressort en bas
+      else if (p >= SPI.sweep - SPI.w && x < SPI.cx - SPI.R * 0.6) { // tout en haut, vers l'ouest : on arrive à l'étage
+        stairGo('jeux', ST.x1 - m - 0.06, clamp(z, SPI.open[0] + m, SPI.open[1] - m), 0, { spIn: false }); return null; }
+      else { r = SPI.R - m; x = SPI.cx + Math.cos(a) * r; z = SPI.cz + Math.sin(a) * r; } // la rampe
+    }
+    fps.spP = p;
     return [x, z];
   }
   if (curRoom === 'jeux') {
     const hole = (x, z) => x > ST.x1 - m && z > ST.zt - m && z < 4.5;
     if (!hole(x, z)) return [x, z];
-    if (fps.z <= ST.zt - m && x > ST.x1 + 0.05) { stairGo('escalier', x, ST.zt + 0.06, ST.rise); return null; } // on descend par le haut des marches
+    if (z > SPI.open[0] + m * 0.5 && z < SPI.open[1] - m * 0.5 && fps.x <= ST.x1 - m + 0.03) { // par l'ouverture de la rambarde : on descend
+      const xx = SPI.cx - SPI.R + m + 0.1, zz = clamp(z, SPI.cz - 0.15, SPI.cz + 0.15);
+      stairGo('escalier', xx, zz, ST.rise, { spIn: true, spP: spProg(spPol(xx, zz)[1]) }); return null; }
     return slide(hole); // la rambarde
   }
   return [x, z];
 }
 function stairModel() {
-  const g = new THREE.Group(), L = ST.zb - ST.zt, d = L / ST.n, r = ST.rise / ST.n, X2 = 3.92, W = X2 - ST.x1, cx = (ST.x1 + X2) / 2;
+  const g = new THREE.Group(), r = ST.rise / SPI.n, wood = mat(0x8a5a30), dark = mat(0x5a3a20), rail = mat(0x6b4423);
   g.userData.stairDup = true;
-  for (let i = 1; i <= ST.n; i++) {
-    const z2 = ST.zb - (i - 1) * d, zc = z2 - d / 2, h = i * r;
-    g.add(part(G.box, 0xefe4cf, [cx, (h - 0.05) / 2, zc], [W - 0.02, h - 0.05, d])); // la maçonnerie (contremarche)
-    g.add(tb('plank', 0x8a5a30, [W, 0.05, d + 0.04], [cx, h - 0.025, zc - 0.02])); // la marche en bois, qui déborde un peu
+  SPI.geo = SPI.geo || Array.from({ length: SPI.n }, (_, k) => new THREE.CylinderGeometry(SPI.R, SPI.R, 0.06, 10, 1, false, Math.PI / 2 - (SPI.a0 + (k + 1) * SPI.w), SPI.w + 0.015));
+  g.add(part(G.cyl, dark, [SPI.cx, (ST.rise + 1) / 2, SPI.cz], [SPI.r0, ST.rise + 1, SPI.r0]), part(G.sph, dark, [SPI.cx, ST.rise + 1.02, SPI.cz], 0.14)); // le mât central
+  const top = [];
+  for (let i = 1; i <= SPI.n; i++) {
+    const h = i * r, am = SPI.a0 + (i - 0.5) * SPI.w, ca = Math.cos(am), sa = Math.sin(am);
+    const t = new THREE.Mesh(SPI.geo[i - 1], wood); t.position.set(SPI.cx, h - 0.03, SPI.cz); t.castShadow = t.receiveShadow = true; g.add(t); // la marche (un quartier de disque)
+    const b = part(G.box, dark, [SPI.cx + ca * SPI.R * 0.5, h - 0.09, SPI.cz + sa * SPI.R * 0.5], [SPI.R * 0.95, 0.06, 0.07]); b.rotation.y = -am; g.add(b); // la poutre dessous
+    if (i > 1 && i < SPI.n) { const px = SPI.cx + ca * (SPI.R - 0.05), pz = SPI.cz + sa * (SPI.R - 0.05);
+      g.add(part(G.box, i === 2 ? dark : rail, [px, h + 0.45, pz], i === 2 ? [0.08, 0.9, 0.08] : [0.035, 0.9, 0.035])); top.push(new THREE.Vector3(px, h + 0.92, pz)); }
   }
-  const xr = ST.x1 + 0.07, len = Math.hypot(L, ST.rise);
-  for (let i = 1; i <= ST.n; i += 2) { const z = ST.zb - (i - 0.5) * d; g.add(part(G.box, 0x5a3a20, [xr, i * r + 0.47, z], [0.05, 0.95, 0.05])); }
-  const rail = part(G.box, 0x6b4423, [xr, ST.rise / 2 + 0.95 + r / 2, (ST.zb + ST.zt) / 2], [0.08, 0.07, len]); rail.rotation.x = Math.atan2(ST.rise, L); g.add(rail);
-  g.add(part(G.box, 0x5a3a20, [xr, 0.55, ST.zb - 0.1], [0.1, 1.1, 0.1])); // le poteau de départ
+  for (let k = 0; k + 1 < top.length; k++) { const a = top[k], b = top[k + 1], s = new THREE.Mesh(G.box, rail); s.position.copy(a).add(b).multiplyScalar(0.5); s.scale.set(0.06, 0.05, a.distanceTo(b) + 0.03); s.lookAt(b); g.add(s); } // la rampe, qui tourne avec les marches
   return g;
 }
-function stairExtras() { // ajouté à la pièce (avec les meubles) : l'escalier, et à l'étage la rambarde autour de la trémie
+function stairExtras() { // ajouté à la pièce (avec les meubles) : l'escalier, et à l'étage la rambarde autour de la trémie (avec l'ouverture du colimaçon)
   if (curRoom === 'escalier') furnGroup.add(stairModel());
   if (curRoom === 'jeux') {
     const s = stairModel(); s.position.y = -ST.rise; furnGroup.add(s);
-    const rg = new THREE.Group(), xr = ST.x1 - 0.05;
-    for (let z = ST.zt + 0.15; z < 3.95; z += 0.45) rg.add(part(G.box, 0x5a3a20, [xr, 0.47, z], [0.05, 0.94, 0.05]));
-    rg.add(part(G.box, 0x6b4423, [xr, 0.97, (ST.zt + 3.95) / 2], [0.1, 0.07, 3.95 - ST.zt]), part(G.box, 0x5a3a20, [xr, 0.55, ST.zt + 0.02], [0.1, 1.1, 0.1]));
-    rg.add(part(G.box, 0x8a5a30, [(ST.x1 + 4) / 2, -0.1, ST.zt - 0.02], [4 - ST.x1, 0.2, 0.06])); // le nez de la trémie
+    const rg = new THREE.Group(), xr = ST.x1 - 0.05, zn = ST.zt - 0.05, P = 0x5a3a20, H = 0x6b4423;
+    const run = (z0, z1) => { for (let z = z0 + 0.15; z < z1 - 0.05; z += 0.45) rg.add(part(G.box, P, [xr, 0.47, z], [0.05, 0.94, 0.05])); rg.add(part(G.box, H, [xr, 0.97, (z0 + z1) / 2], [0.1, 0.07, z1 - z0])); };
+    run(ST.zt, SPI.open[0]); run(SPI.open[1], 3.95); // côté ouest, coupé par l'ouverture
+    for (const z of [SPI.open[0], SPI.open[1], ST.zt]) rg.add(part(G.box, P, [xr, 0.55, z], [0.1, 1.1, 0.1])); // les poteaux de chaque côté de l'ouverture, et le coin
+    for (let x = ST.x1 + 0.3; x < 3.95; x += 0.45) rg.add(part(G.box, P, [x, 0.47, zn], [0.05, 0.94, 0.05])); // côté nord (avant : l'arrivée de l'escalier droit)
+    rg.add(part(G.box, H, [(ST.x1 + 4) / 2, 0.97, zn], [4 - ST.x1, 0.07, 0.1]));
+    rg.add(part(G.box, 0x8a5a30, [(ST.x1 + 4) / 2, -0.1, ST.zt - 0.02], [4 - ST.x1, 0.2, 0.06]), part(G.box, 0x8a5a30, [ST.x1 - 0.02, -0.1, (ST.zt + 4) / 2], [0.06, 0.2, 4 - ST.zt])); // les nez de la trémie
     furnGroup.add(rg);
   }
+}
+// 🪞 (14c) LES MIROIRS REFLÈTENT VRAIMENT : la pièce, et toi devant (ton personnage, avec ta tenue, qui bouge comme toi).
+// Même méthode que le « Reflector » de three.js : une caméra symétrique derrière la glace filme la scène dans une petite image,
+// puis la glace affiche cette image. Un seul miroir à la fois (le plus proche, s'il est devant toi et à l'écran), en petite taille sur téléphone.
+// Ton personnage n'existe que pour le reflet (calque 1) : la caméra normale ne le voit pas, donc la vue à la 1re personne ne change pas.
+const MIR = { cam: new THREE.PerspectiveCamera(), rt: null, sz: 0, mesh: null, geo: {}, av: null, f: 0, v: new THREE.Vector3(), v2: new THREE.Vector3(), n: new THREE.Vector3(),
+  M: new THREE.Matrix4(), off: { box: new THREE.Matrix4().makeTranslation(0, 0, 0.56), cyl: new THREE.Matrix4().makeTranslation(0, 0.56, 0).multiply(new THREE.Matrix4().makeRotationX(-Math.PI / 2)) },
+  fr: new THREE.Frustum(), pm: new THREE.Matrix4(), sph: new THREE.Sphere(), pl: new THREE.Plane(), q: new THREE.Vector4(), cp: new THREE.Vector4(), shown: null, last: null };
+MIR.cam.layers.enable(1);
+function mirrorMesh() {
+  if (MIR.mesh) return MIR.mesh;
+  MIR.geo.box = new THREE.PlaneGeometry(1, 1); MIR.geo.cyl = new THREE.CircleGeometry(1, 40);
+  const mt = new THREE.ShaderMaterial({ uniforms: { tDiffuse: { value: null }, textureMatrix: { value: new THREE.Matrix4() }, tint: { value: new THREE.Color(0x868b8f) } }, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -4,
+    vertexShader: 'uniform mat4 textureMatrix;\nvarying vec4 vUv;\nvoid main() { vUv = textureMatrix * vec4(position, 1.0); gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }',
+    fragmentShader: 'uniform vec3 tint;\nuniform sampler2D tDiffuse;\nvarying vec4 vUv;\nfloat ov(float b, float t) { return b < 0.5 ? 2.0 * b * t : 1.0 - 2.0 * (1.0 - b) * (1.0 - t); }\nvoid main() {\n vec4 c = texture2DProj(tDiffuse, vUv);\n gl_FragColor = vec4(ov(c.r, tint.r), ov(c.g, tint.g), ov(c.b, tint.b), 1.0);\n#include <tonemapping_fragment>\n#include <colorspace_fragment>\n}' });
+  const m = MIR.mesh = new THREE.Mesh(MIR.geo.box, mt); m.matrixAutoUpdate = false; m.frustumCulled = false; m.visible = false; m.userData.mirrorFx = true; scene.add(m);
+  return m;
+}
+function mirrorAvatar() {
+  const o = S.outfit;
+  if (MIR.av && MIR.av.oid !== o) { scene.remove(MIR.av.group); MIR.av = null; }
+  if (!MIR.av) {
+    const a = MIR.av = makeWorker(OUTFITS[o] || { shirt: 0x3a8fd0, pants: 0x3a4a6a, hat: 'cap' }); a.oid = o; a.bob = 0;
+    a.group.updateMatrixWorld(true); a.h = new THREE.Box3().setFromObject(a.group).max.y || 1.9;
+    a.group.traverse(c => c.layers.set(1)); a.group.visible = false; scene.add(a.group);
+  }
+  return MIR.av;
+}
+function mirrorTick(dt) {
+  const m = mirrorMesh(); m.visible = false;
+  if (mode !== 'house' || fps.view !== 'fps') { MIR.last = null; return; }
+  camera.updateMatrixWorld();
+  // le miroir le plus proche (s'il y en a un dans la pièce)
+  let best = null, bd = 1e9;
+  furnGroup.traverse(o => { if (o.userData.mirror) { o.getWorldPosition(MIR.v); const d = MIR.v.distanceTo(camera.position); if (d < bd) { bd = d; best = o; } } });
+  const rsc = room.getWorldScale(MIR.v2).x || 1;
+  if (!best || bd > 6.5 * rsc) { MIR.last = null; return; }
+  const M = MIR.M.copy(best.matrixWorld).multiply(MIR.off[best.userData.mirror] || MIR.off.box), pos = MIR.v.setFromMatrixPosition(M);
+  MIR.n.set(0, 0, 1).transformDirection(M);
+  if (MIR.v2.subVectors(pos, camera.position).dot(MIR.n) > -0.001) { MIR.last = null; return; } // (on est derrière la glace)
+  MIR.fr.setFromProjectionMatrix(MIR.pm.multiplyMatrices(camera.projectionMatrix, camera.matrixWorldInverse));
+  if (!MIR.fr.intersectsSphere(MIR.sph.set(pos, 1.0 * rsc))) { MIR.last = null; return; } // (pas à l'écran)
+  const sz = GFX_Q === 'max' ? 1024 : GFX_Q === 'min' ? 256 : MOBILE ? 384 : 512;
+  if (!MIR.rt || MIR.sz !== sz) { if (MIR.rt) MIR.rt.dispose(); const ext = renderer.extensions, hf = ext.has('EXT_color_buffer_float') || ext.has('EXT_color_buffer_half_float');
+    MIR.rt = new THREE.WebGLRenderTarget(sz, sz, { type: hf ? THREE.HalfFloatType : THREE.UnsignedByteType }); MIR.sz = sz; MIR.last = null; }
+  m.geometry = MIR.geo[best.userData.mirror] || MIR.geo.box; m.matrix.copy(M); m.matrixWorld.copy(M);
+  // 🧍 ton personnage, là où tu es (seul le reflet le voit)
+  const a = mirrorAvatar(), g = a.group, sc = rsc * 1.92 / a.h;
+  room.localToWorld(g.position.set(fps.x, (fps.sy || 0) + (fps.jy || 0) - (fps.sitY || 0), fps.z));
+  g.rotation.set(0, fps.yaw + room.rotation.y + Math.PI, 0); g.scale.set(sc, sc * (1 - (fps.crk || 0) * 0.35), sc);
+  const mv = a.px == null ? 0 : Math.hypot(fps.x - a.px, fps.z - a.pz); a.px = fps.x; a.pz = fps.z;
+  a.bob += mv * 5.5; a.amp = (a.amp || 0) + ((mv > 0.002 ? 0.55 : 0) - (a.amp || 0)) * Math.min(1, dt * 8);
+  const sw = Math.sin(a.bob) * a.amp; a.legL.rotation.x = sw; a.legR.rotation.x = -sw; a.armL.rotation.x = -sw; a.armR.rotation.x = sw;
+  // on recalcule l'image : à chaque image sur PC, une sur deux sur téléphone (une sur trois en « Minimal »)
+  const every = GFX_Q === 'min' ? 3 : MOBILE && GFX_Q !== 'max' ? 2 : 1;
+  m.visible = true; MIR.shown = best;
+  if (MIR.last === best && (MIR.f++ % every)) return;
+  MIR.last = best;
+  const vc = MIR.cam, cw = MIR.v2.setFromMatrixPosition(camera.matrixWorld), rot = new THREE.Matrix4().extractRotation(camera.matrixWorld);
+  const view = new THREE.Vector3().subVectors(pos, cw).reflect(MIR.n).negate().add(pos);
+  const look = new THREE.Vector3(0, 0, -1).applyMatrix4(rot).add(cw), tgt = new THREE.Vector3().subVectors(pos, look).reflect(MIR.n).negate().add(pos);
+  vc.position.copy(view); vc.up.set(0, 1, 0).applyMatrix4(rot).reflect(MIR.n); vc.lookAt(tgt); vc.far = camera.far; vc.near = camera.near; vc.updateMatrixWorld();
+  vc.projectionMatrix.copy(camera.projectionMatrix);
+  const tm = m.material.uniforms.textureMatrix.value; tm.set(0.5, 0, 0, 0.5, 0, 0.5, 0, 0.5, 0, 0, 0.5, 0.5, 0, 0, 0, 1); tm.multiply(vc.projectionMatrix).multiply(vc.matrixWorldInverse).multiply(M);
+  // (plan de coupe oblique : rien de ce qui est derrière la glace n'apparaît dans le reflet)
+  MIR.pl.setFromNormalAndCoplanarPoint(MIR.n, pos).applyMatrix4(vc.matrixWorldInverse);
+  const cp = MIR.cp.set(MIR.pl.normal.x, MIR.pl.normal.y, MIR.pl.normal.z, MIR.pl.constant), e = vc.projectionMatrix.elements, q = MIR.q;
+  q.x = (Math.sign(cp.x) + e[8]) / e[0]; q.y = (Math.sign(cp.y) + e[9]) / e[5]; q.z = -1; q.w = (1 + e[10]) / e[14];
+  cp.multiplyScalar(2 / cp.dot(q)); e[2] = cp.x; e[6] = cp.y; e[10] = cp.z + 1 - 0.003; e[14] = cp.w;
+  m.visible = false; g.visible = true;
+  const prt = renderer.getRenderTarget(), sau = renderer.shadowMap.autoUpdate; renderer.shadowMap.autoUpdate = false;
+  renderer.setRenderTarget(MIR.rt); renderer.state.buffers.depth.setMask(true); if (renderer.autoClear === false) renderer.clear();
+  renderer.render(scene, vc);
+  renderer.setRenderTarget(prt); renderer.shadowMap.autoUpdate = sau;
+  g.visible = false; m.visible = true;
+  m.material.uniforms.tDiffuse.value = MIR.rt.texture;
 }
 function stairGhost() { if (fps.view === 'fps' && (curRoom === 'escalier' || curRoom === 'jeux')) safe('ghostSt', () => showGhost(curRoom === 'escalier' ? 'up' : 'down')); }
 const doorDist = sd => Math.hypot(fps.x - DOOR_C[sd][0], fps.z - DOOR_C[sd][1]);
@@ -8859,7 +8974,7 @@ function houseDoorsTick(dt) {
   const on = mode === 'house' && fps.view === 'fps';
   document.body.classList.toggle('inHouseFps', on);
   if (fps.ry != null) room.position.y += (fps.ry - room.position.y) * Math.min(1, dt * 4);
-  { const tg = curRoom === 'escalier' && inSt(fps.x, fps.z) ? stepH(fps.z) : 0; fps.sy = (fps.sy || 0) + (tg - (fps.sy || 0)) * Math.min(1, dt * 12); } // 🪜 on monte marche par marche
+  { const tg = curRoom === 'escalier' && fps.spIn ? spH(fps.spP) : 0; fps.sy = (fps.sy || 0) + (tg - (fps.sy || 0)) * Math.min(1, dt * 12); } // 🪜 on monte marche par marche
   if (fps.vy || fps.jy > 0) { fps.vy = (fps.vy || 0) - 12 * dt; fps.jy = Math.max(0, (fps.jy || 0) + fps.vy * dt); if (!fps.jy) fps.vy = 0; }
   fps.crk = (fps.crk || 0) + ((walkCrouch() ? 1 : 0) - (fps.crk || 0)) * Math.min(1, dt * 10);
   document.body.classList.toggle('crouch', on && walkCrouch());
@@ -9040,6 +9155,10 @@ function stairHoles() { // (appelé à chaque reconstruction de pièce : les cop
 // (plinthes : posées mur par mur dans wallWithHoles, avec un trou à chaque porte)
  // plinthes (position puis taille : elles étaient inversées et dessinaient des traits dans la pièce voisine)
 const roomLight = new THREE.PointLight(0xffe2b8, 6, 9, 1.4); roomLight.position.set(0, WH - 0.6, 0); room.add(roomLight);
+// 💡 (14c) la lumière de la pièce sort des deux plafonniers (une lampe de chaque côté de la poutre du milieu), plus deux appliques murales
+const LAMP_Z = 1.3, LAMP_I = 3.4, roomLight2 = new THREE.PointLight(0xffe2b8, LAMP_I, 9, 1.4); room.add(roomLight2);
+const houseLamps = () => { roomLight.position.set(0, WH - 0.45, -LAMP_Z); roomLight2.position.set(0, WH - 0.45, LAMP_Z); roomLight.intensity = roomLight2.intensity = LAMP_I; };
+houseLamps();
 // ✨ PROFILS GRAPHIQUES (réglage de l'appareil, pas de la sauvegarde) : 🔋 Minimal · ⚖️ Optimal · ✨ Maximal
 const GFXQ = { min: ['🔋 Minimal', 'Batterie et fluidité : pas d’ombres ni de reflets'], opt: ['⚖️ Optimal', 'Ombres, reflets doux et lumière du jour'], max: ['✨ Maximal', 'Ombres douces, image la plus fine'] };
 let GFX_Q = 'opt';
@@ -9066,11 +9185,21 @@ function houseEnv() {
 }
 // 💡 lumière du jour qui entre par les fenêtres (toujours là, éteinte dehors : rien n'est recompilé)
 const houseFill = new THREE.HemisphereLight(0xe4f0ff, 0x8a6a4a, 0); scene.add(houseFill);
+function lampHalo(sz, y, z = 0) {
+  if (!lampHalo.tex) { const c = document.createElement('canvas'); c.width = c.height = 64; const x = c.getContext('2d'), g = x.createRadialGradient(32, 32, 0, 32, 32, 32);
+    g.addColorStop(0, 'rgba(255,236,200,0.9)'); g.addColorStop(0.35, 'rgba(255,214,150,0.35)'); g.addColorStop(1, 'rgba(255,200,130,0)'); x.fillStyle = g; x.fillRect(0, 0, 64, 64);
+    lampHalo.tex = new THREE.CanvasTexture(c); lampHalo.tex.colorSpace = THREE.SRGBColorSpace; lampHalo.mat = new THREE.SpriteMaterial({ map: lampHalo.tex, blending: THREE.AdditiveBlending, depthWrite: false, transparent: true, opacity: 0.55 }); }
+  const s = new THREE.Sprite(lampHalo.mat); s.scale.setScalar(sz); s.position.set(0, y, z); s.userData.halo = true; return s;
+}
 // 💡 un vrai plafonnier au milieu de chaque pièce (globe dépoli qui brille)
 const ceilLamp = grp(part(G.cyl, 0xf2eee6, [0, WH - 0.02, 0], [0.2, 0.03, 0.2]), part(G.cyl, 0xc8b070, [0, WH - 0.07, 0], [0.025, 0.08, 0.025]),
-  part(G.sph, new THREE.MeshStandardMaterial({ color: 0xfff2dc, emissive: 0xffd8a0, emissiveIntensity: 0.55, roughness: 0.7 }), [0, WH - 0.17, 0], [0.17, 0.1, 0.17]),
-  part(G.cyl, 0xc8b070, [0, WH - 0.12, 0], [0.175, 0.012, 0.175]));
-ceilLamp.position.z = -1.3; const ceilLamp2 = ceilLamp.clone(); ceilLamp2.position.z = 1.3; room.add(ceilLamp, ceilLamp2);
+  part(G.sph, new THREE.MeshStandardMaterial({ color: 0xfff2dc, emissive: 0xffd8a0, emissiveIntensity: 1.25, roughness: 0.7 }), [0, WH - 0.17, 0], [0.17, 0.1, 0.17]),
+  part(G.cyl, 0xc8b070, [0, WH - 0.12, 0], [0.175, 0.012, 0.175]), lampHalo(0.9, WH - 0.2));
+ceilLamp.position.z = -LAMP_Z; const ceilLamp2 = ceilLamp.clone(); ceilLamp2.position.z = LAMP_Z; room.add(ceilLamp, ceilLamp2);
+// 🕯️ (14c) deux appliques murales, à mi-hauteur entre les fenêtres et le plafond, loin des portes (au milieu des murs)
+const sconce = () => grp(part(G.box, 0x8a6a40, [0, 0, -0.03], [0.16, 0.26, 0.04]), part(G.cyl, 0xc8b070, [0, -0.02, 0.06], [0.02, 0.16, 0.02], [Math.PI / 2, 0, 0]),
+  part(G.cyl, new THREE.MeshStandardMaterial({ color: 0xfff4e0, emissive: 0xffd8a0, emissiveIntensity: 1.1, roughness: 0.8, side: THREE.DoubleSide }), [0, 0.06, 0.15], [0.09, 0.16, 0.09]), lampHalo(0.55, 0.06, 0.15));
+const wallLamps = [[-3.93, 2.6, -2.2, Math.PI / 2], [3.93, 2.6, 2.2, -Math.PI / 2]].map(([x, y, z, r]) => { const l = sconce(); l.position.set(x, y, z); l.rotation.y = r; room.add(l); return l; });
 // 🪵 un vrai parquet : lames de longueurs différentes, nuances, veines du bois (la couleur choisie reste celle de la pièce)
 {
   const c = document.createElement('canvas'); c.width = c.height = 512; const x = c.getContext('2d'); let sd = 7; const rnd = () => (sd = (sd * 9301 + 49297) % 233280) / 233280;
@@ -9089,7 +9218,8 @@ function gfxHouseTick() {
   if (scene.environment !== env) scene.environment = env;
   const day = clamp(sun.intensity / 3, 0.15, 1);
   houseFill.intensity = inH ? (GFX_Q === 'min' ? 0.3 : 0.45) * day : 0;
-  ceilLamp.visible = ceilLamp2.visible = inH && fps.view !== 'plan' && !ROOMS[curRoom]?.open && curRoom !== 'escalier';
+  ceilLamp.visible = ceilLamp2.visible = inH && fps.view !== 'plan' && !ROOMS[curRoom]?.open; // (14c : aussi dans l'Escalier, sous la partie pleine du plafond)
+  wallLamps.forEach((l, k) => { l.visible = inH && fps.view !== 'plan' && !ROOMS[curRoom]?.open && !(curRoom === 'escalier' && k === 1); }); // (pas d'applique au-dessus des marches)
 }
 const grid = new THREE.GridHelper(8, 8, 0xffffff, 0xffffff);
 grid.material.transparent = true; grid.material.opacity = 0.5; grid.position.y = 0.02; grid.visible = false;
@@ -9370,13 +9500,13 @@ function furnModel(type, opts = {}) {
       const nd = dbl ? 4 : 2; for (let k = 0; k < nd; k++) { const x = -W2 / 2 + (k + 0.5) * W2 / nd; g.add(part(G.box, 0x8a6040, [x, 0.46, 0.005], [W2 / nd - 0.03, 0.66, 0.02]), part(G.box, lvMetalMat(0x2a2a2a), [x + (k % 2 ? -1 : 1) * (W2 / nd / 2 - 0.06), 0.62, 0.025], [0.02, 0.16, 0.02])); }
       g.add(part(G.box, shinyMat(0xeae6df), [0, 0.845, -0.22], [W2 + 0.04, 0.05, 0.54]));
       for (const x of dbl ? [-0.48, 0.48] : [0]) { g.add(part(G.cyl, shinyMat(0xffffff), [x, 0.92, -0.2], [0.2, 0.1, 0.16]), part(G.cyl, shinyMat(0xd8e4e8), [x, 0.97, -0.2], [0.16, 0.01, 0.12])); g.add(part(G.cyl, lvMetalMat(0xd0d6dc), [x, 1.0, -0.4], [0.018, 0.22, 0.018]), part(G.box, lvMetalMat(0xd0d6dc), [x, 1.1, -0.33], [0.025, 0.025, 0.14])); }
-      g.add(part(rbox(W2 - 0.2, 0.75, 0.03, 0.05), 0x5e3e24, [0, 1.55, -0.47]), part(G.box, FG.mirror || (FG.mirror = new THREE.MeshStandardMaterial({ color: 0xdfeff6, metalness: 0.9, roughness: 0.04 })), [0, 1.55, -0.452], [W2 - 0.3, 0.65, 0.01]));
+      g.add(part(rbox(W2 - 0.2, 0.75, 0.03, 0.05), 0x5e3e24, [0, 1.55, -0.47]), (o => (o.userData.mirror = 'box', o))(part(G.box, FG.mirror || (FG.mirror = new THREE.MeshStandardMaterial({ color: 0xdfeff6, metalness: 0.9, roughness: 0.04 })), [0, 1.55, -0.452], [W2 - 0.3, 0.65, 0.01])));
       g.add(part(G.box, glowMat(0xfff4d6), [0, 1.97, -0.44], [W2 - 0.3, 0.04, 0.05]));
       break;
     }
     case 'miroirSdb': { // 🪞 miroir rond lumineux avec sa tablette
       const ring = new THREE.Mesh(FG.mRing || (FG.mRing = new THREE.TorusGeometry(0.36, 0.025, 8, 40)), glowMat(0xfff2cc)); ring.position.set(0, 1.55, -0.46); g.add(ring);
-      g.add(part(G.cyl, FG.mirror || (FG.mirror = new THREE.MeshStandardMaterial({ color: 0xdfeff6, metalness: 0.9, roughness: 0.04 })), [0, 1.55, -0.47], [0.35, 0.01, 0.35], [Math.PI / 2, 0, 0]));
+      { const gl = part(G.cyl, FG.mirror || (FG.mirror = new THREE.MeshStandardMaterial({ color: 0xdfeff6, metalness: 0.9, roughness: 0.04 })), [0, 1.55, -0.47], [0.35, 0.01, 0.35], [Math.PI / 2, 0, 0]); gl.userData.mirror = 'cyl'; g.add(gl); }
       g.add(...[-0.22, 0.22].map(x => part(G.box, lvMetalMat(0xb8c0c6), [x, 1.03, -0.455], [0.025, 0.08, 0.07])), part(G.cyl, lvMetalMat(0xb8c0c6), [0, 1.55, -0.485], [0.12, 0.01, 0.12], [Math.PI / 2, 0, 0]));
       g.add(part(G.box, shinyMat(0xf2efe8), [0, 1.08, -0.42], [0.6, 0.03, 0.12]), part(G.cyl, 0xe8a0b8, [-0.15, 1.15, -0.42], [0.03, 0.11, 0.03]), part(G.cyl, 0x9ad0e8, [0.12, 1.13, -0.42], [0.035, 0.08, 0.035]));
       break;
@@ -9794,8 +9924,8 @@ function furnModel(type, opts = {}) {
     case 'miroir': { // 🪞 grand miroir sur pied : cadre en bois arrondi, glace claire et brillante tournée vers la pièce
       g.add(part(rbox(0.72, 1.62, 0.07, 0.035), 0x8a5a2e, [0, 1.0, 0]), part(G.box, 0x6a4224, [0, 0.12, -0.12], [0.06, 0.24, 0.3]));
       for (const x of [-0.3, 0.3]) g.add(part(G.box, 0x6a4224, [x, 0.04, 0], [0.08, 0.08, 0.4]));
-      g.add(part(G.box, new THREE.MeshStandardMaterial({ color: 0xdfeaf2, metalness: 0.35, roughness: 0.06, emissive: 0x405060, emissiveIntensity: 0.25 }), [0, 1.0, 0.037], [0.6, 1.5, 0.006]));
-      const r = part(G.box, new THREE.MeshBasicMaterial({ color: 0xffffff, transparent: true, opacity: 0.35 }), [-0.1, 1.2, 0.042], [0.05, 0.75, 0.002]); r.rotation.z = -0.5; g.add(r);
+      { const gl = part(G.box, new THREE.MeshStandardMaterial({ color: 0xdfeaf2, metalness: 0.35, roughness: 0.06, emissive: 0x405060, emissiveIntensity: 0.25 }), [0, 1.0, 0.037], [0.6, 1.5, 0.006]); gl.userData.mirror = 'box'; g.add(gl); } // (14c : la glace reflète, voir MIR)
+      const r = part(G.box, new THREE.MeshBasicMaterial({ color: 0xffffff, transparent: true, opacity: 0.1, depthWrite: false }), [-0.1, 1.2, 0.042], [0.05, 0.75, 0.002]); r.rotation.z = -0.5; g.add(r);
       break;
     }
     case 'panierLinge': g.add(part(G.cyl, 0xc8a070, [0, 0.25, 0], [0.25, 0.5, 0.25]), part(G.sph, 0x9ad0f0, [0.05, 0.5, 0], 0.15), part(G.sph, 0xf2a0b8, [-0.08, 0.52, 0.05], 0.12)); break;
@@ -10157,7 +10287,7 @@ function planUI() {
   }
   const f = floorOf(curRoom), hasUp = Object.keys(ROOMS).some(id => floorOf(id) === 1);
   let h = '';
-  for (const id of Object.keys(PLAN.rooms)) h += `<button class="pLbl ${id === curRoom ? 'here' : ''}" data-pgo="${id}" data-r="${id}">${ROOMS[id].emoji} <b>${ROOMS[id].name.replace(/^1er étage : /, '').replace(/ ?[(]étage[)]$/, '')}</b></button>`;
+  for (const id of Object.keys(PLAN.rooms)) h += `<button class="pLbl ${id === curRoom ? 'here' : ''}" data-pgo="${id}" data-r="${id}"><i class="e">${ROOMS[id].emoji} </i><b>${ROOMS[id].name.replace(/^1er étage : /, '').replace(/ ?[(]étage[)]$/, '')}</b></button>`;
   for (const [sd, to] of Object.entries(ROOMS[curRoom].doors)) if (to !== 'exit' && (PLAN.rooms[to] || floorOf(to) !== f))
     h += `<button class="pArr" data-pgo="${to}" data-from="${OPP[sd]}" data-sd="${sd}" title="${ROOMS[to].name}"><i>➜</i><small>${ROOMS[to].emoji} ${ROOMS[to].name.replace(/^1er étage : /, '')}</small></button>`;
   if (hasUp) h += `<div class="pFloors"><button data-pgo="jeux" data-from="o" ${f === 1 ? 'disabled' : ''}>▲</button><span class="${f === 1 ? 'on' : ''}">Étage 1</span><span class="${f === 0 ? 'on' : ''}">Rez-de-chaussée</span><button data-pgo="salon" data-from="s" ${f === 0 ? 'disabled' : ''}>▼</button></div>`;
@@ -10174,13 +10304,22 @@ function planTick() {
   const v = new THREE.Vector3(), W = innerWidth, H = innerHeight;
   const scr = (x, y, z) => { v.set(x, y, z); room.localToWorld(v); v.project(camera); return [(v.x + 1) / 2 * W, (1 - v.y) / 2 * H, v.z < 1]; };
   for (const b of u.querySelectorAll('.pLbl')) { const p = PLAN.rooms[b.dataset.r]; if (!p) continue; const [x, y, ok] = scr(p[0], 0.2, p[1]), [xa] = scr(p[0] - 4, 0.2, p[1]), [xb] = scr(p[0] + 4, 0.2, p[1]);
-    const f = Math.round(Math.max(MOBILE ? 10 : 9, Math.min(13, Math.abs(xb - xa) * 0.065))); /* (petites étiquettes : elles ne cachent plus les meubles) */ if (b.dataset.f != f) { b.dataset.f = f; b.style.setProperty('--lblF', f + 'px'); b.style.maxWidth = Math.max(60, Math.abs(xb - xa) * 0.8) + 'px'; } b.style.transform = `translate(${x}px,${y}px) translate(-50%,-50%)`; b.style.display = ok ? '' : 'none'; }
+    const rw = Math.abs(xb - xa), f = Math.round(Math.max(8, Math.min(11.5, rw * 0.06)) * 2) / 2, mw = Math.round(Math.max(46, rw * 0.94)); // (14c : une seule ligne si ça tient)
+    if (b.dataset.f != f + '/' + mw) { b.dataset.f = f + '/' + mw; b.style.setProperty('--lblF', f + 'px'); b.style.maxWidth = mw + 'px'; b.classList.remove('noEmo', 'wrap');
+      // trop long pour la pièce : d'abord sans l'emoji, puis (seulement s'il le faut) sur deux lignes ; jamais coupé
+      if (b.scrollWidth > b.clientWidth + 1) { b.classList.add('noEmo'); if (b.scrollWidth > b.clientWidth + 1) b.classList.add('wrap'); }
+      b._w = 0; }
+    if (!b._w) { b._w = b.offsetWidth; b._h = b.offsetHeight; } b._x = x; b._y = y; b.style.transform = `translate(${x}px,${y}px) translate(-50%,-50%)`; b.style.display = ok ? '' : 'none'; }
   const FLe = u.querySelector('.pFloors'), FL = FLe && FLe.getBoundingClientRect();
   for (const b of u.querySelectorAll('.pArr')) {
-    const sd = b.dataset.sd, d = DOOR_C[sd], B = PLAN.box, m = 1.9;
+    const sd = b.dataset.sd, d = DOOR_C[sd], B = PLAN.box, m = 2.7;
     const ax = sd === 'o' ? B[0] - m : sd === 'e' ? B[1] + m : (B[0] + B[1]) / 2, az = sd === 'n' ? B[2] - m : sd === 's' ? B[3] + m : (B[2] + B[3]) / 2;
     let [x, y, ok] = scr(ax, 0.25, az); const [x2, y2] = scr(ax + d[0], 0.25, az + d[1]);
-    if (sd === 'e' && FL) x = Math.min(x, FL.left - 30); // (jamais sous le choix d'étage)
+    if (sd === 'e' && FL && x > FL.left - 30 && y > FL.top - 30 && y < FL.bottom + 30) { if (FL.bottom + 60 < H - 70) { x = Math.min(x, W - 30); y = FL.bottom + 34; } else x = FL.left - 30; } // (jamais sous le choix d'étage : en dessous s'il y a la place)
+    { // (14c) on écarte la flèche tant qu'elle touche une étiquette, puis on la garde dans l'écran
+      const dl = Math.hypot(x2 - x, y2 - y) || 1, ux = (x2 - x) / dl, uy = (y2 - y) / dl, r = 24, lb = [...u.querySelectorAll('.pLbl')].filter(l => l._w && l.style.display !== 'none');
+      for (let k = 0; k < 24 && lb.some(l => Math.abs(l._x - x) < l._w / 2 + r && Math.abs(l._y - y) < l._h / 2 + r); k++) { x -= ux * 6; y -= uy * 6; }
+      x = clamp(x, 26, W - 26); y = clamp(y, 70, H - 70); }
     b.style.transform = `translate(${x}px,${y}px) translate(-50%,-50%)`; b.style.display = ok ? '' : 'none';
     b.firstChild.style.transform = `rotate(${Math.atan2(y2 - y, x2 - x)}rad)`;
   }
@@ -11320,7 +11459,7 @@ function leaveBuilding(quiet) {
   if (!o) return;
   scene.remove(g);
   const k = farmClick.indexOf(g); if (k >= 0) farmClick.splice(k, 1);
-  room.add(roomLight); roomLight.position.set(0, WH - 0.6, 0); roomLight.distance = 9; roomLight.color.set(0xffe2b8); roomLight.intensity = 6;
+  room.add(roomLight); roomLight.distance = 9; roomLight.color.set(0xffe2b8); houseLamps();
   const ext = objMeshes.get(o.id); if (ext) ext.visible = true;
   inside.o = inside.g = null;
   grassHole = null; refreshGrass();
@@ -21838,6 +21977,7 @@ function frame(step) {
   safe('wkAnim', () => workersAnim(dt));
   if (MG.on) { safe('mg', () => mgUpdate(dt)); if (MG.on) { renderer.render(MG.scene, MG.cam); return; } }
   if (mode === 'farm') safe('canopy', canopyHide);
+  if (mode === 'house' || (MIR.mesh && MIR.mesh.visible)) safe('mirror', () => mirrorTick(dt));
   renderer.render(scene, camera);
 }
 renderer.setAnimationLoop(() => frame());
@@ -22319,7 +22459,7 @@ tick();
 // 🧪 commandes de test, seulement en mode émulateur local (?emu=A/B/C)
 // (onglet de test en arrière-plan : le navigateur n'y dessine plus d'images, on fait quand même vivre le réseau)
 if (EMU) setInterval(() => { if (Date.now() - (net.frameAt || 0) > 1500) safe('netTickTest', () => netTick(1)); }, 1000);
-if (EMU) window.fermeTest = { get S() { return S; }, net, permLvl, openPerms, PCATS, visitAnimal, visitProd, RECIPES, objOf, collectProd, pubSave, conflictStart, googleLogin, cloudPush, save, backupSafe, openAccount, farmFp, localChanged, enterHouse, exitHouse, houseFill, houseEnv, gfxHouseTick, get mode() { return mode; }, get GFX_Q() { return GFX_Q; }, get camFarm() { return camFarm; }, get BASE_FP() { return BASE_FP; }, get DIRTY() { return DIRTY; }, get cloud() { return cloud; }, openAdmin, isAdmin, askNext, makeWorker, vehicleModel, THREE, VSEATS, seatWorld, sitPose, get scene() { return scene; }, get SOC() { return SOC; }, get camera() { return camera; }, onWaterSpot, get S() { return S; }, boardRaft, raftOf, get balade() { return balade; }, CAMG, camGarage, fabEnc, fabDec, applyFab, vgame, visitGarage, visitBarn, openGare, get VGAME() { return VGAME; }, gameCabane, gameGrinder, visitPlay, get VPLAY() { return VPLAY; }, ABS, absShow, hostAway, awayBar, VOX, voxJoin, voxLeave, voxCfg, openStall, stallVisit, stallOf, stallMoney, gainGet, openMarket, visitEnter, proposeMove, applyMove, objById, get curRoom() { return curRoom; }, roomData, enterHouse, nMode, notifyMe, consoleMenu, get PC() { return PC; }, openFair, mgGain, get MG() { return MG; }, openHub, askDecide, addFriend, reqAnswer, blockPlayer, unblockPlayer, link, fb: () => fb, vehObjs, startDrive, stopDrive, boardPass, leavePass, startWalk, get balade() { return balade; }, get animalObjs() { return animalObjs; }, ANIMALS, now, SOC, soc, openFriends, addFriend, visitFriend, goHome, publishFarm, ensureCode, socStart, chatSend, visitHarvest, plotStatus, CROPS, save, get fb() { return fb; }, get cloud() { return cloud; }, VISIT, toolLvl, myName };
+if (EMU) window.fermeTest = { get S() { return S; }, net, permLvl, openPerms, PCATS, visitAnimal, visitProd, RECIPES, objOf, collectProd, pubSave, conflictStart, googleLogin, cloudPush, save, backupSafe, openAccount, farmFp, localChanged, enterHouse, exitHouse, houseFill, houseEnv, gfxHouseTick, get mode() { return mode; }, get GFX_Q() { return GFX_Q; }, fps, keys, goRoom, toggleHouseView, stairStep, spProg, spPol, SPI, MIR, ROOMS, get curRoom() { return curRoom; }, get camFarm() { return camFarm; }, get BASE_FP() { return BASE_FP; }, get DIRTY() { return DIRTY; }, get cloud() { return cloud; }, openAdmin, isAdmin, askNext, makeWorker, vehicleModel, THREE, VSEATS, seatWorld, sitPose, get scene() { return scene; }, get SOC() { return SOC; }, get camera() { return camera; }, onWaterSpot, get S() { return S; }, boardRaft, raftOf, get balade() { return balade; }, CAMG, camGarage, fabEnc, fabDec, applyFab, vgame, visitGarage, visitBarn, openGare, get VGAME() { return VGAME; }, gameCabane, gameGrinder, visitPlay, get VPLAY() { return VPLAY; }, ABS, absShow, hostAway, awayBar, VOX, voxJoin, voxLeave, voxCfg, openStall, stallVisit, stallOf, stallMoney, gainGet, openMarket, visitEnter, proposeMove, applyMove, objById, get curRoom() { return curRoom; }, roomData, enterHouse, nMode, notifyMe, consoleMenu, get PC() { return PC; }, openFair, mgGain, get MG() { return MG; }, openHub, askDecide, addFriend, reqAnswer, blockPlayer, unblockPlayer, link, fb: () => fb, vehObjs, startDrive, stopDrive, boardPass, leavePass, startWalk, get balade() { return balade; }, get animalObjs() { return animalObjs; }, ANIMALS, now, SOC, soc, openFriends, addFriend, visitFriend, goHome, publishFarm, ensureCode, socStart, chatSend, visitHarvest, plotStatus, CROPS, save, get fb() { return fb; }, get cloud() { return cloud; }, VISIT, toolLvl, myName };
 window.ferme = { EMU, KEY, SND, WX, sun, makeObjGroup, camFarm, eluMenu, sitDown, sofaNear, PC, renderer, furnModel, FURN, net, netAvatar, netDrop, seatById, faucilleModel, arrosoirModel, lvHandTools, RT, startTrip, rtOpen, rtClose, routeLeg, homeOf, rebuildObjMesh, DEER, vehObjs, spawnVehicle, startWalk, objTap, balade, hand, objMeshes, mgStop, GAMES: { gamePneu, gameHuile, gameBatterie, gameMoteur, gameCast, gameSword, gamePain, gameGateau, gameGlace, gameWork, gameMine, gameVidange, gameCans, gameTrain, gameDucks, gameGrinder, gameWheel }, MUS, SND, openVitrine, RDOORS, GHOSTS, toggleDoor, showGhost, pcOpen, cubePlay, pcState, trainGo, trainArrive, openGare, openDomShop, DOMAINS, BUILD, scene, gameCabane, mgStart, MG, printStart, printTick, spawnColl, pickColl, collOnMap, trophyStart, openAch, achTick, openStand, sfxAt, snowPiles, pickSnow, critterTap, critters, startRide, endRide, throwSnow, openFriends, netAvatar, net, visit: () => VISIT, goRoom, openRooms, enterBuilding, leaveBuilding, inside, coverPen, collectGreens, roomData, openAdvent, openAdventDay, calPending, applesReady, setDate: d => { dateShift = d || null; lookN = -1; applySeasonLook(); evTick(); }, openCalendar, openEvent, spawnEv, evCollect, buyVehicle, rideMoto, frame, startDrive, stopDrive, handPick, hand, cleanSave, migrate, stashFarm, stashOf, switchFarmTo, askNewAccount, addXp, chapterDone, fps, balade, startWalk, stopWalk, walkable, room, zoneFits, edRot, edMove, edDel, startZoneMove, getMoving: () => moving, select: s => select(s),
   get S() { return S; }, camFarm, isleViews, scene, vehObjs, objMeshes, animalObjs, findPath,
   enterHouse, exitHouse, PC, tripTractor, openTractorPlan, tripFeed, tripHarvester, tripWater, openAtelier, animalTap,
