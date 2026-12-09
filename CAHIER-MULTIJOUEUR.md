@@ -226,6 +226,10 @@ Ce qui suit a été testé sur l'émulateur avec trois joueurs simulés (version
   - limite connue : un appareil où personne ne touche rien suit l'autre sans question (comme avant) : ses gains automatiques non envoyés (cadeaux ramassés tout seuls) ne sont pas protégés ;
   - non testé : vrais appareils.
 
+- Herbe trop claire vue de la maison (14b, préparée) : causes trouvées : (1) en vue du ciel de la maison, tout ce qui est dans un carré de 32 × 32 autour de la maison était caché (touffes d'herbe, fleurs, cailloux…) alors que l'étage est bien plus petit : il ne restait que le sol nu, plus clair et sans détail ; (2) la lumière d'intérieur (reflets chauds « parquet / plafonnier » + lumière d'appoint) s'appliquait à toute la scène, donc aussi dehors ; corrections : on ne cache plus que ce qui est sous le plancher de l'étage (ou qui dépasserait dessus) ; la lumière d'intérieur n'est allumée que dans une pièce fermée (pas en vue du ciel, ni sur le balcon / pièces ouvertes) ; aucune texture, couleur ni matériau modifié ;
+  - testé (émulateur, PC) : captures avant / après en vue du ciel, aller-retour maison ↔ ferme ×2 (tout est remis en sortant, aucune erreur), vue « Visite » dans une pièce fermée (éclairage intérieur gardé) ;
+  - non testé à l'écran : balcon / véranda (vérifié dans le code), téléphone et tablette.
+
 ## 2. En cours (pas encore testé de bout en bout)
 - Plusieurs appareils sur le même compte (incident du 09/12/2026) : un onglet de vérification resté ouvert a fait avancer la ferme comme un 2e appareil ; l'appareil de l'utilisatrice a enregistré à 9 h 05 et sa version a gagné (la plus récente gagne, même si elle a moins avancé) ; la copie de secours du jour est réécrite à chaque ouverture ; décision : garder la sauvegarde actuelle ; à faire (avec accord) : prévenir en cas de conflit entre appareils et ne plus écraser une copie de secours plus avancée.
 - Audit sécurité (après 13t, 09/12/2026) — à corriger avec accord :

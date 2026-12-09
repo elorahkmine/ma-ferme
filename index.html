@@ -4424,7 +4424,7 @@ if ('serviceWorker' in navigator && /(\.web\.app|\.firebaseapp\.com|\.github\.io
   addEventListener('load', () => navigator.serviceWorker.register('sw.js').then(r => { SW_REG = r; }).catch(() => { /* pas grave : le jeu marche sans */ }));
 }
 // 🔄 mises à jour : l'appli installée (ou un onglet resté ouvert) vérifie s'il y a une nouvelle version du jeu
-const BUILD_ID = '2026-12-14a';
+const BUILD_ID = '2026-12-14b';
 let SW_REG = null, updShown = false;
 async function checkUpdate() {
   if (updShown || !/^https?:$/.test(location.protocol) || IN_FRAME) return;
@@ -9085,7 +9085,7 @@ ceilLamp.position.z = -1.3; const ceilLamp2 = ceilLamp.clone(); ceilLamp2.positi
   floorMat.map = t; floorMat.roughness = 0.62; floorMat.needsUpdate = true;
 }
 function gfxHouseTick() {
-  const inH = mode === 'house', env = inH && GFX_Q !== 'min' ? houseEnv() : null;
+  const inH = mode === 'house' && fps.view !== 'plan' && !ROOMS[curRoom]?.open, env = inH && GFX_Q !== 'min' ? houseEnv() : null;
   if (scene.environment !== env) scene.environment = env;
   const day = clamp(sun.intensity / 3, 0.15, 1);
   houseFill.intensity = inH ? (GFX_Q === 'min' ? 0.3 : 0.45) * day : 0;
@@ -17226,16 +17226,21 @@ function hideOutsideInRoom(on, sq) {
   inHid = []; if (!on) return;
   room.updateMatrixWorld(true);
   const ct = Math.cos(room.rotation.y), sn = Math.sin(room.rotation.y), A = 7.8, B = 2.9; // la pièce + les pièces voisines vues par les portes (en croix)
-  const inZ = v => { const dx = v.x - room.position.x, dz = v.z - room.position.z, a = Math.abs(dx * ct - dz * sn), b = Math.abs(dx * sn + dz * ct); return v.y < 12 && ((sq && a < 16 && b < 16) || (a < A && b < B) || (a < B && b < A)); }; // (vue du ciel : tout le carré de l'étage)
+  const rsc = room.getWorldScale(new THREE.Vector3()).x || 1, PB = sq && PLAN.box, lv = new THREE.Vector3();
+  // vue du ciel : seulement l'emprise de l'étage (+ ce qui dépasserait dessus : rayon de l'objet) ; l'herbe autour reste comme dehors
+  const inZ = (v, rad = 0) => { if (v.y >= 12) return false;
+    if (PB) { room.worldToLocal(lv.copy(v)); const e = 0.3 + rad / rsc; return lv.x > PB[0] - e && lv.x < PB[1] + e && lv.z > PB[2] - e && lv.z < PB[3] + e; }
+    const dx = v.x - room.position.x, dz = v.z - room.position.z, a = Math.abs(dx * ct - dz * sn), b = Math.abs(dx * sn + dz * ct); return (sq && a < 16 && b < 16) || (a < A && b < B) || (a < B && b < A); };
   const v = new THREE.Vector3(), M = new THREE.Matrix4(), sc = new THREE.Vector3();
   const walk = o => { for (const ch of o.children) {
     if (ch === room || !ch.visible || ch.isLight || ch.isCamera) continue;
     if (ch.isInstancedMesh) { const arr = ch.instanceMatrix.array; let keep = null;
-      for (let i = 0; i < ch.count; i++) { ch.getMatrixAt(i, M); v.setFromMatrixPosition(M).applyMatrix4(ch.matrixWorld); if (!inZ(v)) continue; if (!keep) keep = arr.slice(); M.makeScale(0, 0, 0); ch.setMatrixAt(i, M); }
+      const gr = ch.geometry && (ch.geometry.boundingSphere || (ch.geometry.computeBoundingSphere(), ch.geometry.boundingSphere)), gR = gr ? gr.radius : 0;
+      for (let i = 0; i < ch.count; i++) { ch.getMatrixAt(i, M); v.setFromMatrixPosition(M).applyMatrix4(ch.matrixWorld); if (!inZ(v, gR * M.getMaxScaleOnAxis())) continue; if (!keep) keep = arr.slice(); M.makeScale(0, 0, 0); ch.setMatrixAt(i, M); }
       if (keep) { ch.userData.keepM = keep; ch.instanceMatrix.needsUpdate = true; inHid.push(ch); } continue; }
     if (ch.isMesh || ch.isSprite || ch.isPoints || ch.isLine) { const g = ch.geometry; if (g && !g.boundingSphere) g.computeBoundingSphere();
       const r = g && g.boundingSphere ? g.boundingSphere.radius * ch.getWorldScale(sc).x : 0;
-      if (r < (sq ? 14 : 6)) { v.copy(g && g.boundingSphere ? g.boundingSphere.center : v.set(0, 0, 0)).applyMatrix4(ch.matrixWorld); if (inZ(v)) { ch.visible = false; inHid.push(ch); continue; } } }
+      if (r < (sq ? 14 : 6)) { v.copy(g && g.boundingSphere ? g.boundingSphere.center : v.set(0, 0, 0)).applyMatrix4(ch.matrixWorld); if (inZ(v, r)) { ch.visible = false; inHid.push(ch); continue; } } }
     walk(ch); } };
   walk(scene);
 }
@@ -22314,7 +22319,7 @@ tick();
 // 🧪 commandes de test, seulement en mode émulateur local (?emu=A/B/C)
 // (onglet de test en arrière-plan : le navigateur n'y dessine plus d'images, on fait quand même vivre le réseau)
 if (EMU) setInterval(() => { if (Date.now() - (net.frameAt || 0) > 1500) safe('netTickTest', () => netTick(1)); }, 1000);
-if (EMU) window.fermeTest = { get S() { return S; }, net, permLvl, openPerms, PCATS, visitAnimal, visitProd, RECIPES, objOf, collectProd, pubSave, conflictStart, googleLogin, cloudPush, save, backupSafe, openAccount, farmFp, localChanged, get BASE_FP() { return BASE_FP; }, get DIRTY() { return DIRTY; }, get cloud() { return cloud; }, openAdmin, isAdmin, askNext, makeWorker, vehicleModel, THREE, VSEATS, seatWorld, sitPose, get scene() { return scene; }, get SOC() { return SOC; }, get camera() { return camera; }, onWaterSpot, get S() { return S; }, boardRaft, raftOf, get balade() { return balade; }, CAMG, camGarage, fabEnc, fabDec, applyFab, vgame, visitGarage, visitBarn, openGare, get VGAME() { return VGAME; }, gameCabane, gameGrinder, visitPlay, get VPLAY() { return VPLAY; }, ABS, absShow, hostAway, awayBar, VOX, voxJoin, voxLeave, voxCfg, openStall, stallVisit, stallOf, stallMoney, gainGet, openMarket, visitEnter, proposeMove, applyMove, objById, get curRoom() { return curRoom; }, roomData, enterHouse, nMode, notifyMe, consoleMenu, get PC() { return PC; }, openFair, mgGain, get MG() { return MG; }, openHub, askDecide, addFriend, reqAnswer, blockPlayer, unblockPlayer, link, fb: () => fb, vehObjs, startDrive, stopDrive, boardPass, leavePass, startWalk, get balade() { return balade; }, get animalObjs() { return animalObjs; }, ANIMALS, now, SOC, soc, openFriends, addFriend, visitFriend, goHome, publishFarm, ensureCode, socStart, chatSend, visitHarvest, plotStatus, CROPS, save, get fb() { return fb; }, get cloud() { return cloud; }, VISIT, toolLvl, myName };
+if (EMU) window.fermeTest = { get S() { return S; }, net, permLvl, openPerms, PCATS, visitAnimal, visitProd, RECIPES, objOf, collectProd, pubSave, conflictStart, googleLogin, cloudPush, save, backupSafe, openAccount, farmFp, localChanged, enterHouse, exitHouse, houseFill, houseEnv, gfxHouseTick, get mode() { return mode; }, get GFX_Q() { return GFX_Q; }, get camFarm() { return camFarm; }, get BASE_FP() { return BASE_FP; }, get DIRTY() { return DIRTY; }, get cloud() { return cloud; }, openAdmin, isAdmin, askNext, makeWorker, vehicleModel, THREE, VSEATS, seatWorld, sitPose, get scene() { return scene; }, get SOC() { return SOC; }, get camera() { return camera; }, onWaterSpot, get S() { return S; }, boardRaft, raftOf, get balade() { return balade; }, CAMG, camGarage, fabEnc, fabDec, applyFab, vgame, visitGarage, visitBarn, openGare, get VGAME() { return VGAME; }, gameCabane, gameGrinder, visitPlay, get VPLAY() { return VPLAY; }, ABS, absShow, hostAway, awayBar, VOX, voxJoin, voxLeave, voxCfg, openStall, stallVisit, stallOf, stallMoney, gainGet, openMarket, visitEnter, proposeMove, applyMove, objById, get curRoom() { return curRoom; }, roomData, enterHouse, nMode, notifyMe, consoleMenu, get PC() { return PC; }, openFair, mgGain, get MG() { return MG; }, openHub, askDecide, addFriend, reqAnswer, blockPlayer, unblockPlayer, link, fb: () => fb, vehObjs, startDrive, stopDrive, boardPass, leavePass, startWalk, get balade() { return balade; }, get animalObjs() { return animalObjs; }, ANIMALS, now, SOC, soc, openFriends, addFriend, visitFriend, goHome, publishFarm, ensureCode, socStart, chatSend, visitHarvest, plotStatus, CROPS, save, get fb() { return fb; }, get cloud() { return cloud; }, VISIT, toolLvl, myName };
 window.ferme = { EMU, KEY, SND, WX, sun, makeObjGroup, camFarm, eluMenu, sitDown, sofaNear, PC, renderer, furnModel, FURN, net, netAvatar, netDrop, seatById, faucilleModel, arrosoirModel, lvHandTools, RT, startTrip, rtOpen, rtClose, routeLeg, homeOf, rebuildObjMesh, DEER, vehObjs, spawnVehicle, startWalk, objTap, balade, hand, objMeshes, mgStop, GAMES: { gamePneu, gameHuile, gameBatterie, gameMoteur, gameCast, gameSword, gamePain, gameGateau, gameGlace, gameWork, gameMine, gameVidange, gameCans, gameTrain, gameDucks, gameGrinder, gameWheel }, MUS, SND, openVitrine, RDOORS, GHOSTS, toggleDoor, showGhost, pcOpen, cubePlay, pcState, trainGo, trainArrive, openGare, openDomShop, DOMAINS, BUILD, scene, gameCabane, mgStart, MG, printStart, printTick, spawnColl, pickColl, collOnMap, trophyStart, openAch, achTick, openStand, sfxAt, snowPiles, pickSnow, critterTap, critters, startRide, endRide, throwSnow, openFriends, netAvatar, net, visit: () => VISIT, goRoom, openRooms, enterBuilding, leaveBuilding, inside, coverPen, collectGreens, roomData, openAdvent, openAdventDay, calPending, applesReady, setDate: d => { dateShift = d || null; lookN = -1; applySeasonLook(); evTick(); }, openCalendar, openEvent, spawnEv, evCollect, buyVehicle, rideMoto, frame, startDrive, stopDrive, handPick, hand, cleanSave, migrate, stashFarm, stashOf, switchFarmTo, askNewAccount, addXp, chapterDone, fps, balade, startWalk, stopWalk, walkable, room, zoneFits, edRot, edMove, edDel, startZoneMove, getMoving: () => moving, select: s => select(s),
   get S() { return S; }, camFarm, isleViews, scene, vehObjs, objMeshes, animalObjs, findPath,
   enterHouse, exitHouse, PC, tripTractor, openTractorPlan, tripFeed, tripHarvester, tripWater, openAtelier, animalTap,
