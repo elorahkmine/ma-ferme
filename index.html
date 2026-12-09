@@ -4356,7 +4356,7 @@ if ('serviceWorker' in navigator && /(\.web\.app|\.firebaseapp\.com|\.github\.io
   addEventListener('load', () => navigator.serviceWorker.register('sw.js').then(r => { SW_REG = r; }).catch(() => { /* pas grave : le jeu marche sans */ }));
 }
 // 🔄 mises à jour : l'appli installée (ou un onglet resté ouvert) vérifie s'il y a une nouvelle version du jeu
-const BUILD_ID = '2026-12-12w';
+const BUILD_ID = '2026-12-12x';
 let SW_REG = null, updShown = false;
 async function checkUpdate() {
   if (updShown || !/^https?:$/.test(location.protocol) || IN_FRAME) return;
@@ -11568,7 +11568,8 @@ function netAvatar(uid, d) {
     net.others.set(uid, a);
     if (Date.now() - (+d.t || 0) < 60000 && !net.seen.has(uid)) { net.seen.add(uid); toast(VISIT ? `👋 ${a.n} est là aussi !` : `👋 ${a.n} te rend visite !`); }
   }
-  Object.assign(a, { tx: +d.x || 0, tz: +d.z || 0, th: +d.h || 0, ty: +d.y || 0, t: +d.t || 0, w: !!d.w, r: typeof d.r === 'string' ? d.r : null, hx: +d.hx || 0, hz: +d.hz || 0, hy: +d.hy || 0, hh: +d.hh || 0, st: typeof d.st === 'string' ? d.st : null, eo: !!d.eo });
+  Object.assign(a, { tx: +d.x || 0, tz: +d.z || 0, th: +d.h || 0, ty: +d.y || 0, t: +d.t || 0, w: !!d.w, r: typeof d.r === 'string' ? d.r : null, hx: +d.hx || 0, hz: +d.hz || 0, hy: +d.hy || 0, hh: +d.hh || 0, st: typeof d.st === 'string' ? d.st : null, eo: +d.eo || 0 });
+  if (VISIT && uid === VISIT.uid) { if (a.eo === 2 && a.eoWas !== 2 && a.eoWas !== undefined && mode === 'house' && a.r === curRoom && !PC.on) safe('duoInvite', () => duoInvite(a.n)); a.eoWas = a.eo; }
   if (cleanName(d.n) && cleanName(d.n) !== a.n) { a.n = cleanName(d.n); a.group.remove(a.label); a.label = nameSprite(a.n); a.label.position.y = 2.35; a.group.add(a.label); }
   // une boule de neige lancée : on la rejoue ici
   if (Array.isArray(d.s) && d.s.length === 7 && d.s[6] !== a.s) {
@@ -11652,7 +11653,7 @@ function netTick(dt) {
   const key = [p.x, p.z, p.h, p.y].map(v => v.toFixed(1)).join() + '|' + [hp.r, hp.hx, hp.hz, st].join();
   if (!(net.force || (key !== net.lastKey && now - net.last > (inH ? 600 : 1000)) || now - net.last > 20000)) return;
   net.force = false; net.last = now; net.lastKey = key;
-  const doc = { n: myName(), x: +p.x.toFixed(2), z: +p.z.toFixed(2), h: +p.h.toFixed(2), y: +p.y.toFixed(2), w: p.w, t: now, ...hp, st, eo: !VISIT && eluOn() ? 1 : 0 };
+  const doc = { n: myName(), x: +p.x.toFixed(2), z: +p.z.toFixed(2), h: +p.h.toFixed(2), y: +p.y.toFixed(2), w: p.w, t: now, ...hp, st, eo: !VISIT && eluOn() ? (net.duoOpen ? 2 : 1) : 0 };
   if (net.throw) { doc.s = net.throw; net.throw = null; }
   fb.fs.setDoc(fb.fs.doc(fb.db, 'rooms', net.room, 'p', net.uid), doc).catch(() => {});
 }
@@ -13963,8 +13964,8 @@ function notesStart() {
   T.oninput = () => { pcState().notes = T.value.slice(0, 5000); changed(); };
   T.onkeydown = e => e.stopPropagation();
 }
-function pcOpen(idx) {
-  if (VISIT) return toast('Chez un ami, on regarde seulement 👀');
+function pcOpen(idx, duo) {
+  if (VISIT && !duo) return toast('Chez un ami, on regarde seulement 👀');
   closeModal();
   PC.on = true; PC.idx = idx; keys.clear(); joy.x = joy.y = 0; unlockMouse(); document.body.classList.remove('noCur'); if (typeof balade !== 'undefined') { balade.vy = 0; }
   document.body.classList.add('pcMode');
@@ -16001,7 +16002,8 @@ function cubePlay(mode, DUO) {
       pubT -= dt; const key = [p.x, p.y, p.z, p.yaw].map(v => v.toFixed(1)).join();
       if ((duoDirty && pubT <= 0) || (key !== lastKey && pubT <= -0.3) || pubT < -20) { pubT = 0.35; duoDirty = false; lastKey = key; pub(); }
     };
-    PC.app.stop = function () { s0.call(this); try { unsub(); } catch (e) { /* rien */ } fb.fs.deleteDoc(me).catch(() => {}); pals.forEach(P => sc.remove(P.g)); };
+    if (DUO.mine) { net.duoOpen = true; net.force = true; }
+    PC.app.stop = function () { s0.call(this); if (DUO.mine) { net.duoOpen = false; net.force = true; } try { unsub(); } catch (e) { /* rien */ } fb.fs.deleteDoc(me).catch(() => {}); pals.forEach(P => sc.remove(P.g)); };
     pub(); toast(DUO.mine ? '📡 Ta partie est ouverte : tes amis peuvent te rejoindre depuis leur console 🎮' : '🎮 Tu es dans le monde de ' + DUO.name + ' !');
   }
   if (lockable) { try { const r = $('pcOS').requestPointerLock(); if (r && r.catch) r.catch(() => {}); } catch (_) {} }
@@ -16242,7 +16244,7 @@ function eluNear() {
     const vx = b.cx - fps.x, vz = b.cz - fps.z; return dd < 2.4 && (vx * fx + vz * fz) / Math.max(0.01, Math.hypot(vx, vz)) > 0.3; });
 }
 function eluMenu() {
-  if (VISIT) return toast('🟩 Chez ton ami, c’est lui qui allume Eluplay 😉');
+  if (VISIT) { const h = net.others.get(VISIT.uid); if (h && h.eo === 2) return duoInvite(h.n); return toast(h && h.eo ? '🟩 Demande à ' + h.n + ' de lancer « 👥 EloCraft à deux » pour jouer avec lui 🎮' : '🟩 Chez ton ami, c’est lui qui allume Eluplay 😉'); }
   const on = eluOn(), rd = roomData(), amb = rd && rd.amb;
   openModal('🟩 Eluplay', on
     ? `<p class="sub">La console est allumée, les 2 manettes sont prêtes. Choisis un jeu :</p>
@@ -16259,15 +16261,19 @@ function eluMenu() {
         else { if (!r.amb) r.ambOld = [r.wall, r.floor]; r.amb = d.amb; r.wall = ELU_AMB[d.amb][2]; r.floor = ELU_AMB[d.amb][3]; }
         rebuildRoom(); changed(); return eluMenu();
       }
-      if (fps.sit) standUp();
-      closeModal(); toast('🎮 Tu prends une manette…');
+      closeModal(); toast(fps.sit ? '🎮 Tu prends une manette, bien installé sur le canapé…' : '🎮 Tu prends une manette…');
       if (d.a === 'multi') return consoleMenu(-1);
       pcOpen(-1); PC.elu = true;
       if (d.a === 'cube') cubeStart(); else if (d.a === 'snake') snakeStart();
     });
 }
+// 🛋️ invitation de l'hôte (ou touche G) : on rejoint sa partie directement depuis le canapé
+function duoInvite(name) {
+  openModal('🎮 EloCraft à deux', `<p class="sub">${escTxt(name)} t'invite dans son monde EloCraft ! Prends la deuxième manette 🎮</p><div class="btnrow"><button class="btn" data-a="go">🎮 Rejoindre</button><button class="btn grey" data-a="no">Plus tard</button></div>`,
+    d => { if (d.a === 'go') consoleMenu(-1, { uid: VISIT.uid, name }); else closeModal(); });
+}
 // 🎮 la console : EloCraft à plusieurs avec tes amis (le PC, lui, reste pour jouer seul)
-function consoleMenu(idx) {
+function consoleMenu(idx, join) {
   const fr = soc().friends;
   const go = async (host, name) => {
     closeModal();
@@ -16277,8 +16283,9 @@ function consoleMenu(idx) {
       try { const f = await withTimeout(fb.fs.getDoc(fb.fs.doc(fb.db, 'farms', host)), 10000); const d = f && f.exists() ? JSON.parse(f.data().save) : null; e = (d && d.pc && d.pc.e2) || {}; gv = (d && d.pc && d.pc.gv) || 1; }
       catch (er) { return toast('😕 Impossible de charger le monde de ' + name + '. Réessaie.'); }
     } else publishFarm(true);
-    pcOpen(-1); cubePlay('survie', { host, name, mine: host === net.uid, e, gv });
+    pcOpen(-1, true); PC.elu = true; cubePlay('survie', { host, name, mine: host === net.uid, e, gv });
   };
+  if (join) return go(join.uid, join.name);
   openModal('🎮 Console : EloCraft à plusieurs', netReady()
     ? `<p class="sub">Joue dans le même monde que tes amis : vous voyez vos personnages et chaque bloc posé ou cassé apparaît chez l'autre.</p>
       <div class="btnrow"><button class="btn" data-host="1">📡 Ouvrir mon monde à mes amis</button></div>
@@ -21151,7 +21158,7 @@ setInterval(tick, 1000);
 tick();
 
 // pour déboguer dans la console
-window.ferme = { SND, WX, sun, makeObjGroup, camFarm, renderer, furnModel, FURN, net, netAvatar, netDrop, seatById, faucilleModel, arrosoirModel, lvHandTools, RT, startTrip, rtOpen, rtClose, routeLeg, homeOf, rebuildObjMesh, DEER, vehObjs, spawnVehicle, startWalk, objTap, balade, hand, objMeshes, mgStop, GAMES: { gamePneu, gameHuile, gameBatterie, gameMoteur, gameCast, gameSword, gamePain, gameGateau, gameGlace, gameWork, gameMine, gameVidange, gameCans, gameTrain, gameDucks, gameGrinder, gameWheel }, MUS, SND, openVitrine, RDOORS, GHOSTS, toggleDoor, showGhost, pcOpen, cubePlay, pcState, trainGo, trainArrive, openGare, openDomShop, DOMAINS, BUILD, scene, gameCabane, mgStart, MG, printStart, printTick, spawnColl, pickColl, collOnMap, trophyStart, openAch, achTick, openStand, sfxAt, snowPiles, pickSnow, critterTap, critters, startRide, endRide, throwSnow, openFriends, netAvatar, net, visit: () => VISIT, goRoom, openRooms, enterBuilding, leaveBuilding, inside, coverPen, collectGreens, roomData, openAdvent, openAdventDay, calPending, applesReady, setDate: d => { dateShift = d || null; lookN = -1; applySeasonLook(); evTick(); }, openCalendar, openEvent, spawnEv, evCollect, buyVehicle, rideMoto, frame, startDrive, stopDrive, handPick, hand, cleanSave, migrate, stashFarm, stashOf, switchFarmTo, askNewAccount, addXp, chapterDone, fps, balade, startWalk, stopWalk, walkable, room, zoneFits, edRot, edMove, edDel, startZoneMove, getMoving: () => moving, select: s => select(s),
+window.ferme = { SND, WX, sun, makeObjGroup, camFarm, eluMenu, sitDown, sofaNear, PC, renderer, furnModel, FURN, net, netAvatar, netDrop, seatById, faucilleModel, arrosoirModel, lvHandTools, RT, startTrip, rtOpen, rtClose, routeLeg, homeOf, rebuildObjMesh, DEER, vehObjs, spawnVehicle, startWalk, objTap, balade, hand, objMeshes, mgStop, GAMES: { gamePneu, gameHuile, gameBatterie, gameMoteur, gameCast, gameSword, gamePain, gameGateau, gameGlace, gameWork, gameMine, gameVidange, gameCans, gameTrain, gameDucks, gameGrinder, gameWheel }, MUS, SND, openVitrine, RDOORS, GHOSTS, toggleDoor, showGhost, pcOpen, cubePlay, pcState, trainGo, trainArrive, openGare, openDomShop, DOMAINS, BUILD, scene, gameCabane, mgStart, MG, printStart, printTick, spawnColl, pickColl, collOnMap, trophyStart, openAch, achTick, openStand, sfxAt, snowPiles, pickSnow, critterTap, critters, startRide, endRide, throwSnow, openFriends, netAvatar, net, visit: () => VISIT, goRoom, openRooms, enterBuilding, leaveBuilding, inside, coverPen, collectGreens, roomData, openAdvent, openAdventDay, calPending, applesReady, setDate: d => { dateShift = d || null; lookN = -1; applySeasonLook(); evTick(); }, openCalendar, openEvent, spawnEv, evCollect, buyVehicle, rideMoto, frame, startDrive, stopDrive, handPick, hand, cleanSave, migrate, stashFarm, stashOf, switchFarmTo, askNewAccount, addXp, chapterDone, fps, balade, startWalk, stopWalk, walkable, room, zoneFits, edRot, edMove, edDel, startZoneMove, getMoving: () => moving, select: s => select(s),
   get S() { return S; }, camFarm, isleViews, scene, vehObjs, objMeshes, animalObjs, findPath,
   enterHouse, exitHouse, PC, tripTractor, openTractorPlan, tripFeed, tripHarvester, tripWater, openAtelier, animalTap,
   toggleBuild, objMenu, startMove, startNewPlacement, moveGhostTo, commitMove, cancelMove, gather, rotateObj,
