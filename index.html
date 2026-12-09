@@ -4546,7 +4546,7 @@ if ('serviceWorker' in navigator && /(\.web\.app|\.firebaseapp\.com|\.github\.io
   addEventListener('load', () => navigator.serviceWorker.register('sw.js').then(r => { SW_REG = r; }).catch(() => { /* pas grave : le jeu marche sans */ }));
 }
 // 🔄 mises à jour : l'appli installée (ou un onglet resté ouvert) vérifie s'il y a une nouvelle version du jeu
-const BUILD_ID = '2026-12-14f';
+const BUILD_ID = '2026-12-14g';
 let SW_REG = null, updShown = false;
 async function checkUpdate() {
   if (updShown || !/^https?:$/.test(location.protocol) || IN_FRAME) return;
@@ -8941,17 +8941,35 @@ function stairStep(x, z) {
 function stairModel() {
   const g = new THREE.Group(), r = ST.rise / SPI.n, wood = mat(0x8a5a30), dark = mat(0x5a3a20), rail = mat(0x6b4423);
   g.userData.stairDup = true;
-  SPI.geo = SPI.geo || Array.from({ length: SPI.n }, (_, k) => new THREE.CylinderGeometry(SPI.R, SPI.R, 0.13, 10, 1, false, Math.PI / 2 - (SPI.a0 + (k + 1) * SPI.w), SPI.w + 0.015));
+  // (14g) marches PLEINES : chacune descend jusqu'au dessus de la précédente (une vraie volée en bois massif, plus de jour entre les marches)
+  const th = r + 0.02;
+  SPI.geo = SPI.geo || Array.from({ length: SPI.n }, (_, k) => new THREE.CylinderGeometry(SPI.R, SPI.R, th, 10, 1, false, Math.PI / 2 - (SPI.a0 + (k + 1) * SPI.w), SPI.w + 0.015));
   g.add(part(G.cyl, dark, [SPI.cx, (ST.rise + 1) / 2, SPI.cz], [SPI.r0, ST.rise + 1, SPI.r0]), part(G.sph, dark, [SPI.cx, ST.rise + 1.02, SPI.cz], 0.14)); // le mât central
   const top = [];
   for (let i = 1; i <= SPI.n; i++) {
     const h = i * r, am = SPI.a0 + (i - 0.5) * SPI.w, ca = Math.cos(am), sa = Math.sin(am);
-    const t = new THREE.Mesh(SPI.geo[i - 1], wood); t.position.set(SPI.cx, h - 0.065, SPI.cz); t.castShadow = t.receiveShadow = true; g.add(t); // la marche (un quartier de disque ; 14f : 13 cm d'épaisseur, en bois massif)
-    const b = part(G.box, dark, [SPI.cx + ca * SPI.R * 0.5, h - 0.16, SPI.cz + sa * SPI.R * 0.5], [SPI.R * 0.95, 0.06, 0.07]); b.rotation.y = -am; g.add(b); // la poutre dessous
+    const t = new THREE.Mesh(SPI.geo[i - 1], wood); t.position.set(SPI.cx, h - th / 2, SPI.cz); t.castShadow = t.receiveShadow = true; g.add(t); // la marche (un quartier de disque plein, du dessus de la marche d'avant au sien)
+    const ae = SPI.a0 + (i - 1) * SPI.w + 0.025, nz = part(G.box, dark, [SPI.cx + Math.cos(ae) * SPI.R * 0.55, h - 0.012, SPI.cz + Math.sin(ae) * SPI.R * 0.55], [SPI.R * 0.88, 0.03, 0.04]);
+    nz.rotation.y = -ae; g.add(nz); // (le nez de la marche, plus foncé, sur son bord d'attaque : on voit bien chaque marche)
     if (i > 1 && i < SPI.n) { const px = SPI.cx + ca * (SPI.R - 0.05), pz = SPI.cz + sa * (SPI.R - 0.05);
       g.add(part(G.box, i === 2 ? dark : rail, [px, h + 0.45, pz], i === 2 ? [0.08, 0.9, 0.08] : [0.035, 0.9, 0.035])); top.push(new THREE.Vector3(px, h + 0.92, pz)); }
   }
   for (let k = 0; k + 1 < top.length; k++) { const a = top[k], b = top[k + 1], s = new THREE.Mesh(G.box, rail); s.position.copy(a).add(b).multiplyScalar(0.5); s.scale.set(0.06, 0.05, a.distanceTo(b) + 0.03); s.lookAt(b); g.add(s); } // la rampe, qui tourne avec les marches
+  // (14g) le plancher de l'étage autour du colimaçon : la trémie n'est plus ouverte que là où il y a des marches.
+  // Le secteur sans marche (entre la dernière et la première) devient un palier au niveau de l'étage, et les coins de la trémie sont fermés : plus de vide jusqu'en bas.
+  if (!SPI.fillGeo) {
+    const sh = new THREE.Shape([new THREE.Vector2(ST.x1, ST.zt), new THREE.Vector2(4.02, ST.zt), new THREE.Vector2(4.02, ST.zb), new THREE.Vector2(ST.x1, ST.zb)]);
+    const hp = new THREE.Path(); hp.moveTo(SPI.cx, SPI.cz); hp.lineTo(SPI.cx + Math.cos(SPI.a0) * (SPI.R + 0.01), SPI.cz + Math.sin(SPI.a0) * (SPI.R + 0.01));
+    hp.absarc(SPI.cx, SPI.cz, SPI.R + 0.01, SPI.a0, SPI.a0 + SPI.sweep, false); hp.lineTo(SPI.cx, SPI.cz); sh.holes.push(hp);
+    const geo = new THREE.ExtrudeGeometry(sh, { depth: 0.16, bevelEnabled: false, curveSegments: 24 }); geo.rotateX(Math.PI / 2);
+    const den = TEX_DEN.plank || 1, uv = geo.attributes.uv; for (let i = 0; i < uv.count; i++) uv.setXY(i, uv.getX(i) / den, uv.getY(i) / den);
+    SPI.fillGeo = geo;
+  }
+  const fl = new THREE.Mesh(SPI.fillGeo, tmat('plank', 0xa0703f)); fl.position.y = ST.rise; fl.castShadow = fl.receiveShadow = true; g.add(fl);
+  // la rambarde au bord du palier, au-dessus de la 1re marche (là, ça tombe jusqu'en bas)
+  const ra = SPI.a0, rc = Math.cos(ra), rs = Math.sin(ra);
+  for (const rr of [0.35, 0.75, 1.15]) g.add(part(G.box, rail, [SPI.cx + rc * rr, ST.rise + 0.45, SPI.cz + rs * rr], [0.04, 0.9, 0.04]));
+  { const hr = part(G.box, rail, [SPI.cx + rc * 0.68, ST.rise + 0.92, SPI.cz + rs * 0.68], [1.16, 0.06, 0.07]); hr.rotation.y = -ra; g.add(hr); }
   return g;
 }
 function stairExtras() { // ajouté à la pièce (avec les meubles) : l'escalier, et à l'étage la rambarde autour de la trémie (avec l'ouverture du colimaçon)
@@ -9082,7 +9100,16 @@ function showGhost(side) {
     drop.forEach(o => o.parent && o.parent.remove(o));
     // (14f) le mur commun aux deux pièces existe déjà dans la pièce où l'on est : la copie avait le sien exactement au même endroit,
     // et c'est sa couleur qui s'affichait sur notre mur (mur beige du balcon dans la véranda). On ne garde que le nôtre.
-    if (!GHOST_Y[side]) { const sh = []; g.traverse(o => { if (o.userData.wside === OPP[side]) sh.push(o); }); sh.forEach(o => o.parent && o.parent.remove(o)); }
+    if (!GHOST_Y[side]) { const sh = []; g.traverse(o => { if (o.userData.wside === OPP[side] || o.userData.balRoof) sh.push(o); }); sh.forEach(o => o.parent && o.parent.remove(o));
+      // (14g) le toit du balcon (ci-dessus) débordait de 1,5 m dans la Véranda, l'Atelier et le Grenier (poutres dans les pièces, plafond qui scintillait) : retiré de la copie.
+      // Les murs de côté de la copie entraient dans l'épaisseur de notre mur : leur bout était dans le même plan que notre mur (bande au coin du balcon). Ils s'arrêtent dedans.
+      const ax = side === 'n' || side === 's' ? 'z' : 'x', sg = side === 's' || side === 'e' ? -1 : 1, lim = 4.02, bb = new THREE.Box3();
+      g.traverse(o => { const w = o.userData.wside; if (!o.isMesh || !w || w === side || w === OPP[side] || Math.abs(o.rotation.y) > 0.01) return;
+        if (!o.geometry.boundingBox) o.geometry.computeBoundingBox(); bb.copy(o.geometry.boundingBox); const sc = o.scale[ax], p = o.position[ax], lo = p + bb.min[ax] * sc, hi = p + bb.max[ax] * sc, gs = bb.max[ax] - bb.min[ax];
+        if (!(gs > 0)) return;
+        if (sg < 0 && lo < -lim && hi > -lim) { o.scale[ax] = (hi + lim) / gs; o.position[ax] = -lim - bb.min[ax] * o.scale[ax]; }
+        if (sg > 0 && hi > lim && lo < lim) { o.scale[ax] = (lim - lo) / gs; o.position[ax] = lo - bb.min[ax] * o.scale[ax]; } });
+    }
     if (GHOST_Y[side]) { // 🪜 la pièce du dessus (ou du dessous), vue par la trémie : sans doublon d'escalier
       // (14d) on la garde ENTIÈRE : ses murs à pleine hauteur, son plafond, ses meubles. Avant, un tri mélangeait les mesures du monde et de la pièce
       // et effaçait presque tout (murs, plafond) : on voyait le ciel et la ferme en montant.
@@ -9280,25 +9307,35 @@ function buildWalls() {
     // appui : son dessus dépasse de 1 cm le bas de l'ouverture (avant, les deux faces étaient au même niveau et clignotaient)
     wallGroup.add(part(G.box, 0x6b4a2a, at(h.c, h.y0 - 0.04, -Math.sign(h.p) * 0.1), sz(h.w + 0.3, 0.1, 0.42)),
       part(G.box, wood, at(h.c, (h.y0 + h.y1) / 2), sz(h.w, 0.07, 0.08)), part(G.box, wood, at(h.c, (h.y0 + h.y1) / 2), sz(0.07, h.y1 - h.y0, 0.08)));
+    // 🪟 (14g) une vraie vitre dans le cadre : presque transparente (le paysage garde ses couleurs), un léger reflet ; on clique et on voit à travers
+    const gm = buildWalls.glass || (buildWalls.glass = (() => { // deux reflets en biais, très légers, sur un verre presque invisible
+      const c = document.createElement('canvas'); c.width = c.height = 128; const x = c.getContext('2d'); x.fillStyle = 'rgba(255,255,255,0.45)'; x.fillRect(0, 0, 128, 128);
+      x.fillStyle = 'rgba(255,255,255,1)'; for (const [a, w] of [[18, 16], [52, 7]]) { x.beginPath(); x.moveTo(a, 128); x.lineTo(a + w, 128); x.lineTo(a + w + 70, 0); x.lineTo(a + 70, 0); x.fill(); }
+      const t = new THREE.CanvasTexture(c); t.userData.keep = 1;
+      return new THREE.MeshStandardMaterial({ color: 0xeef7ff, alphaMap: t, transparent: true, opacity: 0.3, roughness: 0.05, metalness: 0.2, depthWrite: false }); })());
+    const gl = part(G.box, gm, at(h.c, (h.y0 + h.y1) / 2), sz(h.w, h.y1 - h.y0, 0.012)); gl.castShadow = gl.receiveShadow = false; gl.renderOrder = 2; gl.raycast = () => {}; gl.userData.glass = true; wallGroup.add(gl);
   }
 }
 // 🏠 le balcon : le vrai toit de la maison au-dessus du mur de la porte (pignon, tuiles, débord, chevrons, consoles, lanterne)
 function balconyRoof() {
   const hw = 4.3, h = 2.4, e = 1.25, L = Math.hypot(hw, h), ang = Math.atan2(h, hw), front = 4.0 - 1.1;
+  const R = new THREE.Group(); R.userData.balRoof = true; wallGroup.add(R); // (14g : tout le toit dans un groupe, qu'on retire de la copie du balcon vue depuis la Véranda)
   const roof = gableRoof('shingle', 0x8a4a2e, hw * 2, 3.2, h, WH, { kind: 'plaster', color: new THREE.Color(roomData().wall || '#c9a27e').getHex() }, 1.45);
-  roof.position.z = 4.0 + 1.6; wallGroup.add(roof);
+  roof.position.z = 4.0 + 1.6; R.add(roof);
+  // (14g) le pignon avance de 1,5 cm : il était dans le même plan que le bord du plafond de la Véranda (barre qui scintillait au-dessus du panneau)
+  roof.children.forEach(m => { if (m.geometry && m.geometry.type === 'ExtrudeGeometry') m.position.z = -0.015; });
   // dessous du débord en lambris de bois (on le voit en levant la tête)
-  const under = gableRoof('plank', 0xa0683a, hw * 2, 3.2, h, WH - 0.15, null, 1.35); under.position.z = 4.0 + 1.6; wallGroup.add(under);
+  const under = gableRoof('plank', 0xa0683a, hw * 2, 3.2, h, WH - 0.15, null, 1.35); under.position.z = 4.0 + 1.6; R.add(under);
   // les chevrons de rive (devant et contre le mur), la panne faîtière qui dépasse
   for (const z of [front + 0.08, 3.95]) for (const s of [-1, 1]) {
     const ax = 0, ay = WH + h - 0.1, bx = s * (hw + e * hw / L), by = WH - e * h / L - 0.1;
-    wallGroup.add(tb('plank', 0x5a3a20, [L + e, 0.24, 0.2], [(ax + bx) / 2, (ay + by) / 2, z], [0, 0, -s * ang]));
+    R.add(tb('plank', 0x5a3a20, [L + e, 0.24, 0.2], [(ax + bx) / 2, (ay + by) / 2, z], [0, 0, -s * ang]));
   }
-  wallGroup.add(tb('plank', 0x4a3020, [0.3, 0.34, 1.5], [0, WH + h - 0.28, 3.3]));
+  R.add(tb('plank', 0x4a3020, [0.3, 0.34, 1.5], [0, WH + h - 0.28, 3.3]));
   // consoles en bois aux deux coins : une poutre qui sort du mur et sa jambe de force
   for (const s of [-1, 1]) {
-    wallGroup.add(tb('plank', 0x5a3a20, [0.22, 0.24, 1.2], [s * 3.9, WH + 0.05, 3.45]));
-    const b = tb('plank', 0x5a3a20, [0.18, 1.3, 0.18], [s * 3.9, WH - 0.45, 3.65]); b.rotation.x = -0.75; wallGroup.add(b);
+    R.add(tb('plank', 0x5a3a20, [0.22, 0.24, 1.2], [s * 3.9, WH + 0.05, 3.45]));
+    const b = tb('plank', 0x5a3a20, [0.18, 1.3, 0.18], [s * 3.9, WH - 0.45, 3.65]); b.rotation.x = -0.75; R.add(b);
   }
   // 🏮 la lanterne accrochée sous le faîtage
   const lan = new THREE.Group(); lan.position.set(0, WH + h - 0.75, 3.1);
@@ -9306,7 +9343,7 @@ function balconyRoof() {
     part(G.box, glowMat(0xffc860), [0, 0, 0], [0.2, 0.24, 0.2]), part(G.box, 0x2e2622, [0, -0.14, 0], [0.24, 0.04, 0.24]));
   for (const [x, z] of [[-0.11, -0.11], [0.11, -0.11], [-0.11, 0.11], [0.11, 0.11]]) lan.add(part(G.box, 0x2e2622, [x, 0, z], [0.025, 0.26, 0.025]));
   const lt = new THREE.PointLight(0xffc070, 2.2, 5, 1.6); lan.add(lt);
-  wallGroup.add(lan);
+  R.add(lan);
 }
 buildWalls();
 // les cases devant chaque porte restent libres (pour passer)
@@ -9603,7 +9640,7 @@ function eluplayModel(g, type, opts) {
   const wd = 0x6b4426, dk = 0x24201c, anth = 0x2a2d31, blk = 0x15171a;
   // 🪵 le meuble TV : bois + façades sombres, 2 tiroirs, niche ouverte pour la console, étagère basse, pieds, LED dessous
   g.add(part(rbox(2.7, 0.05, 0.46, 0.015), wd, [0, 0.5, -0.24]), part(G.box, wd, [-1.33, 0.29, -0.24], [0.04, 0.4, 0.44]), part(G.box, wd, [1.33, 0.29, -0.24], [0.04, 0.4, 0.44]),
-    part(G.box, wd, [0, 0.11, -0.24], [2.66, 0.04, 0.44]), part(G.box, dk, [0, 0.29, -0.46], [2.66, 0.38, 0.02]), part(G.box, wd, [-0.45, 0.29, -0.24], [0.03, 0.36, 0.42]), part(G.box, wd, [0.45, 0.29, -0.24], [0.03, 0.36, 0.42]));
+    part(G.box, wd, [0, 0.11, -0.24], [2.66, 0.04, 0.44]), part(G.box, dk, [0, 0.29, -0.435], [2.66, 0.38, 0.02]), /* (14g : fond avancé de 2,5 cm : il était dans le même plan que la plinthe du mur, qui scintillait dans la niche) */ part(G.box, wd, [-0.45, 0.29, -0.24], [0.03, 0.36, 0.42]), part(G.box, wd, [0.45, 0.29, -0.24], [0.03, 0.36, 0.42]));
   for (const x of [-0.89, 0.89]) g.add(part(G.box, dk, [x, 0.29, -0.02], [0.84, 0.34, 0.02]), part(G.box, lvMetalMat(0x8a8f94), [x, 0.36, 0.0], [0.3, 0.018, 0.018]));
   g.add(part(G.box, wd, [0, 0.29, -0.24], [0.86, 0.025, 0.4])); // étagère de la niche
   for (const x of [-1.25, 1.25]) for (const z of [-0.42, -0.06]) g.add(part(G.box, blk, [x, 0.045, z], [0.05, 0.09, 0.05]));
@@ -11951,8 +11988,15 @@ async function ensureCode() {
 
 // 🧪 ADMIN / TEST : seulement pour le compte de la propriétaire du jeu, chez elle (jamais en visite), et sur l'émulateur local pour les essais.
 // Ne touche QUE la partie de cet appareil (S) : rien n'est écrit chez les amis ; les règles Firestore empêchent de toute façon d'écrire leur sauvegarde.
-const ADMIN_UID = 'DokZ9XgHijcwcQFqhOui8iX7tjS2';
-const isAdmin = () => !VISIT && !IN_FRAME && !!net.uid && (net.uid === ADMIN_UID || /^(localhost|127\.0\.0\.1)$/.test(location.hostname));
+// 🔐 (14g) l'identifiant du compte administrateur n'est plus écrit dans le code : seulement son empreinte (SHA-256 salée, impossible à retrouver).
+// net.uid vient de la connexion Google vérifiée par Firebase ; les règles Firestore empêchent de toute façon d'écrire la ferme d'un autre compte.
+// En local : seulement sur l'émulateur (?emu=A/B/C), et jamais avec ?noadm=1 (pour tester un joueur normal).
+const ADMIN_H = 'c30e2a6c6867508c368e73078f55d3c889be5cd254da1211c4f35f10058c902e';
+const ADM = { uid: null, ok: false };
+function admCheck() { const u = net.uid; if (!u || ADM.uid === u) return; ADM.uid = u; ADM.ok = false;
+  safe('admHash', () => crypto.subtle.digest('SHA-256', new TextEncoder().encode('ferme-admin:' + u)).then(b => { if (net.uid === u) ADM.ok = [...new Uint8Array(b)].map(x => x.toString(16).padStart(2, '0')).join('') === ADMIN_H; })); }
+const NOADM = (() => { try { return new URLSearchParams(location.search).has('noadm'); } catch (e) { return false; } })();
+const isAdmin = () => { admCheck(); return !VISIT && !IN_FRAME && !!net.uid && (ADM.uid === net.uid && ADM.ok || (!!EMU && !NOADM)); };
 function admMark() { S.testMode = true; admBadge(); changed(); save(); updateHUD(); }
 function admBadge() {
   let b = $('admBadge'); const on = isAdmin() && S.testMode;
@@ -22777,12 +22821,12 @@ function tick() {
 setInterval(tick, 1000);
 tick();
 
-// pour déboguer dans la console
+// pour déboguer dans la console (14g : seulement sur l'émulateur local, plus sur le site public : addXp, grantVehicle… n'y sont plus accessibles)
 // 🧪 commandes de test, seulement en mode émulateur local (?emu=A/B/C)
 // (onglet de test en arrière-plan : le navigateur n'y dessine plus d'images, on fait quand même vivre le réseau)
 if (EMU) setInterval(() => { if (Date.now() - (net.frameAt || 0) > 1500) safe('netTickTest', () => netTick(1)); }, 1000);
 if (EMU) window.fermeTest = { get S() { return S; }, net, permLvl, openPerms, PCATS, visitAnimal, visitProd, RECIPES, objOf, collectProd, pubSave, conflictStart, googleLogin, cloudPush, save, backupSafe, openAccount, farmFp, localChanged, enterHouse, exitHouse, houseFill, houseEnv, gfxHouseTick, get mode() { return mode; }, get GFX_Q() { return GFX_Q; }, fps, keys, goRoom, toggleHouseView, stairStep, spProg, spPol, SPI, MIR, ROOMS, get curRoom() { return curRoom; }, get camFarm() { return camFarm; }, get BASE_FP() { return BASE_FP; }, get DIRTY() { return DIRTY; }, get cloud() { return cloud; }, openAdmin, isAdmin, askNext, makeWorker, vehicleModel, THREE, VSEATS, seatWorld, sitPose, get scene() { return scene; }, get SOC() { return SOC; }, get camera() { return camera; }, onWaterSpot, get S() { return S; }, boardRaft, raftOf, get balade() { return balade; }, CAMG, camGarage, fabEnc, fabDec, applyFab, vgame, visitGarage, visitBarn, openGare, get VGAME() { return VGAME; }, gameCabane, gameGrinder, visitPlay, get VPLAY() { return VPLAY; }, ABS, absShow, hostAway, awayBar, VOX, voxJoin, voxLeave, voxCfg, openStall, stallVisit, stallOf, stallMoney, gainGet, openMarket, visitEnter, proposeMove, applyMove, objById, get curRoom() { return curRoom; }, roomData, enterHouse, nMode, notifyMe, consoleMenu, get PC() { return PC; }, openFair, mgGain, get MG() { return MG; }, openHub, askDecide, addFriend, reqAnswer, blockPlayer, unblockPlayer, link, fb: () => fb, vehObjs, startDrive, stopDrive, boardPass, leavePass, startWalk, get balade() { return balade; }, get animalObjs() { return animalObjs; }, ANIMALS, now, SOC, soc, openFriends, addFriend, visitFriend, goHome, publishFarm, ensureCode, socStart, chatSend, visitHarvest, plotStatus, CROPS, save, get fb() { return fb; }, get cloud() { return cloud; }, VISIT, toolLvl, myName, WINV, GAR, walkObstacles, garRefit, get held() { return held; }, holdItem };
-window.ferme = { EMU, KEY, SND, WX, sun, makeObjGroup, camFarm, eluMenu, sitDown, sofaNear, PC, renderer, furnModel, FURN, net, netAvatar, netDrop, seatById, faucilleModel, arrosoirModel, lvHandTools, RT, startTrip, rtOpen, rtClose, routeLeg, homeOf, rebuildObjMesh, DEER, vehObjs, spawnVehicle, startWalk, objTap, balade, hand, objMeshes, mgStop, GAMES: { gamePneu, gameHuile, gameBatterie, gameMoteur, gameCast, gameSword, gamePain, gameGateau, gameGlace, gameWork, gameMine, gameVidange, gameCans, gameTrain, gameDucks, gameGrinder, gameWheel }, MUS, SND, openVitrine, RDOORS, GHOSTS, toggleDoor, showGhost, pcOpen, cubePlay, pcState, trainGo, trainArrive, openGare, openDomShop, DOMAINS, BUILD, scene, gameCabane, mgStart, MG, printStart, printTick, spawnColl, pickColl, collOnMap, trophyStart, openAch, achTick, openStand, sfxAt, snowPiles, pickSnow, critterTap, critters, startRide, endRide, throwSnow, openFriends, netAvatar, net, visit: () => VISIT, goRoom, openRooms, enterBuilding, leaveBuilding, inside, coverPen, collectGreens, roomData, openAdvent, openAdventDay, calPending, applesReady, setDate: d => { dateShift = d || null; lookN = -1; applySeasonLook(); evTick(); }, openCalendar, openEvent, spawnEv, evCollect, buyVehicle, rideMoto, frame, startDrive, stopDrive, handPick, hand, cleanSave, migrate, stashFarm, stashOf, switchFarmTo, askNewAccount, addXp, chapterDone, fps, balade, startWalk, stopWalk, walkable, room, zoneFits, edRot, edMove, edDel, startZoneMove, getMoving: () => moving, select: s => select(s),
+if (EMU) window.ferme = { EMU, KEY, SND, WX, sun, makeObjGroup, camFarm, eluMenu, sitDown, sofaNear, PC, renderer, furnModel, FURN, net, netAvatar, netDrop, seatById, faucilleModel, arrosoirModel, lvHandTools, RT, startTrip, rtOpen, rtClose, routeLeg, homeOf, rebuildObjMesh, DEER, vehObjs, spawnVehicle, startWalk, objTap, balade, hand, objMeshes, mgStop, GAMES: { gamePneu, gameHuile, gameBatterie, gameMoteur, gameCast, gameSword, gamePain, gameGateau, gameGlace, gameWork, gameMine, gameVidange, gameCans, gameTrain, gameDucks, gameGrinder, gameWheel }, MUS, SND, openVitrine, RDOORS, GHOSTS, toggleDoor, showGhost, pcOpen, cubePlay, pcState, trainGo, trainArrive, openGare, openDomShop, DOMAINS, BUILD, scene, gameCabane, mgStart, MG, printStart, printTick, spawnColl, pickColl, collOnMap, trophyStart, openAch, achTick, openStand, sfxAt, snowPiles, pickSnow, critterTap, critters, startRide, endRide, throwSnow, openFriends, netAvatar, net, visit: () => VISIT, goRoom, openRooms, enterBuilding, leaveBuilding, inside, coverPen, collectGreens, roomData, openAdvent, openAdventDay, calPending, applesReady, setDate: d => { dateShift = d || null; lookN = -1; applySeasonLook(); evTick(); }, openCalendar, openEvent, spawnEv, evCollect, buyVehicle, rideMoto, frame, startDrive, stopDrive, handPick, hand, cleanSave, migrate, stashFarm, stashOf, switchFarmTo, askNewAccount, addXp, chapterDone, fps, balade, startWalk, stopWalk, walkable, room, zoneFits, edRot, edMove, edDel, startZoneMove, getMoving: () => moving, select: s => select(s),
   get S() { return S; }, camFarm, isleViews, scene, vehObjs, objMeshes, animalObjs, findPath,
   enterHouse, exitHouse, PC, tripTractor, openTractorPlan, tripFeed, tripHarvester, tripWater, openAtelier, animalTap,
   toggleBuild, objMenu, startMove, startNewPlacement, moveGhostTo, commitMove, cancelMove, gather, rotateObj,
