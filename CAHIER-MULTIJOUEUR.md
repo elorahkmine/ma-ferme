@@ -121,6 +121,10 @@ Ce qui suit a été testé sur l'émulateur avec trois joueurs simulés (version
   - ramasser œufs, lait, laine, angora et truffes selon le droit 🐔 (demander, libre ou interdit) ;
   - partage 75/25 en quarts, par ami et par produit (testé : 4 œufs, 3 pour le propriétaire et 1 pour le visiteur) ;
   - message 🐔 vérifié par les règles (57 tests).
+- Machines en visite (13g) :
+  - lancer une recette selon le droit ⚙️ (demander, libre ou interdit) ;
+  - ingrédients 50/50, le propriétaire paie l'unité impaire, et la moitié du visiteur est retirée à son retour par un reçu ;
+  - production 75/25 en quarts ; messages ⚙️ et reçu vérifiés par les règles (64 tests).
 - Bâtiments à personnage au chargement : bug corrigé en 13c.
 
 ## 2. En cours (pas encore testé de bout en bout)
@@ -134,7 +138,7 @@ Ce qui suit a été testé sur l'émulateur avec trois joueurs simulés (version
 ## 3. À développer
 - **Permissions :** le socle existe (13e). Reste à brancher les actions de visite des catégories animaux, machines, véhicules, constructions, bâtiments, meubles, pièces, boutiques et mini-jeux. Elles passeront par le même circuit (le visiteur demande, le jeu du propriétaire vérifie le niveau, puis applique ou demande confirmation), avec de nouveaux types de messages qui demanderont une mise à jour des règles. Choisir aussi les notifications de demandes.
 - **Productions :**
-  - productions des machines à 25/75 et ressources consommées à 50/50 ;
+  - machines, reste à faire : plusieurs machines à la fois, et ce qui se passe si le visiteur a dépensé ses ingrédients avant de rentrer (il paie seulement ce qui reste) ;
   - animaux, reste à faire : remplir la mangeoire en visite avec l'aliment du visiteur, caresser le chien et le chat en visite, et brosser ou traire comme gestes séparés (ils n'existent pas encore dans le jeu, à valider avant de les créer).
 - **Fermes :**
   - ferme qui reste active quand le propriétaire part ;
