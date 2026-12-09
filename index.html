@@ -4356,7 +4356,7 @@ if ('serviceWorker' in navigator && /(\.web\.app|\.firebaseapp\.com|\.github\.io
   addEventListener('load', () => navigator.serviceWorker.register('sw.js').then(r => { SW_REG = r; }).catch(() => { /* pas grave : le jeu marche sans */ }));
 }
 // 🔄 mises à jour : l'appli installée (ou un onglet resté ouvert) vérifie s'il y a une nouvelle version du jeu
-const BUILD_ID = '2026-12-12s';
+const BUILD_ID = '2026-12-12t';
 let SW_REG = null, updShown = false;
 async function checkUpdate() {
   if (updShown || !/^https?:$/.test(location.protocol) || IN_FRAME) return;
@@ -6363,6 +6363,13 @@ const BUILD = {
     const roof = gableRoof('shingle', 0x585e66, 3, 4.4, 1.5, 2.8, { kind: 'stone', color: stone });
     roof.rotation.y = Math.PI / 2; roof.position.z = -0.9; g.add(roof);
     shopFront(g, { z: 0.62, dx: -0.4, y: 2.25, sign: '⚒️' });
+    // ⚒️ râtelier d'outils au mur, fers à cheval, tas de charbon, meule à aiguiser, barres de fer
+    g.add(tb('plank', 0x5a4028, [0.9, 0.08, 0.06], [1.65, 1.75, 0.68]));
+    [[1.35, 0x3a3a3a, 0.5], [1.6, 0x4a4a4a, 0.42], [1.85, 0x3a3a3a, 0.55]].forEach(([x, c, h]) => g.add(part(G.box, 0x5a4028, [x, 1.75 - h / 2, 0.7], [0.04, h, 0.04]), part(G.box, c, [x, 1.75 - h, 0.7], [0.14, 0.08, 0.06])));
+    for (const [x, y] of [[1.4, 2.05], [1.85, 2.05]]) g.add(part(new THREE.TorusGeometry(0.1, 0.022, 4, 10, Math.PI * 1.4), 0x2e2e2e, [x, y, 0.68], 1, [0, 0, -Math.PI * 0.2]));
+    for (let k = 0; k < 7; k++) g.add(part(G.dode || new THREE.DodecahedronGeometry(1, 0), 0x1c1c1e, [-2.45 + (k % 3) * 0.2, 0.08 + Math.floor(k / 3) * 0.12, 1.6 + (k % 2) * 0.15], [0.14, 0.1, 0.12], [k, k * 2, 0]));
+    g.add(part(G.cyl, 0x9a948a, [2.65, 0.6, 1.5], [0.38, 0.1, 0.38], [0, 0, Math.PI / 2]), part(G.box, 0x5a4028, [2.65, 0.3, 1.5], [0.5, 0.6, 0.1]), part(G.box, 0x5a4028, [2.65, 0.62, 1.5], [0.06, 0.06, 0.3]));
+    for (let k = 0; k < 4; k++) g.add(part(G.box, 0x5e6068, [-2.55, 0.5 + k * 0.03, 0.75 + k * 0.04], [0.05, 1.0, 0.05], [0.08 * k, 0, 0.12]));
     g.refs = { worker, fire, sparks, smoke, smokeMats, marker, markerY: 6.2, work: 'swing',
       spots: { a: [1.1, 2.0, Math.PI], b: [-1.4, 2.15, Math.PI], idle: [0, 2.4, 0] } };
     return g;
@@ -6385,6 +6392,11 @@ const BUILD = {
       cheeses, worker.group, marker);
     timber(g, 4.4, 3, 0.3, 2.4, { cz: -0.9, mid: false });
     shopFront(g, { z: 0.66, sign: '🧀', awn: 0x3a7ac8, chim: [1.4, 3.9, -1.6] });
+    // 🥛 bidons de lait au bord de la route, caisse de bouteilles, petite cloche de vache
+    for (const [x, z] of [[2.5, 0.9], [2.85, 1.15], [2.55, 1.4]]) g.add(part(G.cyl, 0xc8ccd2, [x, 0.32, z], [0.17, 0.64, 0.17]), part(G.cyl, 0xb0b4ba, [x, 0.7, z], [0.1, 0.12, 0.1]), part(G.cyl, 0xb0b4ba, [x, 0.78, z], [0.13, 0.04, 0.13]));
+    g.add(tb('plank', 0x9a7a55, [0.6, 0.3, 0.4], [-2.55, 0.15, 0.8]));
+    for (let k = 0; k < 6; k++) g.add(part(G.cyl, 0xf4f4f0, [-2.75 + (k % 3) * 0.2, 0.42, 0.7 + Math.floor(k / 3) * 0.2], [0.06, 0.24, 0.06]), part(G.cyl, 0x3a7ac8, [-2.75 + (k % 3) * 0.2, 0.56, 0.7 + Math.floor(k / 3) * 0.2], [0.04, 0.04, 0.04]));
+    g.add(part(G.box, 0x2a2a2a, [0.75, 2.2, 0.8], [0.04, 0.04, 0.3]), part(G.cone, 0xc9a24a, [0.75, 2.02, 0.95], [0.1, 0.16, 0.1]));
     const roof = gableRoof('shingle', 0x8a5a34, 3, 4.4, 1.5, 2.7, { kind: 'plaster', color: plaster });
     roof.rotation.y = Math.PI / 2; roof.position.z = -0.9; g.add(roof);
     g.refs = { worker, cheeses, marker, markerY: 5.3, work: 'knead',
@@ -21100,7 +21112,7 @@ setInterval(tick, 1000);
 tick();
 
 // pour déboguer dans la console
-window.ferme = { SND, WX, sun, renderer, furnModel, FURN, net, netAvatar, netDrop, seatById, faucilleModel, arrosoirModel, lvHandTools, RT, startTrip, rtOpen, rtClose, routeLeg, homeOf, rebuildObjMesh, DEER, vehObjs, spawnVehicle, startWalk, objTap, balade, hand, objMeshes, mgStop, GAMES: { gamePneu, gameHuile, gameBatterie, gameMoteur, gameCast, gameSword, gamePain, gameGateau, gameGlace, gameWork, gameMine, gameVidange, gameCans, gameTrain, gameDucks, gameGrinder, gameWheel }, MUS, SND, openVitrine, RDOORS, GHOSTS, toggleDoor, showGhost, pcOpen, cubePlay, pcState, trainGo, trainArrive, openGare, openDomShop, DOMAINS, BUILD, scene, gameCabane, mgStart, MG, printStart, printTick, spawnColl, pickColl, collOnMap, trophyStart, openAch, achTick, openStand, sfxAt, snowPiles, pickSnow, critterTap, critters, startRide, endRide, throwSnow, openFriends, netAvatar, net, visit: () => VISIT, goRoom, openRooms, enterBuilding, leaveBuilding, inside, coverPen, collectGreens, roomData, openAdvent, openAdventDay, calPending, applesReady, setDate: d => { dateShift = d || null; lookN = -1; applySeasonLook(); evTick(); }, openCalendar, openEvent, spawnEv, evCollect, buyVehicle, rideMoto, frame, startDrive, stopDrive, handPick, hand, cleanSave, migrate, stashFarm, stashOf, switchFarmTo, askNewAccount, addXp, chapterDone, fps, balade, startWalk, stopWalk, walkable, room, zoneFits, edRot, edMove, edDel, startZoneMove, getMoving: () => moving, select: s => select(s),
+window.ferme = { SND, WX, sun, makeObjGroup, camFarm, renderer, furnModel, FURN, net, netAvatar, netDrop, seatById, faucilleModel, arrosoirModel, lvHandTools, RT, startTrip, rtOpen, rtClose, routeLeg, homeOf, rebuildObjMesh, DEER, vehObjs, spawnVehicle, startWalk, objTap, balade, hand, objMeshes, mgStop, GAMES: { gamePneu, gameHuile, gameBatterie, gameMoteur, gameCast, gameSword, gamePain, gameGateau, gameGlace, gameWork, gameMine, gameVidange, gameCans, gameTrain, gameDucks, gameGrinder, gameWheel }, MUS, SND, openVitrine, RDOORS, GHOSTS, toggleDoor, showGhost, pcOpen, cubePlay, pcState, trainGo, trainArrive, openGare, openDomShop, DOMAINS, BUILD, scene, gameCabane, mgStart, MG, printStart, printTick, spawnColl, pickColl, collOnMap, trophyStart, openAch, achTick, openStand, sfxAt, snowPiles, pickSnow, critterTap, critters, startRide, endRide, throwSnow, openFriends, netAvatar, net, visit: () => VISIT, goRoom, openRooms, enterBuilding, leaveBuilding, inside, coverPen, collectGreens, roomData, openAdvent, openAdventDay, calPending, applesReady, setDate: d => { dateShift = d || null; lookN = -1; applySeasonLook(); evTick(); }, openCalendar, openEvent, spawnEv, evCollect, buyVehicle, rideMoto, frame, startDrive, stopDrive, handPick, hand, cleanSave, migrate, stashFarm, stashOf, switchFarmTo, askNewAccount, addXp, chapterDone, fps, balade, startWalk, stopWalk, walkable, room, zoneFits, edRot, edMove, edDel, startZoneMove, getMoving: () => moving, select: s => select(s),
   get S() { return S; }, camFarm, isleViews, scene, vehObjs, objMeshes, animalObjs, findPath,
   enterHouse, exitHouse, PC, tripTractor, openTractorPlan, tripFeed, tripHarvester, tripWater, openAtelier, animalTap,
   toggleBuild, objMenu, startMove, startNewPlacement, moveGhostTo, commitMove, cancelMove, gather, rotateObj,
