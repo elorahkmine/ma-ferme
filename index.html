@@ -4356,7 +4356,7 @@ if ('serviceWorker' in navigator && /(\.web\.app|\.firebaseapp\.com|\.github\.io
   addEventListener('load', () => navigator.serviceWorker.register('sw.js').then(r => { SW_REG = r; }).catch(() => { /* pas grave : le jeu marche sans */ }));
 }
 // 🔄 mises à jour : l'appli installée (ou un onglet resté ouvert) vérifie s'il y a une nouvelle version du jeu
-const BUILD_ID = '2026-12-12z';
+const BUILD_ID = '2026-12-13a';
 let SW_REG = null, updShown = false;
 async function checkUpdate() {
   if (updShown || !/^https?:$/.test(location.protocol) || IN_FRAME) return;
@@ -11609,9 +11609,12 @@ function inboxGot(d) {
     if (!c || p.crop !== m.c || plotStatus(p) !== 'ready' || !socPerm(m.f, 'r')) return;
     Object.assign(p, { crop: null, watered: false, plantedAt: 0 });
     const n = 1 + toolLvl('faucille'), sh = soc().share || (soc().share = {});
-    let carry = (+sh[m.f] || 0) + n * 0.25; const give = Math.floor(carry); carry -= give; sh[m.f] = Math.round(carry * 100) / 100;
-    S.inv[m.c] = (S.inv[m.c] || 0) + n - give;
-    if (give > 0) mail(m.f, 'don_' + Date.now() + '_' + i, { k: 'don', c: m.c, q: give }).catch(() => {});
+    // part du visiteur gardée en quarts entiers (pas d'arrondi flottant) : ce qui n'est pas encore un objet entier reste dû pour les récoltes suivantes
+    const ow = soc().owed || (soc().owed = {}), key = m.f + '|' + m.c;
+    let q4 = (ow[key] | 0) + n; const give = Math.min(20, Math.floor(q4 / 4)); q4 -= give * 4; ow[key] = q4;
+    S.inv[m.c] = (S.inv[m.c] || 0) + n - give; // le propriétaire garde 75 % (+ la part du visiteur pas encore entière)
+    if (give > 0) mail(m.f, 'don_' + Date.now() + '_' + i, { k: 'don', c: m.c, q: give }).catch(() => { // envoi raté : rien ne se perd, la part redevient due
+      S.inv[m.c] = (S.inv[m.c] || 0) + give; ow[key] = (ow[key] | 0) + give * 4; changed(); });
     if (plotGroups[i]) floatText(plotGroups[i].position, `🧺 ${who} : +${n - give} ${c.emoji}`);
     socLog(`🧺 ${who} a récolté ${n} ${c.emoji} : ${n - give} pour toi, ${give} pour lui`);
     changed(); return;
@@ -11619,6 +11622,7 @@ function inboxGot(d) {
   if (m.k === 'don') { // 🎁 ma part d'une récolte faite chez un ami
     if (VISIT) return;
     unmail(d); const q = Math.min(20, m.q | 0); if (!CROPS[m.c] || q <= 0) return;
+    if (!soc().friends.some(f => f.uid === m.f)) return; // seulement de la part d'un ami de ma liste
     S.inv[m.c] = (S.inv[m.c] || 0) + q; changed();
     return socLog(`🎁 Ta part de récolte chez ${who} : +${q} ${CROPS[m.c].emoji}`);
   }
