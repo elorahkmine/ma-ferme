@@ -137,6 +137,11 @@ Ce qui suit a été testé sur l'émulateur avec trois joueurs simulés (version
   - pendant la coupure, les amis et les places de passager sont gardés (testé : 50 s de coupure, passager toujours assis) ;
   - en visite, après 1 min 30 : choix « Attendre » ou « Rentrer » (on revient ensuite depuis 👥 Amis) ;
   - non testé : vraie coupure Wi-Fi ou 4G sur téléphone.
+- Demandes d'ami et blocage (13j) :
+  - entrer un code envoie une demande (⏳ en attente, aucun droit) ; l'autre accepte, refuse ou bloque ; demandes croisées acceptées d'office ;
+  - blocage vérifié par le serveur : ferme, visite, chat et messages refusés ; liste des bloqués privée (blocks/<uid>) ; débloquer possible ;
+  - le joueur bloqué voit seulement « ferme privée » ; 89 tests de règles ;
+  - limites : une demande reçue pendant une visite s'affiche au retour ; les anciennes amitiés à sens unique restent comme avant.
 - Bâtiments à personnage au chargement : bug corrigé en 13c.
 
 ## 2. En cours (pas encore testé de bout en bout)
