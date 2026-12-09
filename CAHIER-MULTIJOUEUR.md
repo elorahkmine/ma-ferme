@@ -257,7 +257,7 @@ Ce qui suit a été testé sur l'émulateur avec trois joueurs simulés (version
   - testé (émulateur, PC et 844 × 390) : même vue que la capture, avant / après (bande visible sans la correction, mur continu avec) ; 21 hauteurs × 36 directions × 8 inclinaisons dans l'escalier, les seules sorties restantes passent par des fenêtres ; montée et descente complètes avec la vraie logique de déplacement ; les 19 pièces ; miroir actif près, au milieu et à la porte ; clics sur meubles et murs, vue normale et vue du ciel ; aucune erreur ;
   - non testé : vrai téléphone.
 
-- Version 14f (préparée, non publiée, point de restauration sauvegarde-avant-14f) : retours du test sur téléphone (maison, escalier, fenêtres, porte d'entrée, garage, inventaire) ;
+- Version 14f (publiée sur le site le 09/12/2026, commit 2ee73ea, point de restauration sauvegarde-avant-14f) : retours du test sur téléphone (maison, escalier, fenêtres, porte d'entrée, garage, inventaire) ;
   - porte vitrée du balcon — causes : porte fermée = la pièce voisine n'était plus affichée, donc on voyait la ferme à travers la vitre ; le mur commun de la pièce voisine était posé exactement sur le nôtre (mur qui change de couleur) ; les plafonniers et appliques de la pièce copiée restaient allumés en plein air sur le balcon (lumières dans le ciel) ;
     correction : la pièce derrière une porte vitrée reste affichée porte fermée ; le mur commun de la copie est retiré ; une pièce ouverte (balcon) n'a plus de lampes ;
   - escalier en colimaçon — causes : trémie (trou) de 4,3 m de long, jusqu'au mur ; les « traits gris » étaient les lignes du plancher de l'étage qui flottaient au-dessus du trou ; marches de 6 cm ;
