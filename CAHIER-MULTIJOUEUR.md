@@ -112,6 +112,11 @@ Ce qui suit a été testé sur l'émulateur avec trois joueurs simulés (version
   - visite refusée, et chat, ferme et position refusés au visiteur déjà présent ;
   - le visiteur est prévenu au prochain message ou mouvement.
 - Écrans : téléphone en paysage, tablette et PC (formats émulés, pas de vrais appareils).
+- Permissions, socle (13e) :
+  - panneau 🔐 par ami, avec 10 catégories et 3 niveaux (🚫 interdit, ❓ demander par défaut, ✅ libre), plus des boutons « tout » ;
+  - l'ancien droit 🌾 est converti en « Récoltes : libre » ;
+  - récoltes branchées : en « demander », une fenêtre Accepter / Toujours / Refuser s'ouvre chez le propriétaire, et la demande survit au rechargement de sa page ;
+  - en « libre », l'action est directe ; en « interdit », le jeu refuse et le serveur aussi.
 - Bâtiments à personnage au chargement : bug corrigé en 13c.
 
 ## 2. En cours (pas encore testé de bout en bout)
@@ -123,7 +128,7 @@ Ce qui suit a été testé sur l'émulateur avec trois joueurs simulés (version
   - le visiteur d'une ferme devenue privée n'est prévenu qu'au prochain message ou mouvement.
 
 ## 3. À développer
-- **Permissions :** système complet par catégorie et par joueur, avec propositions à confirmer par le propriétaire.
+- **Permissions :** le socle existe (13e). Reste à brancher les actions de visite des catégories animaux, machines, véhicules, constructions, bâtiments, meubles, pièces, boutiques et mini-jeux. Elles passeront par le même circuit (le visiteur demande, le jeu du propriétaire vérifie le niveau, puis applique ou demande confirmation), avec de nouveaux types de messages qui demanderont une mise à jour des règles. Choisir aussi les notifications de demandes.
 - **Productions :**
   - productions des machines à 25/75 et ressources consommées à 50/50 ;
   - animaux partagés (toutes les interactions) et leurs productions à 25/75.
