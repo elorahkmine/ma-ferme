@@ -4356,7 +4356,7 @@ if ('serviceWorker' in navigator && /(\.web\.app|\.firebaseapp\.com|\.github\.io
   addEventListener('load', () => navigator.serviceWorker.register('sw.js').then(r => { SW_REG = r; }).catch(() => { /* pas grave : le jeu marche sans */ }));
 }
 // 🔄 mises à jour : l'appli installée (ou un onglet resté ouvert) vérifie s'il y a une nouvelle version du jeu
-const BUILD_ID = '2026-12-12u';
+const BUILD_ID = '2026-12-12v';
 let SW_REG = null, updShown = false;
 async function checkUpdate() {
   if (updShown || !/^https?:$/.test(location.protocol) || IN_FRAME) return;
@@ -5784,6 +5784,12 @@ const BUILD = {
     // les rails
     for (let k = -6; k <= 6; k++) g.add(part(G.box, 0x6b4a2a, [k * 0.5, 0.05, 0.75], [0.2, 0.06, 1.3]));
     [0.35, 1.15].forEach(z => g.add(part(G.box, 0x8a8a92, [0, 0.12, z], [6.4, 0.08, 0.07])));
+    // 🚉 banc, valises, lampadaire, panneau des horaires, pots de fleurs sur le quai
+    g.add(tb('plank', 0x8a6440, [1.0, 0.06, 0.3], [1.0, 0.8, -1.3]), tb('plank', 0x8a6440, [1.0, 0.25, 0.05], [1.0, 1.0, -1.45]), ...[0.6, 1.4].map(x => part(G.box, 0x3a3a3a, [x, 0.58, -1.3], [0.05, 0.45, 0.28])));
+    g.add(part(G.box, 0x8a3a2a, [2.2, 0.55, -1.2], [0.45, 0.35, 0.2]), part(G.box, 0x3a5a8a, [2.25, 0.85, -1.2], [0.35, 0.25, 0.18]), part(G.box, 0x2a2a2a, [2.2, 0.75, -1.2], [0.12, 0.03, 0.03]));
+    g.add(part(G.cyl, 0x2a2a2e, [-2.9, 1.3, -0.45], [0.05, 1.9, 0.05]), part(G.box, glowMat(0xffe0a0), [-2.9, 2.3, -0.45], [0.2, 0.26, 0.2]), part(G.box, 0x2a2a2e, [-2.9, 2.46, -0.45], [0.28, 0.05, 0.28]));
+    g.add(part(G.box, 0x1e2a3a, [0.1, 1.15, -0.48], [0.55, 0.4, 0.03]), ...[0, 1, 2].map(k => part(G.box, 0xf2c230, [0.1, 1.25 - k * 0.1, -0.46], [0.42, 0.03, 0.01])));
+    for (const x of [-2.6, 0.35]) g.add(part(G.cyl, 0xa85a3a, [x, 0.5, -0.5], [0.13, 0.25, 0.13]), part(G.sph, x < 0 ? 0xe85a8a : 0xf2c230, [x, 0.7, -0.5], [0.16, 0.12, 0.16]));
     const tr = trainModel(1); tr.scale.setScalar(0.62); tr.rotation.y = Math.PI / 2; tr.position.set(0.6, 0.08, 0.75); g.add(tr);
     return g;
   },
@@ -6540,6 +6546,10 @@ const BUILD = {
       part(G.cyl, 0x8a6a3a, [0, 1.38, 0], [0.06, 0.06, 0.06]),
       part(G.box, 0x1a120a, [0, 0.58, 0.48], [0.2, 0.1, 0.06]), honey,
       ...bees, marker);
+    // 🍯 pot de miel au pied, touffes de lavande, petit toit de planche pour abriter la ruche
+    g.add(part(G.cyl, 0xe8a317, [0.45, 0.1, 0.55], [0.08, 0.2, 0.08]), part(G.cyl, 0xd8c8a0, [0.45, 0.21, 0.55], [0.09, 0.03, 0.09]));
+    for (const [x, z] of [[-0.6, -0.55], [0.6, -0.6], [-0.2, 0.62]]) for (let k = 0; k < 5; k++) g.add(part(G.box, k % 2 ? 0x8a6ac8 : 0x6a8a5a, [x + (k - 2) * 0.05, 0.16, z + (k % 3 - 1) * 0.04], [0.025, 0.32, 0.025], [(k - 2) * 0.15, 0, 0]));
+    g.add(tb('plank', 0x6b4a2a, [0.06, 1.6, 0.06], [-0.55, 0.8, -0.55]), tb('plank', 0x6b4a2a, [0.06, 1.6, 0.06], [0.55, 0.8, -0.55]), tb('plank', 0x7a5636, [1.3, 0.05, 0.8], [0, 1.62, -0.25], [0.25, 0, 0]));
     g.refs = { bees, honey, marker, markerY: 2.3 };
     return g;
   },
