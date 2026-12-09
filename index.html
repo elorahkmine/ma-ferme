@@ -3556,7 +3556,10 @@ function local2world(o, lx, lz) {
 // SAUVEGARDE
 // =================================================================
 // joueur en cours sur ce téléphone ('' = le premier joueur : sa sauvegarde garde son ancien nom, rien ne bouge pour lui)
-const PROFILE = (() => { try { return localStorage.getItem('fermeProfil') || ''; } catch (e) { return ''; } })();
+// 🧪 tests à plusieurs joueurs : seulement sur l'ordinateur de développement (localhost) avec ?emu=A, B ou C → base de test locale (émulateur), jamais les vraies fermes
+const EMU = (() => { try { if (!['localhost', '127.0.0.1'].includes(location.hostname)) return ''; const v = new URLSearchParams(location.search).get('emu') || ''; return ['A', 'B', 'C'].includes(v) ? v : ''; } catch (e) { console.warn('EMU', e); return ''; } })();
+const EMU_Q = EMU ? 'emu=' + EMU : '';
+const PROFILE = (() => { if (EMU) return 'emu' + EMU; try { return localStorage.getItem('fermeProfil') || ''; } catch (e) { return ''; } })();
 const PSFX = PROFILE ? ':' + PROFILE : '';
 const KEY = 'maFermeV2' + PSFX;
 const oldTreeZone = (x, z) =>
@@ -3917,9 +3920,10 @@ async function fbLoad() {
   if (fb) return fb;
   const base = `https://www.gstatic.com/firebasejs/${FB_V}/`;
   const [app, au, fs] = await Promise.all(['firebase-app.js', 'firebase-auth.js', 'firebase-firestore.js'].map(f => import(base + f)));
-  const a = app.initializeApp(FB_CONF);
+  const a = EMU ? app.initializeApp({ ...FB_CONF, projectId: 'demo-ferme' }, 'emu' + EMU) : app.initializeApp(FB_CONF);
   const auth = au.getAuth(a); auth.languageCode = 'fr';
   fb = { au, fs, auth, db: fs.getFirestore(a) };
+  if (EMU) { au.connectAuthEmulator(auth, 'http://127.0.0.1:9199', { disableWarnings: true }); fs.connectFirestoreEmulator(fb.db, '127.0.0.' + (1 + 'ABC'.indexOf(EMU)), 8188); }
   return fb;
 }
 // même forme que le document de la page Claude, pour réutiliser toute la synchro
@@ -4111,9 +4115,10 @@ async function googleLogin() {
     const prov = new f.au.GoogleAuthProvider();
     prov.setCustomParameters({ prompt: 'select_account' });
     // sur téléphone (et dans l'appli de l'écran d'accueil), on passe par une redirection : plus fiable que les fenêtres
-    if (STANDALONE || matchMedia('(pointer: coarse)').matches) { flag('fermeJustLogin', true); save(); await f.au.signInWithRedirect(f.auth, prov); return; }
+    if (!EMU && (STANDALONE || matchMedia('(pointer: coarse)').matches)) { flag('fermeJustLogin', true); save(); await f.au.signInWithRedirect(f.auth, prov); return; }
     let res;
-    try { res = await f.au.signInWithPopup(f.auth, prov); }
+    if (EMU) res = await f.au.signInWithCredential(f.auth, f.au.GoogleAuthProvider.credential(JSON.stringify({ sub: 'test-' + EMU, email: 'joueur' + EMU.toLowerCase() + '@test.local', email_verified: true, name: 'Joueur ' + EMU })));
+    else try { res = await f.au.signInWithPopup(f.auth, prov); }
     catch (e) {
       if (/popup-blocked|operation-not-supported/.test(e.code || '')) { flag('fermeJustLogin', true); save(); await f.au.signInWithRedirect(f.auth, prov); return; }
       throw e;
@@ -4356,7 +4361,7 @@ if ('serviceWorker' in navigator && /(\.web\.app|\.firebaseapp\.com|\.github\.io
   addEventListener('load', () => navigator.serviceWorker.register('sw.js').then(r => { SW_REG = r; }).catch(() => { /* pas grave : le jeu marche sans */ }));
 }
 // 🔄 mises à jour : l'appli installée (ou un onglet resté ouvert) vérifie s'il y a une nouvelle version du jeu
-const BUILD_ID = '2026-12-13c';
+const BUILD_ID = '2026-12-13d';
 let SW_REG = null, updShown = false;
 async function checkUpdate() {
   if (updShown || !/^https?:$/.test(location.protocol) || IN_FRAME) return;
@@ -11508,6 +11513,8 @@ async function publishFarm(force) {
   try { await fb.fs.setDoc(fb.fs.doc(fb.db, 'farms', net.uid), { name: myName(), code: soc().code, level: S.level | 0, save: JSON.stringify(S), at: Date.now(), acc: soc().acc || 'tous', fr: myFriendUids(), pr: myFriendUids().filter(u => (soc().perm?.[u] || []).includes('r')) }); }
   catch (e) { net.pubAt = Date.now() - 60000; }
 }
+// la liste d'amis a changé : on la renvoie tout de suite (elle décide qui peut entrer, voir le statut, recevoir une invitation)
+function friendsChanged() { publishFarm(true); if (SOC.beatNow) SOC.beatNow(); }
 async function addFriend(code) {
   code = String(code || '').toUpperCase().replace(/[^A-Z0-9]/g, '');
   if (code.length !== 6) return toast('Un code ami a 6 lettres ou chiffres.');
@@ -11521,7 +11528,7 @@ async function addFriend(code) {
     const d = f && f.exists() ? f.data() : null;
     soc().friends.push({ uid, code, name: cleanName(d && d.name) || 'Ferme ' + code });
     if (soc().friends.length > 30) soc().friends.shift();
-    save(); toast(`👥 ${soc().friends.at(-1).name} est ton ami ! Tu peux visiter sa ferme.`);
+    save(); friendsChanged(); toast(`👥 ${soc().friends.at(-1).name} est ton ami ! Tu peux visiter sa ferme.`);
     openFriends();
   } catch (e) { toast('📶 Impossible de vérifier le code : ' + errText(e)); }
 }
@@ -11538,14 +11545,14 @@ async function visitFriend(fr) {
     try { sessionStorage.setItem('fermeVisite', JSON.stringify({ uid: fr.uid, name: cleanName(d.name) || fr.name, save: d.save, me: myName(), fr: myFriendUids() })); }
     catch (e) { return toast('Pas assez de place sur cet appareil pour la visite.'); }
     await netLeave();
-    location.href = location.pathname + '?visite=1';
+    location.href = location.pathname + '?visite=1' + (EMU_Q ? '&' + EMU_Q : '');
   } catch (e) { toast(/permission/i.test(String(e && (e.code || e.message))) ? `🔒 La ferme de ${fr.name} est privée (ou réservée à ses amis).` : '📶 Visite impossible : ' + errText(e)); }
 }
 async function goHome() {
   toast('🏠 Retour chez toi…');
   await netLeave();
   try { sessionStorage.removeItem('fermeVisite'); } catch (e) { /* rien */ }
-  location.href = location.pathname;
+  location.href = location.pathname + (EMU_Q ? '?' + EMU_Q : '');
 }
 function openFriends() {
   if (IN_FRAME) return openModal('👥 Amis', `<p>Les visites chez les amis marchent dans l'appli : <b>ma-ferme-8b3d1.web.app</b>, connecté avec Google.</p>`);
@@ -11561,7 +11568,7 @@ function openFriends() {
   const perm = s.perm || (s.perm = {});
   const rows = s.friends.map((f, i) => { const st = SOC.st[f.uid], on = st && Date.now() - (+st.at || 0) < 150000, where = on ? (st.h === f.uid ? 'sur sa ferme' : st.h === net.uid ? 'chez toi 🏡' : 'chez ' + escTxt(cleanName(st.hn) || 'un ami')) : 'hors ligne', r = (perm[f.uid] || []).includes('r');
     return `<div class="row"><div class="ico">${on ? '🟢' : '⚪'}</div><div class="info"><div class="name">${escTxt(f.name)}</div><div class="sub">${where} · code ${f.code}</div></div>
-    <div class="btns" style="flex-wrap:wrap"><button class="btn" data-visit="${i}">🚜 Visiter</button><button class="btn blue" data-inv="${i}" title="Inviter là où tu es">📨</button><button class="btn ${r ? '' : 'grey'}" data-perm="${i}" title="Droit de récolter chez toi (25 % pour lui, 75 % pour toi)">🌾${r ? '✔' : ''}</button><button class="btn grey" data-del="${i}">✖</button></div></div>`; }).join('');
+    <div class="btns" style="display:flex;flex-direction:row;flex-wrap:wrap;gap:4px;justify-content:flex-end;max-width:190px"><button class="btn" data-visit="${i}">🚜 Visiter</button><button class="btn blue" data-inv="${i}" title="Inviter là où tu es">📨</button><button class="btn ${r ? '' : 'grey'}" data-perm="${i}" title="Droit de récolter chez toi (25 % pour lui, 75 % pour toi)">🌾${r ? '✔' : ''}</button><button class="btn grey" data-del="${i}">✖</button></div></div>`; }).join('');
   const h = `<div class="row guideMe"><div class="ico">🎫</div><div class="info"><div class="name">Ton code ami : <b data-notr style="font-size:20px;letter-spacing:2px">${s.code}</b></div>
       <div class="sub">Donne ce code à tes amis : ils pourront visiter ta ferme.</div></div><button class="btn blue" data-copy="1">📋 Copier</button></div>
     <h3>🏷️ Nom de ta ferme</h3>
@@ -11580,7 +11587,7 @@ function openFriends() {
     if (d.acc && ACC[d.acc]) { s.acc = d.acc; save(); publishFarm(true); toast('🔐 Ta ferme : ' + ACC[d.acc][0]); return openFriends(); }
     if (d.perm) { const f = s.friends[+d.perm]; if (!f) return; const L = perm[f.uid] || (perm[f.uid] = []), k = L.indexOf('r'); if (k >= 0) L.splice(k, 1); else L.push('r'); save(); publishFarm(true); toast(k >= 0 ? '🌾 ' + f.name + ' ne peut plus récolter chez toi.' : '🌾 ' + f.name + ' peut récolter chez toi (25 % pour lui).'); return openFriends(); }
     if (d.inv) { const f = s.friends[+d.inv]; if (!f) return; mail(f.uid, 'inv_' + net.uid, { k: 'inv', h: net.uid, hn: myName() }).then(() => toast('📨 Invitation envoyée à ' + f.name + ' !'), e => toast('📶 Invitation non envoyée : ' + errText(e))); return; }
-    if (d.del) { s.friends.splice(+d.del, 1); save(); openFriends(); }
+    if (d.del) { s.friends.splice(+d.del, 1); save(); friendsChanged(); openFriends(); }
   });
 }
 // ---------- 👥 SOCIAL EN LIGNE : qui est connecté, invitations, récoltes partagées 25/75, chat écrit ----------
@@ -11589,7 +11596,7 @@ const ACC = { prive: ['🔒 Privée', 'Personne ne peut visiter'], amis: ['👥 
 function socStart() {
   if (SOC.on || !netReady()) return; SOC.on = true;
   const beat = () => fb.fs.setDoc(fb.fs.doc(fb.db, 'status', net.uid), { n: myName(), at: Date.now(), h: VISIT ? VISIT.uid : net.uid, hn: cleanName(VISIT ? VISIT.name : myName()), fr: myFriendUids() }).catch(() => {});
-  beat(); SOC.beat = setInterval(beat, 60000);
+  beat(); SOC.beat = setInterval(beat, 60000); SOC.beatNow = beat;
   addEventListener('pagehide', () => { try { fb.fs.setDoc(fb.fs.doc(fb.db, 'status', net.uid), { n: myName(), at: Date.now() - 600000, h: '', hn: '', fr: myFriendUids() }); } catch (e) { /* rien */ } });
   try { SOC.unBox = fb.fs.onSnapshot(fb.fs.collection(fb.db, 'inbox', net.uid, 'm'), snap => snap.docChanges().forEach(ch => { if (ch.type !== 'removed') safe('inbox', () => inboxGot(ch.doc)); }), () => {}); } catch (e) { /* rien */ }
   chatStart(); chatBtn();
@@ -11618,13 +11625,15 @@ function inboxGot(d) {
       S.inv[m.c] = (S.inv[m.c] || 0) + give; ow[key] = (ow[key] | 0) + give * 4; changed(); });
     if (plotGroups[i]) floatText(plotGroups[i].position, `🧺 ${who} : +${n - give} ${c.emoji}`);
     socLog(`🧺 ${who} a récolté ${n} ${c.emoji} : ${n - give} pour toi, ${give} pour lui`);
-    changed(); return;
+    cloud.touched = true; changed(); // vrai changement de la partie (même si le propriétaire ne touche à rien) : il part en ligne
+    if (Date.now() - net.pubAt > 20000) publishFarm(true); // les visiteurs voient vite la parcelle vidée
+    return;
   }
   if (m.k === 'don') { // 🎁 ma part d'une récolte faite chez un ami
     if (VISIT) return;
     unmail(d); const q = Math.min(20, m.q | 0); if (!CROPS[m.c] || q <= 0) return;
     if (!soc().friends.some(f => f.uid === m.f)) return; // seulement de la part d'un ami de ma liste
-    S.inv[m.c] = (S.inv[m.c] || 0) + q; changed();
+    S.inv[m.c] = (S.inv[m.c] || 0) + q; cloud.touched = true; changed();
     return socLog(`🎁 Ta part de récolte chez ${who} : +${q} ${CROPS[m.c].emoji}`);
   }
   unmail(d);
@@ -11654,7 +11663,9 @@ function chatStart() {
       SOC.chat.sort((a, b) => a.t - b.t); if (SOC.chat.length > 40) SOC.chat = SOC.chat.slice(-40);
       if (fresh.length && !SOC.open) { SOC.unread += fresh.length; const m = fresh[0]; toast('💬 ' + (cleanName(m.n) || 'Ami') + ' : ' + String(m.m).slice(0, 60)); }
       chatDraw();
-    }, () => {});
+    }, e => { // la ferme visitée est devenue privée (ou on a été retiré de ses amis) : on prévient le visiteur
+      if (VISIT && /permission/i.test(String(e && (e.code || e.message)))) openModal('🔒 Ferme fermée', `<p><b>${escTxt(VISIT.name)}</b> a rendu sa ferme privée. Tu ne peux plus discuter ni être vu ici.</p><div class="btnrow"><button class="btn" data-home="1">🏠 Rentrer chez moi</button></div>`, d => { if (d.home) goHome(); });
+    });
   } catch (e) { /* rien */ }
 }
 function chatSend(txt) {
@@ -20805,7 +20816,7 @@ function frame(step) {
   safe('ev', () => updateEv(dt));
   safe('season', () => updateSeasonFx(dt));
   if (inside.o) safe('inside', () => updateInside(dt));
-  safe('net', () => netTick(dt));
+  safe('net', () => netTick(dt)); net.frameAt = Date.now();
   safe('qarrow', updateQArrow);
   safe('birds', () => updateBirds(dt));
   safe('fish', () => updateFish(dt));
@@ -21300,7 +21311,11 @@ setInterval(tick, 1000);
 tick();
 
 // pour déboguer dans la console
-window.ferme = { SND, WX, sun, makeObjGroup, camFarm, eluMenu, sitDown, sofaNear, PC, renderer, furnModel, FURN, net, netAvatar, netDrop, seatById, faucilleModel, arrosoirModel, lvHandTools, RT, startTrip, rtOpen, rtClose, routeLeg, homeOf, rebuildObjMesh, DEER, vehObjs, spawnVehicle, startWalk, objTap, balade, hand, objMeshes, mgStop, GAMES: { gamePneu, gameHuile, gameBatterie, gameMoteur, gameCast, gameSword, gamePain, gameGateau, gameGlace, gameWork, gameMine, gameVidange, gameCans, gameTrain, gameDucks, gameGrinder, gameWheel }, MUS, SND, openVitrine, RDOORS, GHOSTS, toggleDoor, showGhost, pcOpen, cubePlay, pcState, trainGo, trainArrive, openGare, openDomShop, DOMAINS, BUILD, scene, gameCabane, mgStart, MG, printStart, printTick, spawnColl, pickColl, collOnMap, trophyStart, openAch, achTick, openStand, sfxAt, snowPiles, pickSnow, critterTap, critters, startRide, endRide, throwSnow, openFriends, netAvatar, net, visit: () => VISIT, goRoom, openRooms, enterBuilding, leaveBuilding, inside, coverPen, collectGreens, roomData, openAdvent, openAdventDay, calPending, applesReady, setDate: d => { dateShift = d || null; lookN = -1; applySeasonLook(); evTick(); }, openCalendar, openEvent, spawnEv, evCollect, buyVehicle, rideMoto, frame, startDrive, stopDrive, handPick, hand, cleanSave, migrate, stashFarm, stashOf, switchFarmTo, askNewAccount, addXp, chapterDone, fps, balade, startWalk, stopWalk, walkable, room, zoneFits, edRot, edMove, edDel, startZoneMove, getMoving: () => moving, select: s => select(s),
+// 🧪 commandes de test, seulement en mode émulateur local (?emu=A/B/C)
+// (onglet de test en arrière-plan : le navigateur n'y dessine plus d'images, on fait quand même vivre le réseau)
+if (EMU) setInterval(() => { if (Date.now() - (net.frameAt || 0) > 1500) safe('netTickTest', () => netTick(1)); }, 1000);
+if (EMU) window.fermeTest = { get S() { return S; }, net, SOC, soc, openFriends, addFriend, visitFriend, goHome, publishFarm, ensureCode, socStart, chatSend, visitHarvest, plotStatus, CROPS, save, get fb() { return fb; }, get cloud() { return cloud; }, VISIT, toolLvl, myName };
+window.ferme = { EMU, KEY, SND, WX, sun, makeObjGroup, camFarm, eluMenu, sitDown, sofaNear, PC, renderer, furnModel, FURN, net, netAvatar, netDrop, seatById, faucilleModel, arrosoirModel, lvHandTools, RT, startTrip, rtOpen, rtClose, routeLeg, homeOf, rebuildObjMesh, DEER, vehObjs, spawnVehicle, startWalk, objTap, balade, hand, objMeshes, mgStop, GAMES: { gamePneu, gameHuile, gameBatterie, gameMoteur, gameCast, gameSword, gamePain, gameGateau, gameGlace, gameWork, gameMine, gameVidange, gameCans, gameTrain, gameDucks, gameGrinder, gameWheel }, MUS, SND, openVitrine, RDOORS, GHOSTS, toggleDoor, showGhost, pcOpen, cubePlay, pcState, trainGo, trainArrive, openGare, openDomShop, DOMAINS, BUILD, scene, gameCabane, mgStart, MG, printStart, printTick, spawnColl, pickColl, collOnMap, trophyStart, openAch, achTick, openStand, sfxAt, snowPiles, pickSnow, critterTap, critters, startRide, endRide, throwSnow, openFriends, netAvatar, net, visit: () => VISIT, goRoom, openRooms, enterBuilding, leaveBuilding, inside, coverPen, collectGreens, roomData, openAdvent, openAdventDay, calPending, applesReady, setDate: d => { dateShift = d || null; lookN = -1; applySeasonLook(); evTick(); }, openCalendar, openEvent, spawnEv, evCollect, buyVehicle, rideMoto, frame, startDrive, stopDrive, handPick, hand, cleanSave, migrate, stashFarm, stashOf, switchFarmTo, askNewAccount, addXp, chapterDone, fps, balade, startWalk, stopWalk, walkable, room, zoneFits, edRot, edMove, edDel, startZoneMove, getMoving: () => moving, select: s => select(s),
   get S() { return S; }, camFarm, isleViews, scene, vehObjs, objMeshes, animalObjs, findPath,
   enterHouse, exitHouse, PC, tripTractor, openTractorPlan, tripFeed, tripHarvester, tripWater, openAtelier, animalTap,
   toggleBuild, objMenu, startMove, startNewPlacement, moveGhostTo, commitMove, cancelMove, gather, rotateObj,

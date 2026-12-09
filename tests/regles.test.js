@@ -1,0 +1,106 @@
+// Tests automatiques des règles Firestore, sur l'émulateur local (projet de démo, aucune vraie donnée).
+// Lancer : firebase emulators:start --only firestore,auth --project demo-ferme   puis   node tests/regles.test.js
+const P = 'demo-ferme', H = 'http://127.0.0.1:8188', B = `${H}/v1/projects/${P}/databases/(default)/documents`;
+const b64 = o => Buffer.from(JSON.stringify(o)).toString('base64url');
+const tok = uid => uid === 'admin' ? 'owner' : `${b64({ alg: 'none', typ: 'JWT' })}.${b64({ sub: uid, user_id: uid, aud: P, iss: 'https://securetoken.google.com/' + P, iat: 1, exp: 9e9, auth_time: 1, firebase: { sign_in_provider: 'google.com' } })}.`;
+const enc = v => typeof v === 'string' ? { stringValue: v } : typeof v === 'number' ? (Number.isInteger(v) ? { integerValue: String(v) } : { doubleValue: v }) : Array.isArray(v) ? { arrayValue: { values: v.map(enc) } } : v === null ? { nullValue: null } : { mapValue: { fields: fields(v) } };
+const fields = o => Object.fromEntries(Object.entries(o).map(([k, v]) => [k, enc(v)]));
+async function req(uid, method, path, body) {
+  const h = { 'Content-Type': 'application/json' }; if (uid) h.Authorization = 'Bearer ' + tok(uid);
+  const r = await fetch(`${B}/${path}`, { method, headers: h, body: body ? JSON.stringify({ fields: fields(body) }) : undefined });
+  return r.status;
+}
+const put = (uid, path, data) => req(uid, 'PATCH', path, data);
+const get = (uid, path) => req(uid, 'GET', path);
+let ok = 0, ko = 0; const fails = [];
+async function expect(name, p, allowed) {
+  const s = await p, got = s === 200; if (!allowed && s !== 403 && s !== 200) { ko++; fails.push(name + ' → HTTP ' + s + ' (pas un refus de sécurité)'); console.log('⚠️ ' + name + ' HTTP ' + s); return; }
+  if (got === allowed) ok++; else { ko++; fails.push(`${name} → HTTP ${s}, attendu ${allowed ? 'autorisé' : 'refusé'}`); }
+  console.log(`${got === allowed ? '✅' : '❌'} ${name} (${got ? 'autorisé' : 'refusé'})`);
+}
+const save = { save: '{"v":2}', savedAt: 1, dev: 'x' };
+const farm = (o) => ({ name: 'Ferme', code: 'ABCDEF', level: 3, save: '{"v":2}', at: 1, ...o });
+(async () => {
+  await fetch(`${H}/emulator/v1/projects/${P}/databases/(default)/documents`, { method: 'DELETE' });
+  // A : ferme ouverte, amis [B], B a le droit de récolter.  F : réservée aux amis [B].  P : privée.
+  await put('A', 'farms/A', farm({ acc: 'tous', fr: ['B'], pr: ['B'] }));
+  await put('F', 'farms/F', farm({ acc: 'amis', fr: ['B'], pr: [] }));
+  await put('P', 'farms/P', farm({ acc: 'prive', fr: ['B'], pr: ['B'] }));
+  await put('B', 'farms/B', farm({ acc: 'tous', fr: ['A', 'C'], pr: [] }));
+  await put('A', 'users/A', save);
+  await put('A', 'status/A', { n: 'A', at: 1, h: 'A', hn: 'A', fr: ['B'] });
+
+  console.log('\n— Sauvegardes personnelles —');
+  await expect('A lit sa sauvegarde', get('A', 'users/A'), true);
+  await expect('B lit la sauvegarde de A', get('B', 'users/A'), false);
+  await expect('B écrase la sauvegarde de A', put('B', 'users/A', save), false);
+  await expect('Non connecté lit la sauvegarde de A', get(null, 'users/A'), false);
+  await expect('A écrit sa copie de secours j1', put('A', 'users/A/backups/j1', save), true);
+  await expect('B lit la copie de secours de A', get('B', 'users/A/backups/j1'), false);
+  await expect('B écrit une copie de secours chez A', put('B', 'users/A/backups/j1', save), false);
+
+  console.log('\n— Visites / confidentialité —');
+  await expect('C visite la ferme ouverte A', get('C', 'farms/A'), true);
+  await expect('B (ami) visite la ferme « amis » F', get('B', 'farms/F'), true);
+  await expect('C (pas ami) visite la ferme « amis » F', get('C', 'farms/F'), false);
+  await expect('B (même ami) visite la ferme privée P', get('B', 'farms/P'), false);
+  await expect('P lit sa propre ferme privée', get('P', 'farms/P'), true);
+  await expect('B modifie la ferme partagée de A', put('B', 'farms/A', farm({})), false);
+  await expect('A met un réglage inconnu', put('A', 'farms/A', farm({ acc: 'nimporte', fr: ['B'], pr: ['B'] })), false);
+  await put('A', 'farms/A', farm({ acc: 'tous', fr: ['B'], pr: ['B'] }));
+
+  console.log('\n— Statut en ligne —');
+  await expect('B (ami de A) voit le statut de A', get('B', 'status/A'), true);
+  await expect('C (pas ami) voit le statut de A', get('C', 'status/A'), false);
+  await expect('B écrit le statut de A', put('B', 'status/A', { n: 'A', at: 1, h: '', hn: '', fr: ['B'] }), false);
+
+  console.log('\n— Chat —');
+  const msg = u => ({ u, n: u, m: 'salut', t: 1 });
+  await expect('B écrit dans le chat de la ferme privée P', put('B', 'rooms/P/chat/m1', msg('B')), false);
+  await expect('B lit le chat de la ferme privée P', get('B', 'rooms/P/chat'), false);
+  await expect('P écrit dans son propre chat', put('P', 'rooms/P/chat/m0', msg('P')), true);
+  await expect('B (ami) écrit dans le chat de F', put('B', 'rooms/F/chat/m2', msg('B')), true);
+  await expect('C (pas ami) écrit dans le chat de F', put('C', 'rooms/F/chat/m3', msg('C')), false);
+  await expect('C (pas ami) lit le chat de F', get('C', 'rooms/F/chat'), false);
+  await expect('C écrit dans le chat de la ferme ouverte A', put('C', 'rooms/A/chat/m4', msg('C')), true);
+  await expect('C écrit au nom de B', put('C', 'rooms/A/chat/m5', msg('B')), false);
+  await expect('Message de 201 caractères', put('C', 'rooms/A/chat/m6', { ...msg('C'), m: 'x'.repeat(201) }), false);
+
+  console.log('\n— Présence (position des joueurs) —');
+  const pres = n => ({ n, x: 1, z: 2, h: 0, y: 0, t: 1 });
+  await expect('B se place sur la ferme privée P', put('B', 'rooms/P/p/B', pres('B')), false);
+  await expect('B lit les positions sur la ferme privée P', get('B', 'rooms/P/p/P'), false);
+  await expect('C se place sur la ferme ouverte A', put('C', 'rooms/A/p/C', pres('C')), true);
+  await expect('C déplace le personnage de B', put('C', 'rooms/A/p/B', pres('B')), false);
+
+  console.log('\n— Invitations —');
+  const mail = (f, k, x) => ({ f, n: f, t: 1, k, ...x });
+  await expect('A invite B (B dans ses amis)', put('A', 'inbox/B/m/inv_A', mail('A', 'inv', { h: 'A', hn: 'A' })), true);
+  await expect('A invite C (pas dans ses amis)', put('A', 'inbox/C/m/inv_A', mail('A', 'inv', { h: 'A', hn: 'A' })), false);
+  await expect('C se fait passer pour A', put('C', 'inbox/B/m/inv_A2', mail('A', 'inv', { h: 'A', hn: 'A' })), false);
+  await expect('B lit sa boîte aux lettres', get('B', 'inbox/B/m/inv_A'), true);
+  await expect('C lit la boîte aux lettres de B', get('C', 'inbox/B/m/inv_A'), false);
+
+  console.log('\n— Récoltes 25/75 —');
+  await expect('B (droit 🌾) demande une récolte chez A', put('B', 'inbox/A/m/rec_3_100', mail('B', 'rec', { i: 3, c: 'ble' })), true);
+  await expect('B renvoie la même demande (remplace, pas de doublon)', put('B', 'inbox/A/m/rec_3_100', mail('B', 'rec', { i: 3, c: 'ble' })), true);
+  await expect('C (sans droit) demande une récolte chez A', put('C', 'inbox/A/m/rec_3_100c', mail('C', 'rec', { i: 3, c: 'ble' })), false);
+  await expect('B demande une récolte chez la ferme F (pas de droit)', put('B', 'inbox/F/m/rec_1_1', mail('B', 'rec', { i: 1, c: 'ble' })), false);
+  await expect('A s’écrit à lui-même', put('A', 'inbox/A/m/rec_x', mail('A', 'rec', { i: 1, c: 'ble' })), false);
+  await expect('A envoie sa part à B (5 objets)', put('A', 'inbox/B/m/don_1', mail('A', 'don', { c: 'ble', q: 5 })), true);
+  await expect('A envoie 21 objets à B (max 20)', put('A', 'inbox/B/m/don_2', mail('A', 'don', { c: 'ble', q: 21 })), false);
+  await expect('A envoie une part à C (pas de droit 🌾)', put('A', 'inbox/C/m/don_3', mail('A', 'don', { c: 'ble', q: 1 })), false);
+  await expect('C s’invente une part venant de A', put('C', 'inbox/C/m/don_4', mail('A', 'don', { c: 'ble', q: 5 })), false);
+  await expect('B s’envoie une part depuis sa ferme (C sans droit)', put('B', 'inbox/C/m/don_5', mail('B', 'don', { c: 'ble', q: 5 })), false);
+  await expect('Part négative', put('A', 'inbox/B/m/don_6', mail('A', 'don', { c: 'ble', q: -3 })), false);
+  // A retire le droit de B : ses nouvelles demandes sont refusées
+  await put('A', 'farms/A', farm({ acc: 'tous', fr: ['B'], pr: [] }));
+  await expect('B récolte après retrait du droit', put('B', 'inbox/A/m/rec_4_1', mail('B', 'rec', { i: 4, c: 'ble' })), false);
+
+  console.log('\n— Tout le reste —');
+  await expect('Collection inconnue', put('A', 'triche/A', { x: 1 }), false);
+  await expect('Liste de toutes les sauvegardes', get('A', 'users'), false);
+
+  console.log(`\nRésultat : ${ok} réussis, ${ko} échoués`); if (fails.length) console.log(fails.join('\n'));
+  process.exit(ko ? 1 : 0);
+})().catch(e => { console.error('Erreur :', e.message); process.exit(2); });
