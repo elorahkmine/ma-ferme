@@ -5,7 +5,18 @@ Ce document est la référence du développement multijoueur. On ne retire aucun
 Règles du projet :
 - La stabilité passe avant tout à l'approche d'un test.
 - Rien de payant (Firebase Blaze compris) sans explication précise et accord.
-- Ne jamais sacrifier les sauvegardes. Le point de restauration Git est `avant-audit-3joueurs`.
+- Ne jamais sacrifier les sauvegardes. Points de restauration Git (à garder tous) : `avant-audit-3joueurs`, `sauvegarde-13t-stable`.
+
+## 0. Priorité permanente : sécurité et confidentialité des sauvegardes
+À respecter à chaque version, avant toute facilité multijoueur :
+- Chaque joueur a sa sauvegarde privée ; seul son compte peut la lire, la modifier ou la supprimer (vérifié par les règles Firestore, côté serveur).
+- Aucun joueur, visiteur ou fonctionnalité ne doit accéder librement à la sauvegarde d'un autre. Les visiteurs ne voient que ce qui est nécessaire à la visite ; échanges et récoltes passent par des messages que le propriétaire valide.
+- Aucun accès sans connexion ; l'identifiant du propriétaire doit correspondre au compte connecté ; tout le reste est refusé par défaut (règle finale « false »).
+- Aucune règle de test ouverte en production.
+- Jamais de données de joueurs, journaux, identifiants ou clés secrètes dans le dépôt (public) ni sur le site.
+- Ne jamais remplacer une sauvegarde valide par une vide ou plus ancienne ; garder les copies de secours (j0 à j6) et les points de restauration.
+- Pas de changement risqué déployé sans sauvegarde préalable et sans explication à l'utilisatrice / l'utilisateur.
+- Suivi : voir « Audit sécurité » en section 2 (En cours).
 
 ## 1. Fermes et visites
 - Chaque joueur a sa propre ferme, son propre compte et sa propre sauvegarde.
@@ -196,6 +207,10 @@ Ce qui suit a été testé sur l'émulateur avec trois joueurs simulés (version
 - Bâtiments à personnage au chargement : bug corrigé en 13c.
 
 ## 2. En cours (pas encore testé de bout en bout)
+- Audit sécurité (après 13t, 09/12/2026) — à corriger avec accord :
+  - la copie publique de la ferme (farms) contient la sauvegarde complète : un visiteur autorisé peut la LIRE (pièces, inventaire, liste d'amis…), sans pouvoir la modifier → à réduire au strict nécessaire ;
+  - messages (inbox) : un ami pourrait réécrire un message d'un autre ami s'il connaissait son identifiant → à interdire ;
+  - le dépôt GitHub est public (code et règles visibles, aucune donnée de joueur dedans).
 - Avec de vrais comptes Google sur de vrais appareils : jamais testé.
 - Canapé à deux et EloCraft à deux : le côté visiteur n'a pas été testé.
 - Limites connues :
