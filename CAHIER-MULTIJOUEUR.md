@@ -168,6 +168,11 @@ Ce qui suit a été testé sur l'émulateur avec trois joueurs simulés (version
   - en visite, 🏪 Marché = l'étal de l'ami ; droit 🛒 (demander par défaut) ; le vendeur revérifie, encaisse, envoie ; 10 achats par ami et par jour ;
   - l'acheteur paie et reçoit en rentrant (gardé sur son appareil) ; solde affiché = pièces au départ − achats ;
   - testé : vente de 10 🥚 pour 200 (A 80→280, B 300→100 + 10 🥚) ; non testé : Reprendre, refus, limite du jour.
+- Chat vocal 🎙️ (13p) :
+  - liaison directe entre appareils (WebRTC, STUN public gratuit, pas de relais payant) ; mise en relation par Firestore (rtc/<ferme>/s), seulement propriétaire et amis de la ferme, jamais vers qui vous a bloqué ;
+  - bouton 🎙️ à gauche (rejoindre, puis appuyer pour parler ou touche V) ; onglet 🎙️ Vocal : mode micro ouvert, volume, 🔇 couper un joueur, désactiver ; 🔊 au-dessus de qui parle ;
+  - testé (faux micro, 2 onglets) : connexion, parole reçue avec 🔊, silence au relâchement, joueur coupé ; non testé : vraie voix entre 2 appareils, vocal à 3 ;
+  - limite : certains réseaux bloquent la liaison directe.
 - Bâtiments à personnage au chargement : bug corrigé en 13c.
 
 ## 2. En cours (pas encore testé de bout en bout)
