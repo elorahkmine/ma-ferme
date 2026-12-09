@@ -3,8 +3,12 @@ service cloud.firestore {
   match /databases/{database}/documents {
     // 🔐 peut-on entrer chez « host » ? (soi-même, ferme ouverte, ou ami de sa liste si elle est réservée aux amis ; jamais si elle est privée)
     function farmOf(host) { return get(/databases/$(database)/documents/farms/$(host)).data; }
+    // 🚫 « host » a-t-il bloqué le joueur connecté ? (liste privée : blocks/<host>, lisible seulement par son propriétaire)
+    function blockedBy(host) {
+      return exists(/databases/$(database)/documents/blocks/$(host)) && request.auth.uid in get(/databases/$(database)/documents/blocks/$(host)).data.get('b', []);
+    }
     function canVisit(host) {
-      return request.auth != null && (request.auth.uid == host
+      return request.auth != null && !blockedBy(host) && (request.auth.uid == host
         || (exists(/databases/$(database)/documents/farms/$(host)) && (farmOf(host).get('acc', 'tous') == 'tous'
           || (farmOf(host).get('acc', 'tous') == 'amis' && request.auth.uid in farmOf(host).get('fr', [])))));
     }
@@ -41,7 +45,7 @@ service cloud.firestore {
     // ferme partagée avec les amis (lecture seule pour les autres joueurs connectés, une par une : pas de liste)
     match /farms/{uid} {
       // 🔐 confidentialité : 'tous' (par défaut), 'amis' (seulement les joueurs de sa liste), 'prive'
-      allow get: if request.auth != null && (request.auth.uid == uid || resource.data.get('acc', 'tous') == 'tous'
+      allow get: if request.auth != null && (request.auth.uid == uid || !blockedBy(uid)) && (request.auth.uid == uid || resource.data.get('acc', 'tous') == 'tous'
         || (resource.data.get('acc', 'tous') == 'amis' && request.auth.uid in resource.data.get('fr', [])));
       allow delete: if request.auth != null && request.auth.uid == uid;
       allow create, update: if request.auth != null && request.auth.uid == uid
@@ -56,6 +60,12 @@ service cloud.firestore {
         && request.resource.data.level is number
         && request.resource.data.save is string && request.resource.data.save.size() < 900000
         && request.resource.data.at is number;
+    }
+    // 🚫 joueurs bloqués : privé, seul le propriétaire lit et écrit sa liste
+    match /blocks/{uid} {
+      allow read, delete: if request.auth != null && request.auth.uid == uid;
+      allow create, update: if request.auth != null && request.auth.uid == uid
+        && request.resource.data.keys().hasOnly(['b']) && request.resource.data.b is list && request.resource.data.b.size() <= 100;
     }
     // code ami → id du joueur (réservé une fois, jamais modifiable)
     match /codes/{code} {
@@ -116,7 +126,13 @@ service cloud.firestore {
       allow create, update: if request.auth != null && request.auth.uid != to && id.size() <= 80
         && request.resource.data.f == request.auth.uid
         && request.resource.data.keys().hasOnly(['f', 'n', 't', 'k', 'h', 'hn', 'i', 'c', 'q'])
-        && request.resource.data.k in ['inv', 'rec', 'don', 'ani', 'mac', 'pay', 'veh', 'vok']
+        && request.resource.data.k in ['inv', 'rec', 'don', 'ani', 'mac', 'pay', 'veh', 'vok', 'req', 'acc', 'nop']
+        // 🚫 un joueur bloqué ne peut plus rien envoyer
+        && !blockedBy(to)
+        // 👥 demande d'ami : une seule à la fois par joueur ; « accepté » : seulement si on l'a mis dans sa liste ; « refusé » : une seule
+        && (request.resource.data.k != 'req' || id == 'req_' + request.auth.uid)
+        && (request.resource.data.k != 'nop' || id == 'nop_' + request.auth.uid)
+        && (request.resource.data.k != 'acc' || (id == 'acc_' + request.auth.uid && exists(/databases/$(database)/documents/farms/$(request.auth.uid)) && to in farmOf(request.auth.uid).get('fr', [])))
         // 🚗 demander à conduire : seulement un ami du propriétaire ; réponse « prêté » : seulement à un de ses amis
         && (request.resource.data.k != 'veh' || (exists(/databases/$(database)/documents/farms/$(to)) && request.auth.uid in farmOf(to).get('fr', [])))
         && (request.resource.data.k != 'vok' || (exists(/databases/$(database)/documents/farms/$(request.auth.uid)) && to in farmOf(request.auth.uid).get('fr', [])))

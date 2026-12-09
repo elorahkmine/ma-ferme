@@ -11530,13 +11530,58 @@ async function addFriend(code) {
     if (!c || !c.exists()) return toast('🤔 Aucun joueur avec ce code. Vérifie les lettres.');
     const uid = c.data().uid;
     let f = null; try { f = await withTimeout(fb.fs.getDoc(fb.fs.doc(fb.db, 'farms', uid)), 10000); } catch (e) { /* ferme privée : pas de nom pour l'instant */ }
-    const d = f && f.exists() ? f.data() : null;
-    soc().friends.push({ uid, code, name: cleanName(d && d.name) || 'Ferme ' + code });
-    if (soc().friends.length > 30) soc().friends.shift();
-    save(); friendsChanged(); toast(`👥 ${soc().friends.at(-1).name} est ton ami ! Tu peux visiter sa ferme.`);
+    const d = f && f.exists() ? f.data() : null, name = cleanName(d && d.name) || 'Ferme ' + code, s = soc();
+    if ((s.blocked || []).some(b => b.uid === uid)) return toast('🚫 Tu as bloqué ce joueur : débloque-le d\'abord (👥 Amis → Joueurs bloqués).');
+    const inReq = SOC.reqs && SOC.reqs.get(uid);
+    if (inReq) return reqAnswer(uid, 'ok'); // il m'avait déjà demandé : on accepte directement
+    await mail(uid, 'req_' + net.uid, { k: 'req', c: s.code });
+    s.pending = (s.pending || []).filter(p => p.uid !== uid); s.pending.push({ uid, code, name, at: Date.now() }); if (s.pending.length > 30) s.pending.shift();
+    save(); toast(`📨 Demande d'ami envoyée à ${name}. Il doit l'accepter.`);
     openFriends();
   } catch (e) { toast('📶 Impossible de vérifier le code : ' + errText(e)); }
 }
+// 👥 demandes d'ami (à accepter ou refuser) et blocage (vérifié aussi par le serveur : document privé blocks/<moi>)
+function reqGot(d, m, who) {
+  const s = soc(), uid = m.f;
+  if ((s.blocked || []).some(b => b.uid === uid)) return unmail(d);
+  if (s.friends.some(f => f.uid === uid)) { unmail(d); return mail(uid, 'acc_' + net.uid, { k: 'acc', c: s.code }).catch(() => {}); } // déjà ami chez moi : on confirme
+  if ((s.pending || []).some(p => p.uid === uid)) { SOC.reqs.set(uid, { d, m, who }); return reqAnswer(uid, 'ok'); } // on s'était demandé tous les deux
+  SOC.reqs.set(uid, { d, m, who }); notifyMe('req', `👥 ${who} veut être ton ami !`);
+  if (!document.querySelector('.modal:not(.hidden) [data-rq]') && !SOC.askOpen) reqModal(uid);
+  if ($('frCode')) openFriends();
+}
+function reqModal(uid) {
+  const r = SOC.reqs.get(uid); if (!r) return;
+  openModal('👥 Demande d\'ami', `<p><b>${escTxt(r.who)}</b>${r.m.c ? ' (code ' + escTxt(String(r.m.c).slice(0, 6)) + ')' : ''} veut être ton ami.</p><p style="font-size:13px">En acceptant, vous pourrez vous voir en ligne, vous inviter et vous visiter. Ce qu'il peut faire chez toi se règle avec 🔐 (par défaut : il doit te demander).</p>
+    <div class="btnrow"><button class="btn" data-rq="ok">✅ Accepter</button><button class="btn grey" data-rq="no">❌ Refuser</button><button class="btn red" data-rq="bl">🚫 Bloquer</button></div>`, x => { if (!x.rq) return; closeModal(); reqAnswer(uid, x.rq); });
+}
+function reqAnswer(uid, a) {
+  const r = SOC.reqs.get(uid), s = soc(); if (!r) return;
+  SOC.reqs.delete(uid); unmail(r.d);
+  if (a === 'bl') return blockPlayer({ uid, name: r.who, code: String(r.m.c || '').slice(0, 6) });
+  if (a === 'no') { mail(uid, 'nop_' + net.uid, { k: 'nop' }).catch(() => {}); toast(`❌ Demande de ${r.who} refusée.`); if ($('frCode')) openFriends(); return; }
+  if (!s.friends.some(f => f.uid === uid)) { s.friends.push({ uid, code: String(r.m.c || '').slice(0, 6), name: r.who }); if (s.friends.length > 30) s.friends.shift(); }
+  s.pending = (s.pending || []).filter(p => p.uid !== uid);
+  save(); publishFarm(true).then(() => mail(uid, 'acc_' + net.uid, { k: 'acc', c: s.code })).catch(() => {}); if (SOC.beatNow) SOC.beatNow();
+  toast(`👥 ${r.who} est maintenant ton ami !`); if ($('frCode')) openFriends();
+}
+function accGot(m, who) { // ma demande a été acceptée (ou l'ami me confirme)
+  const s = soc(), p = (s.pending || []).find(q => q.uid === m.f);
+  if (!p) return;
+  s.pending = s.pending.filter(q => q.uid !== m.f);
+  if (!s.friends.some(f => f.uid === m.f)) { s.friends.push({ uid: m.f, code: p.code, name: who || p.name }); if (s.friends.length > 30) s.friends.shift(); }
+  save(); friendsChanged(); notifyMe('req', `🎉 ${who} a accepté ta demande : vous êtes amis !`); if ($('frCode')) openFriends();
+}
+function nopGot(m, who) { const s = soc(); if (!(s.pending || []).some(q => q.uid === m.f)) return; s.pending = s.pending.filter(q => q.uid !== m.f); save(); toast(`❌ ${who} a refusé ta demande d'ami.`); if ($('frCode')) openFriends(); }
+function blocksSave() { const b = (soc().blocked || []).map(x => x.uid).slice(0, 100); return fb.fs.setDoc(fb.fs.doc(fb.db, 'blocks', net.uid), { b }); }
+function blockPlayer(p) {
+  const s = soc(); s.blocked = (s.blocked || []).filter(b => b.uid !== p.uid); s.blocked.push({ uid: p.uid, name: p.name, code: p.code || '' });
+  s.friends = s.friends.filter(f => f.uid !== p.uid); s.pending = (s.pending || []).filter(q => q.uid !== p.uid);
+  if (s.perm) delete s.perm[p.uid]; if (SOC.reqs) { const r = SOC.reqs.get(p.uid); if (r) { unmail(r.d); SOC.reqs.delete(p.uid); } }
+  save(); blocksSave().catch(e => toast('📶 Blocage pas encore envoyé au serveur : ' + errText(e))); friendsChanged();
+  toast(`🚫 ${p.name} est bloqué : il ne peut plus te contacter ni visiter ta ferme.`); if ($('frCode')) openFriends();
+}
+function unblockPlayer(uid) { const s = soc(); s.blocked = (s.blocked || []).filter(b => b.uid !== uid); save(); blocksSave().catch(() => {}); toast('✅ Joueur débloqué.'); if ($('frCode')) openFriends(); }
 async function visitFriend(fr) {
   if (!netReady()) return;
   toast(`🚜 En route pour la ferme de ${fr.name}…`);
@@ -11573,15 +11618,20 @@ function openFriends() {
   const perm = s.perm || (s.perm = {});
   const rows = s.friends.map((f, i) => { const st = SOC.st[f.uid], on = st && Date.now() - (+st.at || 0) < 150000, where = on ? (st.h === f.uid ? 'sur sa ferme' : st.h === net.uid ? 'chez toi 🏡' : 'chez ' + escTxt(cleanName(st.hn) || 'un ami')) : 'hors ligne';
     return `<div class="row"><div class="ico">${on ? '🟢' : '⚪'}</div><div class="info"><div class="name">${escTxt(f.name)}</div><div class="sub">${where} · code ${f.code}</div></div>
-    <div class="btns" style="display:flex;flex-direction:row;flex-wrap:wrap;gap:4px;justify-content:flex-end;max-width:190px"><button class="btn" data-visit="${i}">🚜 Visiter</button><button class="btn blue" data-inv="${i}" title="Inviter là où tu es">📨</button><button class="btn" data-perm="${i}" title="Ce que ${escTxt(f.name)} peut faire chez toi">🔐</button><button class="btn grey" data-del="${i}">✖</button></div></div>`; }).join('');
+    <div class="btns" style="display:flex;flex-direction:row;flex-wrap:wrap;gap:4px;justify-content:flex-end;max-width:190px"><button class="btn" data-visit="${i}">🚜 Visiter</button><button class="btn blue" data-inv="${i}" title="Inviter là où tu es">📨</button><button class="btn" data-perm="${i}" title="Ce que ${escTxt(f.name)} peut faire chez toi">🔐</button><button class="btn grey" data-del="${i}" title="Retirer de mes amis">✖</button><button class="btn red" data-blk="${i}" title="Bloquer">🚫</button></div></div>`; }).join('');
+  const reqRows = [...SOC.reqs.entries()].map(([uid, r]) => `<div class="row"><div class="ico">📩</div><div class="info"><div class="name">${escTxt(r.who)}</div><div class="sub">veut être ton ami</div></div><div class="btns" style="display:flex;gap:4px"><button class="btn" data-ra="${uid}:ok">✅</button><button class="btn grey" data-ra="${uid}:no">❌</button><button class="btn red" data-ra="${uid}:bl">🚫</button></div></div>`).join('');
+  const penRows = (s.pending || []).map((p, i) => `<div class="row"><div class="ico">⏳</div><div class="info"><div class="name">${escTxt(p.name)}</div><div class="sub">demande envoyée · code ${p.code}</div></div><button class="btn grey" data-pc="${i}" title="Annuler">✖</button></div>`).join('');
+  const blkRows = (s.blocked || []).map(b => `<div class="row"><div class="ico">🚫</div><div class="info"><div class="name">${escTxt(b.name)}</div><div class="sub">bloqué${b.code ? ' · code ' + b.code : ''}</div></div><button class="btn grey" data-unb="${b.uid}">Débloquer</button></div>`).join('');
   const h = `<div class="row guideMe"><div class="ico">🎫</div><div class="info"><div class="name">Ton code ami : <b data-notr style="font-size:20px;letter-spacing:2px">${s.code}</b></div>
       <div class="sub">Donne ce code à tes amis : ils pourront visiter ta ferme.</div></div><button class="btn blue" data-copy="1">📋 Copier</button></div>
     <h3>🏷️ Nom de ta ferme</h3>
     <div class="btnrow"><input id="frName" maxlength="20" value="${escTxt(myName())}" style="flex:1;font:inherit;padding:8px;border-radius:10px;border:2px solid #d8c9a8"><button class="btn" data-name="1">✔️</button></div>
     <h3>➕ Ajouter un ami</h3>
-    <div class="btnrow"><input id="frCode" maxlength="6" placeholder="CODE" style="flex:1;font:inherit;padding:8px;border-radius:10px;border:2px solid #d8c9a8;text-transform:uppercase;letter-spacing:2px"><button class="btn" data-add="1">Ajouter</button></div>
+    <div class="btnrow"><input id="frCode" maxlength="6" placeholder="CODE" style="flex:1;font:inherit;padding:8px;border-radius:10px;border:2px solid #d8c9a8;text-transform:uppercase;letter-spacing:2px"><button class="btn" data-add="1">📨 Demander</button></div>
+    ${reqRows ? `<h3>📩 Demandes reçues</h3>${reqRows}` : ''}${penRows ? `<h3>⏳ Demandes envoyées</h3>${penRows}` : ''}
     <h3>🔐 Qui peut visiter ta ferme ?</h3><div class="btnrow" style="flex-wrap:wrap">${Object.entries(ACC).map(([k, a]) => `<button class="btn ${(s.acc || 'tous') === k ? '' : 'grey'}" data-acc="${k}" title="${a[1]}">${a[0]}</button>`).join('')}</div>
     <h3>👥 Mes amis (${s.friends.length})</h3>${rows || '<p style="font-size:13px">Pas encore d\'amis : ajoute le code d\'un ami.</p>'}
+    ${blkRows ? `<h3>🚫 Joueurs bloqués</h3>${blkRows}` : ''}
     ${here.length ? `<p>👋 En ce moment sur ta ferme : <b>${here.join(', ')}</b></p>` : ''}
     <p style="font-size:13px">Les visiteurs peuvent se promener, monter dans tes manèges et lancer des boules de neige. Avec 🔐, tu règles ce que chaque ami peut faire chez toi : interdit, à confirmer par toi (par défaut) ou libre. Ses récoltes : 75 % pour toi, 25 % pour lui (comptées quand tu es connecté). 📨 invite un ami là où tu es.</p>`;
   openModal('👥 Amis', h, d => {
@@ -11593,10 +11643,14 @@ function openFriends() {
     if (d.perm) { const f = s.friends[+d.perm]; if (f) openPerms(f); return; }
     if (d.inv) { const f = s.friends[+d.inv]; if (!f) return; mail(f.uid, 'inv_' + net.uid, { k: 'inv', h: net.uid, hn: myName() }).then(() => toast('📨 Invitation envoyée à ' + f.name + ' !'), e => toast('📶 Invitation non envoyée : ' + errText(e))); return; }
     if (d.del) { s.friends.splice(+d.del, 1); save(); friendsChanged(); openFriends(); }
+    if (d.blk) { const f = s.friends[+d.blk]; if (f && confirm(`Bloquer ${f.name} ? Il ne pourra plus te contacter ni visiter ta ferme.`)) blockPlayer(f); return; }
+    if (d.ra) { const [uid, a] = d.ra.split(':'); if (a !== 'bl' || confirm('Bloquer ce joueur ?')) reqAnswer(uid, a); return; }
+    if (d.pc) { s.pending.splice(+d.pc, 1); save(); openFriends(); return; }
+    if (d.unb) return unblockPlayer(d.unb);
   });
 }
 // ---------- 👥 SOCIAL EN LIGNE : qui est connecté, invitations, récoltes partagées 25/75, chat écrit ----------
-const SOC = { on: false, st: {}, chat: [], unChat: null, unBox: null, beat: 0, open: false, unread: 0 };
+const SOC = { reqs: new Map(), on: false, st: {}, chat: [], unChat: null, unBox: null, beat: 0, open: false, unread: 0 };
 const ACC = { prive: ['🔒 Privée', 'Personne ne peut visiter'], amis: ['👥 Amis', 'Seulement les amis de ta liste'], tous: ['🌍 Ouverte', 'Tous ceux qui ont ton code'] };
 function socStart() {
   if (SOC.on || !netReady()) return; SOC.on = true;
@@ -11611,6 +11665,10 @@ const unmail = d => fb.fs.deleteDoc(d.ref).catch(() => {});
 function inboxGot(d) {
   const m = d.data(); if (!m || typeof m.f !== 'string') return unmail(d);
   const who = cleanName(m.n) || 'Un ami';
+  if ((soc().blocked || []).some(b => b.uid === m.f)) return unmail(d);
+  if (m.k === 'req') { if (VISIT) return; SOC.reqs = SOC.reqs || new Map(); return reqGot(d, m, who); }
+  if (m.k === 'acc') { if (VISIT) return; unmail(d); return accGot(m, who); }
+  if (m.k === 'nop') { if (VISIT) return; unmail(d); return nopGot(m, who); }
   if (m.k === 'vok') { unmail(d); if (VISIT && m.f === VISIT.uid && VEHICLES[m.c]) { (net.vehOk = net.vehOk || {})[m.c] = 1; toast(`✅ ${who} te prête ${VEHICLES[m.c].emoji} ${VEHICLES[m.c].name} : touche-le pour conduire !`); } return; }
   if (m.k === 'veh') { // 🚗 un visiteur demande à conduire un de mes véhicules
     if (VISIT) return;
@@ -21605,7 +21663,7 @@ tick();
 // 🧪 commandes de test, seulement en mode émulateur local (?emu=A/B/C)
 // (onglet de test en arrière-plan : le navigateur n'y dessine plus d'images, on fait quand même vivre le réseau)
 if (EMU) setInterval(() => { if (Date.now() - (net.frameAt || 0) > 1500) safe('netTickTest', () => netTick(1)); }, 1000);
-if (EMU) window.fermeTest = { get S() { return S; }, net, permLvl, openPerms, PCATS, visitAnimal, visitProd, RECIPES, objOf, collectProd, link, fb: () => fb, vehObjs, startDrive, stopDrive, boardPass, leavePass, startWalk, get balade() { return balade; }, get animalObjs() { return animalObjs; }, ANIMALS, now, SOC, soc, openFriends, addFriend, visitFriend, goHome, publishFarm, ensureCode, socStart, chatSend, visitHarvest, plotStatus, CROPS, save, get fb() { return fb; }, get cloud() { return cloud; }, VISIT, toolLvl, myName };
+if (EMU) window.fermeTest = { get S() { return S; }, net, permLvl, openPerms, PCATS, visitAnimal, visitProd, RECIPES, objOf, collectProd, addFriend, reqAnswer, blockPlayer, unblockPlayer, link, fb: () => fb, vehObjs, startDrive, stopDrive, boardPass, leavePass, startWalk, get balade() { return balade; }, get animalObjs() { return animalObjs; }, ANIMALS, now, SOC, soc, openFriends, addFriend, visitFriend, goHome, publishFarm, ensureCode, socStart, chatSend, visitHarvest, plotStatus, CROPS, save, get fb() { return fb; }, get cloud() { return cloud; }, VISIT, toolLvl, myName };
 window.ferme = { EMU, KEY, SND, WX, sun, makeObjGroup, camFarm, eluMenu, sitDown, sofaNear, PC, renderer, furnModel, FURN, net, netAvatar, netDrop, seatById, faucilleModel, arrosoirModel, lvHandTools, RT, startTrip, rtOpen, rtClose, routeLeg, homeOf, rebuildObjMesh, DEER, vehObjs, spawnVehicle, startWalk, objTap, balade, hand, objMeshes, mgStop, GAMES: { gamePneu, gameHuile, gameBatterie, gameMoteur, gameCast, gameSword, gamePain, gameGateau, gameGlace, gameWork, gameMine, gameVidange, gameCans, gameTrain, gameDucks, gameGrinder, gameWheel }, MUS, SND, openVitrine, RDOORS, GHOSTS, toggleDoor, showGhost, pcOpen, cubePlay, pcState, trainGo, trainArrive, openGare, openDomShop, DOMAINS, BUILD, scene, gameCabane, mgStart, MG, printStart, printTick, spawnColl, pickColl, collOnMap, trophyStart, openAch, achTick, openStand, sfxAt, snowPiles, pickSnow, critterTap, critters, startRide, endRide, throwSnow, openFriends, netAvatar, net, visit: () => VISIT, goRoom, openRooms, enterBuilding, leaveBuilding, inside, coverPen, collectGreens, roomData, openAdvent, openAdventDay, calPending, applesReady, setDate: d => { dateShift = d || null; lookN = -1; applySeasonLook(); evTick(); }, openCalendar, openEvent, spawnEv, evCollect, buyVehicle, rideMoto, frame, startDrive, stopDrive, handPick, hand, cleanSave, migrate, stashFarm, stashOf, switchFarmTo, askNewAccount, addXp, chapterDone, fps, balade, startWalk, stopWalk, walkable, room, zoneFits, edRot, edMove, edDel, startZoneMove, getMoving: () => moving, select: s => select(s),
   get S() { return S; }, camFarm, isleViews, scene, vehObjs, objMeshes, animalObjs, findPath,
   enterHouse, exitHouse, PC, tripTractor, openTractorPlan, tripFeed, tripHarvester, tripWater, openAtelier, animalTap,
