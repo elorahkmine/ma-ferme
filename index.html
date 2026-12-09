@@ -10133,7 +10133,7 @@ function updateHouseUI() {
     : walking ? '⌨️ <b>Z Q S D</b> : marcher · <b>Maj</b> : courir · 🖱️ glisser : regarder · clic ou <b>E</b> : agir · <b>Échap</b> : vue du ciel'
     : '⌨️ <b>Z Q S D</b> ou flèches : marcher · 🖱️ glisser : regarder · clic : un meuble · 🚪 marche dans une porte : pièce suivante';
   $('aim').classList.toggle('hidden', MOBILE || !inFps || (walking && !!balade.drive));
-  $('snowBtn').classList.toggle('hidden', !(walking && !balade.drive && !balade.ride && snowy())); snowLabel();
+  $('snowBtn').classList.toggle('hidden', !(walking && !balade.drive && !balade.pass && !balade.ride && snowy())); snowLabel();
   $('qWalk').classList.toggle('on', walking);
   document.body.classList.toggle('walking', walking);
   $('viewBtn').querySelector('span').textContent = fps.view === 'fps' ? '🗺️' : '👀';
@@ -10600,8 +10600,10 @@ function startDrive(id) {
   const o = vehObjs[id], v = S.vehicles[id];
   if (!o || !balade.on) return;
   if (o.busy) return toast(`${VEHICLES[id].emoji} est déjà en route !`);
+  if (o.remote && net.others.get(o.remote)) return toast(`${VEHICLES[id].emoji} : ${net.others.get(o.remote).n} conduit. Touche-le pour monter comme passager !`);
+  if (VISIT && !vehAllowed(id)) return;
   if (v.faults.length) return toast(`${VEHICLES[id].emoji} est en panne ! Répare-le au garage 🔧`);
-  o.driven = true; balade.drive = id; balade.v = 0;
+  o.driven = true; balade.drive = id; balade.v = 0; net.force = true; net.lock = false; seatLockBtn().classList.remove('hidden'); seatLockLabel();
   if (o.rider) o.rider.group.visible = true;
   balade.x = o.group.position.x; balade.z = o.group.position.z; balade.yaw = o.group.rotation.y - Math.PI;
   document.body.classList.add('driving'); $('driveBtn').classList.remove('hidden');
@@ -10613,7 +10615,7 @@ function stopDrive(quiet) {
   const id = balade.drive;
   if (!id) return;
   const o = vehObjs[id];
-  balade.drive = null; balade.v = 0;
+  balade.drive = null; balade.v = 0; net.force = true; seatLockBtn().classList.add('hidden');
   document.body.classList.remove('driving'); $('driveBtn').classList.add('hidden'); driveViewBtn().classList.add('hidden');
   if (o && o.group.car) { o.group.car.cab.visible = true; } balade.driveFps = false;
   const [x, z] = walkSpot(balade.x, balade.z); balade.x = x; balade.z = z;
@@ -10627,9 +10629,10 @@ function stopDrive(quiet) {
   updateHouseUI();
   if (!quiet) toast(`${VEHICLES[id].emoji} ${VEHICLES[id].name} rentre tout seul au garage.`);
 }
-$('driveBtn').onclick = () => stopDrive();
+$('driveBtn').onclick = () => balade.pass ? leavePass() : stopDrive();
 let driveWorkT = 0, seedWarnAt = 0;
 function driveWork(id, dt) {
+  if (VISIT) return; // chez un ami : on roule pour le plaisir, sans semer ni récolter chez lui
   if ((driveWorkT -= dt) > 0) return;
   driveWorkT = 0.1;
   if (S.ev.items.length) evNear(balade.x, balade.z, 1.8);
@@ -10918,6 +10921,7 @@ const walkCrouch = () => balade.crouchT || keys.has('c') || keys.has('control');
 function walkJump() { if (balade.jy <= 0.001 && !walkCrouch()) { balade.vy = 4.6; sfx('hop'); } }
 function walkMove(dt) {
   if (balade.drive) return driveMove(dt);
+  if (balade.pass) return passMove(dt);
   if (balade.ride) return; // assis dans un manège
   // le saut et l'accroupi (on se voit se baisser)
   if (balade.vy || balade.jy > 0) { balade.vy -= 13 * dt; balade.jy = Math.max(0, balade.jy + balade.vy * dt); if (!balade.jy) balade.vy = 0; }
@@ -10977,6 +10981,7 @@ let meAv = null;
 function walkCamera() {
   if (meAv) meAv.group.visible = false;
   if (balade.drive) return driveCamera();
+  if (balade.pass) return passCamera();
   if (balade.ride) return rideCamera();
   if (balade.tp) {
     if (meAv && meAv.oid !== S.outfit) { scene.remove(meAv.group); meAv = null; }
@@ -11606,6 +11611,14 @@ const unmail = d => fb.fs.deleteDoc(d.ref).catch(() => {});
 function inboxGot(d) {
   const m = d.data(); if (!m || typeof m.f !== 'string') return unmail(d);
   const who = cleanName(m.n) || 'Un ami';
+  if (m.k === 'vok') { unmail(d); if (VISIT && m.f === VISIT.uid && VEHICLES[m.c]) { (net.vehOk = net.vehOk || {})[m.c] = 1; toast(`✅ ${who} te prête ${VEHICLES[m.c].emoji} ${VEHICLES[m.c].name} : touche-le pour conduire !`); } return; }
+  if (m.k === 'veh') { // 🚗 un visiteur demande à conduire un de mes véhicules
+    if (VISIT) return;
+    const lvl = permLvl(m.f, 'vehicules');
+    if (lvl === 0 || !VEHICLES[m.c] || Date.now() - (+m.t || 0) > 600000) return unmail(d);
+    if (lvl === 1) return askQueue(d, m, who);
+    unmail(d); return vehLend(m, who);
+  }
   if (m.k === 'inv') { unmail(d); if (Date.now() - (+m.t || 0) > 3600000) return;
     if (sfx) safe('sfx', () => sfx('coin'));
     return openModal('📨 Invitation', `<p><b>${escTxt(who)}</b> t'invite sur la ferme de <b>${escTxt(cleanName(m.hn) || who)}</b> !</p><div class="btnrow"><button class="btn" data-go="1">🚜 J'y vais</button><button class="btn grey" data-no="1">Plus tard</button></div>`,
@@ -11731,7 +11744,7 @@ function applyRec(m, who) {
 }
 function socLog(t) { toast(t); SOC.chat.push({ sys: 1, m: t, t: Date.now() }); chatDraw(); }
 // 🔐 droits des visiteurs : par ami et par catégorie, 0 = interdit, 1 = demander (le propriétaire confirme, par défaut), 2 = libre
-const PCATS = [['recolte', '🌾', 'Récoltes', 1], ['animaux', '🐔', 'Animaux', 1], ['machines', '⚙️', 'Machines', 1], ['vehicules', '🚜', 'Véhicules'], ['construction', '🏗️', 'Constructions'], ['batiments', '🏠', 'Bâtiments'], ['meubles', '🛋️', 'Meubles'], ['pieces', '🚪', 'Pièces de la maison'], ['boutiques', '🏪', 'Boutiques'], ['jeux', '🎮', 'Mini-jeux']];
+const PCATS = [['recolte', '🌾', 'Récoltes', 1], ['animaux', '🐔', 'Animaux', 1], ['machines', '⚙️', 'Machines', 1], ['vehicules', '🚜', 'Véhicules', 1], ['construction', '🏗️', 'Constructions'], ['batiments', '🏠', 'Bâtiments'], ['meubles', '🛋️', 'Meubles'], ['pieces', '🚪', 'Pièces de la maison'], ['boutiques', '🏪', 'Boutiques'], ['jeux', '🎮', 'Mini-jeux']];
 const PLVL = [['🚫', 'Interdit'], ['❓', 'Demander'], ['✅', 'Libre']];
 function permObj(uid, all) { // (ancien format ['r'] = récolte libre)
   const P = all || (VISIT ? (S.social && S.social.perm) : soc().perm) || {}; let p = P[uid];
@@ -11758,19 +11771,19 @@ function openPerms(f) {
 // ❓ demandes en attente de ma confirmation (une fenêtre à la fois ; le message reste sur le serveur tant que je n'ai pas répondu)
 function askQueue(d, m, who) {
   SOC.ask = SOC.ask || new Map(); if (SOC.ask.has(d.id)) return;
-  SOC.ask.set(d.id, { d, m, who }); notifyMe('perm', `❓ ${who} ${m.k === 'ani' ? 'demande à ramasser chez tes animaux' : m.k === 'mac' ? 'demande à utiliser une machine' : 'demande à récolter chez toi'}`);
+  SOC.ask.set(d.id, { d, m, who }); notifyMe('perm', `❓ ${who} ${m.k === 'ani' ? 'demande à ramasser chez tes animaux' : m.k === 'mac' ? 'demande à utiliser une machine' : m.k === 'veh' ? 'demande à conduire un véhicule' : 'demande à récolter chez toi'}`);
   if (!SOC.asking) askNext();
 }
 function askNext() {
   const it = SOC.ask && [...SOC.ask.values()][0]; SOC.asking = !!it; if (!it) return;
-  const { d, m, who } = it, c = item(m.c), ani = m.k === 'ani', mac = m.k === 'mac', cat = ani ? 'animaux' : mac ? 'machines' : 'recolte';
+  const { d, m, who } = it, veh = m.k === 'veh', c = veh ? VEHICLES[m.c] : item(m.c), ani = m.k === 'ani', mac = m.k === 'mac', cat = veh ? 'vehicules' : ani ? 'animaux' : mac ? 'machines' : 'recolte';
   const why = mac ? macCheck(m.h, m.c) : '';
-  openModal('❓ Demande de ' + escTxt(who), `<p><b>${escTxt(who)}</b> veut ${mac ? 'lancer' : ani ? 'ramasser' : 'récolter'} ${c ? c.emoji + ' ' + escTxt(c.name) : '?'} ${mac && OBJ[m.h] ? 'dans ton ' + escTxt(OBJ[m.h].name) : 'chez toi'}.</p>${mac ? `<p style="font-size:13px">Ingrédients : moitié chacun (tu paies l'unité impaire). ${why ? '⚠️ ' + why : ''}</p>` : ''}<p style="font-size:13px">75 % pour toi, 25 % pour lui.</p>
+  openModal('❓ Demande de ' + escTxt(who), `<p><b>${escTxt(who)}</b> veut ${veh ? 'conduire' : mac ? 'lancer' : ani ? 'ramasser' : 'récolter'} ${c ? c.emoji + ' ' + escTxt(c.name) : '?'} ${mac && OBJ[m.h] ? 'dans ton ' + escTxt(OBJ[m.h].name) : 'chez toi'}.</p>${mac ? `<p style="font-size:13px">Ingrédients : moitié chacun (tu paies l'unité impaire). ${why ? '⚠️ ' + why : ''}</p>` : ''}<p style="font-size:13px">75 % pour toi, 25 % pour lui.</p>
     <div class="btnrow" style="flex-wrap:wrap"><button class="btn" data-ok="1">✅ Accepter</button><button class="btn blue" data-always="1">✅ Toujours pour ${escTxt(who)}</button><button class="btn grey" data-no="1">❌ Refuser</button></div>`, x => {
     if (!x.ok && !x.always && !x.no) return;
     SOC.ask.delete(d.id); closeModal(); unmail(d);
     if (x.always) { soc().perm[m.f] = { ...permObj(m.f), [cat]: 2 }; save(); friendsChanged(); }
-    if (x.ok || x.always) (mac ? applyMac : ani ? applyAni : applyRec)(m, who); else socLog(`❌ Tu as refusé la demande de ${who}.`);
+    if (x.ok || x.always) (veh ? vehLend : mac ? applyMac : ani ? applyAni : applyRec)(m, who); else socLog(`❌ Tu as refusé la demande de ${who}.`);
     setTimeout(askNext, 300);
   });
 }
@@ -11873,6 +11886,7 @@ function netAvatar(uid, d) {
     net.others.set(uid, a);
     if (Date.now() - (+d.t || 0) < 60000 && !net.seen.has(uid)) { net.seen.add(uid); toast(VISIT ? `👋 ${a.n} est là aussi !` : `👋 ${a.n} te rend visite !`); }
   }
+  Object.assign(a, { dv: VEHICLES[d.dv] ? d.dv : null, vx: +d.vx || 0, vz: +d.vz || 0, vy: +d.vy || 0, sp: +d.sp || 0, lk: !!d.lk, vt: Date.now(), pv: typeof d.pv === 'string' ? d.pv : null, ps: d.ps | 0 });
   Object.assign(a, { tx: +d.x || 0, tz: +d.z || 0, th: +d.h || 0, ty: +d.y || 0, t: +d.t || 0, w: !!d.w, r: typeof d.r === 'string' ? d.r : null, hx: +d.hx || 0, hz: +d.hz || 0, hy: +d.hy || 0, hh: +d.hh || 0, st: typeof d.st === 'string' ? d.st : null, eo: +d.eo || 0 });
   if (VISIT && uid === VISIT.uid) { if (a.eo === 2 && a.eoWas !== 2 && a.eoWas !== undefined && mode === 'house' && a.r === curRoom && !PC.on) safe('duoInvite', () => duoInvite(a.n)); a.eoWas = a.eo; }
   if (cleanName(d.n) && cleanName(d.n) !== a.n) { a.n = cleanName(d.n); a.group.remove(a.label); a.label = nameSprite(a.n); a.label.position.y = 2.35; a.group.add(a.label); }
@@ -11902,6 +11916,96 @@ function netHouseTick(dt) {
     // deux joueurs sur la même place au même moment : le premier arrivé (plus petit identifiant) la garde
     if (seat && fps.sit && fps.sit.dir > 0 && fps.sit.s.id === a.st && uid < net.uid) { standUp(); toast('🛋️ ' + a.n + ' s’est assis à cette place en même temps : prends l’autre !'); }
   }
+}
+// 🚗 véhicules à plusieurs : on voit le véhicule de celui qui conduit, et on peut monter à côté de lui
+// places [x, y, z] dans le véhicule (z vers l'avant) ; la première est celle du conducteur
+const VSEATS = {
+  tracteur: [[0, 1.0, -0.3], [0.6, 0.85, -0.35]], citerne: [[-0.4, 0.95, 1.3], [0.4, 0.95, 1.3]],
+  pickup: [[-0.35, 0.55, 0.45], [0.35, 0.55, 0.45], [0, 0.75, -1.4]], moissonneuse: [[-0.3, 1.9, 1.2], [0.35, 1.9, 1.2]],
+  charrette: [[-0.3, 0.9, -0.2], [0.3, 0.9, -0.2], [0, 0.9, -1.0]], moto: [[0, 0.22, -0.3], [0, 0.34, -0.78]], supercar: [[-0.35, 0.22, -0.4], [0.35, 0.22, -0.4]],
+};
+function seatWorld(o, id, k) { const p = (VSEATS[id] || [[0, 0.8, 0]])[k] || [0, 0.8, 0]; o.group.updateMatrixWorld(); return o.group.localToWorld(V3(p[0], p[1], p[2])); }
+function vehOfDriver(uid) { if (uid === net.uid) return balade.drive ? { o: vehObjs[balade.drive], id: balade.drive } : null; const d = net.others.get(uid); return d && d.dv && vehObjs[d.dv] && Date.now() - d.vt < 45000 ? { o: vehObjs[d.dv], id: d.dv } : null; }
+function sitPose(w, on) { w.legL.rotation.x = w.legR.rotation.x = on ? -1.35 : 0; }
+function netVehTick(dt) {
+  const now = Date.now(), used = new Set();
+  for (const [uid, a] of net.others) { // le véhicule de chaque conducteur : il suit sa position (et devine entre deux nouvelles grâce à la vitesse)
+    if (a.dv && balade.drive === a.dv && now - a.vt < 45000 && uid < net.uid) { stopDrive(); toast(`🚗 ${a.n} a pris ce véhicule en même temps que toi : monte avec lui !`); }
+    if (!a.dv || now - a.vt > 45000 || !vehObjs[a.dv] || balade.drive === a.dv) continue;
+    const o = vehObjs[a.dv], g = o.group, el = Math.min(1.5, (now - a.vt) / 1000);
+    const ex = a.vx - Math.sin(a.vy) * a.sp * el, ez = a.vz - Math.cos(a.vy) * a.sp * el, k = Math.min(1, dt * 5);
+    if (o.remote !== uid || Math.hypot(ex - g.position.x, ez - g.position.z) > 8) g.position.set(ex, 0, ez); else { g.position.x += (ex - g.position.x) * k; g.position.z += (ez - g.position.z) * k; }
+    let dy = a.vy + Math.PI - g.rotation.y; dy = Math.atan2(Math.sin(dy), Math.cos(dy)); g.rotation.y += dy * k;
+    o.wheels.forEach(w => { w.rotation.x += a.sp * dt / 0.45; });
+    o.remote = uid; o.driven = true; used.add(a.dv);
+    if (o.rider) { o.rider.group.visible = true; a.group.visible = false; }
+    else { a.group.visible = true; const p = seatWorld(o, a.dv, 0); a.group.position.copy(p); a.group.rotation.y = g.rotation.y; sitPose(a, true); }
+  }
+  for (const id in vehObjs) { const o = vehObjs[id]; if (!o.remote || used.has(id)) continue; // le conducteur est descendu : le véhicule rentre au garage
+    const a = net.others.get(o.remote); o.remote = null; o.driven = false; if (o.rider) o.rider.group.visible = false;
+    if (a) { a.group.visible = true; sitPose(a, false); }
+    if (balade.drive !== id && !o.busy) { const [hx, hz] = homeOf(id); o.group.position.set(hx, 0, hz); o.group.rotation.set(0, garageObj().rot * Math.PI / 2, 0); } }
+  for (const [uid, a] of net.others) { // les passagers assis
+    if (!a.pv || now - a.vt > 45000) { if (a.wasPass) { a.wasPass = false; sitPose(a, false); } continue; }
+    const v = vehOfDriver(a.pv); if (!v) continue;
+    const p = seatWorld(v.o, v.id, a.ps); a.group.visible = true; a.group.position.copy(p); a.group.rotation.y = v.o.group.rotation.y; sitPose(a, true); a.wasPass = true;
+    // deux passagers sur la même place au même moment : le premier (plus petit identifiant) la garde
+    if (balade.pass && balade.pass.uid === a.pv && balade.pass.k === a.ps && uid < net.uid) { leavePass(true); toast(`🚗 ${a.n} a pris cette place en même temps.`); }
+  }
+}
+function boardPass(drv, id) {
+  const d = net.others.get(drv), seats = (VSEATS[id] || []).length;
+  if (!d || balade.drive || balade.pass) return;
+  if (d.lk) return toast(`🔒 ${d.n} a fermé les places de son véhicule.`);
+  const taken = new Set([...net.others.values()].filter(a => a.pv === drv && Date.now() - a.vt < 45000).map(a => a.ps));
+  let k = 1; while (k < seats && taken.has(k)) k++;
+  if (k >= seats) return toast(`🚗 Plus de place à côté de ${d.n}.`);
+  balade.pass = { uid: drv, k, id }; net.force = true; balade.passYaw = 0;
+  document.body.classList.add('driving'); $('driveBtn').classList.remove('hidden'); updateHouseUI();
+  toast(`🚗 Tu montes avec ${d.n} ! (F ou 🚪 pour descendre)`); if (sfx) safe('sfx', () => sfx('pop'));
+}
+function leavePass(quiet) {
+  if (!balade.pass) return;
+  const v = vehOfDriver(balade.pass.uid); balade.pass = null; net.force = true;
+  document.body.classList.remove('driving'); $('driveBtn').classList.add('hidden'); updateHouseUI();
+  if (v) { const s = v.o.group.position, [x, z] = walkSpot(s.x + 1.6, s.z); balade.x = x; balade.z = z; }
+  if (!quiet) toast('🚪 Tu es descendu.');
+}
+function passMove() {
+  const v = vehOfDriver(balade.pass.uid);
+  if (!v) { const d = net.others.get(balade.pass.uid); leavePass(true); return toast(`🚪 ${d ? d.n : 'Le conducteur'} est descendu : toi aussi.`); }
+  const p = seatWorld(v.o, v.id, balade.pass.k); balade.x = p.x; balade.z = p.z;
+}
+function passCamera() {
+  const v = vehOfDriver(balade.pass.uid); if (!v) return;
+  const g = v.o.group, yaw = g.rotation.y - Math.PI + (balade.passYaw || 0), sy = Math.sin(yaw), cy = Math.cos(yaw), [back, up] = DRIVE_CAM[v.id] || [7, 3.5];
+  camera.position.set(g.position.x + sy * back, up, g.position.z + cy * back);
+  camera.lookAt(g.position.x - sy * 3, 1.3, g.position.z - cy * 3);
+  camFarm.target.set(g.position.x, 0, g.position.z);
+}
+// 🔒 le conducteur peut fermer ses places
+function seatLockBtn() {
+  let b = $('seatLockBtn');
+  if (!b) { b = document.createElement('button'); b.id = 'seatLockBtn'; b.className = 'hidden'; b.title = 'Ouvrir / fermer les places passagers';
+    b.style.cssText = 'position:fixed;z-index:20;right:calc(var(--sR,0px) + 196px);bottom:calc(var(--sB,0px) + 14px);width:48px;height:48px;border-radius:50%;border:2px solid #fff;background:#1a2a33cc;color:#fff;font-size:22px';
+    b.onclick = e => { e.stopPropagation(); net.lock = !net.lock; net.force = true; seatLockLabel(); toast(net.lock ? '🔒 Places fermées : personne ne peut monter.' : '🔓 Places ouvertes : tes amis peuvent monter.'); };
+    b.addEventListener('pointerdown', e => e.stopPropagation()); document.body.appendChild(b); }
+  return b;
+}
+function seatLockLabel() { seatLockBtn().textContent = net.lock ? '🔒' : '🔓'; }
+// 🚗 en visite : conduire un véhicule de l'ami selon le droit 🚗 (interdit, demander, libre)
+function vehAllowed(id) {
+  const lvl = permLvl(net.uid, 'vehicules');
+  if (lvl === 2 || (net.vehOk && net.vehOk[id])) return true;
+  if (lvl === 0) { toast(`🚫 ${VISIT.name} ne prête pas ses véhicules.`); return false; }
+  net.vehAsk = net.vehAsk || {};
+  if (net.vehAsk[id]) { toast(`⏳ Demande déjà envoyée à ${VISIT.name}.`); return false; }
+  mail(VISIT.uid, 'veh_' + id + '_' + Date.now(), { k: 'veh', c: id }).then(() => { net.vehAsk[id] = 1; toast(`📨 Demande envoyée à ${VISIT.name} pour conduire ${VEHICLES[id].emoji}. (En attendant, tu peux monter comme passager.)`); }, e => toast('📶 Demande non envoyée : ' + errText(e)));
+  return false;
+}
+function vehLend(m, who) {
+  mail(m.f, 'vok_' + Date.now(), { k: 'vok', c: m.c }).catch(() => {});
+  socLog(`🚗 Tu prêtes ${VEHICLES[m.c].emoji} ${VEHICLES[m.c].name} à ${who}.`);
 }
 function netDrop(uid) { const a = net.others.get(uid); if (a) { scene.remove(a.group); if (a.hw) room.remove(a.hw.group); net.others.delete(uid); } }
 function netStart() {
@@ -11947,6 +12051,7 @@ function netTick(dt) {
     if (a.hit > 0) { a.hit -= dt; g.scale.setScalar(1 + Math.sin(a.hit * 20) * 0.08); } else g.scale.setScalar(1);
   }
   safe('netHouse', () => netHouseTick(dt));
+  safe('netVeh', () => netVehTick(dt));
   updateBalls(dt);
   updateRide(dt);
   if (!netReady() || !net.room) return;
@@ -11955,10 +12060,11 @@ function netTick(dt) {
   if (!VISIT && !anyone && !net.throw) return;
   const p = presencePos(), inH = mode === 'house', st = inH && fps.sit && fps.sit.dir > 0 && fps.sit.s.id || null;
   const hp = inH ? { r: curRoom, hx: +fps.x.toFixed(2), hz: +fps.z.toFixed(2), hy: +fps.yaw.toFixed(2), hh: +(fps.sy || 0).toFixed(2) } : { r: null };
-  const key = [p.x, p.z, p.h, p.y].map(v => v.toFixed(1)).join() + '|' + [hp.r, hp.hx, hp.hz, st].join();
+  const vo = balade.drive && vehObjs[balade.drive], dv = vo ? { dv: balade.drive, vx: +vo.group.position.x.toFixed(2), vz: +vo.group.position.z.toFixed(2), vy: +balade.yaw.toFixed(2), sp: +(balade.v || 0).toFixed(1), lk: net.lock ? 1 : 0 } : balade.pass ? { pv: balade.pass.uid, ps: balade.pass.k } : {};
+  const key = [p.x, p.z, p.h, p.y].map(v => v.toFixed(1)).join() + '|' + [hp.r, hp.hx, hp.hz, st, dv.dv, dv.vx, dv.vz, dv.sp, dv.lk, dv.pv, dv.ps].join();
   if (!(net.force || (key !== net.lastKey && now - net.last > (inH ? 600 : 1000)) || now - net.last > 20000)) return;
   net.force = false; net.last = now; net.lastKey = key;
-  const doc = { n: myName(), x: +p.x.toFixed(2), z: +p.z.toFixed(2), h: +p.h.toFixed(2), y: +p.y.toFixed(2), w: p.w, t: now, ...hp, st, eo: !VISIT && eluOn() ? (net.duoOpen ? 2 : 1) : 0 };
+  const doc = { n: myName(), x: +p.x.toFixed(2), z: +p.z.toFixed(2), h: +p.h.toFixed(2), y: +p.y.toFixed(2), w: p.w, t: now, ...hp, st, eo: !VISIT && eluOn() ? (net.duoOpen ? 2 : 1) : 0, ...dv };
   if (net.throw) { doc.s = net.throw; net.throw = null; }
   fb.fs.setDoc(fb.fs.doc(fb.db, 'rooms', net.room, 'p', net.uid), doc).catch(() => {});
 }
@@ -17690,6 +17796,7 @@ addEventListener('keydown', e => {
   if (k === 'escape' && (document.pointerLockElement || justUnlocked())) return; // Échap libère d'abord la souris
   if (k === 'escape') { if (moving) { cancelMove(); changed(); } else if (buildMode) { edDone(); } else if (balade.ride) endRide(); else if (balade.drive) stopDrive(); else if (balade.on) stopWalk(); return; }
   if (k === 'f' && balade.drive) { stopDrive(); return; }
+  if (k === 'f' && balade.pass) { leavePass(); return; }
   if (balade.on && mode === 'farm' && k === 'b') { throwSnow(); return; }
   if (k === 'alt' && lookObj()) { e.preventDefault(); farmAlt(); return; }
   if (balade.on && mode === 'farm' && k === 'i') { toggleFarmHolo(); return; }
@@ -17811,6 +17918,7 @@ function tap(x, y) {
       if (u.kind === 'zone') continue;
       if (u.kind === 'plot') return visitHarvest(u.i);
       if (u.kind === 'animal') return visitAnimal(u.obj);
+      if (u.kind === 'vehicle') { if (balade.drive === u.id) continue; if (balade.pass || balade.drive) return; const vo = vehObjs[u.id]; if (vo && vo.remote && net.others.get(vo.remote)) return boardPass(vo.remote, u.id); if (balade.on) return startDrive(u.id); return toast('🚶 Passe en balade (1re personne) pour conduire ou monter.'); }
       return toast('👀 En visite : promène-toi, monte dans les manèges et lance des boules de neige !');
     }
     return;
@@ -17828,7 +17936,7 @@ function tap(x, y) {
     else if (u.kind === 'coll') { const g = collOnMap.find(q => q.userData === u); if (g) pickColl(g); }
     else if (u.kind === 'snowPile') { const g = snowPiles.find(q => q.userData === u); if (g) pickSnow(g); }
     else if (u.kind === 'animal') animalTap(u.obj);
-    else if (u.kind === 'vehicle') { if (balade.on && !balade.drive) startDrive(u.id); else openGarage(); }
+    else if (u.kind === 'vehicle') { const vo = vehObjs[u.id]; if (balade.pass) return; if (balade.on && !balade.drive && vo && vo.remote && net.others.get(vo.remote)) return boardPass(vo.remote, u.id); if (balade.on && !balade.drive) startDrive(u.id); else openGarage(); }
     else if (u.kind === 'trough') toast(`🥣 Mangeoire : ${S.trough}/${TROUGH_MAX}. Le pick-up la remplit (Garage).`);
     else if (u.kind === 'island') islandTap(u.isle);
     return;
@@ -21469,7 +21577,7 @@ tick();
 // 🧪 commandes de test, seulement en mode émulateur local (?emu=A/B/C)
 // (onglet de test en arrière-plan : le navigateur n'y dessine plus d'images, on fait quand même vivre le réseau)
 if (EMU) setInterval(() => { if (Date.now() - (net.frameAt || 0) > 1500) safe('netTickTest', () => netTick(1)); }, 1000);
-if (EMU) window.fermeTest = { get S() { return S; }, net, permLvl, openPerms, PCATS, visitAnimal, visitProd, RECIPES, objOf, collectProd, get animalObjs() { return animalObjs; }, ANIMALS, now, SOC, soc, openFriends, addFriend, visitFriend, goHome, publishFarm, ensureCode, socStart, chatSend, visitHarvest, plotStatus, CROPS, save, get fb() { return fb; }, get cloud() { return cloud; }, VISIT, toolLvl, myName };
+if (EMU) window.fermeTest = { get S() { return S; }, net, permLvl, openPerms, PCATS, visitAnimal, visitProd, RECIPES, objOf, collectProd, vehObjs, startDrive, stopDrive, boardPass, leavePass, startWalk, get balade() { return balade; }, get animalObjs() { return animalObjs; }, ANIMALS, now, SOC, soc, openFriends, addFriend, visitFriend, goHome, publishFarm, ensureCode, socStart, chatSend, visitHarvest, plotStatus, CROPS, save, get fb() { return fb; }, get cloud() { return cloud; }, VISIT, toolLvl, myName };
 window.ferme = { EMU, KEY, SND, WX, sun, makeObjGroup, camFarm, eluMenu, sitDown, sofaNear, PC, renderer, furnModel, FURN, net, netAvatar, netDrop, seatById, faucilleModel, arrosoirModel, lvHandTools, RT, startTrip, rtOpen, rtClose, routeLeg, homeOf, rebuildObjMesh, DEER, vehObjs, spawnVehicle, startWalk, objTap, balade, hand, objMeshes, mgStop, GAMES: { gamePneu, gameHuile, gameBatterie, gameMoteur, gameCast, gameSword, gamePain, gameGateau, gameGlace, gameWork, gameMine, gameVidange, gameCans, gameTrain, gameDucks, gameGrinder, gameWheel }, MUS, SND, openVitrine, RDOORS, GHOSTS, toggleDoor, showGhost, pcOpen, cubePlay, pcState, trainGo, trainArrive, openGare, openDomShop, DOMAINS, BUILD, scene, gameCabane, mgStart, MG, printStart, printTick, spawnColl, pickColl, collOnMap, trophyStart, openAch, achTick, openStand, sfxAt, snowPiles, pickSnow, critterTap, critters, startRide, endRide, throwSnow, openFriends, netAvatar, net, visit: () => VISIT, goRoom, openRooms, enterBuilding, leaveBuilding, inside, coverPen, collectGreens, roomData, openAdvent, openAdventDay, calPending, applesReady, setDate: d => { dateShift = d || null; lookN = -1; applySeasonLook(); evTick(); }, openCalendar, openEvent, spawnEv, evCollect, buyVehicle, rideMoto, frame, startDrive, stopDrive, handPick, hand, cleanSave, migrate, stashFarm, stashOf, switchFarmTo, askNewAccount, addXp, chapterDone, fps, balade, startWalk, stopWalk, walkable, room, zoneFits, edRot, edMove, edDel, startZoneMove, getMoving: () => moving, select: s => select(s),
   get S() { return S; }, camFarm, isleViews, scene, vehObjs, objMeshes, animalObjs, findPath,
   enterHouse, exitHouse, PC, tripTractor, openTractorPlan, tripFeed, tripHarvester, tripWater, openAtelier, animalTap,
