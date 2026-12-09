@@ -131,6 +131,12 @@ Ce qui suit a été testé sur l'émulateur avec trois joueurs simulés (version
   - droit 🚗 en visite : conduire interdit / sur demande / libre, sans travail chez l'ami ;
   - deux joueurs sur le même volant : un seul garde ; 73 tests de règles.
   - reste à faire : radeau partagé, places à ajuster visuellement, caméra dans le garage.
+- Reconnexion automatique (13i) :
+  - bandeau « Connexion perdue » après 4 s, message « Reconnecté ! » au retour ;
+  - au retour : position, véhicule ou place de passager et statut renvoyés aussitôt, écoutes arrêtées relancées ;
+  - pendant la coupure, les amis et les places de passager sont gardés (testé : 50 s de coupure, passager toujours assis) ;
+  - en visite, après 1 min 30 : choix « Attendre » ou « Rentrer » (on revient ensuite depuis 👥 Amis) ;
+  - non testé : vraie coupure Wi-Fi ou 4G sur téléphone.
 - Bâtiments à personnage au chargement : bug corrigé en 13c.
 
 ## 2. En cours (pas encore testé de bout en bout)
