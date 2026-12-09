@@ -157,6 +157,12 @@ Ce qui suit a été testé sur l'émulateur avec trois joueurs simulés (version
   - onglet 🔔 de l'espace 🌐 : pour les demandes d'ami, les demandes chez toi, le chat, les arrivées et les parts reçues, choix entre 🔔 son + message (+ fenêtre), 💬 message seul ou 🔕 rien (la pastille compte toujours) ;
   - notifications du système quand le jeu est en arrière-plan (désactivées par défaut, permission du navigateur) ;
   - testé : chat en 🔕 silencieux, demande en 💬 sans fenêtre, pastille à 2 ; non testé : arrivée d'un joueur, notifications du système réelles.
+- Droits 🚪 pièces, 🏠 bâtiments, 🏗️ constructions, 🛋️ meubles (13n) :
+  - pièces et bâtiments libres par défaut (choix de la joueuse) ; « demander » = frapper (toc toc), le propriétaire ouvre ; « interdit » = porte fermée ;
+  - constructions et meubles : le visiteur propose une nouvelle place (flèches, tourner) ; « demander » = le propriétaire accepte ; « libre » = fait directement ; le jeu du propriétaire revérifie la place ; maison, garage et enclos non déplaçables ;
+  - testé : frapper/ouvrir/entrer, déplacement d'horloge et du réservoir acceptés ; corrigé : maison jamais ouverte par son propriétaire ;
+  - limites : droits relus seulement à la visite suivante ; le propriétaire doit être en ligne ;
+  - reste à faire : 🛒 boutiques = marché entre joueurs (le visiteur achète avec ses pièces ce que l'ami met en vente), conception à présenter avant de coder.
 - Bâtiments à personnage au chargement : bug corrigé en 13c.
 
 ## 2. En cours (pas encore testé de bout en bout)
