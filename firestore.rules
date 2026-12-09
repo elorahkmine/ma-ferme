@@ -79,7 +79,8 @@ service cloud.firestore {
       allow read: if canVisit(host);
       allow delete: if request.auth != null && request.auth.uid == pid;
       allow create, update: if request.auth != null && request.auth.uid == pid && canVisit(host)
-        && request.resource.data.keys().hasOnly(['n', 'x', 'z', 'h', 'y', 'w', 't', 's', 'r', 'hx', 'hz', 'hy', 'hh', 'st', 'eo', 'dv', 'vx', 'vz', 'vy', 'sp', 'lk', 'pv', 'ps', 'mg'])
+        && request.resource.data.keys().hasOnly(['n', 'x', 'z', 'h', 'y', 'w', 't', 's', 'r', 'hx', 'hz', 'hy', 'hh', 'st', 'eo', 'dv', 'vx', 'vz', 'vy', 'sp', 'lk', 'pv', 'ps', 'mg', 'vo'])
+        && (!('vo' in request.resource.data) || request.resource.data.vo == 1)
         && (!('mg' in request.resource.data) || (request.resource.data.mg is string && request.resource.data.mg.size() <= 24))
         && (!('dv' in request.resource.data) || (request.resource.data.dv is string && request.resource.data.dv.size() <= 16))
         && (!('pv' in request.resource.data) || (request.resource.data.pv is string && request.resource.data.pv.size() <= 40))
@@ -98,6 +99,19 @@ service cloud.firestore {
         && request.resource.data.h is number && request.resource.data.y is number
         && request.resource.data.t is number
         && (!('s' in request.resource.data) || (request.resource.data.s is list && request.resource.data.s.size() == 7));
+    }
+    // 🎙️ vocal : petits messages de mise en relation entre deux joueurs de la même ferme (le propriétaire ou ses amis), jamais vers quelqu'un qui vous a bloqué
+    function onFarm(host, who) { return who == host || (exists(/databases/$(database)/documents/farms/$(host)) && who in farmOf(host).get('fr', [])); }
+    match /rtc/{host}/s/{id} {
+      allow read, delete: if request.auth != null && (request.auth.uid == resource.data.to || request.auth.uid == resource.data.f);
+      allow create: if request.auth != null && request.resource.data.f == request.auth.uid
+        && request.resource.data.keys().hasOnly(['f', 'to', 'k', 'd', 't'])
+        && request.resource.data.to is string && request.resource.data.to != request.auth.uid
+        && request.resource.data.k in ['o', 'a']
+        && request.resource.data.d is string && request.resource.data.d.size() <= 20000
+        && request.resource.data.t is number
+        && canVisit(host) && onFarm(host, request.auth.uid) && onFarm(host, request.resource.data.to)
+        && !blockedBy(request.resource.data.to);
     }
     // Cubeterre à plusieurs (console) : position et derniers blocs posés de chaque joueur, chacun n'écrit que le sien
     match /cube/{host}/p/{pid} {

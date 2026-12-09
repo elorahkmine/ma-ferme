@@ -174,6 +174,18 @@ const farm = (o) => ({ name: 'Ferme', code: 'ABCDEF', level: 3, save: '{"v":2}',
   await expect('Lot de plus de 20 objets', put('B', 'inbox/A/m/ach_3', mail('B', 'ach', { i: 1, c: 'oeuf', q: 50, hn: '50' })), false);
   await expect('A répond à B (ami)', put('A', 'inbox/B/m/vnd_1', mail('A', 'vnd', { i: 1, c: 'oeuf', q: 10, hn: '50' })), true);
   await expect('A « vend » à C (pas ami)', put('A', 'inbox/C/m/vnd_2', mail('A', 'vnd', { i: 1, c: 'oeuf', q: 10, hn: '50' })), false);
+  console.log('\n— Vocal 🎙️ —');
+  const sig = (f, to, k = 'o') => ({ f, to, k, d: '{"type":"offer","sdp":"v=0"}', t: 1 });
+  await expect('B indique qu’il est dans le vocal', put('B', 'rooms/A/p/B', { n: 'B', x: 1, z: 2, h: 0, y: 0, t: 1, vo: 1 }), true);
+  await expect('Valeur vocal invalide', put('B', 'rooms/A/p/B', { n: 'B', x: 1, z: 2, h: 0, y: 0, t: 1, vo: 'x' }), false);
+  await expect('B (ami) appelle A chez A', put('B', 'rtc/A/s/s1', sig('B', 'A')), true);
+  await expect('A répond à B', put('A', 'rtc/A/s/s2', sig('A', 'B', 'a')), true);
+  await expect('C (pas ami) appelle A', put('C', 'rtc/A/s/s3', sig('C', 'A')), false);
+  await expect('B appelle C (pas ami de A)', put('B', 'rtc/A/s/s4', sig('B', 'C')), false);
+  await expect('B se fait passer pour A', put('B', 'rtc/A/s/s5', sig('A', 'B')), false);
+  await expect('Message trop gros', put('B', 'rtc/A/s/s6', { ...sig('B', 'A'), d: 'x'.repeat(20001) }), false);
+  await expect('A lit le message qui lui est adressé', get('A', 'rtc/A/s/s1'), true);
+  await expect('C lit le message des autres', get('C', 'rtc/A/s/s1'), false);
   console.log('\n— Tout le reste —');
   await expect('Collection inconnue', put('A', 'triche/A', { x: 1 }), false);
   await expect('Liste de toutes les sauvegardes', get('A', 'users'), false);

@@ -11864,7 +11864,7 @@ function askDecide(id, a) {
 }
 function askText(m) { if (m.k === 'ach') return `acheter ${m.q | 0} ${item(m.c) ? item(m.c).emoji + ' ' + escTxt(item(m.c).name) : ''} pour ${+m.hn | 0} 🪙`; if (m.k === 'jeu') return 'jouer à 🎪 la fête foraine'; if (m.k === 'knk') return m.c === 'maison' ? 'entrer dans ta maison 🚪' : 'entrer dans ton ' + escTxt((OBJ[m.c] && OBJ[m.c].name) || 'bâtiment'); if (m.k === 'mov' || m.k === 'mvf') return 'déplacer ' + escTxt(m.k === 'mvf' ? (FURN[m.c] ? FURN[m.c].name : 'un meuble') : (OBJ[m.c] ? OBJ[m.c].name : 'un objet')); const c = m.k === 'veh' ? VEHICLES[m.c] : item(m.c), v = { veh: 'conduire', mac: 'lancer', ani: 'ramasser' }[m.k] || 'récolter'; return `${v} ${c ? c.emoji + ' ' + escTxt(c.name) : '?'}${m.k === 'mac' && OBJ[m.h] ? ' (' + escTxt(OBJ[m.h].name) + ')' : ''}`; }
 // 🌐 espace multijoueur : un seul endroit, en onglets
-const HUB_TABS = [['accueil', '🏠', 'Accueil'], ['amis', '👥', 'Amis'], ['dem', '📩', 'Demandes'], ['chat', '💬', 'Chat'], ['conf', '🔐', 'Confidentialité'], ['notif', '🔔', 'Notifications']];
+const HUB_TABS = [['accueil', '🏠', 'Accueil'], ['amis', '👥', 'Amis'], ['dem', '📩', 'Demandes'], ['chat', '💬', 'Chat'], ['conf', '🔐', 'Confidentialité'], ['notif', '🔔', 'Notifications'], ['vox', '🎙️', 'Vocal']];
 const hubCount = () => (SOC.reqs ? SOC.reqs.size : 0) + (SOC.ask ? SOC.ask.size : 0);
 function hubDot() { const b = $('hubDot'); if (!b) return; const n = hubCount() + (SOC.unread || 0); b.style.display = n ? 'block' : 'none'; b.textContent = n > 9 ? '9+' : n; }
 setInterval(() => safe('hubDot', hubDot), 1500);
@@ -11910,6 +11910,15 @@ function openHub(tab) {
       <p style="font-size:13px">Ce que chaque ami peut faire chez toi se règle avec 🔐 dans l'onglet 👥 Amis.</p>
       <h3>🚫 Joueurs bloqués</h3>${(s.blocked || []).map(b => `<div class="row"><div class="ico">🚫</div><div class="info"><div class="name">${escTxt(b.name)}</div></div><button class="btn grey" data-unb="${b.uid}">Débloquer</button></div>`).join('') || '<p style="font-size:13px">Personne.</p>'}`;
   }
+  if (tab === 'vox') {
+    const c = voxCfg(), here = [...net.others.entries()].filter(([, a]) => Date.now() - a.t < 120000);
+    h += `<div class="row"><div class="ico">🎙️</div><div class="info"><div class="name">Chat vocal</div><div class="sub">${c.off ? 'Désactivé' : VOX.on ? 'Tu es dans le vocal (' + VOX.peers.size + ' connecté' + (VOX.peers.size > 1 ? 's' : '') + ')' : 'Pas rejoint'}</div></div>${c.off ? '<button class="btn" data-vxoff="0">Activer</button>' : VOX.on ? '<button class="btn grey" data-vxleave="1">Quitter</button>' : '<button class="btn" data-vxjoin="1">Rejoindre</button>'}</div>
+      <div class="row"><div class="ico">${c.ptt ? '👆' : '🎤'}</div><div class="info"><div class="name">Micro</div><div class="sub">${c.ptt ? 'Appuyer pour parler (bouton 🎙️ ou touche V)' : 'Micro ouvert (touche le bouton pour couper)'}</div></div><button class="btn grey" data-vxptt="1">${c.ptt ? 'Micro ouvert' : 'Appuyer pour parler'}</button></div>
+      <div class="row"><div class="ico">🔊</div><div class="info"><div class="name">Volume</div><div class="sub">${Math.round(c.vol * 100)} %</div></div><div style="display:flex;gap:4px"><button class="btn grey" data-vxvol="-0.1">−</button><button class="btn grey" data-vxvol="0.1">+</button></div></div>
+      <h3>👥 Joueurs ici</h3>${here.length ? here.map(([u, a]) => `<div class="row"><div class="ico">${VOX.peers.has(u) ? (VOX.peers.get(u).talk ? '🔊' : '🎧') : a.vo ? '⏳' : '💤'}</div><div class="info"><div class="name">${escTxt(a.n)}</div><div class="sub">${c.mute.includes(u) ? '🔇 coupé pour toi' : VOX.peers.has(u) ? 'connecté' : a.vo ? 'dans le vocal' : 'pas dans le vocal'}</div></div><button class="btn grey" data-vxmute="${u}">${c.mute.includes(u) ? '🔈 Remettre' : '🔇 Couper'}</button></div>`).join('') : '<p>Personne d\'autre ici.</p>'}
+      ${c.off ? '' : '<div class="btnrow"><button class="btn grey" data-vxoff="1">🚫 Désactiver complètement le vocal</button></div>'}
+      <p style="font-size:12px">Les voix passent directement entre les appareils, seulement entre joueurs de la même ferme. Sur certains réseaux (école, entreprise, certains réseaux mobiles), la liaison directe peut ne pas passer.</p>`;
+  }
   if (tab === 'notif') {
     const n = s.notif || {}, sysOk = 'Notification' in window;
     h += NOTIF_KINDS.map(([k, e, name, win]) => `<div class="row"><div class="ico">${e}</div><div class="info"><div class="name">${name}</div><div class="sub">${[win ? '🔔 son, message et fenêtre' : '🔔 son et message', '💬 message seul', '🔕 rien (pastille seulement)'][2 - nMode(k)]}</div></div>
@@ -11919,6 +11928,12 @@ function openHub(tab) {
   }
   openModal(title, hubTabs(tab) + h, d => {
     if (d.tab) return openHub(d.tab);
+    if (d.vxjoin) { voxJoin().then(() => openHub('vox')); return; }
+    if (d.vxleave) { voxLeave(); return openHub('vox'); }
+    if (d.vxptt) { const c = voxCfg(); c.ptt = !c.ptt; voxSave(c); voxMic(); return openHub('vox'); }
+    if (d.vxvol) { const c = voxCfg(); c.vol = Math.max(0, Math.min(1, Math.round((c.vol + +d.vxvol) * 10) / 10)); voxSave(c); voxVol(); return openHub('vox'); }
+    if (d.vxmute) { const c = voxCfg(); c.mute = c.mute.includes(d.vxmute) ? c.mute.filter(u => u !== d.vxmute) : [...c.mute, d.vxmute]; voxSave(c); voxVol(); return openHub('vox'); }
+    if (d.vxoff) { const c = voxCfg(); c.off = d.vxoff === '1'; voxSave(c); if (c.off) voxLeave(); voxBtn(); return openHub('vox'); }
     if (d.nm) { const [k, v] = d.nm.split(':'); s.notif = { ...(s.notif || {}), [k]: +v }; save(); return openHub('notif'); }
     if (d.nsys) { const on = !(s.notif && s.notif.sys); if (on && Notification.permission !== 'granted') { Notification.requestPermission().then(p => { s.notif = { ...(s.notif || {}), sys: p === 'granted' }; save(); toast(p === 'granted' ? '📱 Notifications du système activées.' : '📱 Le navigateur a refusé les notifications.'); openHub('notif'); }); return; } s.notif = { ...(s.notif || {}), sys: on }; save(); return openHub('notif'); }
     if (d.home) { closeModal(); return goHome(); }
@@ -12044,7 +12059,7 @@ function netAvatar(uid, d) {
     net.others.set(uid, a);
     if (Date.now() - (+d.t || 0) < 60000 && !net.seen.has(uid)) { net.seen.add(uid); notifyMe('visit', VISIT ? `👋 ${a.n} est là aussi !` : `👋 ${a.n} te rend visite !`); }
   }
-  a.mg = typeof d.mg === 'string' ? d.mg.slice(0, 24) : null;
+  a.mg = typeof d.mg === 'string' ? d.mg.slice(0, 24) : null; a.vo = d.vo === 1;
   Object.assign(a, { dv: VEHICLES[d.dv] ? d.dv : null, vx: +d.vx || 0, vz: +d.vz || 0, vy: +d.vy || 0, sp: +d.sp || 0, lk: !!d.lk, vt: Date.now(), pv: typeof d.pv === 'string' ? d.pv : null, ps: d.ps | 0 });
   Object.assign(a, { tx: +d.x || 0, tz: +d.z || 0, th: +d.h || 0, ty: +d.y || 0, t: +d.t || 0, w: !!d.w, r: typeof d.r === 'string' ? d.r : null, hx: +d.hx || 0, hz: +d.hz || 0, hy: +d.hy || 0, hh: +d.hh || 0, st: typeof d.st === 'string' ? d.st : null, eo: +d.eo || 0 });
   if (VISIT && uid === VISIT.uid) { if (a.eo === 2 && a.eoWas !== 2 && a.eoWas !== undefined && mode === 'house' && a.r === curRoom && !PC.on) safe('duoInvite', () => duoInvite(a.n)); a.eoWas = a.eo; }
@@ -12076,6 +12091,79 @@ function netHouseTick(dt) {
     if (seat && fps.sit && fps.sit.dir > 0 && fps.sit.s.id === a.st && uid < net.uid) { standUp(); toast('🛋️ ' + a.n + ' s’est assis à cette place en même temps : prends l’autre !'); }
   }
 }
+// 🎙️ chat vocal : liaison directe entre appareils (WebRTC, serveur STUN public gratuit, pas de relais) ; Firestore ne sert qu'à se présenter (rtc/<ferme>/s)
+const VOX = { on: false, stream: null, peers: new Map(), talk: false, ctx: null, unsub: null, me: null };
+const VOX_KEY = 'fermeVox' + PSFX;
+function voxCfg() { let c = null; try { c = JSON.parse(localStorage.getItem(VOX_KEY)); } catch (e) { /* rien */ } c = c && typeof c === 'object' ? c : {}; return { vol: typeof c.vol === 'number' ? c.vol : 0.8, ptt: c.ptt !== false, off: !!c.off, mute: Array.isArray(c.mute) ? c.mute : [] }; }
+function voxSave(c) { try { localStorage.setItem(VOX_KEY, JSON.stringify(c)); } catch (e) { /* rien */ } }
+const voxBlocked = u => !VISIT && (soc().blocked || []).some(b => b.uid === u);
+async function voxJoin() {
+  if (VOX.on || voxCfg().off) return;
+  if (!netReady() || !net.room) return toast('📶 Le vocal a besoin d\'Internet.');
+  if (!navigator.mediaDevices || !window.RTCPeerConnection) return toast('🎙️ Cet appareil ne permet pas le vocal.');
+  try { VOX.stream = await navigator.mediaDevices.getUserMedia({ audio: { echoCancellation: true, noiseSuppression: true, autoGainControl: true } }); }
+  catch (e) { return toast('🎙️ Micro refusé ou introuvable : autorise le micro pour ce site dans ton navigateur.'); }
+  VOX.on = true; VOX.room = net.room; voxMic(); net.force = true;
+  try { VOX.ctx = VOX.ctx || new (window.AudioContext || window.webkitAudioContext)(); VOX.me = voxMeter(VOX.stream); } catch (e) { /* rien */ }
+  const q = fb.fs.query(fb.fs.collection(fb.db, 'rtc', VOX.room, 's'), fb.fs.where('to', '==', net.uid));
+  VOX.unsub = fb.fs.onSnapshot(q, snap => snap.docChanges().forEach(ch => { if (ch.type === 'added') safe('voxSig', () => voxSig(ch.doc)); }), () => {});
+  toast(voxCfg().ptt ? '🎙️ Vocal rejoint ! Garde le bouton 🎙️ appuyé (ou la touche V) pour parler.' : '🎙️ Vocal rejoint, micro ouvert.'); voxBtn();
+}
+function voxLeave() {
+  if (!VOX.on) return; VOX.on = false; net.force = true;
+  VOX.peers.forEach((p, u) => voxDrop(u)); if (VOX.unsub) VOX.unsub(); VOX.unsub = null;
+  if (VOX.stream) VOX.stream.getTracks().forEach(t => t.stop()); VOX.stream = null; VOX.me = null; voxBtn();
+}
+function voxMic() { if (!VOX.stream) return; const on = voxCfg().ptt ? VOX.talk : !VOX.muted; VOX.stream.getAudioTracks().forEach(t => { t.enabled = on; }); voxBtn(); }
+function voxVol() { const c = voxCfg(); VOX.peers.forEach((p, u) => { if (p.au) p.au.volume = c.mute.includes(u) ? 0 : c.vol; }); }
+function voxMeter(stream) { const an = VOX.ctx.createAnalyser(); an.fftSize = 256; VOX.ctx.createMediaStreamSource(stream).connect(an); const buf = new Uint8Array(an.fftSize); return () => { an.getByteTimeDomainData(buf); let m = 0; for (const v of buf) m = Math.max(m, Math.abs(v - 128)); return m; }; }
+function voxPeer(u) {
+  const pc = new RTCPeerConnection({ iceServers: [{ urls: 'stun:stun.l.google.com:19302' }] }), p = { pc, au: null, lvl: null, talk: false, t: Date.now() };
+  VOX.stream.getTracks().forEach(t => pc.addTrack(t, VOX.stream));
+  pc.ontrack = e => { if (p.au) return; p.au = new Audio(); p.au.srcObject = e.streams[0]; p.au.autoplay = true; voxVol(); p.au.play().catch(() => {}); try { if (VOX.ctx) p.lvl = voxMeter(e.streams[0]); } catch (er) { /* rien */ } };
+  pc.onconnectionstatechange = () => { if (pc.connectionState === 'connected' && !p.ok) { p.ok = 1; const a = net.others.get(u); toast('🎧 Vocal connecté avec ' + (a ? a.n : 'un joueur')); } if (pc.connectionState === 'failed') { voxDrop(u); VOX.retry = VOX.retry || {}; VOX.retry[u] = Date.now() + 20000; } };
+  VOX.peers.set(u, p); return p;
+}
+function voxDrop(u) { const p = VOX.peers.get(u); if (!p) return; try { p.pc.close(); } catch (e) { /* rien */ } if (p.au) { p.au.srcObject = null; } VOX.peers.delete(u); voxTag(u, false); }
+const voxIce = pc => new Promise(res => { if (pc.iceGatheringState === 'complete') return res(); pc.addEventListener('icegatheringstatechange', () => { if (pc.iceGatheringState === 'complete') res(); }); setTimeout(res, 2500); });
+const voxSend = (to, k, d) => fb.fs.addDoc(fb.fs.collection(fb.db, 'rtc', VOX.room, 's'), { f: net.uid, to, k, d: JSON.stringify(d), t: Date.now() });
+async function voxCall(u) { const p = voxPeer(u), pc = p.pc; await pc.setLocalDescription(await pc.createOffer()); await voxIce(pc); if (VOX.peers.get(u) === p) await voxSend(u, 'o', pc.localDescription); }
+async function voxSig(doc) {
+  const m = doc.data(); fb.fs.deleteDoc(doc.ref).catch(() => {});
+  if (!VOX.on || Date.now() - (+m.t || 0) > 60000 || voxBlocked(m.f) || typeof m.d !== 'string') return;
+  const desc = JSON.parse(m.d);
+  if (m.k === 'o') { voxDrop(m.f); const p = voxPeer(m.f), pc = p.pc; await pc.setRemoteDescription(desc); await pc.setLocalDescription(await pc.createAnswer()); await voxIce(pc); if (VOX.peers.get(m.f) === p) await voxSend(m.f, 'a', pc.localDescription); }
+  else if (m.k === 'a') { const p = VOX.peers.get(m.f); if (p && p.pc.signalingState === 'have-local-offer') await p.pc.setRemoteDescription(desc); }
+}
+function voxTag(u, on) { const a = net.others.get(u); if (!a || !a.group) return; if (on && !a.vtag) { a.vtag = nameSprite('🔊'); a.vtag.position.y = 2.8; a.group.add(a.vtag); } else if (!on && a.vtag) { a.group.remove(a.vtag); a.vtag = null; } }
+setInterval(() => safe('vox', () => { // 1 fois par seconde : qui appeler, qui lâcher
+  if (VOX.on && net.room !== VOX.room) voxLeave();
+  if (!VOX.on) return;
+  for (const [u, a] of net.others) {
+    const live = a.vo && Date.now() - a.t < 45000 && !voxBlocked(u);
+    if (!live) { if (VOX.peers.has(u)) voxDrop(u); continue; }
+    const p = VOX.peers.get(u);
+    if (p && !p.ok && Date.now() - p.t > 25000) voxDrop(u); // jamais connecté : on réessaie
+    if (!VOX.peers.has(u) && net.uid < u && !(VOX.retry && VOX.retry[u] > Date.now())) voxCall(u).catch(() => voxDrop(u));
+  }
+  for (const u of [...VOX.peers.keys()]) if (!net.others.has(u)) voxDrop(u);
+}), 1000);
+setInterval(() => { if (!VOX.on) return; VOX.peers.forEach((p, u) => { const t = !!(p.lvl && p.lvl() > 6) && !voxCfg().mute.includes(u); if (t !== p.talk) { p.talk = t; voxTag(u, t); } }); const b = $('voxBtn'); if (b && VOX.me) b.classList.toggle('talk', VOX.me() > 6 && VOX.stream.getAudioTracks().some(t => t.enabled)); }, 200);
+function voxBtn() {
+  let b = $('voxBtn'); const c = voxCfg(), show = !c.off && netReady() && (VOX.on || [...net.others.values()].some(a => Date.now() - a.t < 120000));
+  if (!b) { if (!show) return; b = document.createElement('button'); b.id = 'voxBtn'; b.style.cssText = 'position:fixed;left:12px;bottom:200px;z-index:30;width:52px;height:52px;border-radius:50%;border:3px solid #fff;font-size:24px;box-shadow:0 3px 8px rgba(0,0,0,.35);touch-action:none;cursor:pointer'; document.body.appendChild(b);
+    const down = e => { e.preventDefault(); if (!VOX.on) return voxJoin(); if (voxCfg().ptt) { VOX.talk = true; voxMic(); } else { VOX.muted = !VOX.muted; voxMic(); } };
+    const up = () => { if (VOX.on && voxCfg().ptt && VOX.talk) { VOX.talk = false; voxMic(); } };
+    b.addEventListener('pointerdown', down); b.addEventListener('pointerup', up); b.addEventListener('pointerleave', up); b.addEventListener('pointercancel', up); }
+  b.style.display = show ? '' : 'none';
+  const live = VOX.stream && VOX.stream.getAudioTracks().some(t => t.enabled);
+  b.textContent = !VOX.on ? '🎙️' : live ? '🗣️' : '🤫'; b.style.background = !VOX.on ? '#8a7a66' : live ? '#4caf50' : '#c0583b';
+  b.title = !VOX.on ? 'Rejoindre le vocal' : c.ptt ? 'Garde appuyé pour parler' : 'Couper / remettre le micro';
+}
+setInterval(() => safe('voxBtn', voxBtn), 2000);
+addEventListener('keydown', e => { if ((e.key === 'v' || e.key === 'V') && !e.repeat && VOX.on && voxCfg().ptt && !/INPUT|TEXTAREA/.test((e.target && e.target.tagName) || '')) { VOX.talk = true; voxMic(); } });
+addEventListener('keyup', e => { if ((e.key === 'v' || e.key === 'V') && VOX.on && VOX.talk) { VOX.talk = false; voxMic(); } });
+addEventListener('pagehide', () => { try { voxLeave(); } catch (e) { /* rien */ } });
 // 🚪 en visite : entrer dans la maison (🚪 pièces) ou un bâtiment (🏠 bâtiments) selon le droit ; « demander » = frapper
 function visitEnter(key, go) {
   const cat = key === 'maison' ? 'pieces' : 'batiments', lvl = permLvl(net.uid, cat), nm = key === 'maison' ? 'sa maison' : 'son ' + ((OBJ[key] && OBJ[key].name) || 'bâtiment');
@@ -12308,7 +12396,7 @@ function netTick(dt) {
   const key = [p.x, p.z, p.h, p.y].map(v => v.toFixed(1)).join() + '|' + [hp.r, hp.hx, hp.hz, st, dv.dv, dv.vx, dv.vz, dv.sp, dv.lk, dv.pv, dv.ps, mgT].join();
   if (!(net.force || (key !== net.lastKey && now - net.last > (inH ? 600 : 1000)) || now - net.last > 20000)) return;
   net.force = false; net.last = now; net.lastKey = key;
-  const doc = { n: myName(), x: +p.x.toFixed(2), z: +p.z.toFixed(2), h: +p.h.toFixed(2), y: +p.y.toFixed(2), w: p.w, t: now, ...hp, st, eo: !VISIT && eluOn() ? (net.duoOpen ? 2 : 1) : 0, ...dv, ...(mgT ? { mg: mgT } : {}) };
+  const doc = { n: myName(), x: +p.x.toFixed(2), z: +p.z.toFixed(2), h: +p.h.toFixed(2), y: +p.y.toFixed(2), w: p.w, t: now, ...hp, st, eo: !VISIT && eluOn() ? (net.duoOpen ? 2 : 1) : 0, ...dv, ...(mgT ? { mg: mgT } : {}), ...(VOX.on ? { vo: 1 } : {}) };
   if (net.throw) { doc.s = net.throw; net.throw = null; }
   fb.fs.setDoc(fb.fs.doc(fb.db, 'rooms', net.room, 'p', net.uid), doc).catch(() => {});
 }
@@ -21918,7 +22006,7 @@ tick();
 // 🧪 commandes de test, seulement en mode émulateur local (?emu=A/B/C)
 // (onglet de test en arrière-plan : le navigateur n'y dessine plus d'images, on fait quand même vivre le réseau)
 if (EMU) setInterval(() => { if (Date.now() - (net.frameAt || 0) > 1500) safe('netTickTest', () => netTick(1)); }, 1000);
-if (EMU) window.fermeTest = { get S() { return S; }, net, permLvl, openPerms, PCATS, visitAnimal, visitProd, RECIPES, objOf, collectProd, openStall, stallVisit, stallOf, stallMoney, gainGet, openMarket, visitEnter, proposeMove, applyMove, objById, get curRoom() { return curRoom; }, roomData, enterHouse, nMode, notifyMe, consoleMenu, get PC() { return PC; }, openFair, mgGain, get MG() { return MG; }, openHub, askDecide, addFriend, reqAnswer, blockPlayer, unblockPlayer, link, fb: () => fb, vehObjs, startDrive, stopDrive, boardPass, leavePass, startWalk, get balade() { return balade; }, get animalObjs() { return animalObjs; }, ANIMALS, now, SOC, soc, openFriends, addFriend, visitFriend, goHome, publishFarm, ensureCode, socStart, chatSend, visitHarvest, plotStatus, CROPS, save, get fb() { return fb; }, get cloud() { return cloud; }, VISIT, toolLvl, myName };
+if (EMU) window.fermeTest = { get S() { return S; }, net, permLvl, openPerms, PCATS, visitAnimal, visitProd, RECIPES, objOf, collectProd, VOX, voxJoin, voxLeave, voxCfg, openStall, stallVisit, stallOf, stallMoney, gainGet, openMarket, visitEnter, proposeMove, applyMove, objById, get curRoom() { return curRoom; }, roomData, enterHouse, nMode, notifyMe, consoleMenu, get PC() { return PC; }, openFair, mgGain, get MG() { return MG; }, openHub, askDecide, addFriend, reqAnswer, blockPlayer, unblockPlayer, link, fb: () => fb, vehObjs, startDrive, stopDrive, boardPass, leavePass, startWalk, get balade() { return balade; }, get animalObjs() { return animalObjs; }, ANIMALS, now, SOC, soc, openFriends, addFriend, visitFriend, goHome, publishFarm, ensureCode, socStart, chatSend, visitHarvest, plotStatus, CROPS, save, get fb() { return fb; }, get cloud() { return cloud; }, VISIT, toolLvl, myName };
 window.ferme = { EMU, KEY, SND, WX, sun, makeObjGroup, camFarm, eluMenu, sitDown, sofaNear, PC, renderer, furnModel, FURN, net, netAvatar, netDrop, seatById, faucilleModel, arrosoirModel, lvHandTools, RT, startTrip, rtOpen, rtClose, routeLeg, homeOf, rebuildObjMesh, DEER, vehObjs, spawnVehicle, startWalk, objTap, balade, hand, objMeshes, mgStop, GAMES: { gamePneu, gameHuile, gameBatterie, gameMoteur, gameCast, gameSword, gamePain, gameGateau, gameGlace, gameWork, gameMine, gameVidange, gameCans, gameTrain, gameDucks, gameGrinder, gameWheel }, MUS, SND, openVitrine, RDOORS, GHOSTS, toggleDoor, showGhost, pcOpen, cubePlay, pcState, trainGo, trainArrive, openGare, openDomShop, DOMAINS, BUILD, scene, gameCabane, mgStart, MG, printStart, printTick, spawnColl, pickColl, collOnMap, trophyStart, openAch, achTick, openStand, sfxAt, snowPiles, pickSnow, critterTap, critters, startRide, endRide, throwSnow, openFriends, netAvatar, net, visit: () => VISIT, goRoom, openRooms, enterBuilding, leaveBuilding, inside, coverPen, collectGreens, roomData, openAdvent, openAdventDay, calPending, applesReady, setDate: d => { dateShift = d || null; lookN = -1; applySeasonLook(); evTick(); }, openCalendar, openEvent, spawnEv, evCollect, buyVehicle, rideMoto, frame, startDrive, stopDrive, handPick, hand, cleanSave, migrate, stashFarm, stashOf, switchFarmTo, askNewAccount, addXp, chapterDone, fps, balade, startWalk, stopWalk, walkable, room, zoneFits, edRot, edMove, edDel, startZoneMove, getMoving: () => moving, select: s => select(s),
   get S() { return S; }, camFarm, isleViews, scene, vehObjs, objMeshes, animalObjs, findPath,
   enterHouse, exitHouse, PC, tripTractor, openTractorPlan, tripFeed, tripHarvester, tripWater, openAtelier, animalTap,
