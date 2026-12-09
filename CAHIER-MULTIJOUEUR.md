@@ -179,6 +179,11 @@ Ce qui suit a été testé sur l'émulateur avec trois joueurs simulés (version
   - pas de serveur payant : seul le jeu du propriétaire modifie sa sauvegarde ;
   - testé : bandeau, récolte appliquée et résumée au retour, déplacement en attente ; non testé : limite de 50, expiration 48 h, achat hors ligne ;
   - limite : deux visiteurs ne voient pas les actions l'un de l'autre avant le retour du propriétaire.
+- Mini-jeux en visite, version 1 (13r) :
+  - bouton 🎮 dans les ateliers et la mine d'un ami (droit ⚙️ machines) : même mini-jeu, joué sur une copie ; le résultat part comme une machine lancée (message mac + q), prêt tout de suite, moitié des ingrédients chacun, 75 % / 25 % ; un peu d'XP gardée pour le visiteur ;
+  - testé : jeu du moulin lancé chez A, demande acceptée, farine prête au nom de B ; simulé : la fin de partie (2 farines ajoutées) ;
+  - remarque : le partage existant arrondit le quart des petites quantités à 0 (non modifié) ;
+  - reste à faire (version 2) : forge (lingot, épée), broyeur de la grange, cabane, mécanique, train.
 - Bâtiments à personnage au chargement : bug corrigé en 13c.
 
 ## 2. En cours (pas encore testé de bout en bout)
