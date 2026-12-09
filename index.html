@@ -11667,7 +11667,7 @@ function socStart() {
 const mail = (to, id, data) => (VISIT && to === VISIT.uid && QUEUED.includes(data.k) && !queueOk()) ? Promise.reject(new Error('file pleine')) : fb.fs.setDoc(fb.fs.doc(fb.db, 'inbox', to, 'm', id), { f: net.uid, n: myName(), t: Date.now(), ...data });
 const unmail = d => fb.fs.deleteDoc(d.ref).catch(() => {});
 // 🌙 ferme active : les actions faites chez moi pendant mon absence attendent (48 h, 50 par ami) et sont appliquées à mon retour, avec un résumé
-const KEEP_MS = 48 * 3600000, QUEUE_MAX = 50, QUEUED = ['rec', 'ani', 'mac', 'mov', 'mvf', 'ach'];
+const KEEP_MS = 48 * 3600000, QUEUE_MAX = 50, QUEUED = ['rec', 'ani', 'mac', 'mov', 'mvf', 'ach', 'fab'];
 const ABS = { boot: Date.now(), on: false, list: [], per: {}, shown: false };
 function absShow() {
   if (ABS.shown || VISIT) return; ABS.shown = true;
@@ -11692,6 +11692,8 @@ function inboxGot2(d, m, who) {
   if (m.k === 'acc') { if (VISIT) return; unmail(d); return accGot(m, who); }
   if (m.k === 'nop') { if (VISIT) return; unmail(d); return nopGot(m, who); }
   if (m.k === 'vnd') { unmail(d); return lotGot(m); }
+  if (m.k === 'fok') { unmail(d); return fabOk(m); }
+  if (m.k === 'fab') { if (VISIT) return; const cat = FAB_CAT[m.c], lvl = cat ? permLvl(m.f, cat) : 0; if (lvl === 0) return unmail(d); if (lvl === 1) return askQueue(d, m, who); unmail(d); return applyFab(m, who); }
   if (m.k === 'ach') { if (VISIT) return; const lvl = permLvl(m.f, 'boutiques'); if (lvl === 0 || Date.now() - (+m.t || 0) > KEEP_MS) { mail(m.f, 'vnd_' + Date.now(), { k: 'vnd', i: m.i | 0, c: m.c, q: 0, hn: String(m.hn) }).catch(() => {}); return unmail(d); } if (lvl === 1) return askQueue(d, m, who); unmail(d); return sellLot(m, who); }
   if (m.k === 'opn') { unmail(d); if (VISIT && m.f === VISIT.uid) { (net.open = net.open || {})[m.c] = 1; toast(`🚪 ${who} t'ouvre : tu peux entrer !`); } return; }
   if (m.k === 'mvd') { unmail(d); if (VISIT && m.f === VISIT.uid) moveDone(m); return; }
@@ -11789,6 +11791,75 @@ function payGot(m, who) {
 }
 // en visite : choisir une recette dans la machine d'un ami
 // 🎮 en visite : faire soi-même une recette dans l'atelier (ou la mine) d'un ami ; on rejoue le jeu sur une copie, puis le résultat part chez lui comme une machine lancée (moitié des ingrédients chacun, 75 % / 25 %), prêt tout de suite
+// 🎮 jeux « faits main » chez un ami (forge, broyeur, cabane, mécanique) : joués sur une copie ; le résultat part au propriétaire (message fab), qui revérifie et applique
+let VGAME = null;
+const FAB_CAT = { forge: 'machines', broyeur: 'machines', cabane: 'construction', meca: 'vehicules' };
+function vgame(kind, g, extra = {}) {
+  const lvl = permLvl(net.uid, FAB_CAT[kind]); if (lvl === 0) return toast(`🚫 ${VISIT.name} n'autorise pas ça chez lui.`);
+  VGAME = { kind, lvl, extra, inv: { ...S.inv }, water: S.water, xp: S.xp, level: S.level, coins: S.coins };
+  g.visitOk = true; mgStart(g);
+}
+const fabEnc = d => Object.entries(d).filter(([, n]) => n).map(([k, n]) => k + ':' + n).join(',').slice(0, 128);
+const fabDec = h => { const d = {}; String(h || '').split(',').forEach(p => { const [k, n] = p.split(':'); if (k && item(k) && Number.isFinite(+n) && +n) d[k] = Math.max(-200, Math.min(200, +n | 0)); }); return d; };
+function vgameEnd() {
+  const v = VGAME; VGAME = null; if (!v) return;
+  const diff = {}; new Set([...Object.keys(v.inv), ...Object.keys(S.inv)]).forEach(k => { const n = (S.inv[k] || 0) - (v.inv[k] || 0); if (n && item(k)) diff[k] = n; });
+  const bonus = Math.max(0, S.coins - v.coins), built = v.extra.o && v.extra.o.built;
+  Object.assign(S, { inv: v.inv, water: v.water, xp: v.xp, level: v.level, coins: v.coins }); // la ferme de l'ami ne change pas ici
+  let msg = null;
+  if (v.kind === 'cabane') { if (built) msg = { c: 'cabane', i: v.extra.o.id }; }
+  else if (v.kind === 'meca') { if (v.extra.ok) msg = { c: 'meca', h: v.extra.vid, hn: v.extra.f }; }
+  else if (Object.values(diff).some(n => n > 0)) msg = { c: v.kind, h: fabEnc(diff) };
+  if (!msg) return;
+  mail(VISIT.uid, 'fab_' + v.kind + '_' + Date.now(), { k: 'fab', ...msg }).then(() => {
+    toast(v.lvl === 2 ? `🎮 Envoyé à ${VISIT.name} !` : `📨 Proposé à ${VISIT.name} : il doit accepter.`);
+    if (bonus && v.kind !== 'cabane') mgGain(bonus, 5);
+  }, e => toast('📶 Non envoyé : ' + errText(e)));
+}
+function applyFab(m, who) { // côté propriétaire
+  const cat = FAB_CAT[m.c]; if (!cat || permLvl(m.f, cat) === 0) return;
+  if (m.c === 'cabane') {
+    const o = objById(m.i | 0); if (!o || !['cabane', 'pilotis'].includes(o.type) || o.built) return socLog(`🛖 Cabane de ${who} : déjà construite.`);
+    o.built = true; safe('cab', () => rebuildObjMesh(o)); socLog(`🛖 ${who} a construit ta ${OBJ[o.type].name} !`);
+  } else if (m.c === 'meca') {
+    const v = S.vehicles[m.h]; if (!v || !v.faults.includes(m.hn)) return socLog(`🔧 Réparation de ${who} : déjà faite.`);
+    v.faults = v.faults.filter(x => x !== m.hn); if (!v.faults.length) v.cond = 100;
+    socLog(`🔧 ${who} a réparé ${VEHICLES[m.h] ? VEHICLES[m.h].emoji : ''} : ${FAULTS[m.hn] ? FAULTS[m.hn].name : ''} !`);
+  } else {
+    const d = fabDec(m.h), outs = Object.entries(d).filter(([, n]) => n > 0), ins = Object.entries(d).filter(([, n]) => n < 0);
+    const ok = outs.length && outs.reduce((a, [, n]) => a + n, 0) <= 40 && ins.every(([k, n]) => (S.inv[k] || 0) >= -n)
+      && (m.c !== 'broyeur' || outs.every(([k]) => k === 'aliment'));
+    if (!ok) return socLog(`⚙️ Fabrication de ${who} impossible (il te manque des ingrédients).`);
+    ins.forEach(([k, n]) => { S.inv[k] += n; });
+    outs.forEach(([k, n]) => shareGain(m, k, n, null, m.c === 'broyeur' ? 'a broyé' : 'a forgé'));
+  }
+  if (m.c === 'cabane' || m.c === 'meca') mail(m.f, 'fok_' + Date.now(), { k: 'fok', c: m.c, h: String(m.h || ''), hn: String(m.hn || '') }).catch(() => {});
+  cloud.touched = true; changed(); publishFarm(true);
+}
+// côté visiteur : c'est accepté → on paie la réparation, on reçoit la récompense de la cabane
+function fabOk(m) {
+  const c = m.c === 'meca' ? -((FAULTS[m.hn] && FAULTS[m.hn].cost) | 0) : m.c === 'cabane' ? 150 : 0, x = m.c === 'cabane' ? 20 : 2; if (!c) return;
+  if (VISIT) { const g = gainGet(); g.c += c; g.x += x; gainPut(g); } else { S.coins = Math.max(0, S.coins + c); addXp(x, true); changed(); }
+  toast(m.c === 'cabane' ? '🛖 Cabane acceptée : +150 🪙 et +20 ⭐ pour toi !' : `🔧 Réparation acceptée : −${-c} 🪙.`);
+}
+// 🌾 la grange d'un ami : broyer soi-même
+function visitBarn(o) {
+  openModal(`🌾 Grange de ${escTxt(VISIT.name)}`, `<p>Broie le grain de ${escTxt(VISIT.name)} en aliment pour ses animaux : 75 % pour lui, 25 % pour toi.</p><div class="btnrow"><button class="btn blue" data-gr="1">🎮 Broyer moi-même</button></div>`, d => { if (d.gr) { closeModal(); vgame('broyeur', gameGrinder()); } });
+}
+// 🔧 le garage d'un ami : réparer ses véhicules (tu paies les pièces) ; 🚂 la gare
+function visitGarage() {
+  const list = Object.entries(S.vehicles || {}).filter(([id, v]) => VEHICLES[id] && v && v.faults && v.faults.length), money = stallMoney();
+  openModal(`🔧 Garage de ${escTxt(VISIT.name)}`, `<p style="font-size:13px">Répare ses véhicules : les pièces sont payées avec <b>tes</b> pièces (il t'en reste environ ${money} 🪙), retirées en rentrant.</p>` +
+    (list.length ? list.map(([id, v]) => v.faults.map(f => `<div class="row"><div class="ico">${VEHICLES[id].emoji}</div><div class="info"><div class="name">${escTxt(VEHICLES[id].name)} : ${FAULTS[f].name}</div><div class="sub">${FAULTS[f].cost} 🪙</div></div>${f === 'pneu' || f === 'huile' ? `<button class="btn blue" data-mf="${id}:${f}" ${money < FAULTS[f].cost ? 'disabled' : ''}>🎮 Réparer</button>` : ''}<button class="btn" data-mq="${id}:${f}" ${money < FAULTS[f].cost ? 'disabled' : ''}>🔧 Réparer</button></div>`).join('')).join('') : '<p>✨ Tous ses véhicules sont en parfait état.</p>'), d => {
+    const [vid, f] = String(d.mf || d.mq || '').split(':'); if (!FAULTS[f]) return;
+    const pay = () => {};
+    if (stallMoney() < FAULTS[f].cost) return toast('Pas assez de pièces !');
+    closeModal();
+    if (d.mq) { VGAME = null; mail(VISIT.uid, 'fab_meca_' + Date.now(), { k: 'fab', c: 'meca', h: vid, hn: f }).then(() => { toast(`🔧 Réparation envoyée à ${VISIT.name} : tu paieras ${FAULTS[f].cost} 🪙 s'il accepte.`); }, e => toast('📶 Non envoyé : ' + errText(e))); return; }
+    const ex = { vid, f, ok: false }, done = () => { ex.ok = true; pay(); };
+    vgame('meca', f === 'pneu' ? gameWheel(vid, done) : gameVidange(vid, done), ex);
+  });
+}
 let VPLAY = null;
 function visitPlay(type, rid) {
   const lvl = permLvl(net.uid, 'machines'); if (lvl === 0) return toast(`🚫 ${VISIT.name} n'autorise pas ses machines.`);
@@ -11815,8 +11886,10 @@ function visitProd(type) {
     const cost = need.length ? need.map(([k, q]) => `${halfV(q)} ${item(k) ? item(k).emoji : '💧'}`).join(' ') : 'rien';
     return `<div class="row"><div class="ico">${it.emoji}</div><div class="info"><div class="name">${escTxt(it.name)}</div><div class="sub">Ta moitié : ${cost}${enough ? '' : ' — tu n\'en as pas assez'}</div></div>
       <button class="btn" data-mk="${r.id}" ${ok && enough ? '' : 'disabled'}>${ok ? (lvl === 2 ? '▶️ Lancer' : '📨 Demander') : '🔒'}</button>${type !== 'forge' && ok ? `<button class="btn blue" data-pl="${r.id}" title="Le faire moi-même" ${enough && cookCan(r) ? '' : 'disabled'}>🎮</button>` : ''}</div>`; }).join('');
-  openModal(`${b.emoji} ${b.name} de ${escTxt(VISIT.name)}`, `<p style="font-size:13px">Les ingrédients sont payés moitié-moitié (ta moitié est retirée de ta ferme quand tu rentres). La production : 75 % pour ${escTxt(VISIT.name)}, 25 % pour toi.</p>${rows}`, d => {
+  openModal(`${b.emoji} ${b.name} de ${escTxt(VISIT.name)}`, (type === 'forge' ? forgeGamesHtml() : '') + `<p style="font-size:13px">Les ingrédients sont payés moitié-moitié (ta moitié est retirée de ta ferme quand tu rentres). La production : 75 % pour ${escTxt(VISIT.name)}, 25 % pour toi.</p>${rows}`, d => {
     if (d.pl) { closeModal(); return visitPlay(type, d.pl); }
+    if (d.cast) { closeModal(); return vgame('forge', gameCast(d.cast)); }
+    if (d.sword) { closeModal(); return vgame('forge', gameSword(d.sword)); }
     if (!d.mk) return; closeModal();
     mail(VISIT.uid, 'mac_' + type + '_' + Date.now(), { k: 'mac', c: d.mk, h: type }).then(() => toast(lvl === 2 ? `⚙️ Envoyé : ${item(d.mk).name} va démarrer chez ${VISIT.name}.` : `📨 Demande envoyée à ${VISIT.name} : il doit accepter.`), e => toast('📶 Non envoyé : ' + errText(e)));
   });
@@ -11878,7 +11951,7 @@ function openPerms(f) {
 // ❓ demandes en attente de ma confirmation (une fenêtre à la fois ; le message reste sur le serveur tant que je n'ai pas répondu)
 function askQueue(d, m, who) {
   SOC.ask = SOC.ask || new Map(); if (SOC.ask.has(d.id)) return;
-  SOC.ask.set(d.id, { d, m, who }); notifyMe('perm', `❓ ${who} ${m.k === 'ani' ? 'demande à ramasser chez tes animaux' : m.k === 'mac' ? 'demande à utiliser une machine' : m.k === 'veh' ? 'demande à conduire un véhicule' : m.k === 'jeu' ? 'demande à jouer à tes jeux' : m.k === 'ach' ? 'veut acheter à ton étal 🏪' : m.k === 'knk' ? 'frappe à ta porte 🚪' : m.k === 'mov' || m.k === 'mvf' ? 'propose de déplacer quelque chose' : 'demande à récolter chez toi'}`);
+  SOC.ask.set(d.id, { d, m, who }); notifyMe('perm', `❓ ${who} ${m.k === 'ani' ? 'demande à ramasser chez tes animaux' : m.k === 'mac' ? 'demande à utiliser une machine' : m.k === 'veh' ? 'demande à conduire un véhicule' : m.k === 'jeu' ? 'demande à jouer à tes jeux' : m.k === 'fab' ? 'a fait quelque chose de ses mains chez toi 🎮' : m.k === 'ach' ? 'veut acheter à ton étal 🏪' : m.k === 'knk' ? 'frappe à ta porte 🚪' : m.k === 'mov' || m.k === 'mvf' ? 'propose de déplacer quelque chose' : 'demande à récolter chez toi'}`);
   if (!SOC.asking && nMode('perm') === 2) askNext();
 }
 function askNext() {
@@ -11892,15 +11965,16 @@ function askNext() {
     setTimeout(askNext, 300);
   });
 }
-const askCat = m => m.k === 'ach' ? 'boutiques' : m.k === 'knk' ? (m.c === 'maison' ? 'pieces' : 'batiments') : m.k === 'mvf' ? 'meubles' : m.k === 'mov' ? 'construction' : m.k === 'jeu' ? 'jeux' : m.k === 'veh' ? 'vehicules' : m.k === 'ani' ? 'animaux' : m.k === 'mac' ? 'machines' : 'recolte';
+const askCat = m => m.k === 'fab' ? (FAB_CAT[m.c] || 'machines') : m.k === 'ach' ? 'boutiques' : m.k === 'knk' ? (m.c === 'maison' ? 'pieces' : 'batiments') : m.k === 'mvf' ? 'meubles' : m.k === 'mov' ? 'construction' : m.k === 'jeu' ? 'jeux' : m.k === 'veh' ? 'vehicules' : m.k === 'ani' ? 'animaux' : m.k === 'mac' ? 'machines' : 'recolte';
 function askDecide(id, a) {
   const it = SOC.ask && SOC.ask.get(id); if (!it) return;
   const { d, m, who } = it; SOC.ask.delete(id); unmail(d);
   if (a === 'always') { soc().perm[m.f] = { ...permObj(m.f), [askCat(m)]: 2 }; save(); friendsChanged(); }
-  if (a !== 'no') ({ veh: vehLend, mac: applyMac, ani: applyAni, jeu: jeuLend, ach: sellLot, knk: openLend, mov: applyMove, mvf: applyMove }[m.k] || applyRec)(m, who); else socLog(`❌ Tu as refusé la demande de ${who}.`);
+  if (a !== 'no') ({ veh: vehLend, mac: applyMac, ani: applyAni, jeu: jeuLend, ach: sellLot, fab: applyFab, knk: openLend, mov: applyMove, mvf: applyMove }[m.k] || applyRec)(m, who); else socLog(`❌ Tu as refusé la demande de ${who}.`);
   hubDot();
 }
-function askText(m) { if (m.k === 'mac' && m.q) return `fabriquer lui-même ${m.q | 0} ${item(m.c) ? item(m.c).emoji + ' ' + escTxt(item(m.c).name) : ''} dans ton ${(OBJ[m.h] && OBJ[m.h].name) || 'atelier'}`; if (m.k === 'ach') return `acheter ${m.q | 0} ${item(m.c) ? item(m.c).emoji + ' ' + escTxt(item(m.c).name) : ''} pour ${+m.hn | 0} 🪙`; if (m.k === 'jeu') return 'jouer à 🎪 la fête foraine'; if (m.k === 'knk') return m.c === 'maison' ? 'entrer dans ta maison 🚪' : 'entrer dans ton ' + escTxt((OBJ[m.c] && OBJ[m.c].name) || 'bâtiment'); if (m.k === 'mov' || m.k === 'mvf') return 'déplacer ' + escTxt(m.k === 'mvf' ? (FURN[m.c] ? FURN[m.c].name : 'un meuble') : (OBJ[m.c] ? OBJ[m.c].name : 'un objet')); const c = m.k === 'veh' ? VEHICLES[m.c] : item(m.c), v = { veh: 'conduire', mac: 'lancer', ani: 'ramasser' }[m.k] || 'récolter'; return `${v} ${c ? c.emoji + ' ' + escTxt(c.name) : '?'}${m.k === 'mac' && OBJ[m.h] ? ' (' + escTxt(OBJ[m.h].name) + ')' : ''}`; }
+function askText(m) { if (m.k === 'fab') return m.c === 'cabane' ? 'construire ta cabane 🛖' : m.c === 'meca' ? 'réparer ' + escTxt(VEHICLES[m.h] ? VEHICLES[m.h].name : 'un véhicule') + ' (' + escTxt(FAULTS[m.hn] ? FAULTS[m.hn].name : '') + ')' : (m.c === 'broyeur' ? 'broyer du grain' : 'forger') + ' : ' + Object.entries(fabDec(m.h)).filter(([, n]) => n > 0).map(([k, n]) => n + ' ' + item(k).emoji).join(' ');
+  if (m.k === 'mac' && m.q) return `fabriquer lui-même ${m.q | 0} ${item(m.c) ? item(m.c).emoji + ' ' + escTxt(item(m.c).name) : ''} dans ton ${(OBJ[m.h] && OBJ[m.h].name) || 'atelier'}`; if (m.k === 'ach') return `acheter ${m.q | 0} ${item(m.c) ? item(m.c).emoji + ' ' + escTxt(item(m.c).name) : ''} pour ${+m.hn | 0} 🪙`; if (m.k === 'jeu') return 'jouer à 🎪 la fête foraine'; if (m.k === 'knk') return m.c === 'maison' ? 'entrer dans ta maison 🚪' : 'entrer dans ton ' + escTxt((OBJ[m.c] && OBJ[m.c].name) || 'bâtiment'); if (m.k === 'mov' || m.k === 'mvf') return 'déplacer ' + escTxt(m.k === 'mvf' ? (FURN[m.c] ? FURN[m.c].name : 'un meuble') : (OBJ[m.c] ? OBJ[m.c].name : 'un objet')); const c = m.k === 'veh' ? VEHICLES[m.c] : item(m.c), v = { veh: 'conduire', mac: 'lancer', ani: 'ramasser' }[m.k] || 'récolter'; return `${v} ${c ? c.emoji + ' ' + escTxt(c.name) : '?'}${m.k === 'mac' && OBJ[m.h] ? ' (' + escTxt(OBJ[m.h].name) + ')' : ''}`; }
 // 🌐 espace multijoueur : un seul endroit, en onglets
 const HUB_TABS = [['accueil', '🏠', 'Accueil'], ['amis', '👥', 'Amis'], ['dem', '📩', 'Demandes'], ['chat', '💬', 'Chat'], ['conf', '🔐', 'Confidentialité'], ['notif', '🔔', 'Notifications'], ['vox', '🎙️', 'Vocal']];
 const hubCount = () => (SOC.reqs ? SOC.reqs.size : 0) + (SOC.ask ? SOC.ask.size : 0);
@@ -12472,6 +12546,9 @@ function visitTap(o) {
   if (o.type === 'house') return visitEnter('maison', enterHouse);
   if (PROD_TYPES.includes(o.type)) return visitProd(o.type);
   if (WALK_IN.includes(o.type) && balade.on) return toast(`${d.emoji} ${d.name} de ${VISIT.name} : entre en marchant dans la porte !`);
+  if (o.type === 'garage' && permLvl(net.uid, 'vehicules') > 0) return visitGarage();
+  if (o.type === 'barn' && permLvl(net.uid, 'machines') > 0) return visitBarn(o);
+  if ((o.type === 'cabane' || o.type === 'pilotis') && !o.built && permLvl(net.uid, 'construction') > 0) return vgame('cabane', gameCabane(o), { o });
   if (!['house', 'garage', 'enclos'].includes(o.type) && permLvl(net.uid, 'construction') > 0) return proposeMove({ o });
   toast(`${d.emoji} ${d.name} de ${VISIT.name}`);
 }
@@ -13981,7 +14058,7 @@ function domStation(g, D) {
   g.add(clickable(s, 'domGare')); s.traverse(m => { if (m !== s) m.userData = s.userData; });
 }
 function openGare() {
-  if (VISIT) return toast('🚉 La gare de ton ami : seul le propriétaire peut prendre le train.');
+  if (VISIT && permLvl(net.uid, 'vehicules') === 0) return toast(`🚉 ${VISIT.name} ne prête pas son train.`);
   const here = balade.dom || 'ferme';
   const rows = [['ferme', '🏡', 'Ma ferme', 'Retour à la maison', true], ...Object.entries(DOMAINS).map(([id, D]) => [id, D.e, D.n, D.desc, domainOpen(id)])].filter(r => r[0] !== here);
   const h = `<p style="font-size:14px">🚂 Choisis ta destination. Pendant le voyage, tu peux changer de vue : 1re personne (dans la cabine), 3e personne ou vue du ciel.</p>` +
@@ -19365,6 +19442,7 @@ function mgStart(game) {
 function mgStop(quiet) {
   if (!MG.on) return;
   if (VISIT && VPLAY) setTimeout(() => safe('vplay', vplayEnd), 0);
+  if (VISIT && VGAME) setTimeout(() => safe('vgame', vgameEnd), 0);
   if (MG.done) { if (!VISIT) stat('mg'); const T = MG.game.title || ''; if (!VISIT) MG_KINDS.forEach(([k, w]) => { if (T.includes(w)) stat('mg:' + k); });
     if (netReady() && net.room && (VISIT || [...net.others.values()].some(a => Date.now() - a.t < 120000))) safe('mgChat', () => chatSend(`🏆 a terminé « ${T.slice(0, 40)} » !`)); }
   unlockMouse();
@@ -22060,7 +22138,7 @@ tick();
 // 🧪 commandes de test, seulement en mode émulateur local (?emu=A/B/C)
 // (onglet de test en arrière-plan : le navigateur n'y dessine plus d'images, on fait quand même vivre le réseau)
 if (EMU) setInterval(() => { if (Date.now() - (net.frameAt || 0) > 1500) safe('netTickTest', () => netTick(1)); }, 1000);
-if (EMU) window.fermeTest = { get S() { return S; }, net, permLvl, openPerms, PCATS, visitAnimal, visitProd, RECIPES, objOf, collectProd, visitPlay, get VPLAY() { return VPLAY; }, ABS, absShow, hostAway, awayBar, VOX, voxJoin, voxLeave, voxCfg, openStall, stallVisit, stallOf, stallMoney, gainGet, openMarket, visitEnter, proposeMove, applyMove, objById, get curRoom() { return curRoom; }, roomData, enterHouse, nMode, notifyMe, consoleMenu, get PC() { return PC; }, openFair, mgGain, get MG() { return MG; }, openHub, askDecide, addFriend, reqAnswer, blockPlayer, unblockPlayer, link, fb: () => fb, vehObjs, startDrive, stopDrive, boardPass, leavePass, startWalk, get balade() { return balade; }, get animalObjs() { return animalObjs; }, ANIMALS, now, SOC, soc, openFriends, addFriend, visitFriend, goHome, publishFarm, ensureCode, socStart, chatSend, visitHarvest, plotStatus, CROPS, save, get fb() { return fb; }, get cloud() { return cloud; }, VISIT, toolLvl, myName };
+if (EMU) window.fermeTest = { get S() { return S; }, net, permLvl, openPerms, PCATS, visitAnimal, visitProd, RECIPES, objOf, collectProd, fabEnc, fabDec, applyFab, vgame, visitGarage, visitBarn, openGare, get VGAME() { return VGAME; }, gameCabane, gameGrinder, visitPlay, get VPLAY() { return VPLAY; }, ABS, absShow, hostAway, awayBar, VOX, voxJoin, voxLeave, voxCfg, openStall, stallVisit, stallOf, stallMoney, gainGet, openMarket, visitEnter, proposeMove, applyMove, objById, get curRoom() { return curRoom; }, roomData, enterHouse, nMode, notifyMe, consoleMenu, get PC() { return PC; }, openFair, mgGain, get MG() { return MG; }, openHub, askDecide, addFriend, reqAnswer, blockPlayer, unblockPlayer, link, fb: () => fb, vehObjs, startDrive, stopDrive, boardPass, leavePass, startWalk, get balade() { return balade; }, get animalObjs() { return animalObjs; }, ANIMALS, now, SOC, soc, openFriends, addFriend, visitFriend, goHome, publishFarm, ensureCode, socStart, chatSend, visitHarvest, plotStatus, CROPS, save, get fb() { return fb; }, get cloud() { return cloud; }, VISIT, toolLvl, myName };
 window.ferme = { EMU, KEY, SND, WX, sun, makeObjGroup, camFarm, eluMenu, sitDown, sofaNear, PC, renderer, furnModel, FURN, net, netAvatar, netDrop, seatById, faucilleModel, arrosoirModel, lvHandTools, RT, startTrip, rtOpen, rtClose, routeLeg, homeOf, rebuildObjMesh, DEER, vehObjs, spawnVehicle, startWalk, objTap, balade, hand, objMeshes, mgStop, GAMES: { gamePneu, gameHuile, gameBatterie, gameMoteur, gameCast, gameSword, gamePain, gameGateau, gameGlace, gameWork, gameMine, gameVidange, gameCans, gameTrain, gameDucks, gameGrinder, gameWheel }, MUS, SND, openVitrine, RDOORS, GHOSTS, toggleDoor, showGhost, pcOpen, cubePlay, pcState, trainGo, trainArrive, openGare, openDomShop, DOMAINS, BUILD, scene, gameCabane, mgStart, MG, printStart, printTick, spawnColl, pickColl, collOnMap, trophyStart, openAch, achTick, openStand, sfxAt, snowPiles, pickSnow, critterTap, critters, startRide, endRide, throwSnow, openFriends, netAvatar, net, visit: () => VISIT, goRoom, openRooms, enterBuilding, leaveBuilding, inside, coverPen, collectGreens, roomData, openAdvent, openAdventDay, calPending, applesReady, setDate: d => { dateShift = d || null; lookN = -1; applySeasonLook(); evTick(); }, openCalendar, openEvent, spawnEv, evCollect, buyVehicle, rideMoto, frame, startDrive, stopDrive, handPick, hand, cleanSave, migrate, stashFarm, stashOf, switchFarmTo, askNewAccount, addXp, chapterDone, fps, balade, startWalk, stopWalk, walkable, room, zoneFits, edRot, edMove, edDel, startZoneMove, getMoving: () => moving, select: s => select(s),
   get S() { return S; }, camFarm, isleViews, scene, vehObjs, objMeshes, animalObjs, findPath,
   enterHouse, exitHouse, PC, tripTractor, openTractorPlan, tripFeed, tripHarvester, tripWater, openAtelier, animalTap,

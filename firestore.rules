@@ -141,7 +141,10 @@ service cloud.firestore {
       allow create, update: if request.auth != null && request.auth.uid != to && id.size() <= 80
         && request.resource.data.f == request.auth.uid
         && request.resource.data.keys().hasOnly(['f', 'n', 't', 'k', 'h', 'hn', 'i', 'c', 'q'])
-        && request.resource.data.k in ['inv', 'rec', 'don', 'ani', 'mac', 'pay', 'veh', 'vok', 'req', 'acc', 'nop', 'jeu', 'jok', 'knk', 'opn', 'mov', 'mvf', 'mvd', 'ach', 'vnd']
+        && request.resource.data.k in ['inv', 'rec', 'don', 'ani', 'mac', 'pay', 'veh', 'vok', 'req', 'acc', 'nop', 'jeu', 'jok', 'knk', 'opn', 'mov', 'mvf', 'mvd', 'ach', 'vnd', 'fab', 'fok']
+        && (request.resource.data.k != 'fok' || (exists(/databases/$(database)/documents/farms/$(request.auth.uid)) && to in farmOf(request.auth.uid).get('fr', [])))
+        // 🎮 fait main chez un ami (forge, broyeur, cabane, mécanique) : seulement un ami du propriétaire
+        && (request.resource.data.k != 'fab' || (exists(/databases/$(database)/documents/farms/$(to)) && request.auth.uid in farmOf(to).get('fr', [])))
         // 🏪 acheter à l'étal : seulement un ami du vendeur ; réponse de vente : seulement à un de ses amis
         && (request.resource.data.k != 'ach' || (exists(/databases/$(database)/documents/farms/$(to)) && request.auth.uid in farmOf(to).get('fr', [])))
         && (request.resource.data.k != 'vnd' || (exists(/databases/$(database)/documents/farms/$(request.auth.uid)) && to in farmOf(request.auth.uid).get('fr', [])))

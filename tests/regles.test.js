@@ -174,6 +174,12 @@ const farm = (o) => ({ name: 'Ferme', code: 'ABCDEF', level: 3, save: '{"v":2}',
   await expect('Lot de plus de 20 objets', put('B', 'inbox/A/m/ach_3', mail('B', 'ach', { i: 1, c: 'oeuf', q: 50, hn: '50' })), false);
   await expect('A répond à B (ami)', put('A', 'inbox/B/m/vnd_1', mail('A', 'vnd', { i: 1, c: 'oeuf', q: 10, hn: '50' })), true);
   await expect('A « vend » à C (pas ami)', put('A', 'inbox/C/m/vnd_2', mail('A', 'vnd', { i: 1, c: 'oeuf', q: 10, hn: '50' })), false);
+  console.log('\n— Fait main chez un ami 🎮 —');
+  await expect('B (ami) a construit la cabane de A', put('B', 'inbox/A/m/fab_1', mail('B', 'fab', { c: 'cabane', i: 7 })), true);
+  await expect('B (ami) a forgé chez A', put('B', 'inbox/A/m/fab_2', mail('B', 'fab', { c: 'forge', h: 'lingotFer:2,fer:-4' })), true);
+  await expect('C (pas ami) a « réparé » chez A', put('C', 'inbox/A/m/fab_3', mail('C', 'fab', { c: 'meca', h: 'tracteur', hn: 'pneu' })), false);
+  await expect('A confirme à B (ami)', put('A', 'inbox/B/m/fok_1', mail('A', 'fok', { c: 'cabane' })), true);
+  await expect('A « confirme » à C (pas ami)', put('A', 'inbox/C/m/fok_2', mail('A', 'fok', { c: 'cabane' })), false);
   console.log('\n— Vocal 🎙️ —');
   const sig = (f, to, k = 'o') => ({ f, to, k, d: '{"type":"offer","sdp":"v=0"}', t: 1 });
   await expect('B indique qu’il est dans le vocal', put('B', 'rooms/A/p/B', { n: 'B', x: 1, z: 2, h: 0, y: 0, t: 1, vo: 1 }), true);
