@@ -4561,7 +4561,7 @@ if ('serviceWorker' in navigator && /(\.web\.app|\.firebaseapp\.com|\.github\.io
   addEventListener('load', () => navigator.serviceWorker.register('sw.js').then(r => { SW_REG = r; }).catch(() => { /* pas grave : le jeu marche sans */ }));
 }
 // 🔄 mises à jour : l'appli installée (ou un onglet resté ouvert) vérifie s'il y a une nouvelle version du jeu
-const BUILD_ID = '2026-12-14h';
+const BUILD_ID = '2026-12-14i';
 let SW_REG = null, updShown = false;
 async function checkUpdate() {
   if (updShown || !/^https?:$/.test(location.protocol) || IN_FRAME) return;
@@ -7753,7 +7753,7 @@ const sprHint = (i, st) => st === 'empty' && S.placing === 'arroseur' && SPR_SPO
 const seedHint = (i, st) => st === 'empty' && !!S.seed && !!CROPS[S.seed] && !S.placing && mode === 'farm';
 // 🌱 6 stades : terre labourée → graine → pousse → jeune plante → plante développée (fleurs) → récolte
 const growStage = p => { const k = progress(p); return k < 0.25 ? 0 : k < 0.5 ? 1 : 2; };
-const plotKey = (i, st) => st + (st === 'grow' ? 'g' + growStage(S.plots[i]) : '') + (season() === 'hiver' ? '❄' : '') + (seedHint(i, st) ? '#' + S.seed : '') + (S.plots[i].crop || '') + (st === 'empty' && CROPS[S.tplan[i]] ? '@' + S.tplan[i] : '') + (sprHint(i, st) ? '!' : '');
+const plotKey = (i, st) => (S.plots[i].hv ? 'H' : '') + st + (st === 'grow' ? 'g' + growStage(S.plots[i]) : '') + (season() === 'hiver' ? '❄' : '') + (seedHint(i, st) ? '#' + S.seed : '') + (S.plots[i].crop || '') + (st === 'empty' && CROPS[S.tplan[i]] ? '@' + S.tplan[i] : '') + (sprHint(i, st) ? '!' : '');
 function buildPlot(i, st) {
   const g = plotGroups[i], u = g.userData, p = S.plots[i];
   u.key = plotKey(i, st);
@@ -7792,7 +7792,7 @@ function buildPlot(i, st) {
     }
   } else if (st === 'ready') {
     u.visual.add(cropModel(p.crop));
-    setSprite(u.marker, CROPS[p.crop].emoji + '|g'); u.marker.visible = true; u.marker.scale.set(1.25, 1.25, 1); // 🌾 bulle dorée lumineuse : « prêt à récolter ! »
+    setSprite(u.marker, p.hv ? '⏳' : CROPS[p.crop].emoji + '|g'); u.marker.visible = true; u.marker.scale.set(1.25, 1.25, 1); // 🌾 bulle dorée lumineuse : « prêt à récolter ! » (⏳ : un visiteur a demandé à la récolter)
   } else if (st === 'sprinkler') {
     // socle en béton, tuyau d'arrivée, colonne galvanisée, tête à 2 bras et buses
     const steel = lvMetalMat(0xb8c2c8), brass = lvMetalMat(0xd9a440);
@@ -12252,6 +12252,7 @@ function socStart() {
   const beat = () => fb.fs.setDoc(fb.fs.doc(fb.db, 'status', net.uid), { n: myName(), at: Date.now(), h: VISIT ? VISIT.uid : net.uid, hn: cleanName(VISIT ? VISIT.name : myName()), fr: myFriendUids() }).catch(() => {});
   beat(); SOC.beat = setInterval(beat, 60000); SOC.beatNow = beat;
   addEventListener('pagehide', () => { try { fb.fs.setDoc(fb.fs.doc(fb.db, 'status', net.uid), { n: myName(), at: Date.now() - 600000, h: '', hn: '', fr: myFriendUids() }); } catch (e) { /* rien */ } });
+  S.plots.forEach(p => { if (p && p.hv) delete p.hv; });
   try { SOC.unBox = fb.fs.onSnapshot(fb.fs.collection(fb.db, 'inbox', net.uid, 'm'), snap => snap.docChanges().forEach(ch => { if (ch.type !== 'removed') safe('inbox', () => inboxGot(ch.doc)); }), () => { SOC.boxDead = true; }); } catch (e) { /* rien */ }
   chatStart(); chatBtn();
   if (!VISIT) setTimeout(() => safe('gainVisite', visitGainApply), 4000);
@@ -12309,8 +12310,15 @@ function inboxGot2(d, m, who) {
     if (VISIT) return; // (traité en rentrant à la maison)
     const lvl = permLvl(m.f, 'recolte'), p0 = S.plots[m.i | 0];
     if (lvl === 0 || !p0 || p0.crop !== m.c || plotStatus(p0) !== 'ready') return unmail(d); // interdit, ou déjà récoltée : rien à faire
-    if (lvl === 1) return askQueue(d, m, who); // il faut ma confirmation
+    if (lvl === 1) { p0.hv = m.f; return askQueue(d, m, who); } // il faut ma confirmation (en attendant, la parcelle est réservée chez tout le monde)
     unmail(d); return applyRec(m, who);
+  }
+  if (m.k === 'pla') { // 🌱 un visiteur veut semer chez moi (il paie ses graines)
+    if (VISIT) return;
+    const lvl = permLvl(m.f, 'recolte'), p0 = S.plots[m.i | 0];
+    if (lvl === 0 || !p0 || !CROPS[m.c] || plotStatus(p0) !== 'empty' || Date.now() - (+m.t || 0) > 600000) return unmail(d);
+    if (lvl === 1) return askQueue(d, m, who);
+    unmail(d); return applyPla(m, who);
   }
   if (m.k === 'ani') { // 🐔 un visiteur a ramassé la production d'un animal chez moi
     if (VISIT) return;
@@ -12501,9 +12509,17 @@ function applyAni(m, who) {
   animalsEat();
 }
 // 🌾 appliquer une récolte faite par un visiteur (revérifiée : la parcelle doit être encore mûre, rien n'est compté deux fois)
+function applyPla(m, who) {
+  const i = m.i | 0, p = S.plots[i];
+  if (!p || !CROPS[m.c] || plotStatus(p) !== 'empty' || permLvl(m.f, 'recolte') === 0) return;
+  Object.assign(p, { crop: m.c, plantedAt: 0, watered: false, pb: String(m.f), pt: +m.t || 0 });
+  floatText(plotGroups[i].position, `🌱 ${CROPS[m.c].emoji} ${who}`); socLog(`🌱 ${who} a semé ${CROPS[m.c].emoji} ${CROPS[m.c].name} chez toi.`);
+  changed(); plotsPush(true);
+}
 function applyRec(m, who) {
   {
     const i = m.i | 0, p = S.plots[i], c = p && CROPS[p.crop];
+    if (p) delete p.hv;
     if (!c || p.crop !== m.c || plotStatus(p) !== 'ready' || permLvl(m.f, 'recolte') === 0) return;
     Object.assign(p, { crop: null, watered: false, plantedAt: 0 });
     const n = 1 + toolLvl('faucille'), sh = soc().share || (soc().share = {});
@@ -12568,11 +12584,12 @@ function askDecide(id, a) {
   const it = SOC.ask && SOC.ask.get(id); if (!it) return;
   const { d, m, who } = it; SOC.ask.delete(id); unmail(d);
   if (a === 'always') { soc().perm[m.f] = { ...permObj(m.f), [askCat(m)]: 2 }; save(); friendsChanged(); }
-  if (a !== 'no') ({ veh: vehLend, mac: applyMac, ani: applyAni, jeu: jeuLend, ach: sellLot, fab: applyFab, knk: openLend, mov: applyMove, mvf: applyMove }[m.k] || applyRec)(m, who); else socLog(`❌ Tu as refusé la demande de ${who}.`);
+  if (m.k === 'rec' && a === 'no' && S.plots[m.i | 0]) delete S.plots[m.i | 0].hv;
+  if (a !== 'no') ({ pla: applyPla, veh: vehLend, mac: applyMac, ani: applyAni, jeu: jeuLend, ach: sellLot, fab: applyFab, knk: openLend, mov: applyMove, mvf: applyMove }[m.k] || applyRec)(m, who); else socLog(`❌ Tu as refusé la demande de ${who}.`);
   hubDot();
 }
 function askText(m) { if (m.k === 'fab') return m.c === 'cabane' ? 'construire ta cabane 🛖' : m.c === 'meca' ? 'réparer ' + escTxt(VEHICLES[m.h] ? VEHICLES[m.h].name : 'un véhicule') + ' (' + escTxt(FAULTS[m.hn] ? FAULTS[m.hn].name : '') + ')' : (m.c === 'broyeur' ? 'broyer du grain' : 'forger') + ' : ' + Object.entries(fabDec(m.h)).filter(([, n]) => n > 0).map(([k, n]) => n + ' ' + item(k).emoji).join(' ');
-  if (m.k === 'mac' && m.q) return `fabriquer lui-même ${m.q | 0} ${item(m.c) ? item(m.c).emoji + ' ' + escTxt(item(m.c).name) : ''} dans ton ${(OBJ[m.h] && OBJ[m.h].name) || 'atelier'}`; if (m.k === 'ach') return `acheter ${m.q | 0} ${item(m.c) ? item(m.c).emoji + ' ' + escTxt(item(m.c).name) : ''} pour ${+m.hn | 0} 🪙`; if (m.k === 'jeu') return 'jouer à 🎪 la fête foraine'; if (m.k === 'knk') return m.c === 'maison' ? 'entrer dans ta maison 🚪' : 'entrer dans ton ' + escTxt((OBJ[m.c] && OBJ[m.c].name) || 'bâtiment'); if (m.k === 'mov' || m.k === 'mvf') return 'déplacer ' + escTxt(m.k === 'mvf' ? (FURN[m.c] ? FURN[m.c].name : 'un meuble') : (OBJ[m.c] ? OBJ[m.c].name : 'un objet')); const c = m.k === 'veh' ? VEHICLES[m.c] : item(m.c), v = { veh: 'conduire', mac: 'lancer', ani: 'ramasser' }[m.k] || 'récolter'; return `${v} ${c ? c.emoji + ' ' + escTxt(c.name) : '?'}${m.k === 'mac' && OBJ[m.h] ? ' (' + escTxt(OBJ[m.h].name) + ')' : ''}`; }
+  if (m.k === 'mac' && m.q) return `fabriquer lui-même ${m.q | 0} ${item(m.c) ? item(m.c).emoji + ' ' + escTxt(item(m.c).name) : ''} dans ton ${(OBJ[m.h] && OBJ[m.h].name) || 'atelier'}`; if (m.k === 'ach') return `acheter ${m.q | 0} ${item(m.c) ? item(m.c).emoji + ' ' + escTxt(item(m.c).name) : ''} pour ${+m.hn | 0} 🪙`; if (m.k === 'jeu') return 'jouer à 🎪 la fête foraine'; if (m.k === 'knk') return m.c === 'maison' ? 'entrer dans ta maison 🚪' : 'entrer dans ton ' + escTxt((OBJ[m.c] && OBJ[m.c].name) || 'bâtiment'); if (m.k === 'mov' || m.k === 'mvf') return 'déplacer ' + escTxt(m.k === 'mvf' ? (FURN[m.c] ? FURN[m.c].name : 'un meuble') : (OBJ[m.c] ? OBJ[m.c].name : 'un objet')); const c = m.k === 'veh' ? VEHICLES[m.c] : item(m.c), v = { veh: 'conduire', mac: 'lancer', ani: 'ramasser', pla: 'semer' }[m.k] || 'récolter'; return `${v} ${c ? c.emoji + ' ' + escTxt(c.name) : '?'}${m.k === 'mac' && OBJ[m.h] ? ' (' + escTxt(OBJ[m.h].name) + ')' : ''}`; }
 // 🌐 espace multijoueur : un seul endroit, en onglets
 const HUB_TABS = [['accueil', '🏠', 'Accueil'], ['amis', '👥', 'Amis'], ['dem', '📩', 'Demandes'], ['chat', '💬', 'Chat'], ['conf', '🔐', 'Confidentialité'], ['notif', '🔔', 'Notifications'], ['vox', '🎙️', 'Vocal']];
 const hubCount = () => (SOC.reqs ? SOC.reqs.size : 0) + (SOC.ask ? SOC.ask.size : 0);
@@ -12687,6 +12704,33 @@ function visitAnimal(o) {
   }, e => toast('📶 Demande non envoyée : ' + errText(e)));
 }
 // 🌾 en visite : récolter une parcelle mûre (si le propriétaire l'a permis)
+// 🌾🌱 (14i) en visite : semer (avec ses pièces) ou récolter ; la ferme se met à jour en direct chez tout le monde
+function visitPlot(i) {
+  const p = S.plots[i]; if (!p) return;
+  if (p.hv) return toast(p.hv === net.uid ? '⏳ Ta demande de récolte attend la réponse de ' + VISIT.name + '.' : '⏳ Un autre visiteur a déjà demandé cette récolte.');
+  const st = plotStatus(p);
+  if (st === 'empty') return visitPlant(i);
+  if (st === 'ready') return visitHarvest(i);
+  if (st === 'locked') return toast('🔒 Parcelle pas encore achetée par ' + VISIT.name + '.');
+  toast(st === 'dry' ? '💧 Cette culture attend d\'être arrosée par ' + VISIT.name + '.' : '🌱 Ça pousse ! Reviens quand c\'est mûr.');
+}
+function visitPlant(i) {
+  const lvl = permLvl(net.uid, 'recolte');
+  if (lvl === 0) return toast(`🚫 ${VISIT.name} n'autorise pas les récoltes ni les semis chez lui.`);
+  if (PLOT_SYNC.vpl.has(i)) return toast('⏳ Semis déjà demandé ici.');
+  const money = stallMoney(), list = Object.entries(CROPS).filter(([, c]) => S.level >= c.level);
+  openModal('🌱 Semer chez ' + escTxt(VISIT.name), `<p style="font-size:13px">Tu paies les graines avec <b>tes</b> pièces (il t'en reste environ ${money} 🪙), retirées en rentrant, seulement si le semis est fait. La récolte appartient à ${escTxt(VISIT.name)}.${lvl === 1 ? ' Il doit accepter.' : ''}</p>` +
+    list.map(([id, c]) => `<div class="row"><div class="ico">${c.emoji}</div><div class="info"><div class="name">${escTxt(c.name)}</div><div class="sub">${c.cost} 🪙</div></div><button class="btn" data-pl="${id}" ${money < c.cost ? 'disabled' : ''}>Semer</button></div>`).join(''), d => {
+    const c = CROPS[d.pl]; if (!c) return;
+    if (stallMoney() < c.cost) return toast('Pas assez de pièces !');
+    closeModal(); const t = Date.now(), host = VISIT.uid;
+    mail(host, 'pla_' + i + '_' + t, { k: 'pla', i, c: d.pl, t }).then(() => {
+      PLOT_SYNC.vpl.set(i, { c: d.pl, t, host });
+      floatText(plotGroups[i].position, lvl === 1 ? '📨 Demande envoyée' : '🌱 ' + c.emoji);
+      if (lvl === 1) toast(`📨 Demande envoyée à ${VISIT.name} : il doit accepter ton semis.`);
+    }).catch(e => toast('📶 Semis non envoyé : ' + errText(e)));
+  });
+}
 function visitHarvest(i) {
   const p = S.plots[i], c = p && CROPS[p.crop];
   if (!c || plotStatus(p) !== 'ready') return toast('👀 En visite : seules les parcelles mûres peuvent être récoltées.');
@@ -12694,7 +12738,9 @@ function visitHarvest(i) {
   if (lvl === 0) return toast(`🚫 ${VISIT.name} n'autorise pas les récoltes chez lui.`);
   if (lvl === 1) { if (p.asked) return toast('⏳ Demande déjà envoyée pour cette parcelle.');
     return mail(VISIT.uid, 'rec_' + i + '_' + (p.plantedAt | 0), { k: 'rec', i, c: p.crop }).then(() => { p.asked = 1; floatText(plotGroups[i].position, '📨 Demande envoyée'); toast(`📨 Demande envoyée à ${VISIT.name} : il doit accepter ta récolte (75 % pour lui, 25 % pour toi).`); }, e => toast('📶 Demande non envoyée : ' + errText(e))); }
-  mail(VISIT.uid, 'rec_' + i + '_' + (p.plantedAt | 0), { k: 'rec', i, c: p.crop }).then(() => {
+  const pa = p.plantedAt | 0;
+  mail(VISIT.uid, 'rec_' + i + '_' + pa, { k: 'rec', i, c: p.crop }).then(() => {
+    PLOT_SYNC.vp.set(i, { pa, t: Date.now() }); // (tant que le propriétaire n'a pas traité la récolte, on ne la revoit pas pousser ici)
     Object.assign(p, { crop: null, watered: false, plantedAt: 0 });
     floatText(plotGroups[i].position, `🧺 ${c.emoji} → 75 % ${VISIT.name}, 25 % pour toi`);
     if (sfx) safe('sfx', () => sfx('pop'));
@@ -13114,10 +13160,42 @@ setInterval(() => {
 }, 1000);
 addEventListener('offline', () => { if (netReady() && net.room && !link.lost) { link.lost = true; link.lostAt = Date.now(); linkBadge(true); } });
 function netDrop(uid) { const a = net.others.get(uid); if (a) { scene.remove(a.group); if (a.hw) room.remove(a.hw.group); net.others.delete(uid); } }
+// 🌾 (14i) PARCELLES EN DIRECT : le propriétaire (seul à modifier sa ferme) publie l'état de ses parcelles ~1 s après chaque changement,
+// tant que quelqu'un est chez lui ; les visiteurs le reçoivent en direct (rooms/{hôte}/w/plots, lisible comme la présence, écrit par l'hôte seul)
+const PLOT_SYNC = { last: '', n: 0, un: null, vp: new Map(), vpl: new Map() };
+const plotsWire = () => JSON.stringify(S.plots.map(p => [p.crop || 0, p.plantedAt || 0, p.watered ? 1 : 0, +(+(p.gm || 1)).toFixed(3), p.unlocked ? 1 : 0, p.sprinkler ? 1 : 0, p.hv || 0, p.pb || 0, p.pt || 0]));
+function plotsPush(force) {
+  if (VISIT || !netReady() || net.room !== net.uid) return;
+  const n = net.others.size; if (n > PLOT_SYNC.n) PLOT_SYNC.last = ''; PLOT_SYNC.n = n; // quelqu'un arrive : on renvoie tout
+  if (!n && !force) return;
+  const w = plotsWire(); if (w === PLOT_SYNC.last) return; PLOT_SYNC.last = w;
+  fb.fs.setDoc(fb.fs.doc(fb.db, 'rooms', net.uid, 'w', 'plots'), { p: w, t: Date.now() }).catch(() => { PLOT_SYNC.last = ''; });
+}
+setInterval(() => safe('plotSync', () => plotsPush()), 900);
+function plotsApply(d) {
+  if (!VISIT || !d || typeof d.p !== 'string') return;
+  let L = null; try { L = JSON.parse(d.p); } catch (e) { return; }
+  if (!Array.isArray(L)) return;
+  const g = gainGet(); let paid = 0;
+  L.forEach((a, i) => {
+    const p = S.plots[i]; if (!p || !Array.isArray(a)) return;
+    const crop = CROPS[a[0]] ? a[0] : null, pa = +a[1] || 0, v = PLOT_SYNC.vp.get(i);
+    if (v && (Date.now() - v.t > 90000 || crop === null || pa !== v.pa || a[6])) PLOT_SYNC.vp.delete(i); // (⏳ : le propriétaire doit d'abord accepter)
+    else if (v) return; // ma récolte est partie, le propriétaire ne l'a pas encore traitée : la parcelle reste vide chez moi
+    Object.assign(p, { crop, plantedAt: pa, watered: !!a[2], gm: +a[3] || 1, unlocked: !!a[4], sprinkler: !!a[5] });
+    if (a[6]) p.hv = String(a[6]); else delete p.hv;
+    p.asked = p.hv === net.uid ? 1 : 0;
+    const w = PLOT_SYNC.vpl.get(i); // 🌱 mon semis est fait : je paie mes graines (une seule fois)
+    if (w && crop === w.c && a[7] === net.uid && +a[8] === w.t) { PLOT_SYNC.vpl.delete(i); g.c = (g.c | 0) - CROPS[crop].cost; paid += CROPS[crop].cost; floatText(plotGroups[i].position, `🌱 -${CROPS[crop].cost} 🪙`); }
+    else if (w && Date.now() - w.t > 600000) PLOT_SYNC.vpl.delete(i);
+  });
+  if (paid) gainPut(g);
+}
 function netStart() {
   const host = VISIT ? VISIT.uid : net.uid;
   if (!fb || !net.uid || !host || net.room === host) return;
-  net.room = host;
+  net.room = host; PLOT_SYNC.last = ''; PLOT_SYNC.n = 0;
+  if (VISIT) try { PLOT_SYNC.un = fb.fs.onSnapshot(fb.fs.doc(fb.db, 'rooms', host, 'w', 'plots'), snap => safe('plotsIn', () => plotsApply(snap.exists() ? snap.data() : null)), () => { PLOT_SYNC.un = null; }); } catch (e) { /* rien */ }
   try {
     net.unsub = fb.fs.onSnapshot(fb.fs.collection(fb.db, 'rooms', host, 'p'), { includeMetadataChanges: true }, snap => {
       linkSeen(snap.metadata.fromCache);
@@ -13135,6 +13213,7 @@ addEventListener('pagehide', () => { try { if (netReady() && net.room && net.uid
 async function netLeave() {
   if (!netReady() || !net.room) return;
   try { if (net.unsub) net.unsub(); } catch (e) { /* rien */ }
+  try { if (PLOT_SYNC.un) PLOT_SYNC.un(); } catch (e) { /* rien */ } PLOT_SYNC.un = null; PLOT_SYNC.vp.clear(); PLOT_SYNC.vpl.clear();
   try { await withTimeout(fb.fs.deleteDoc(fb.fs.doc(fb.db, 'rooms', net.room, 'p', net.uid)), 3000); } catch (e) { /* rien */ }
   net.room = null;
 }
@@ -18473,6 +18552,7 @@ function waterPlot(i, auto = false) {
 function harvest(i) {
   const p = S.plots[i], c = CROPS[p.crop], id = p.crop;
   if (!c) return;
+  if (p.hv) { if (Date.now() - (harvest.told || 0) > 3000) { harvest.told = Date.now(); toast('⏳ Un visiteur a demandé à récolter cette parcelle : réponds à sa demande (📩).'); } return; }
   // on vide la parcelle tout de suite, son dessin se met à jour à l'image suivante
   Object.assign(p, { crop: null, watered: false, plantedAt: 0 });
   const n = 1 + toolLvl('faucille'); // la faucille améliorée récolte plus
@@ -19136,7 +19216,7 @@ function tap(x, y) {
       const u = o.userData;
       if (u.kind === 'obj') return objTap(objById(u.id));
       if (u.kind === 'zone') continue;
-      if (u.kind === 'plot') return visitHarvest(u.i);
+      if (u.kind === 'plot') return visitPlot(u.i);
       if (u.kind === 'animal') return visitAnimal(u.obj);
       if (u.kind === 'vehicle') { if (balade.drive === u.id) continue; if (balade.pass || balade.drive) return; const vo = vehObjs[u.id]; if (vo && vo.remote && net.others.get(vo.remote)) return boardPass(vo.remote, u.id); if (balade.on) return startDrive(u.id); return toast('🚶 Passe en balade (1re personne) pour conduire ou monter.'); }
       return toast('👀 En visite : promène-toi, monte dans les manèges et lance des boules de neige !');
@@ -22895,7 +22975,7 @@ tick();
 // 🧪 commandes de test, seulement en mode émulateur local (?emu=A/B/C)
 // (onglet de test en arrière-plan : le navigateur n'y dessine plus d'images, on fait quand même vivre le réseau)
 if (EMU) setInterval(() => { if (Date.now() - (net.frameAt || 0) > 1500) safe('netTickTest', () => netTick(1)); }, 1000);
-if (EMU) window.fermeTest = { get S() { return S; }, enterHouse, MIR, mirrorTick, OBJ, rectOf, slotX, outCache, visRect, rectOnLand, FIXED_ZONES, local2world, garageObj, soc, pendAdd, gainGet, ensureCode, visitFriend, publishFarm, get VISIT() { return VISIT; }, net, permLvl, openPerms, PCATS, visitAnimal, visitProd, RECIPES, objOf, collectProd, pubSave, conflictStart, googleLogin, cloudPush, save, backupSafe, openAccount, farmFp, localChanged, enterHouse, exitHouse, houseFill, houseEnv, gfxHouseTick, get mode() { return mode; }, get GFX_Q() { return GFX_Q; }, fps, keys, goRoom, toggleHouseView, stairStep, spProg, spPol, SPI, MIR, ROOMS, get curRoom() { return curRoom; }, get camFarm() { return camFarm; }, get BASE_FP() { return BASE_FP; }, get DIRTY() { return DIRTY; }, get cloud() { return cloud; }, openAdmin, isAdmin, askNext, makeWorker, vehicleModel, THREE, VSEATS, seatWorld, sitPose, get scene() { return scene; }, get SOC() { return SOC; }, get camera() { return camera; }, onWaterSpot, get S() { return S; }, boardRaft, raftOf, get balade() { return balade; }, CAMG, camGarage, fabEnc, fabDec, applyFab, vgame, visitGarage, visitBarn, openGare, get VGAME() { return VGAME; }, gameCabane, gameGrinder, visitPlay, get VPLAY() { return VPLAY; }, ABS, absShow, hostAway, awayBar, VOX, voxJoin, voxLeave, voxCfg, openStall, stallVisit, stallOf, stallMoney, gainGet, openMarket, visitEnter, proposeMove, applyMove, objById, get curRoom() { return curRoom; }, roomData, enterHouse, nMode, notifyMe, consoleMenu, get PC() { return PC; }, openFair, mgGain, get MG() { return MG; }, openHub, askDecide, addFriend, reqAnswer, blockPlayer, unblockPlayer, link, fb: () => fb, vehObjs, startDrive, stopDrive, boardPass, leavePass, startWalk, get balade() { return balade; }, get animalObjs() { return animalObjs; }, ANIMALS, now, SOC, soc, openFriends, addFriend, visitFriend, goHome, publishFarm, ensureCode, socStart, chatSend, visitHarvest, plotStatus, CROPS, save, get fb() { return fb; }, get cloud() { return cloud; }, VISIT, toolLvl, myName, WINV, GAR, walkObstacles, garRefit, get held() { return held; }, holdItem };
+if (EMU) window.fermeTest = { get S() { return S; }, plant, waterPlot, harvest, plotTap, visitPlot, PLOT_SYNC, enterHouse, MIR, mirrorTick, OBJ, rectOf, slotX, outCache, visRect, rectOnLand, FIXED_ZONES, local2world, garageObj, soc, pendAdd, gainGet, ensureCode, visitFriend, publishFarm, get VISIT() { return VISIT; }, net, permLvl, openPerms, PCATS, visitAnimal, visitProd, RECIPES, objOf, collectProd, pubSave, conflictStart, googleLogin, cloudPush, save, backupSafe, openAccount, farmFp, localChanged, enterHouse, exitHouse, houseFill, houseEnv, gfxHouseTick, get mode() { return mode; }, get GFX_Q() { return GFX_Q; }, fps, keys, goRoom, toggleHouseView, stairStep, spProg, spPol, SPI, MIR, ROOMS, get curRoom() { return curRoom; }, get camFarm() { return camFarm; }, get BASE_FP() { return BASE_FP; }, get DIRTY() { return DIRTY; }, get cloud() { return cloud; }, openAdmin, isAdmin, askNext, makeWorker, vehicleModel, THREE, VSEATS, seatWorld, sitPose, get scene() { return scene; }, get SOC() { return SOC; }, get camera() { return camera; }, onWaterSpot, get S() { return S; }, boardRaft, raftOf, get balade() { return balade; }, CAMG, camGarage, fabEnc, fabDec, applyFab, vgame, visitGarage, visitBarn, openGare, get VGAME() { return VGAME; }, gameCabane, gameGrinder, visitPlay, get VPLAY() { return VPLAY; }, ABS, absShow, hostAway, awayBar, VOX, voxJoin, voxLeave, voxCfg, openStall, stallVisit, stallOf, stallMoney, gainGet, openMarket, visitEnter, proposeMove, applyMove, objById, get curRoom() { return curRoom; }, roomData, enterHouse, nMode, notifyMe, consoleMenu, get PC() { return PC; }, openFair, mgGain, get MG() { return MG; }, openHub, askDecide, addFriend, reqAnswer, blockPlayer, unblockPlayer, link, fb: () => fb, vehObjs, startDrive, stopDrive, boardPass, leavePass, startWalk, get balade() { return balade; }, get animalObjs() { return animalObjs; }, ANIMALS, now, SOC, soc, openFriends, addFriend, visitFriend, goHome, publishFarm, ensureCode, socStart, chatSend, visitHarvest, plotStatus, CROPS, save, get fb() { return fb; }, get cloud() { return cloud; }, VISIT, toolLvl, myName, WINV, GAR, walkObstacles, garRefit, get held() { return held; }, holdItem };
 if (EMU) window.ferme = { EMU, KEY, SND, WX, sun, makeObjGroup, camFarm, eluMenu, sitDown, sofaNear, PC, renderer, furnModel, FURN, net, netAvatar, netDrop, seatById, faucilleModel, arrosoirModel, lvHandTools, RT, startTrip, rtOpen, rtClose, routeLeg, homeOf, rebuildObjMesh, DEER, vehObjs, spawnVehicle, startWalk, objTap, balade, hand, objMeshes, mgStop, GAMES: { gamePneu, gameHuile, gameBatterie, gameMoteur, gameCast, gameSword, gamePain, gameGateau, gameGlace, gameWork, gameMine, gameVidange, gameCans, gameTrain, gameDucks, gameGrinder, gameWheel }, MUS, SND, openVitrine, RDOORS, GHOSTS, toggleDoor, showGhost, pcOpen, cubePlay, pcState, trainGo, trainArrive, openGare, openDomShop, DOMAINS, BUILD, scene, gameCabane, mgStart, MG, printStart, printTick, spawnColl, pickColl, collOnMap, trophyStart, openAch, achTick, openStand, sfxAt, snowPiles, pickSnow, critterTap, critters, startRide, endRide, throwSnow, openFriends, netAvatar, net, visit: () => VISIT, goRoom, openRooms, enterBuilding, leaveBuilding, inside, coverPen, collectGreens, roomData, openAdvent, openAdventDay, calPending, applesReady, setDate: d => { dateShift = d || null; lookN = -1; applySeasonLook(); evTick(); }, openCalendar, openEvent, spawnEv, evCollect, buyVehicle, rideMoto, frame, startDrive, stopDrive, handPick, hand, cleanSave, migrate, stashFarm, stashOf, switchFarmTo, askNewAccount, addXp, chapterDone, fps, balade, startWalk, stopWalk, walkable, room, zoneFits, edRot, edMove, edDel, startZoneMove, getMoving: () => moving, select: s => select(s),
   get S() { return S; }, camFarm, isleViews, scene, vehObjs, objMeshes, animalObjs, findPath,
   enterHouse, exitHouse, PC, tripTractor, openTractorPlan, tripFeed, tripHarvester, tripWater, openAtelier, animalTap,

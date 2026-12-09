@@ -212,6 +212,17 @@ const farm = (o) => ({ name: 'Ferme', code: 'ABCDEF', level: 3, save: '{"v":2}',
   await expect('C (inconnu) écrit dans le monde de A', put('C', 'cube/A/p/C', cub('C')), false);
   await expect('C (inconnu) lit le monde de A', get('C', 'cube/A/p/A'), false);
   await expect('B écrit à la place de A', put('B', 'cube/A/p/A', cub('A')), false);
+  console.log('— Parcelles en direct et semis (14i) —');
+  const pl = { p: '[["ble",1,1,1,1,0,0,0,0]]', t: 1 };
+  await expect('A publie ses parcelles', put('A', 'rooms/A/w/plots', pl), true);
+  await expect('B (ami) écrit les parcelles de A', put('B', 'rooms/A/w/plots', pl), false);
+  await expect('B (ami) lit les parcelles de A', get('B', 'rooms/A/w/plots'), true);
+  await expect('A ajoute un champ inconnu', put('A', 'rooms/A/w/plots', { ...pl, x: 1 }), false);
+  await expect('A écrit un autre document', put('A', 'rooms/A/w/autre', pl), false);
+  await put('F', 'rooms/F/w/plots', pl);
+  await expect('C (pas ami) lit les parcelles de F (amis seulement)', get('C', 'rooms/F/w/plots'), false);
+  await expect('B (ami) demande à semer chez A', put('B', 'inbox/A/m/pla_3_100', mail('B', 'pla', { i: 3, c: 'ble' })), true);
+  await expect('C (pas ami) demande à semer chez A', put('C', 'inbox/A/m/pla_3_100c', mail('C', 'pla', { i: 3, c: 'ble' })), false);
   console.log('\n— Tout le reste —');
   await expect('Collection inconnue', put('A', 'triche/A', { x: 1 }), false);
   await expect('Liste de toutes les sauvegardes', get('A', 'users'), false);

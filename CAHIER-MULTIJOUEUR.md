@@ -301,6 +301,17 @@ Ce qui suit a été testé sur l'émulateur avec trois joueurs simulés (version
   - simulé : toucher (évènements programmés), deux joueurs (2 onglets émulateur), faux ami ;
   - non testé : vrais téléphones, vrai compte et vrai Firestore, deux appareils physiques.
 
+- Version 14i (pas encore publiée ; point de restauration sauvegarde-avant-synchro-14i) : parcelles synchronisées en direct entre le propriétaire et ses visiteurs (suite au vrai test PC + Samsung du 09/12) ;
+  - causes : le visiteur chargeait la ferme une seule fois en arrivant ; le propriétaire ne republiait sa ferme que toutes les 2 minutes au plus ; une récolte demandée (« demander ») laissait le blé visible et touchable chez le propriétaire ; un visiteur ne pouvait pas semer ;
+  - correction : le propriétaire (seul à modifier sa ferme) publie l'état de ses parcelles environ 1 s après chaque changement tant que quelqu'un est chez lui (rooms/{hôte}/w/plots, lisible comme la présence, écrit par l'hôte seul) ; les visiteurs s'y abonnent en direct ;
+    récolte demandée : la parcelle passe en ⏳ chez tout le monde, le propriétaire ne peut plus la récolter ; refus : elle redevient normale ; accord : elle se vide chez tout le monde ;
+    nouveau : semer chez un ami (catégorie 🌾 Récoltes : « demander » ou « autoriser ») ; le visiteur paie ses graines avec ses pièces, retirées en rentrant, seulement quand le semis apparaît ; la récolte reste au propriétaire ; message « pla » réservé aux amis du propriétaire ;
+  - règles : 8 nouveaux tests, 149/149 réussis ; à déployer AVANT le site ;
+  - testé (émulateur, 2 comptes A et B, données de test) : A sème maïs et carotte et arrose → B les voit en moins de 1 s ; B sème du blé → A le voit, semé par B, B paie 2 🪙 une seule fois ; B récolte (autorisé) → le blé disparaît chez A et ne réapparaît pas chez B ; B demande (« demander ») → ⏳ chez A et B, récolte de A refusée, fenêtre de demande ; refus → redevient normal chez les deux, B peut redemander ; accord → vidée chez les deux, A +1 blé ; l'état des parcelles reste après rechargement ;
+  - non testé : vrais appareils (PC + Samsung), propriétaire hors ligne pendant la visite (les demandes attendent son retour, les autres visiteurs ne voient pas la récolte d'un visiteur avant), trois joueurs ;
+  - pas encore synchronisé en direct : animaux, machines, objets posés, véhicules garés (prochaine étape) ;
+  - vue une fois dans la console, non reproduite : « Cannot access 'FG' before initialization » dans buildWalls (chargement plus ancien).
+
 ## 2. En cours (pas encore testé de bout en bout)
 - Plusieurs appareils sur le même compte (incident du 09/12/2026) : un onglet de vérification resté ouvert a fait avancer la ferme comme un 2e appareil ; l'appareil de l'utilisatrice a enregistré à 9 h 05 et sa version a gagné (la plus récente gagne, même si elle a moins avancé) ; la copie de secours du jour est réécrite à chaque ouverture ; décision : garder la sauvegarde actuelle ; à faire (avec accord) : prévenir en cas de conflit entre appareils et ne plus écraser une copie de secours plus avancée.
 - Audit sécurité (après 13t, 09/12/2026) — à corriger avec accord :

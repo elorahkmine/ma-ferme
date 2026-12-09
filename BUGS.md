@@ -44,3 +44,11 @@
 31. Jacuzzi et étagère de salle de bain 2 à 4 cm sous le sol (cachés).
 32. Chaise du PC gamer : dépasse de 0,69 m de sa case.
 33. Bouton ▾ des ressources petit sur téléphone (26 px).
+
+## ✅ Corrigés le 09/12 (14i, test réel PC + Samsung)
+34. Visite : les plantations, arrosages et récoltes de l'autre joueur n'apparaissaient pas (synchronisation en direct des parcelles).
+35. Blé récolté par un visiteur resté visible et touchable chez le propriétaire (parcelle ⏳ réservée, puis vidée chez tout le monde).
+36. Un visiteur ne pouvait pas semer chez un ami (nouveau : semis avec ses pièces).
+
+## À surveiller
+37. Erreur « FG before initialization » vue une fois au chargement, non reproduite.
