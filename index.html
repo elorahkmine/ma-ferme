@@ -886,6 +886,9 @@
   #ribbonWrap { flex-direction: column; align-items: center; }
   #resTog { flex-shrink: 0; width: 24px; height: 24px; border-radius: 50%; border: 1px solid rgba(255, 232, 171, .7); background: rgba(255, 255, 255, .12); color: #fff3c4; font-size: 13px; line-height: 1; cursor: pointer; padding: 0; transition: transform .25s; }
   #resTog.hidden { display: none; }
+  /* (14j) zone tactile agrandie (le rond reste petit) ; sur un téléphone en paysage, le chat ne passe plus sous le cadeau 🎁 */
+  #resTog { position: relative; } #resTog::after { content: ''; position: absolute; inset: -9px; }
+  @media (max-height: 460px) { #chatBtn { left: calc(var(--sL) + 82px) !important; bottom: calc(var(--sB) + 100px) !important; } #chatPan { left: calc(var(--sL) + 82px) !important; bottom: calc(var(--sB) + 150px) !important; } #admBtn { left: calc(var(--sL) + 132px) !important; bottom: calc(var(--sB) + 103px) !important; } }
   #ribbonWrap.resOpen #resTog { transform: rotate(180deg); background: rgba(255, 224, 137, .3); }
   #ribbonWrap > #resMore { pointer-events: auto; display: flex !important; flex-wrap: wrap; justify-content: center; gap: 4px 9px !important; max-width: min(92vw, 520px); margin-top: 4px; padding: 0 10px; max-height: 0; opacity: 0; overflow: hidden; border-radius: 14px; font-weight: 800; font-size: 12px; color: var(--hud-copy); background: var(--hud-night); border: 1px solid transparent; transition: max-height .25s ease, opacity .2s, padding .25s; visibility: hidden; }
   #ribbonWrap.resOpen > #resMore:not(.hidden) { max-height: 120px; opacity: 1; padding: 4px 10px; border-color: var(--hud-edge); visibility: visible; }
@@ -3877,13 +3880,32 @@ function migrate(s) {
       .map(x => ({ uid: x.uid.slice(0, 64), code: x.code.slice(0, 6), name: String(x.name || '').slice(0, 20) }));
     if (typeof so.code !== 'string' || !/^[A-Z0-9]{6}$/.test(so.code)) delete so.code;
     so.name = typeof so.name === 'string' ? so.name.slice(0, 20) : '';
+    /* 🛡️ (14j) listes d'amis en attente et de joueurs bloqués, droits : toujours de la bonne forme */
+    for (const k of ['pending', 'blocked']) if (so[k] !== undefined) so[k] = (Array.isArray(so[k]) ? so[k] : []).filter(x => x && typeof x === 'object' && typeof x.uid === 'string').map(x => ({ ...x, name: String(x.name || '').slice(0, 20), code: String(x.code || '').slice(0, 6) }));
+    if (so.perm !== undefined && (!so.perm || typeof so.perm !== 'object' || Array.isArray(so.perm))) so.perm = {};
   } else delete s.social;
   const d = defaultState();
   const hadTools = !!s.tools, hadVeg = !!s.vegInit;
   const grid0 = s.grid; // taille des champs de cette sauvegarde (absente : avant les champs 9×9)
   const mapV0 = s.mapV || 1; // 2 = la grande île agrandie et la maison à étage
-  for (const k of Object.keys(d)) if (s[k] === undefined) s[k] = d[k];
-  for (const k of Object.keys(d.prod)) if (!s.prod[k]) s.prod[k] = { jobs: [] };
+  /* 🛡️ (14j) une valeur du mauvais genre (liste attendue, objet attendu) reprend sa valeur de départ au lieu de faire planter le jeu */
+  const kindOf = v => Array.isArray(v) ? 'a' : v === null ? 'n' : typeof v;
+  for (const k of Object.keys(d)) { const kd = kindOf(d[k]); if (s[k] === undefined || ((kd === 'a' || kd === 'object') && kindOf(s[k]) !== kd)) s[k] = d[k]; }
+  for (const k of Object.keys(d.prod)) if (!s.prod[k] || typeof s.prod[k] !== 'object' || !Array.isArray(s.prod[k].jobs)) s.prod[k] = { jobs: [] };
+  for (const k of Object.keys(s.prod)) { if (!s.prod[k] || typeof s.prod[k] !== 'object') { delete s.prod[k]; continue; } s.prod[k].jobs = (Array.isArray(s.prod[k].jobs) ? s.prod[k].jobs : []).filter(j => j && typeof j === 'object' && isFinite(j.end)); }
+  for (const k of Object.keys(s.vehicles)) { const v = s.vehicles[k]; if (!v || typeof v !== 'object') { if (d.vehicles[k]) s.vehicles[k] = d.vehicles[k]; else delete s.vehicles[k]; } else { v.faults = (Array.isArray(v.faults) ? v.faults : []).filter(f => Object.hasOwn(FAULTS, f)); v.lvl = toInt(v.lvl, 1, VEH_MAX, 1); } }
+  for (const k of Object.keys(s.inv)) { const n = Number(s.inv[k]); if (!isFinite(n)) delete s.inv[k]; else s.inv[k] = Math.max(0, n); }
+  s.orders = s.orders.filter(o => o && typeof o === 'object' && Array.isArray(o.items) && o.items.every(it => Array.isArray(it) && item(it[0]) && isFinite(it[1])));
+  if (s.seed && !Object.hasOwn(CROPS, s.seed)) s.seed = null;
+  if (!Array.isArray(s.stand.slots)) s.stand = d.stand;
+  s.stand.slots = s.stand.slots.map(x => x && typeof x === 'object' && item(x.id) && isFinite(x.qty) ? x : null);
+  if (s.metier !== undefined && (!s.metier || typeof s.metier !== 'object' || Array.isArray(s.metier))) delete s.metier;
+  if (s.metier) for (const k of Object.keys(s.metier)) if (!s.metier[k] || typeof s.metier[k] !== 'object' || !isFinite(s.metier[k].xp)) delete s.metier[k];
+  if (s.social && Array.isArray(s.social.stall)) s.social.stall = s.social.stall.filter(l => l && typeof l === 'object' && item(l.it) && Number.isInteger(l.n) && l.n > 0 && Number.isInteger(l.p) && l.p >= 0);
+  if (!Array.isArray(s.house.placed)) s.house.placed = [];
+  if (!s.house.storage || typeof s.house.storage !== 'object' || Array.isArray(s.house.storage)) s.house.storage = {};
+  if (!Array.isArray(s.q.active)) s.q.active = []; else s.q.active = s.q.active.filter(a => a && typeof a === 'object');
+  if (!Array.isArray(s.q.done) && typeof s.q.done !== 'number') s.q.done = [];
   if (!s.tplan || typeof s.tplan !== 'object') s.tplan = {};
   if (!s.islands || typeof s.islands !== 'object') s.islands = {};
   if (typeof s.playTime !== 'number' || !isFinite(s.playTime) || s.playTime < 0) s.playTime = 0;
@@ -3924,6 +3946,8 @@ function migrate(s) {
   s.grid = GRID;
   while (s.plots.length < N_PLOTS) s.plots.push(empty());
   s.plots.length = N_PLOTS;
+  s.plots = s.plots.map(p => p && typeof p === 'object' && !Array.isArray(p) ? p : empty()); /* 🛡️ (14j) */
+  s.plots.forEach(p => { if (p.crop && !Object.hasOwn(CROPS, p.crop)) Object.assign(p, { crop: null, plantedAt: 0, watered: false }); });
   for (const k of Object.keys(s.tplan)) if (!CROPS[s.tplan[k]] || !(Number(k) >= 0 && Number(k) < N_PLOTS)) delete s.tplan[k];
   // ancienne version : le tracteur, la citerne et le pick-up étaient donnés au départ, on les garde
   // (la charrette à bœuf, nouvelle, est offerte à toutes les fermes)
@@ -4561,7 +4585,7 @@ if ('serviceWorker' in navigator && /(\.web\.app|\.firebaseapp\.com|\.github\.io
   addEventListener('load', () => navigator.serviceWorker.register('sw.js').then(r => { SW_REG = r; }).catch(() => { /* pas grave : le jeu marche sans */ }));
 }
 // 🔄 mises à jour : l'appli installée (ou un onglet resté ouvert) vérifie s'il y a une nouvelle version du jeu
-const BUILD_ID = '2026-12-14i';
+const BUILD_ID = '2026-12-14j';
 let SW_REG = null, updShown = false;
 async function checkUpdate() {
   if (updShown || !/^https?:$/.test(location.protocol) || IN_FRAME) return;
@@ -9308,6 +9332,7 @@ function farmDoorHint() {
   setDoorHint(hint);
 }
 // (re)construit les murs de la pièce où l'on est : fenêtres sur les murs extérieurs, portes vers les autres pièces
+const FG = {}; // géométries et matières partagées des meubles (14j : déclaré AVANT la première construction des murs, sinon une porte ou une fenêtre vitrée faisait « FG before initialization » au chargement)
 function buildWalls() {
   safe('free', () => freeRes(wallGroup)); wallGroup.clear(); WIN.length = 0; for (const k in RDOORS) delete RDOORS[k];
   const D = ROOMS[curRoom].doors;
@@ -9629,7 +9654,6 @@ function vitrineDeco(i) {
   }
   return g;
 }
-const FG = {}; // géométries et matières partagées des meubles
 const shinyMat = c => matCache['sh' + c] || (matCache['sh' + c] = new THREE.MeshStandardMaterial({ color: c, roughness: 0.18, metalness: 0.05 }));
 const glassMat = () => FG.glass || (FG.glass = new THREE.MeshStandardMaterial({ color: 0xcfe8f0, roughness: 0.05, metalness: 0.2, transparent: true, opacity: 0.32, depthWrite: false }));
 let furnAnims = [];
@@ -12027,6 +12051,9 @@ function soc() {
   return s;
 }
 const cleanName = v => String(v || '').replace(/[<>"'&]/g, '').replace(/\s+/g, ' ').trim().slice(0, 20);
+/* 🔐 (14j) un code ami reçu d'un autre joueur : seulement 6 lettres ou chiffres ; un nombre reçu : fini et borné */
+const cleanCode = v => String(v || '').toUpperCase().replace(/[^A-Z0-9]/g, '').slice(0, 6);
+const fin = (v, m = 2000) => { v = +v; return isFinite(v) ? Math.max(-m, Math.min(m, v)) : 0; };
 const myFriendUids = () => (VISIT && Array.isArray(VISIT.fr) ? VISIT.fr : soc().friends.map(f => f.uid)).filter(u => typeof u === 'string').slice(0, 30);
 const myName = () => (VISIT && VISIT.me) || soc().name || (soc().code ? 'Ferme ' + soc().code : 'Fermier');
 const colorOf = uid => { let h = 0; for (const c of String(uid)) h = (h * 31 + c.charCodeAt(0)) | 0; return AV_COLORS[Math.abs(h) % AV_COLORS.length]; };
@@ -12120,6 +12147,7 @@ async function addFriend(code) {
   if (code.length !== 6) return toast('Un code ami a 6 lettres ou chiffres.');
   if (code === soc().code) return toast('😄 C\'est ton propre code !');
   if (soc().friends.some(f => f.code === code)) return toast('Cet ami est déjà dans ta liste.');
+  if (soc().friends.length >= 30) return toast('👥 Ta liste est pleine (30 amis) : retire un ami d’abord.');
   try {
     const c = await withTimeout(fb.fs.getDoc(fb.fs.doc(fb.db, 'codes', code)), 10000);
     if (!c || !c.exists()) return toast('🤔 Aucun joueur avec ce code. Vérifie les lettres.');
@@ -12147,15 +12175,16 @@ function reqGot(d, m, who) {
 }
 function reqModal(uid) {
   const r = SOC.reqs.get(uid); if (!r) return;
-  openModal('👥 Demande d\'ami', `<p><b>${escTxt(r.who)}</b>${r.m.c ? ' (code ' + escTxt(String(r.m.c).slice(0, 6)) + ')' : ''} veut être ton ami.</p><p style="font-size:13px">En acceptant, vous pourrez vous voir en ligne, vous inviter et vous visiter. Ce qu'il peut faire chez toi se règle avec 🔐 (par défaut : il doit te demander).</p>
+  openModal('👥 Demande d\'ami', `<p><b>${escTxt(r.who)}</b>${r.m.c ? ' (code ' + cleanCode(r.m.c) + ')' : ''} veut être ton ami.</p><p style="font-size:13px">En acceptant, vous pourrez vous voir en ligne, vous inviter et vous visiter. Ce qu'il peut faire chez toi se règle avec 🔐 (par défaut : il doit te demander).</p>
     <div class="btnrow"><button class="btn" data-rq="ok">✅ Accepter</button><button class="btn grey" data-rq="no">❌ Refuser</button><button class="btn red" data-rq="bl">🚫 Bloquer</button></div>`, x => { if (!x.rq) return; closeModal(); reqAnswer(uid, x.rq); });
 }
 function reqAnswer(uid, a) {
   const r = SOC.reqs.get(uid), s = soc(); if (!r) return;
+  if (a === 'ok' && s.friends.length >= 30 && !s.friends.some(f => f.uid === uid)) return toast('👥 Ta liste est pleine (30 amis) : retire un ami avant d’accepter.'); /* (14j) avant : le plus ancien ami disparaissait sans prévenir */
   SOC.reqs.delete(uid); unmail(r.d);
-  if (a === 'bl') return blockPlayer({ uid, name: r.who, code: String(r.m.c || '').slice(0, 6) });
+  if (a === 'bl') return blockPlayer({ uid, name: r.who, code: cleanCode(r.m.c) });
   if (a === 'no') { mail(uid, 'nop_' + net.uid, { k: 'nop' }).catch(() => {}); toast(`❌ Demande de ${r.who} refusée.`); if ($('frCode')) openFriends(); return; }
-  if (!s.friends.some(f => f.uid === uid)) { s.friends.push({ uid, code: String(r.m.c || '').slice(0, 6), name: r.who }); if (s.friends.length > 30) s.friends.shift(); }
+  if (!s.friends.some(f => f.uid === uid)) { s.friends.push({ uid, code: cleanCode(r.m.c), name: r.who }); }
   s.pending = (s.pending || []).filter(p => p.uid !== uid);
   save(); publishFarm(true).then(() => mail(uid, 'acc_' + net.uid, { k: 'acc', c: s.code })).catch(() => {}); if (SOC.beatNow) SOC.beatNow();
   toast(`👥 ${r.who} est maintenant ton ami !`); if ($('frCode')) openFriends();
@@ -12164,7 +12193,7 @@ function accGot(m, who) { // ma demande a été acceptée (ou l'ami me confirme)
   const s = soc(), p = (s.pending || []).find(q => q.uid === m.f);
   if (!p) return;
   s.pending = s.pending.filter(q => q.uid !== m.f);
-  if (!s.friends.some(f => f.uid === m.f)) { s.friends.push({ uid: m.f, code: p.code, name: who || p.name }); if (s.friends.length > 30) s.friends.shift(); }
+  if (!s.friends.some(f => f.uid === m.f)) { if (s.friends.length >= 30) { save(); return toast(`👥 ${who} a accepté, mais ta liste est pleine (30 amis) : retire un ami puis redemande.`); } s.friends.push({ uid: m.f, code: p.code, name: who || p.name }); }
   save(); friendsChanged(); notifyMe('req', `🎉 ${who} a accepté ta demande : vous êtes amis !`); if ($('frCode')) openFriends();
 }
 function nopGot(m, who) { const s = soc(); if (!(s.pending || []).some(q => q.uid === m.f)) return; s.pending = s.pending.filter(q => q.uid !== m.f); save(); toast(`❌ ${who} a refusé ta demande d'ami.`); if ($('frCode')) openFriends(); }
@@ -12212,11 +12241,11 @@ function openFriends() {
   if (!SOC.stAt || Date.now() - SOC.stAt > 30000) { SOC.stAt = Date.now(); socStatus().then(() => { if ($('frCode')) openFriends(); }); }
   const perm = s.perm || (s.perm = {});
   const rows = s.friends.map((f, i) => { const st = SOC.st[f.uid], on = st && Date.now() - (+st.at || 0) < 150000, where = on ? (st.h === f.uid ? 'sur sa ferme' : st.h === net.uid ? 'chez toi 🏡' : 'chez ' + escTxt(cleanName(st.hn) || 'un ami')) : 'hors ligne';
-    return `<div class="row"><div class="ico">${on ? '🟢' : '⚪'}</div><div class="info"><div class="name">${escTxt(f.name)}</div><div class="sub">${where} · code ${f.code}</div></div>
+    return `<div class="row"><div class="ico">${on ? '🟢' : '⚪'}</div><div class="info"><div class="name">${escTxt(f.name)}</div><div class="sub">${where} · code ${cleanCode(f.code)}</div></div>
     <div class="btns" style="display:flex;flex-direction:row;flex-wrap:wrap;gap:4px;justify-content:flex-end;max-width:190px"><button class="btn" data-visit="${i}">🚜 Visiter</button><button class="btn blue" data-inv="${i}" title="Inviter là où tu es">📨</button><button class="btn" data-perm="${i}" title="Ce que ${escTxt(f.name)} peut faire chez toi">🔐</button><button class="btn grey" data-del="${i}" title="Retirer de mes amis">✖</button><button class="btn red" data-blk="${i}" title="Bloquer">🚫</button></div></div>`; }).join('');
   const reqRows = [...SOC.reqs.entries()].map(([uid, r]) => `<div class="row"><div class="ico">📩</div><div class="info"><div class="name">${escTxt(r.who)}</div><div class="sub">veut être ton ami</div></div><div class="btns" style="display:flex;gap:4px"><button class="btn" data-ra="${uid}:ok">✅</button><button class="btn grey" data-ra="${uid}:no">❌</button><button class="btn red" data-ra="${uid}:bl">🚫</button></div></div>`).join('');
-  const penRows = (s.pending || []).map((p, i) => `<div class="row"><div class="ico">⏳</div><div class="info"><div class="name">${escTxt(p.name)}</div><div class="sub">demande envoyée · code ${p.code}</div></div><button class="btn grey" data-pc="${i}" title="Annuler">✖</button></div>`).join('');
-  const blkRows = (s.blocked || []).map(b => `<div class="row"><div class="ico">🚫</div><div class="info"><div class="name">${escTxt(b.name)}</div><div class="sub">bloqué${b.code ? ' · code ' + b.code : ''}</div></div><button class="btn grey" data-unb="${b.uid}">Débloquer</button></div>`).join('');
+  const penRows = (s.pending || []).map((p, i) => `<div class="row"><div class="ico">⏳</div><div class="info"><div class="name">${escTxt(p.name)}</div><div class="sub">demande envoyée · code ${cleanCode(p.code)}</div></div><button class="btn grey" data-pc="${i}" title="Annuler">✖</button></div>`).join('');
+  const blkRows = (s.blocked || []).map(b => `<div class="row"><div class="ico">🚫</div><div class="info"><div class="name">${escTxt(b.name)}</div><div class="sub">bloqué${b.code ? ' · code ' + cleanCode(b.code) : ''}</div></div><button class="btn grey" data-unb="${b.uid}">Débloquer</button></div>`).join('');
   const h = `<div class="row guideMe"><div class="ico">🎫</div><div class="info"><div class="name">Ton code ami : <b data-notr style="font-size:20px;letter-spacing:2px">${s.code}</b></div>
       <div class="sub">Donne ce code à tes amis : ils pourront visiter ta ferme.</div></div><button class="btn blue" data-copy="1">📋 Copier</button></div>
     <h3>➕ Ajouter un ami</h3>
@@ -12237,7 +12266,7 @@ function openFriends() {
     if (d.acc && ACC[d.acc]) { s.acc = d.acc; save(); publishFarm(true); toast('🔐 Ta ferme : ' + ACC[d.acc][0]); return openFriends(); }
     if (d.perm) { const f = s.friends[+d.perm]; if (f) openPerms(f); return; }
     if (d.inv) { const f = s.friends[+d.inv]; if (!f) return; mail(f.uid, 'inv_' + net.uid, { k: 'inv', h: net.uid, hn: myName() }).then(() => toast('📨 Invitation envoyée à ' + f.name + ' !'), e => toast('📶 Invitation non envoyée : ' + errText(e))); return; }
-    if (d.del) { s.friends.splice(+d.del, 1); save(); friendsChanged(); openFriends(); }
+    if (d.del) { const [gone] = s.friends.splice(+d.del, 1); if (gone && s.perm) delete s.perm[gone.uid]; save(); friendsChanged(); openFriends(); }
     if (d.blk) { const f = s.friends[+d.blk]; if (f && confirm(`Bloquer ${f.name} ? Il ne pourra plus te contacter ni visiter ta ferme.`)) blockPlayer(f); return; }
     if (d.ra) { const [uid, a] = d.ra.split(':'); if (a !== 'bl' || confirm('Bloquer ce joueur ?')) reqAnswer(uid, a); return; }
     if (d.pc) { s.pending.splice(+d.pc, 1); save(); openFriends(); return; }
@@ -12258,7 +12287,7 @@ function socStart() {
   if (!VISIT) setTimeout(() => safe('gainVisite', visitGainApply), 4000);
   if (!VISIT) setTimeout(() => safe('absShow', absShow), 9000);
 }
-const mail = (to, id, data) => (VISIT && to === VISIT.uid && QUEUED.includes(data.k) && !queueOk()) ? Promise.reject(new Error('file pleine')) : fb.fs.setDoc(fb.fs.doc(fb.db, 'inbox', to, 'm', id), { f: net.uid, n: myName(), t: Date.now(), ...data });
+const mail = (to, id, data) => (VISIT && to === VISIT.uid && QUEUED.includes(data.k) && !queueOk()) ? Promise.reject(new Error('file pleine')) : fb.fs.setDoc(fb.fs.doc(fb.db, 'inbox', to, 'm', id), { f: net.uid, n: myName(), t: Date.now(), ...data }).then(r => { if (VISIT && to === VISIT.uid && ['rec', 'ani', 'mac', 'fab'].includes(data.k)) safe('donAdd', () => donAdd(to)); return r; });
 const unmail = d => fb.fs.deleteDoc(d.ref).catch(() => {});
 // 🌙 ferme active : les actions faites chez moi pendant mon absence attendent (48 h, 50 par ami) et sont appliquées à mon retour, avec un résumé
 const KEEP_MS = 48 * 3600000, QUEUE_MAX = 50, QUEUED = ['rec', 'ani', 'mac', 'mov', 'mvf', 'ach', 'fab'];
@@ -12282,6 +12311,8 @@ function inboxGot(d) {
 }
 function inboxGot2(d, m, who) {
   if ((soc().blocked || []).some(b => b.uid === m.f)) return unmail(d);
+  /* 🔐 (14j) une action chez moi ne vient que d'un ami de ma liste (même si ma fiche publique n'est pas encore à jour) */
+  if (!VISIT && ['rec', 'pla', 'ani', 'mac', 'fab', 'ach', 'knk', 'mov', 'mvf', 'jeu', 'veh'].includes(m.k) && !soc().friends.some(f => f.uid === m.f)) return unmail(d);
   if (m.k === 'req') { if (VISIT) return; SOC.reqs = SOC.reqs || new Map(); return reqGot(d, m, who); }
   if (m.k === 'acc') { if (VISIT) return; unmail(d); return accGot(m, who); }
   if (m.k === 'nop') { if (VISIT) return; unmail(d); return nopGot(m, who); }
@@ -12303,6 +12334,7 @@ function inboxGot2(d, m, who) {
     unmail(d); return vehLend(m, who);
   }
   if (m.k === 'inv') { unmail(d); if (Date.now() - (+m.t || 0) > 3600000) return;
+    if (typeof m.h !== 'string' || !/^[A-Za-z0-9]{1,128}$/.test(m.h) || !(m.h === m.f || m.h === net.uid || myFriendUids().includes(m.h))) return; /* 🔐 (14j) jamais vers la ferme d'un inconnu */
     if (sfx) safe('sfx', () => sfx('coin'));
     return openModal('📨 Invitation', `<p><b>${escTxt(who)}</b> t'invite sur la ferme de <b>${escTxt(cleanName(m.hn) || who)}</b> !</p><div class="btnrow"><button class="btn" data-go="1">🚜 J'y vais</button><button class="btn grey" data-no="1">Plus tard</button></div>`,
       x => { closeModal(); if (x.go) visitFriend({ uid: m.h, name: cleanName(m.hn) || who, invited: true }); }); }
@@ -12343,6 +12375,7 @@ function inboxGot2(d, m, who) {
     if (VISIT) return;
     unmail(d); const q = Math.min(20, m.q | 0); if (!item(m.c) || q <= 0) return;
     if (!soc().friends.some(f => f.uid === m.f)) return; // seulement de la part d'un ami de ma liste
+    if (!donTake(m.f)) return socLog(`🎁 Cadeau de ${who} ignoré : tu n'avais rien fait chez lui.`); /* 🔐 (14j) */
     S.inv[m.c] = (S.inv[m.c] || 0) + q; cloud.touched = true; changed();
     return socLog(`🎁 Ta part chez ${who} : +${q} ${item(m.c).emoji}`);
   }
@@ -12432,7 +12465,8 @@ function applyFab(m, who) { // côté propriétaire
   } else {
     const d = fabDec(m.h), outs = Object.entries(d).filter(([, n]) => n > 0), ins = Object.entries(d).filter(([, n]) => n < 0);
     const ok = outs.length && outs.reduce((a, [, n]) => a + n, 0) <= 40 && ins.every(([k, n]) => (S.inv[k] || 0) >= -n)
-      && (m.c !== 'broyeur' || outs.every(([k]) => k === 'aliment'));
+      && (m.c !== 'broyeur' || outs.every(([k]) => k === 'aliment'))
+      && (m.c !== 'forge' || (outs.reduce((a, [, n]) => a + n, 0) <= 4 && outs.every(([k]) => Object.values(METALS).some(M => M.ingot === k || M.sword === k)))); /* 🔐 (14j) */
     if (!ok) return socLog(`⚙️ Fabrication de ${who} impossible (il te manque des ingrédients).`);
     ins.forEach(([k, n]) => { S.inv[k] += n; });
     outs.forEach(([k, n]) => shareGain(m, k, n, null, m.c === 'broyeur' ? 'a broyé' : 'a forgé'));
@@ -12810,7 +12844,7 @@ function netAvatar(uid, d) {
   if (!a) {
     const col = colorOf(uid), w = makeWorker({ shirt: col, pants: 0x3a4a6a, hat: 'cap' });
     const label = nameSprite(cleanName(d.n) || 'Ami'); label.position.y = 2.35; w.group.add(label);
-    w.group.position.set(+d.x || 0, 0, +d.z || 0); scene.add(w.group);
+    w.group.position.set(fin(d.x), 0, fin(d.z)); scene.add(w.group);
     a = { ...w, label, n: cleanName(d.n) || 'Ami', hit: 0, step: 0, s: Array.isArray(d.s) ? d.s[6] : null };
     net.others.set(uid, a);
     if (Date.now() - (+d.t || 0) < 60000 && !net.seen.has(uid)) { net.seen.add(uid); notifyMe('visit', VISIT ? `👋 ${a.n} est là aussi !` : `👋 ${a.n} te rend visite !`); }
@@ -12818,14 +12852,14 @@ function netAvatar(uid, d) {
   a.mg = typeof d.mg === 'string' ? d.mg.slice(0, 24) : null; a.vo = d.vo === 1; a.rf = d.rf === 1;
   if (a.rf && !a.raft) { a.raft = makeRaft(); a.raft.position.y = 0.02; a.group.add(a.raft); }
   if (a.raft) a.raft.visible = a.rf;
-  Object.assign(a, { dv: VEHICLES[d.dv] ? d.dv : null, vx: +d.vx || 0, vz: +d.vz || 0, vy: +d.vy || 0, sp: +d.sp || 0, lk: !!d.lk, vt: Date.now(), pv: typeof d.pv === 'string' ? d.pv : null, ps: d.ps | 0 });
-  Object.assign(a, { tx: +d.x || 0, tz: +d.z || 0, th: +d.h || 0, ty: +d.y || 0, t: +d.t || 0, w: !!d.w, r: typeof d.r === 'string' ? d.r : null, hx: +d.hx || 0, hz: +d.hz || 0, hy: +d.hy || 0, hh: +d.hh || 0, st: typeof d.st === 'string' ? d.st : null, eo: +d.eo || 0 });
+  Object.assign(a, { dv: VEHICLES[d.dv] ? d.dv : null, vx: fin(d.vx), vz: fin(d.vz), vy: fin(d.vy, 100), sp: fin(d.sp, 60), lk: !!d.lk, vt: Date.now(), pv: typeof d.pv === 'string' ? d.pv : null, ps: Math.max(0, Math.min(8, d.ps | 0)) });
+  Object.assign(a, { tx: fin(d.x), tz: fin(d.z), th: fin(d.h, 200), ty: fin(d.y, 100), t: Math.min(Date.now(), +d.t || 0), w: !!d.w, r: typeof d.r === 'string' ? d.r : null, hx: fin(d.hx, 100), hz: fin(d.hz, 100), hy: fin(d.hy, 100), hh: fin(d.hh, 20), st: typeof d.st === 'string' ? d.st : null, eo: +d.eo || 0 });
   if (VISIT && uid === VISIT.uid) { if (a.eo === 2 && a.eoWas !== 2 && a.eoWas !== undefined && mode === 'house' && a.r === curRoom && !PC.on) safe('duoInvite', () => duoInvite(a.n)); a.eoWas = a.eo; }
   if (cleanName(d.n) && cleanName(d.n) !== a.n) { a.n = cleanName(d.n); a.group.remove(a.label); a.label = nameSprite(a.n); a.label.position.y = 2.35; a.group.add(a.label); }
   // une boule de neige lancée : on la rejoue ici
   if (Array.isArray(d.s) && d.s.length === 7 && d.s[6] !== a.s) {
     a.s = d.s[6];
-    if (Date.now() - a.t < 4000) spawnBall(V3(d.s[0], d.s[1], d.s[2]), V3(d.s[3], d.s[4], d.s[5]), uid, false, a.n);
+    if (Date.now() - a.t < 4000 && d.s.slice(0, 6).every(v => typeof v === 'number' && isFinite(v) && Math.abs(v) < 2000)) spawnBall(V3(d.s[0], d.s[1], d.s[2]), V3(d.s[3], d.s[4], d.s[5]), uid, false, a.n);
   }
 }
 function netHouseTick(dt) {
@@ -13163,7 +13197,9 @@ function netDrop(uid) { const a = net.others.get(uid); if (a) { scene.remove(a.g
 // 🌾 (14i) PARCELLES EN DIRECT : le propriétaire (seul à modifier sa ferme) publie l'état de ses parcelles ~1 s après chaque changement,
 // tant que quelqu'un est chez lui ; les visiteurs le reçoivent en direct (rooms/{hôte}/w/plots, lisible comme la présence, écrit par l'hôte seul)
 const PLOT_SYNC = { last: '', n: 0, un: null, vp: new Map(), vpl: new Map() };
-const plotsWire = () => JSON.stringify(S.plots.map(p => [p.crop || 0, p.plantedAt || 0, p.watered ? 1 : 0, +(+(p.gm || 1)).toFixed(3), p.unlocked ? 1 : 0, p.sprinkler ? 1 : 0, p.hv || 0, p.pb || 0, p.pt || 0]));
+/* (14j) en dernier : les droits des amis présents (dans l'ordre de PCATS), pour qu'un changement de 🔐 s'applique tout de suite chez le visiteur (avant : seulement après avoir rechargé) */
+const plotsWire = () => JSON.stringify([...S.plots.map(p => [p.crop || 0, p.plantedAt || 0, p.watered ? 1 : 0, +(+(p.gm || 1)).toFixed(3), p.unlocked ? 1 : 0, p.sprinkler ? 1 : 0, p.hv || 0, p.pb || 0, p.pt || 0]),
+  { pm: Object.fromEntries([...net.others.keys()].filter(u => soc().friends.some(f => f.uid === u)).slice(0, 12).map(u => [u, PCATS.map(c => permLvl(u, c[0]))])) }]);
 function plotsPush(force) {
   if (VISIT || !netReady() || net.room !== net.uid) return;
   const n = net.others.size; if (n > PLOT_SYNC.n) PLOT_SYNC.last = ''; PLOT_SYNC.n = n; // quelqu'un arrive : on renvoie tout
@@ -13190,6 +13226,9 @@ function plotsApply(d) {
     else if (w && Date.now() - w.t > 600000) PLOT_SYNC.vpl.delete(i);
   });
   if (paid) gainPut(g);
+  const X = L[L.length - 1], mine = X && !Array.isArray(X) && typeof X === 'object' && X.pm && typeof X.pm === 'object' ? X.pm[net.uid] : null;
+  if (Array.isArray(mine)) { const so = S.social && typeof S.social === 'object' ? S.social : (S.social = {}); if (!so.perm || typeof so.perm !== 'object') so.perm = {};
+    so.perm[net.uid] = Object.fromEntries(PCATS.map((c, k) => [c[0], mine[k] === 0 || mine[k] === 1 || mine[k] === 2 ? mine[k] : (PDEF[c[0]] ?? 1)])); }
 }
 function netStart() {
   const host = VISIT ? VISIT.uid : net.uid;
@@ -13893,7 +13932,7 @@ function openBarn() {
     ${barn ? upgHtml(barn) : ''}
     ${S.pets.chat ? '' : '<p style="font-size:13px">🐭 Attention aux souris qui grignotent les céréales ! Un chat 🐈 les attrape.</p>'}
     <h3>📦 Stock</h3>`;
-  const items = Object.entries(S.inv).filter(([, q]) => q > 0);
+  const items = Object.entries(S.inv).filter(([id, q]) => q > 0 && item(id));
   h += items.length ? items.map(([id, q]) => {
     const it = item(id);
     if (id === 'aliment') return `<div class="row"><div class="ico">${it.emoji}</div><div class="info"><div class="name">${it.name} × ${q}</div><div class="sub">Le pick-up l'apporte aux animaux (Garage)</div></div></div>`;
@@ -17600,10 +17639,10 @@ function cubePlay(mode, DUO) {
       let P = pals.get(id);
       if (ch.type === 'removed' || Date.now() - (+ch.doc.data().t || 0) > 60000) { if (P) { sc.remove(P.g); pals.delete(id); toast('👋 ' + P.n + ' est parti'); } return; }
       const d = ch.doc.data();
-      if (!P) { P = { g: avatar(id, cleanName(d.n) || 'Ami'), n: cleanName(d.n) || 'Ami', seen: 0, x: d.x, y: d.y, z: d.z }; pals.set(id, P); toast('🎮 ' + P.n + ' joue avec toi !'); sfx('coin'); }
-      Object.assign(P, { tx: d.x, ty: d.y, tz: d.z, w: d.w });
+      if (!P) { P = { g: avatar(id, cleanName(d.n) || 'Ami'), n: cleanName(d.n) || 'Ami', seen: 0, x: fin(d.x), y: fin(d.y), z: fin(d.z) }; pals.set(id, P); toast('🎮 ' + P.n + ' joue avec toi !'); sfx('coin'); }
+      Object.assign(P, { tx: fin(d.x), ty: fin(d.y), tz: fin(d.z), w: fin(d.w, 100) });
       const e = Array.isArray(d.e) ? d.e : [];
-      for (let k = 0; k + 4 < e.length; k += 5) { const [q, x, y, z, v] = e.slice(k, k + 5); if (q > P.seen && y >= 1 && y < H && x >= 0 && z >= 0 && x < N && z < N && CUBE_T[v] !== undefined) { P.seen = q; setRaw(x, y, z, v); if (DUO.mine) changed(); } }
+      for (let k = 0; k + 4 < e.length; k += 5) { const [q, x, y, z, v] = e.slice(k, k + 5); if ([q, x, y, z, v].every(Number.isInteger) && q > P.seen && y >= 1 && y < H && x >= 0 && z >= 0 && x < N && z < N && CUBE_T[v] !== undefined) { P.seen = q; setRaw(x, y, z, v); if (DUO.mine) changed(); } }
     }), () => toast('📡 Connexion au salon perdue'));
     const pub = () => fb.fs.setDoc(me, { n: myName(), x: +p.x.toFixed(2), y: +p.y.toFixed(2), z: +p.z.toFixed(2), w: +p.yaw.toFixed(2), t: Date.now(), e: duoEd.flat() }).catch(() => {});
     const u0 = PC.app.update, s0 = PC.app.stop;
@@ -18742,7 +18781,7 @@ function empHTML() {
           <div class="fmTabs"><button data-fmfill="1">⚖️ Partager le champ à égalité</button><button data-fmclear="1" ${tot ? '' : 'disabled'}>🗑️ Tout remettre à 0</button></div>`
         : `<div class="fmHelp">Touche une graine : il plantera <b>la même partout</b>. En ce moment : <b>${CROPS[cur].emoji} ${CROPS[cur].name || cur}</b></div>
           <div class="fmGrid">${seeds.map(([s, c]) => `<button class="fmCard ${cur === s ? 'on' : ''}" data-seed="${s}"><div class="fmE">${c.emoji}</div><div class="fmN">${c.name || s}</div>${cur === s ? '<div class="fmOk">✔ choisie</div>' : ''}</button>`).join('')}</div>`}</div>`; })() : ''}
-      ${w ? `<details class="fmSk"><summary>⭐ Améliorer ses compétences</summary><div class="sub" style="display:flex;gap:6px;flex-wrap:wrap;margin-top:4px">${WK_SK[id].map(([k, l, t]) => { const lv = wkSk(id, k), c = skCost(id, lv); return `<button class="btn ${lv >= 5 ? 'grey' : 'blue'}" style="padding:3px 8px;font-size:12px" data-sk="${id}|${k}" ${lv >= 5 || S.coins < c ? 'disabled' : ''} title="${t}">${l} ${'★'.repeat(lv)}${'☆'.repeat(5 - lv)}${lv < 5 ? ` · ${c} 🪙` : ''}</button>`; }).join('')}</div></details>` : ''}</div>
+      ${w ? `<details class="fmSk"><summary>⭐ Améliorer ses compétences</summary><div class="sub" style="display:flex;gap:6px;flex-wrap:wrap;margin-top:4px">${WK_SK[id].map(([k, l, t]) => { const lv = wkSk(id, k), c = skCost(id, lv); return `<button class="btn ${lv >= 5 ? 'grey' : 'blue'}" style="padding:7px 9px;font-size:12px;min-height:32px" data-sk="${id}|${k}" ${lv >= 5 || S.coins < c ? 'disabled' : ''} title="${t}">${l} ${'★'.repeat(lv)}${'☆'.repeat(5 - lv)}${lv < 5 ? ` · ${c} 🪙` : ''}</button>`; }).join('')}</div></details>` : ''}</div>
       ${w ? `<button class="btn blue wkMore" data-more="${id}" ${n >= 5 || S.coins < D.cost ? 'disabled' : ''} title="${n >= 5 ? 'Maximum : 5 ouvriers' : 'Embaucher 1 ouvrier de plus (' + D.cost + ' pièces)'}">${n >= 5 ? '5/5 max' : '+1 · ' + D.cost + ' 🪙'}</button><button class="btn grey" data-less="${id}" title="En renvoyer un">➖</button><button class="btn grey" data-pause="${id}">${w.pause ? '▶️' : '⏸️'}</button>` : `<button class="btn blue" data-hire="${id}" ${S.level < D.lvl || S.coins < D.cost ? 'disabled' : ''}>Embaucher · ${D.cost} 🪙</button>`}</div>`;
   }).join('');
 }
@@ -21813,9 +21852,15 @@ const gainPut = g => { try { localStorage.setItem(GAIN_KEY, JSON.stringify(g)); 
 // n'est acceptée que si elle répond à une vraie demande de ce joueur. Avant, un « ami » pouvait envoyer de faux reçus en boucle et vider l'inventaire ou les pièces.
 function pendAdd(k, u, o) { const g = gainGet(); g.pend = (g.pend || []).filter(p => Date.now() - (p.t || 0) < KEEP_MS).slice(-60); g.pend.push({ k, u, t: Date.now(), ...o }); gainPut(g); }
 function pendTake(k, u, ok) { const g = gainGet(), L = (g.pend || []).filter(p => Date.now() - (p.t || 0) < KEEP_MS), i = L.findIndex(p => p.k === k && p.u === u && ok(p)); if (i < 0) return false; L.splice(i, 1); g.pend = L; gainPut(g); return true; }
+/* 🔐 (14j) parts de récolte (🎁) : on n'en accepte que de la part d'un ami chez qui on vient vraiment d'agir (4 au plus par action, pendant 14 jours : une machine lancée peut être relevée tard) */
+const DON_MS = 14 * 24 * 3600000;
+function donAdd(u) { const g = gainGet(); g.dc = g.dc || {}; const c = g.dc[u]; g.dc[u] = { n: Math.min(80, (c && Date.now() - c.t < DON_MS ? c.n | 0 : 0) + 4), t: Date.now() }; gainPut(g); }
+function donTake(u) { const g = gainGet(); if (!g.dc) g.dc = { '*': { n: 8, t: Date.now() } }; /* (parts déjà en route avant cette version) */
+  const k = g.dc[u] && g.dc[u].n > 0 && Date.now() - g.dc[u].t < DON_MS ? u : g.dc['*'] && g.dc['*'].n > 0 && Date.now() - g.dc['*'].t < DON_MS ? '*' : null;
+  if (k) g.dc[k].n--; gainPut(g); return !!k; }
 function stallMoney() { const g = gainGet(); Object.keys(g.res).forEach(k => { if (Date.now() - (g.res[k].t || 0) > KEEP_MS) delete g.res[k]; }); gainPut(g); return (VISIT.coins | 0) + g.c - Object.values(g.res).reduce((a, r) => a + (r.p | 0), 0); }
 function stallVisit() {
-  const st = stallOf().filter(l => l && item(l.it)), lvl = permLvl(net.uid, 'boutiques'), money = stallMoney(), g = gainGet();
+  const st = stallOf().filter(l => l && item(l.it) && Number.isInteger(l.n) && l.n > 0 && l.n <= 20 && Number.isInteger(l.p) && l.p >= 0 && Number.isFinite(+l.id)), lvl = permLvl(net.uid, 'boutiques'), money = stallMoney(), g = gainGet();
   let h = `<p style="font-size:13px">Tu paies avec tes propres pièces (il t'en reste environ <b>${money} 🪙</b>). Les produits arrivent dans ta grange en rentrant. ${lvl === 2 ? '' : escTxt(VISIT.name) + ' doit accepter la vente.'} ${escTxt(VISIT.name)} doit être en ligne.</p>`;
   if (lvl === 0) h += `<p>🚫 ${escTxt(VISIT.name)} ne te vend rien pour l'instant.</p>`;
   else h += st.length ? st.map(l => `<div class="row"><div class="ico">${item(l.it).emoji}</div><div class="info"><div class="name">${l.n} ${item(l.it).name}</div><div class="sub">${l.p} 🪙 le lot</div></div>${g.res[l.id] ? '<span>⏳</span>' : `<button class="btn orange" data-buy="${l.id}" ${money < l.p ? 'disabled' : ''}>Acheter</button>`}</div>`).join('') : '<p>Son étal est vide.</p>';
@@ -21839,7 +21884,7 @@ function sellLot(m, who) { // côté propriétaire : on revérifie le lot, la li
 function lotGot(m) { // côté acheteur : réponse du vendeur
   // 🔐 (14h) seulement la réponse à un achat réservé chez ce vendeur ; jamais plus cher ni plus que le lot réservé
   const g = gainGet(), r = g.res[m.i | 0]; if (!r || (r.s && r.s !== m.f)) return;
-  const p = Math.min(+m.hn | 0, r.p | 0), n = Math.min(m.q | 0, r.n || (m.q | 0)); delete g.res[m.i | 0];
+  const p = Math.max(0, Math.min(+m.hn | 0, r.p | 0)), n = Math.min(m.q | 0, r.n || (m.q | 0)); delete g.res[m.i | 0];
   if (n > 0 && item(m.c) && (!r.c || r.c === m.c)) {
     if (VISIT) { g.c -= p; g.inv[m.c] = (g.inv[m.c] || 0) + n; gainPut(g); toast(`🛍️ Acheté : ${n} ${item(m.c).emoji} pour ${p} 🪙 (dans ta grange en rentrant).`); }
     else { gainPut(g); S.coins = Math.max(0, S.coins - p); S.inv[m.c] = (S.inv[m.c] || 0) + n; changed(); toast(`🛍️ Achat reçu : ${n} ${item(m.c).emoji} pour ${p} 🪙.`); }

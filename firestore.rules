@@ -98,11 +98,18 @@ service cloud.firestore {
         && (!('hy' in request.resource.data) || request.resource.data.hy is number)
         && (!('hh' in request.resource.data) || request.resource.data.hh is number)
         && (!('eo' in request.resource.data) || request.resource.data.eo is number)
+        // 🔐 (14j) plus aucun champ libre : un visiteur ne peut plus glisser un gros texte dans sa position
+        && (!('w' in request.resource.data) || request.resource.data.w is number)
+        && (!('vy' in request.resource.data) || request.resource.data.vy is number)
+        && (!('sp' in request.resource.data) || request.resource.data.sp is number)
+        && (!('lk' in request.resource.data) || request.resource.data.lk is number)
         && request.resource.data.n is string && request.resource.data.n.size() <= 24
         && request.resource.data.x is number && request.resource.data.z is number
         && request.resource.data.h is number && request.resource.data.y is number
         && request.resource.data.t is number
-        && (!('s' in request.resource.data) || (request.resource.data.s is list && request.resource.data.s.size() == 7));
+        && (!('s' in request.resource.data) || (request.resource.data.s is list && request.resource.data.s.size() == 7
+          && request.resource.data.s[0] is number && request.resource.data.s[1] is number && request.resource.data.s[2] is number && request.resource.data.s[3] is number
+          && request.resource.data.s[4] is number && request.resource.data.s[5] is number && request.resource.data.s[6] is number));
     }
     // 🎙️ vocal : petits messages de mise en relation entre deux joueurs de la même ferme (le propriétaire ou ses amis), jamais vers quelqu'un qui vous a bloqué
     match /rtc/{host}/s/{id} {
@@ -183,7 +190,9 @@ service cloud.firestore {
         && (request.resource.data.k != 'don' || ((hasHarvestRight(request.auth.uid, to) || hasAnimalRight(request.auth.uid, to) || hasMachineRight(request.auth.uid, to)) && request.resource.data.q is number && request.resource.data.q > 0 && request.resource.data.q <= 20))
         && request.resource.data.n is string && request.resource.data.n.size() <= 24
         && request.resource.data.t is number
-        && (!('q' in request.resource.data) || (request.resource.data.q is number && request.resource.data.q <= 20))
+        && (!('q' in request.resource.data) || (request.resource.data.q is number && request.resource.data.q >= 0 && request.resource.data.q <= 20))
+        // 🔐 (14j) « i » (numéro de parcelle, d'animal, d'objet, de lot) est toujours un nombre : plus de champ libre dans un message
+        && (!('i' in request.resource.data) || request.resource.data.i is number)
         && (!('c' in request.resource.data) || (request.resource.data.c is string && request.resource.data.c.size() <= 24))
         && (!('h' in request.resource.data) || (request.resource.data.h is string && request.resource.data.h.size() <= 128))
         && (!('hn' in request.resource.data) || (request.resource.data.hn is string && request.resource.data.hn.size() <= 24));
@@ -205,7 +214,9 @@ service cloud.firestore {
         && request.resource.data.keys().hasOnly(['u', 'n', 'm', 't'])
         && request.resource.data.m is string && request.resource.data.m.size() > 0 && request.resource.data.m.size() <= 200
         && request.resource.data.n is string && request.resource.data.n.size() <= 24
-        && request.resource.data.t is number;
+        && request.resource.data.u is string
+        // 🔐 (14j) heure à un jour près de celle du serveur : un message daté de l'an 3000 ne reste plus affiché pour toujours
+        && request.resource.data.t is number && request.resource.data.t <= request.time.toMillis() + 86400000 && request.resource.data.t >= request.time.toMillis() - 86400000;
     }
     // tout le reste est fermé
     match /{document=**} {

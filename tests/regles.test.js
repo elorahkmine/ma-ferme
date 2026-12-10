@@ -64,7 +64,7 @@ const farm = (o) => ({ name: 'Ferme', code: 'ABCDEF', level: 3, save: '{"v":2}',
   await expect('B écrit le statut de A', put('B', 'status/A', { n: 'A', at: 1, h: '', hn: '', fr: ['B'] }), false);
 
   console.log('\n— Chat —');
-  const msg = u => ({ u, n: u, m: 'salut', t: 1 });
+  const msg = u => ({ u, n: u, m: 'salut', t: Date.now() });
   await expect('B écrit dans le chat de la ferme privée P', put('B', 'rooms/P/chat/m1', msg('B')), false);
   await expect('B lit le chat de la ferme privée P', get('B', 'rooms/P/chat'), false);
   await expect('P écrit dans son propre chat', put('P', 'rooms/P/chat/m0', msg('P')), true);
@@ -156,7 +156,7 @@ const farm = (o) => ({ name: 'Ferme', code: 'ABCDEF', level: 3, save: '{"v":2}',
   await expect('C (bloqué) lit la ferme ouverte de A', get('C', 'farms/A'), false);
   await expect('B (non bloqué) lit la ferme ouverte de A', get('B', 'farms/A'), true);
   await expect('C (bloqué) se place sur la ferme de A', put('C', 'rooms/A/p/C', { n: 'C', x: 1, z: 2, h: 0, y: 0, t: 1 }), false);
-  await expect('C (bloqué) écrit dans le chat de A', put('C', 'rooms/A/chat/c1', { u: 'C', n: 'C', m: 'coucou', t: 1 }), false);
+  await expect('C (bloqué) écrit dans le chat de A', put('C', 'rooms/A/chat/c1', { u: 'C', n: 'C', m: 'coucou', t: Date.now() }), false);
   await expect('A débloque C', put('A', 'blocks/A', { b: [] }), true);
   await expect('C (débloqué) relit la ferme de A', get('C', 'farms/A'), true);
   console.log('\n— Mini-jeux 🎮 —');
@@ -223,6 +223,21 @@ const farm = (o) => ({ name: 'Ferme', code: 'ABCDEF', level: 3, save: '{"v":2}',
   await expect('C (pas ami) lit les parcelles de F (amis seulement)', get('C', 'rooms/F/w/plots'), false);
   await expect('B (ami) demande à semer chez A', put('B', 'inbox/A/m/pla_3_100', mail('B', 'pla', { i: 3, c: 'ble' })), true);
   await expect('C (pas ami) demande à semer chez A', put('C', 'inbox/A/m/pla_3_100c', mail('C', 'pla', { i: 3, c: 'ble' })), false);
+  console.log('— Durcissement des champs (14j) —');
+  const pj = (n, x) => ({ n, x: 1, z: 2, h: 0, y: 0, t: 1, ...x });
+  await expect('Présence normale avec w, vy, sp, lk', put('C', 'rooms/A/p/C', pj('C', { w: 1, dv: 'moto', vx: 1, vz: 2, vy: 0.5, sp: 6, lk: 1 })), true);
+  await expect('Présence : w en gros texte', put('C', 'rooms/A/p/C', pj('C', { w: 'x'.repeat(5000) })), false);
+  await expect('Présence : sp en texte', put('C', 'rooms/A/p/C', pj('C', { sp: 'vite' })), false);
+  await expect('Présence : lk en texte', put('C', 'rooms/A/p/C', pj('C', { lk: 'x'.repeat(5000) })), false);
+  await expect('Présence : vy en texte', put('C', 'rooms/A/p/C', pj('C', { vy: 'x' })), false);
+  await expect('Boule de neige normale (7 nombres)', put('C', 'rooms/A/p/C', pj('C', { s: [1, 2, 3, 0.5, 0.5, 0.5, 9] })), true);
+  await expect('Boule de neige avec un gros texte', put('C', 'rooms/A/p/C', pj('C', { s: [1, 2, 3, 0.5, 0.5, 'x'.repeat(5000), 9] })), false);
+  await expect('Message : i en gros texte', put('B', 'inbox/A/m/pla_j1', mail('B', 'pla', { i: 'x'.repeat(5000), c: 'ble' })), false);
+  await expect('Message : i en nombre', put('B', 'inbox/A/m/pla_j2', mail('B', 'pla', { i: 4, c: 'ble' })), true);
+  await expect('Message : quantité négative', put('B', 'inbox/A/m/pla_j3', mail('B', 'pla', { i: 4, c: 'ble', q: -5 })), false);
+  await expect('Chat : message daté de l’an 3000', put('C', 'rooms/A/chat/j1', { u: 'C', n: 'C', m: 'épinglé', t: 32503680000000 }), false);
+  await expect('Chat : message très ancien', put('C', 'rooms/A/chat/j2', { u: 'C', n: 'C', m: 'vieux', t: 1 }), false);
+  await expect('Chat : message à l’heure', put('C', 'rooms/A/chat/j3', { u: 'C', n: 'C', m: 'bonjour', t: Date.now() }), true);
   console.log('\n— Tout le reste —');
   await expect('Collection inconnue', put('A', 'triche/A', { x: 1 }), false);
   await expect('Liste de toutes les sauvegardes', get('A', 'users'), false);
