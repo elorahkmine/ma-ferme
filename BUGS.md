@@ -51,7 +51,7 @@
 36. Un visiteur ne pouvait pas semer chez un ami (nouveau : semis avec ses pièces).
 
 
-## ✅ Corrigés le 10/12 (audit 14j, pas encore publié)
+## ✅ Corrigés le 10/12 (audit 14j, publié)
 ### Sécurité (12)
 37. Règles : un visiteur pouvait glisser un gros texte dans sa position (champs w, vy, sp, lk, boule de neige) : tous les champs ont un genre.
 38. Règles : champ « i » libre et quantité négative possibles dans un message : nombre obligatoire, jamais négatif.
