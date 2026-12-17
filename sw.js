@@ -25,7 +25,6 @@ self.addEventListener('fetch', e => {
     return;
   }
   if (url.origin !== location.origin || url.pathname.startsWith('/__/')) return;
-  if (url.pathname.includes('/nova/')) return; // NOVA (autre jeu, dossier nova/) a son propre service worker
   if (req.mode === 'navigate' || url.pathname === '/' || url.pathname.endsWith('/index.html')) {
     // la page : Internet d'abord (4 s max), sinon la dernière version gardée
     const key = new Request('./');
