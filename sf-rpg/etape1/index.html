@@ -1,0 +1,494 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="theme-color" content="#05070d">
+<title>Néon Frontière — Étape 1 : contrôleur</title>
+<style>
+  html,body{margin:0;height:100%;overflow:hidden;background:#05070d;color:#cfefff;
+    font-family:system-ui,-apple-system,sans-serif;touch-action:none;
+    user-select:none;-webkit-user-select:none;-webkit-touch-callout:none;overscroll-behavior:none}
+  #c{position:fixed;inset:0;width:100%;height:100%;display:block}
+  #touch{position:fixed;inset:0;z-index:1}
+  #hud{position:fixed;inset:0;pointer-events:none;z-index:2}
+  .pane{background:rgba(0,12,24,.55);border:1px solid rgba(0,255,255,.3);border-radius:10px}
+  #compass{position:absolute;top:calc(env(safe-area-inset-top) + 8px);left:50%;transform:translateX(-50%)}
+  #minimap{position:absolute;top:calc(env(safe-area-inset-top) + 46px);left:calc(env(safe-area-inset-left) + 8px);border-radius:50%}
+  #info{position:absolute;top:calc(env(safe-area-inset-top) + 46px);right:calc(env(safe-area-inset-right) + 8px);
+    padding:6px 10px;font-size:12px;line-height:1.5;text-align:right}
+  #marker{position:absolute;left:0;top:0;width:0;height:0}
+  #marker .arrow{position:absolute;left:-14px;top:-14px;width:28px;height:28px}
+  #marker .arrow::before{content:"";position:absolute;left:4px;top:4px;border-left:20px solid #0ff;
+    border-top:10px solid transparent;border-bottom:10px solid transparent;filter:drop-shadow(0 0 4px #0ff)}
+  #marker .diamond{position:absolute;left:-8px;top:-8px;width:16px;height:16px;border:2px solid #0ff;
+    transform:rotate(45deg);box-shadow:0 0 8px #0ff}
+  #marker .dist{position:absolute;left:-40px;top:16px;width:80px;text-align:center;font-size:12px;
+    font-weight:600;text-shadow:0 0 4px #000}
+  #toast{position:absolute;top:30%;white-space:nowrap;left:50%;transform:translateX(-50%);padding:10px 18px;font-size:16px;
+    opacity:0;transition:opacity .4s}
+  #joyBase{position:absolute;width:120px;height:120px;margin:-60px 0 0 -60px;border-radius:50%;
+    border:2px solid rgba(0,255,255,.35);background:rgba(0,40,60,.25);display:none}
+  #joyKnob{position:absolute;left:35px;top:35px;width:50px;height:50px;border-radius:50%;
+    background:rgba(0,255,255,.45);box-shadow:0 0 10px #0ff}
+  #joyHint{position:absolute;left:calc(env(safe-area-inset-left) + 30px);bottom:calc(env(safe-area-inset-bottom) + 40px);
+    font-size:12px;opacity:.5}
+  #buttons{position:fixed;right:calc(env(safe-area-inset-right) + 14px);bottom:calc(env(safe-area-inset-bottom) + 18px);
+    z-index:3;display:grid;grid-template-columns:repeat(2,auto);gap:12px;align-items:end}
+  .btn{width:64px;height:64px;border-radius:50%;border:2px solid rgba(0,255,255,.5);background:rgba(0,30,45,.6);
+    color:#cff;font-size:12px;font-weight:700;display:flex;align-items:center;justify-content:center;
+    text-align:center;touch-action:none}
+  .btn.big{width:84px;height:84px;font-size:14px}
+  .btn.on{background:rgba(0,200,220,.5);color:#002}
+  .btn:active{transform:scale(.94)}
+  #err{position:fixed;inset:20px;z-index:9;display:none;padding:16px;background:#300;color:#fcc;font:13px monospace;white-space:pre-wrap}
+</style>
+<script type="importmap">
+{ "imports": { "three": "https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js" } }
+</script>
+</head>
+<body>
+<canvas id="c"></canvas>
+<div id="touch"></div>
+
+<div id="hud">
+  <canvas id="minimap" class="pane"></canvas>
+  <canvas id="compass" class="pane"></canvas>
+  <div id="info" class="pane"></div>
+  <div id="marker"><div class="arrow"></div><div class="diamond"></div><div class="dist"></div></div>
+  <div id="toast" class="pane"></div>
+  <div id="joyBase"><div id="joyKnob"></div></div>
+  <div id="joyHint">◀ Glisser ici pour bouger</div>
+</div>
+
+<div id="buttons">
+  <div class="btn" id="bView">VUE<br>3P</div>
+  <div class="btn" id="bSprint">SPRINT</div>
+  <div></div>
+  <div class="btn big" id="bJump">SAUT</div>
+</div>
+<div id="err"></div>
+
+<script>
+  // Affiche les erreurs directement à l'écran (pratique sur téléphone, sans console)
+  addEventListener('error', e => { const el = document.getElementById('err');
+    el.style.display = 'block'; el.textContent += (e.message || e) + '\n'; });
+  ['gesturestart','gesturechange','contextmenu'].forEach(t => document.addEventListener(t, e => e.preventDefault()));
+</script>
+
+<script type="module">
+import * as THREE from 'three';
+
+/* =====================================================================
+   CONFIGURATION
+   ===================================================================== */
+const CFG = {
+  walk: 5, sprint: 9, jump: 6.5, gravity: 20,
+  radius: 0.4, height: 1.8, eye: 1.65, step: 0.35,
+  tpDist: 4.5, tpShoulder: 0.6, lookSens: 0.0055,
+  worldHalf: 200, joyRadius: 50,
+};
+
+/* =====================================================================
+   MOTEUR DE RENDU
+   ===================================================================== */
+const canvas = document.getElementById('c');
+const renderer = new THREE.WebGLRenderer({ canvas, antialias: false, powerPreference: 'high-performance' });
+renderer.setPixelRatio(Math.min(devicePixelRatio, 1.5));   // limite le coût GPU sur mobile
+const scene = new THREE.Scene();
+scene.background = new THREE.Color(0x070a14);
+scene.fog = new THREE.Fog(0x070a14, 35, 170);
+const camera = new THREE.PerspectiveCamera(70, 1, 0.1, 400);
+
+function resize() {
+  renderer.setSize(innerWidth, innerHeight, false);
+  camera.aspect = innerWidth / innerHeight;
+  camera.updateProjectionMatrix();
+}
+addEventListener('resize', resize); resize();
+
+scene.add(new THREE.HemisphereLight(0x8899ff, 0x201830, 1.0));
+const sun = new THREE.DirectionalLight(0xffccee, 0.9);
+sun.position.set(60, 100, 30); scene.add(sun);
+
+/* =====================================================================
+   MONDE : ville procédurale (InstancedMesh = 1 seul draw call)
+   ===================================================================== */
+let seed = 1337;
+const rnd = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
+
+const colliders = [];   // AABB : {minX,maxX,minY,maxY,minZ,maxZ}
+const blocks = [];      // pour la mini-carte
+const SP = 24;          // pas de la grille urbaine
+
+function addCollider(x, z, w, d, h, y0 = 0) {
+  colliders.push({ minX: x - w / 2, maxX: x + w / 2, minZ: z - d / 2, maxZ: z + d / 2, minY: y0, maxY: y0 + h });
+}
+
+for (let gx = -8; gx <= 8; gx++) for (let gz = -8; gz <= 8; gz++) {
+  if (Math.abs(gx) <= 1 && Math.abs(gz) <= 1) continue;      // place centrale libre
+  const w = 8 + rnd() * 8, d = 8 + rnd() * 8, h = 6 + rnd() * rnd() * 55;
+  blocks.push({ x: gx * SP, z: gz * SP, w, d, h });
+}
+// Caisses en escalier sur la place : test du saut et de la montée de marche
+[[5, -6, 2, 2, 0.3], [7.5, -6, 2, 2, 0.9], [10, -6, 2, 2, 1.8], [12.5, -6, 2, 2, 2.7], [-6, 4, 3, 6, 1.0]]
+  .forEach(([x, z, w, d, h]) => blocks.push({ x, z, w, d, h, crate: true }));
+
+// Texture de fenêtres néon générée à la volée
+const winTex = (() => {
+  const c = document.createElement('canvas'); c.width = c.height = 64;
+  const g = c.getContext('2d'); g.fillStyle = '#000'; g.fillRect(0, 0, 64, 64);
+  for (let y = 2; y < 64; y += 8) for (let x = 2; x < 64; x += 8)
+    if (Math.random() < 0.45) { g.fillStyle = Math.random() < 0.7 ? '#3ff' : '#f3c'; g.fillRect(x, y, 4, 4); }
+  const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace;
+  t.magFilter = THREE.NearestFilter; return t;
+})();
+
+const bMat = new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 0.8, metalness: 0.2,
+  emissive: 0xffffff, emissiveMap: winTex, emissiveIntensity: 0.9 });
+const bMesh = new THREE.InstancedMesh(new THREE.BoxGeometry(1, 1, 1), bMat, blocks.length);
+const m4 = new THREE.Matrix4(), col = new THREE.Color();
+blocks.forEach((b, i) => {
+  m4.compose(new THREE.Vector3(b.x, b.h / 2, b.z), new THREE.Quaternion(), new THREE.Vector3(b.w, b.h, b.d));
+  bMesh.setMatrixAt(i, m4);
+  bMesh.setColorAt(i, col.setHSL(b.crate ? 0.08 : 0.6 + rnd() * 0.2, 0.3, b.crate ? 0.35 : 0.12 + rnd() * 0.1));
+  addCollider(b.x, b.z, b.w, b.d, b.h);
+});
+scene.add(bMesh);
+
+const ground = new THREE.Mesh(new THREE.PlaneGeometry(CFG.worldHalf * 2, CFG.worldHalf * 2),
+  new THREE.MeshStandardMaterial({ color: 0x0b0f1a, roughness: 1 }));
+ground.rotation.x = -Math.PI / 2; scene.add(ground);
+const grid = new THREE.GridHelper(CFG.worldHalf * 2, 100, 0x00aaaa, 0x113344);
+grid.position.y = 0.01; grid.material.transparent = true; grid.material.opacity = 0.35; scene.add(grid);
+
+/* =====================================================================
+   PERSONNAGE (visuel)
+   ===================================================================== */
+const player = new THREE.Group();
+const body = new THREE.Mesh(new THREE.CapsuleGeometry(0.35, 1.1, 4, 10),
+  new THREE.MeshStandardMaterial({ color: 0x334466, roughness: 0.5, metalness: 0.6 }));
+body.position.y = 0.9;
+const visor = new THREE.Mesh(new THREE.BoxGeometry(0.5, 0.14, 0.12),
+  new THREE.MeshBasicMaterial({ color: 0x00ffff }));
+visor.position.set(0, 1.5, -0.3);
+const pack = new THREE.Mesh(new THREE.BoxGeometry(0.4, 0.5, 0.2),
+  new THREE.MeshStandardMaterial({ color: 0x222233, emissive: 0xff2288, emissiveIntensity: 0.4 }));
+pack.position.set(0, 1.1, 0.35);
+const model = new THREE.Group(); model.add(body, visor, pack); player.add(model);
+scene.add(player);
+const shadow = new THREE.Mesh(new THREE.CircleGeometry(0.5, 16),
+  new THREE.MeshBasicMaterial({ color: 0x000000, transparent: true, opacity: 0.45, depthWrite: false }));
+shadow.rotation.x = -Math.PI / 2; scene.add(shadow);
+
+/* =====================================================================
+   ENTRÉES : joystick flottant, glisser pour regarder, boutons, clavier
+   ===================================================================== */
+const input = { jx: 0, jy: 0, sprint: false, jump: false, keys: {} };
+const touch = document.getElementById('touch');
+const joyBase = document.getElementById('joyBase'), joyKnob = document.getElementById('joyKnob');
+let joyId = null, lookId = null; const joyO = { x: 0, y: 0 }, lookL = { x: 0, y: 0 };
+
+touch.addEventListener('pointerdown', e => {
+  touch.setPointerCapture(e.pointerId);
+  if (e.pointerType !== 'mouse' && e.clientX < innerWidth * 0.45 && joyId === null) {
+    joyId = e.pointerId; joyO.x = e.clientX; joyO.y = e.clientY;
+    joyBase.style.left = e.clientX + 'px'; joyBase.style.top = e.clientY + 'px'; joyBase.style.display = 'block';
+    document.getElementById('joyHint').style.display = 'none';
+  } else if (lookId === null) { lookId = e.pointerId; lookL.x = e.clientX; lookL.y = e.clientY; }
+});
+touch.addEventListener('pointermove', e => {
+  if (e.pointerId === joyId) {
+    let dx = e.clientX - joyO.x, dy = e.clientY - joyO.y;
+    const l = Math.hypot(dx, dy), R = CFG.joyRadius;
+    if (l > R) { dx *= R / l; dy *= R / l; }
+    input.jx = dx / R; input.jy = -dy / R;
+    joyKnob.style.transform = `translate(${dx}px,${dy}px)`;
+  } else if (e.pointerId === lookId) {
+    P.yaw -= (e.clientX - lookL.x) * CFG.lookSens;
+    P.pitch -= (e.clientY - lookL.y) * CFG.lookSens;
+    lookL.x = e.clientX; lookL.y = e.clientY;
+  }
+});
+const release = e => {
+  if (e.pointerId === joyId) { joyId = null; input.jx = input.jy = 0; joyBase.style.display = 'none'; joyKnob.style.transform = ''; }
+  if (e.pointerId === lookId) lookId = null;
+};
+touch.addEventListener('pointerup', release); touch.addEventListener('pointercancel', release);
+
+function bindBtn(id, fn) {
+  document.getElementById(id).addEventListener('pointerdown', e => { e.preventDefault(); e.stopPropagation(); fn(); });
+}
+bindBtn('bJump', () => input.jump = true);
+bindBtn('bSprint', () => setSprint(!input.sprint));
+bindBtn('bView', toggleView);
+function setSprint(v) { input.sprint = v; document.getElementById('bSprint').classList.toggle('on', v); }
+
+addEventListener('keydown', e => {
+  input.keys[e.code] = true;
+  if (e.code === 'Space') input.jump = true;
+  if (e.code === 'KeyV' && !e.repeat) toggleView();
+  if (e.code === 'ShiftLeft') setSprint(true);
+});
+addEventListener('keyup', e => { input.keys[e.code] = false; if (e.code === 'ShiftLeft') setSprint(false); });
+
+function readMove() {
+  if (joyId !== null) return [input.jx, input.jy];
+  const k = input.keys;
+  return [(k.KeyD || k.ArrowRight ? 1 : 0) - (k.KeyA || k.ArrowLeft ? 1 : 0),
+          (k.KeyW || k.ArrowUp ? 1 : 0) - (k.KeyS || k.ArrowDown ? 1 : 0)];
+}
+
+/* =====================================================================
+   CONTRÔLEUR DE PERSONNAGE (capsule vs AABB, gravité, saut, marches)
+   ===================================================================== */
+const P = { pos: new THREE.Vector3(0, 0, 10), vel: new THREE.Vector3(), onGround: true,
+            yaw: 0, pitch: -0.2, meshYaw: 0 };
+
+function updatePlayer(dt) {
+  const [mx, my] = readMove();
+  const fx = -Math.sin(P.yaw), fz = -Math.cos(P.yaw);   // avant (selon la caméra)
+  const rx = Math.cos(P.yaw), rz = -Math.sin(P.yaw);    // droite
+  let wx = fx * my + rx * mx, wz = fz * my + rz * mx;
+  const wl = Math.hypot(wx, wz); if (wl > 1) { wx /= wl; wz /= wl; }
+
+  const speed = input.sprint ? CFG.sprint : CFG.walk;
+  const k = 1 - Math.exp(-(P.onGround ? 12 : 3) * dt);   // moins de contrôle en l'air
+  P.vel.x += (wx * speed - P.vel.x) * k;
+  P.vel.z += (wz * speed - P.vel.z) * k;
+
+  if (input.jump && P.onGround) { P.vel.y = CFG.jump; P.onGround = false; }
+  input.jump = false;
+  P.vel.y -= CFG.gravity * dt;
+
+  P.pos.x += P.vel.x * dt; P.pos.z += P.vel.z * dt;
+  resolveWalls();
+  P.pos.y += P.vel.y * dt;
+  resolveFloor();
+
+  const lim = CFG.worldHalf - 2;
+  P.pos.x = THREE.MathUtils.clamp(P.pos.x, -lim, lim);
+  P.pos.z = THREE.MathUtils.clamp(P.pos.z, -lim, lim);
+
+  // Orientation du modèle : vers la direction de déplacement (3P) ou de la caméra (1P)
+  const hs = Math.hypot(P.vel.x, P.vel.z);
+  let target = P.meshYaw;
+  if (cam.mode === 'FP') target = P.yaw;
+  else if (hs > 0.5) target = Math.atan2(-P.vel.x, -P.vel.z);
+  let d = target - P.meshYaw; d = Math.atan2(Math.sin(d), Math.cos(d));
+  P.meshYaw += d * (1 - Math.exp(-12 * dt));
+
+  player.position.copy(P.pos);
+  model.rotation.y = P.meshYaw;
+  model.position.y = P.onGround ? Math.abs(Math.sin(performance.now() * 0.012 * (hs / 5))) * 0.06 * Math.min(hs, 1) : 0;
+}
+
+function resolveWalls() {
+  const r = CFG.radius, feet = P.pos.y, head = P.pos.y + CFG.height;
+  for (const c of colliders) {
+    if (c.maxY <= feet + CFG.step || c.minY >= head) continue;   // marche franchissable ou au-dessus
+    const cx = Math.max(c.minX, Math.min(P.pos.x, c.maxX));
+    const cz = Math.max(c.minZ, Math.min(P.pos.z, c.maxZ));
+    const dx = P.pos.x - cx, dz = P.pos.z - cz; const d2 = dx * dx + dz * dz;
+    if (d2 >= r * r) continue;
+    if (d2 > 1e-8) {
+      const d = Math.sqrt(d2), push = r - d;
+      P.pos.x += dx / d * push; P.pos.z += dz / d * push;
+    } else {  // centre à l'intérieur : sortie par l'axe le plus court
+      const o = [P.pos.x - c.minX + r, c.maxX - P.pos.x + r, P.pos.z - c.minZ + r, c.maxZ - P.pos.z + r];
+      const i = o.indexOf(Math.min(...o));
+      if (i === 0) P.pos.x -= o[0]; else if (i === 1) P.pos.x += o[1];
+      else if (i === 2) P.pos.z -= o[2]; else P.pos.z += o[3];
+    }
+  }
+}
+
+function groundHeightAt(x, z, feet) {
+  let g = 0; const r = CFG.radius * 0.7;
+  for (const c of colliders) {
+    if (c.maxY > feet + CFG.step) continue;
+    const cx = Math.max(c.minX, Math.min(x, c.maxX)), cz = Math.max(c.minZ, Math.min(z, c.maxZ));
+    if ((x - cx) ** 2 + (z - cz) ** 2 < r * r && c.maxY > g) g = c.maxY;
+  }
+  return g;
+}
+
+function resolveFloor() {
+  const g = groundHeightAt(P.pos.x, P.pos.z, P.pos.y);
+  if (P.vel.y <= 0 && (P.pos.y <= g || (P.onGround && P.pos.y - g < CFG.step))) {
+    P.pos.y = g; P.vel.y = 0; P.onGround = true;       // atterrissage ou accroche aux marches
+  } else P.onGround = false;
+  shadow.position.set(P.pos.x, g + 0.02, P.pos.z);
+  shadow.scale.setScalar(1 / (1 + (P.pos.y - g) * 0.3));
+}
+
+/* =====================================================================
+   SYSTÈME DE CAMÉRA : 1P / 3P avec transition fluide et anti-collision
+   ===================================================================== */
+const cam = { mode: 'TP', dist: CFG.tpDist, target: CFG.tpDist };
+const dir = new THREE.Vector3(), pivot = new THREE.Vector3(), tmp = new THREE.Vector3();
+
+function toggleView() {
+  cam.mode = cam.mode === 'TP' ? 'FP' : 'TP';
+  cam.target = cam.mode === 'TP' ? CFG.tpDist : 0;
+  document.getElementById('bView').innerHTML = 'VUE<br>' + (cam.mode === 'TP' ? '3P' : '1P');
+  toast(cam.mode === 'TP' ? 'Vue 3ᵉ personne' : 'Vue 1ʳᵉ personne');
+}
+
+// Lancer de rayon analytique contre les AABB (méthode des « slabs »)
+function rayDist(o, d, maxT) {
+  let best = maxT; const e = 0.15;
+  if (d.y < -1e-4) best = Math.min(best, (0.15 - o.y) / d.y);
+  for (const c of colliders) {
+    let t0 = 0, t1 = best, ok = true;
+    for (const [oa, da, mn, mx] of [[o.x, d.x, c.minX - e, c.maxX + e], [o.y, d.y, c.minY - e, c.maxY + e], [o.z, d.z, c.minZ - e, c.maxZ + e]]) {
+      if (Math.abs(da) < 1e-8) { if (oa < mn || oa > mx) { ok = false; break; } continue; }
+      let a = (mn - oa) / da, b = (mx - oa) / da; if (a > b) [a, b] = [b, a];
+      t0 = Math.max(t0, a); t1 = Math.min(t1, b); if (t0 > t1) { ok = false; break; }
+    }
+    if (ok && t0 > 0 && t0 < best) best = t0;
+  }
+  return best;
+}
+
+function updateCamera(dt) {
+  P.pitch = THREE.MathUtils.clamp(P.pitch, cam.mode === 'FP' ? -1.35 : -1.1, cam.mode === 'FP' ? 1.35 : 0.7);
+  cam.dist += (cam.target - cam.dist) * (1 - Math.exp(-10 * dt));
+  const cp = Math.cos(P.pitch);
+  dir.set(-Math.sin(P.yaw) * cp, Math.sin(P.pitch), -Math.cos(P.yaw) * cp);
+
+  const blend = cam.dist / CFG.tpDist;                    // 0 = 1P, 1 = 3P
+  pivot.set(P.pos.x, P.pos.y + CFG.eye, P.pos.z);
+  pivot.x += Math.cos(P.yaw) * CFG.tpShoulder * blend;    // caméra « par-dessus l'épaule »
+  pivot.z += -Math.sin(P.yaw) * CFG.tpShoulder * blend;
+
+  let d = cam.dist;
+  if (d > 0.05) d = Math.max(0, Math.min(d, rayDist(pivot, tmp.copy(dir).negate(), d + 0.3) - 0.3));
+  camera.position.copy(pivot).addScaledVector(dir, -d);
+  camera.lookAt(tmp.copy(camera.position).add(dir));
+  model.visible = d > 0.9;                                // cache le corps en 1P / contre un mur
+}
+
+/* =====================================================================
+   SUIVI : objectif, balise, marqueur à l'écran, boussole, mini-carte
+   ===================================================================== */
+const objective = { pos: new THREE.Vector3(), count: 0 };
+const beacon = new THREE.Group();
+const pillar = new THREE.Mesh(new THREE.CylinderGeometry(0.6, 0.6, 80, 12, 1, true),
+  new THREE.MeshBasicMaterial({ color: 0x00ffff, transparent: true, opacity: 0.22, fog: false,
+    blending: THREE.AdditiveBlending, depthWrite: false, side: THREE.DoubleSide }));
+pillar.position.y = 40;
+const ring = new THREE.Mesh(new THREE.TorusGeometry(2, 0.12, 8, 32), new THREE.MeshBasicMaterial({ color: 0x00ffff }));
+ring.rotation.x = Math.PI / 2; ring.position.y = 0.3;
+beacon.add(pillar, ring); scene.add(beacon);
+
+function newObjective() {
+  let x, z;
+  do { x = (Math.floor(rnd() * 14) - 7 + 0.5) * SP; z = (Math.floor(rnd() * 14) - 7 + 0.5) * SP; }
+  while (Math.hypot(x - P.pos.x, z - P.pos.z) < 50);
+  objective.pos.set(x, 0, z); beacon.position.copy(objective.pos);
+}
+newObjective();
+
+const marker = document.getElementById('marker'), mArrow = marker.querySelector('.arrow'),
+      mDiamond = marker.querySelector('.diamond'), mDist = marker.querySelector('.dist');
+
+function updateTracking(t) {
+  ring.position.y = 0.3 + Math.sin(t * 3) * 0.2; ring.rotation.z = t;
+  const dist = Math.hypot(objective.pos.x - P.pos.x, objective.pos.z - P.pos.z);
+  if (dist < 3) { objective.count++; toast(`Point de passage atteint (${objective.count})`); newObjective(); }
+
+  const v = tmp.copy(objective.pos); v.y += 2; v.project(camera);
+  let sx = v.x, sy = -v.y; const behind = v.z > 1;
+  if (behind) { sx = -sx; sy = -sy; }
+  const onScreen = !behind && Math.abs(sx) < 0.9 && Math.abs(sy) < 0.8;
+  if (!onScreen) {
+    if (Math.abs(sx) + Math.abs(sy) < 1e-3) sy = 1;
+    const m = Math.max(Math.abs(sx) / 0.88, Math.abs(sy) / 0.75); sx /= m; sy /= m;
+  }
+  const px = (sx + 1) / 2 * innerWidth, py = (sy + 1) / 2 * innerHeight;
+  marker.style.transform = `translate(${px}px,${py}px)`;
+  mArrow.style.display = onScreen ? 'none' : 'block';
+  mDiamond.style.display = onScreen ? 'block' : 'none';
+  mArrow.style.transform = `rotate(${Math.atan2(sy, sx)}rad)`;
+  mDist.textContent = Math.round(dist) + ' m';
+  return dist;
+}
+
+const dpr = Math.min(devicePixelRatio, 2);
+function setupCanvas(el, w, h) { el.width = w * dpr; el.height = h * dpr; el.style.width = w + 'px'; el.style.height = h + 'px';
+  const g = el.getContext('2d'); g.setTransform(dpr, 0, 0, dpr, 0, 0); return g; }
+const mmCtx = setupCanvas(document.getElementById('minimap'), 130, 130);
+const cW = Math.round(Math.min(innerWidth - 16, 360));
+const cpCtx = setupCanvas(document.getElementById('compass'), cW, 30);
+const deg = r => r * 180 / Math.PI, wrap = a => ((a % 360) + 540) % 360 - 180;
+
+function drawCompass(heading) {
+  const g = cpCtx; g.clearRect(0, 0, cW, 30);
+  const ppd = cW / 120; g.textAlign = 'center'; g.font = 'bold 12px system-ui';
+  for (let a = 0; a < 360; a += 15) {
+    const x = cW / 2 + wrap(a - heading) * ppd; if (x < 0 || x > cW) continue;
+    const lbl = { 0: 'N', 90: 'E', 180: 'S', 270: 'O' }[a];
+    g.fillStyle = lbl ? '#fff' : '#5aa';
+    if (lbl) g.fillText(lbl, x, 19); else g.fillRect(x - 0.5, 10, 1, 8);
+  }
+  const b = deg(Math.atan2(objective.pos.x - P.pos.x, -(objective.pos.z - P.pos.z)));
+  const ox = THREE.MathUtils.clamp(cW / 2 + wrap(b - heading) * ppd, 6, cW - 6);
+  g.fillStyle = '#0ff'; g.beginPath(); g.moveTo(ox, 28); g.lineTo(ox - 5, 22); g.lineTo(ox + 5, 22); g.fill();
+  g.fillStyle = '#fff'; g.fillRect(cW / 2 - 1, 0, 2, 6);
+}
+
+function drawMinimap(heading) {
+  const g = mmCtx, S = 130, h = S / 2, k = 0.6;
+  g.clearRect(0, 0, S, S); g.save();
+  g.beginPath(); g.arc(h, h, h - 1, 0, Math.PI * 2); g.clip();
+  g.fillStyle = 'rgba(0,15,30,.7)'; g.fillRect(0, 0, S, S);
+  g.fillStyle = '#2a4a66';
+  for (const b of blocks) {
+    if (Math.abs(b.x - P.pos.x) > 130 || Math.abs(b.z - P.pos.z) > 130) continue;
+    g.fillRect(h + (b.x - b.w / 2 - P.pos.x) * k, h + (b.z - b.d / 2 - P.pos.z) * k, b.w * k, b.d * k);
+  }
+  let ox = (objective.pos.x - P.pos.x) * k, oz = (objective.pos.z - P.pos.z) * k;
+  const ol = Math.hypot(ox, oz); if (ol > h - 8) { ox *= (h - 8) / ol; oz *= (h - 8) / ol; }
+  g.fillStyle = '#0ff'; g.beginPath(); g.arc(h + ox, h + oz, 5, 0, Math.PI * 2); g.fill();
+  g.translate(h, h); g.rotate(heading * Math.PI / 180);
+  g.fillStyle = 'rgba(0,255,255,.15)'; g.beginPath(); g.moveTo(0, 0); g.arc(0, 0, 40, -Math.PI / 2 - 0.6, -Math.PI / 2 + 0.6); g.fill();
+  g.fillStyle = '#fff'; g.beginPath(); g.moveTo(0, -8); g.lineTo(6, 6); g.lineTo(0, 3); g.lineTo(-6, 6); g.fill();
+  g.restore();
+}
+
+/* =====================================================================
+   HUD
+   ===================================================================== */
+const info = document.getElementById('info'), toastEl = document.getElementById('toast');
+let toastT = 0;
+function toast(msg) { toastEl.textContent = msg; toastEl.style.opacity = 1; clearTimeout(toastT); toastT = setTimeout(() => toastEl.style.opacity = 0, 1600); }
+
+/* =====================================================================
+   BOUCLE PRINCIPALE
+   ===================================================================== */
+let last = performance.now(), fpsN = 0, fpsT = 0;
+function frame(now) {
+  const dt = Math.min((now - last) / 1000, 0.05); last = now;
+  updatePlayer(dt);
+  updateCamera(dt);
+  const dist = updateTracking(now / 1000);
+  const heading = ((deg(-P.yaw) % 360) + 360) % 360;
+  drawCompass(heading); drawMinimap(heading);
+  renderer.render(scene, camera);
+
+  fpsN++; fpsT += dt;
+  if (fpsT >= 0.5) { const fps = Math.round(fpsN / fpsT); fpsN = 0; fpsT = 0;
+    info.innerHTML = `${fps} i/s · ${cam.mode === 'TP' ? '3ᵉ' : '1ʳᵉ'} pers.<br>Objectif : ${Math.round(dist)} m<br>Atteints : ${objective.count}`; }
+  requestAnimationFrame(frame);
+}
+toast('Rejoignez la balise cyan');
+requestAnimationFrame(frame);
+
+// Exposé pour le débogage et les tests automatisés
+window.__game = { P, cam, objective, input };
+</script>
+</body>
+</html>
