@@ -106,14 +106,15 @@ const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 
   // --- saut sur une caisse (1 m) : bloqué à pied, franchi en sautant ---
   await page.evaluate(() => { const n = window.NOVA; n.player.teleport({ x: 6, y: 0.15, z: 7 }); n.rig.yaw = 0; });
-  await touch('touchStart', [{ x: 150, y: 250, id: 1 }]); await touch('touchMove', [{ x: 150, y: 190, id: 1 }]);
+  // (avance au clavier : l'outil de test ne sait pas maintenir un doigt pendant un appui sur un bouton)
+  await page.keyboard.down('KeyW');
   await sleep(1500); let c = await S();
   ok('caisse : bloque à pied', c.z > 4.9 && c.y < 0.2, 'z=' + c.z.toFixed(2));
   await page.tap('#btn-jump');
   await page.waitForFunction(() => window.NOVA.player.onGround && window.NOVA.player.pos.y > 1.1, null, { timeout: 4000 }).catch(() => {});
-  await touch('touchEnd', []); await sleep(300); c = await S();
+  await page.keyboard.up('KeyW'); await sleep(300); c = await S();
   ok('caisse : on monte dessus en sautant', Math.abs(c.y - 1.15) < 0.02, 'y=' + c.y.toFixed(2));
-  await touch('touchEnd', []); await shot('05-caisse');
+  await shot('05-caisse');
 
   // --- paramètres : le menu coupe les commandes ---
   await page.tap('#btn-settings'); await sleep(200);
